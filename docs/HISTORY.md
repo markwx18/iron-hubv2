@@ -3378,3 +3378,32 @@ today's in both columns.
 The step suggestion ("Use +10") is his tap on the Settings writer. The record is rows of the existing Prediction
 record card (`#an_pred` still holds three cards), because it is the same kind of thing: how far to trust the engine,
 worked out when read.
+
+
+**A session he marks "doesn't count" is load, never strength** (his ask, 2026-11-14). He trained legs at another gym
+with a friend: low effort, different machines. He told ZULU, but nothing in the app could act on that. HOME covered
+only part of it: `e1rmSeries()` excludes HOME only when a caller opts in, so the charts and the fan still read it, and
+"Just a bad day" keeps the session as it is. His state showed the session saved by hand as D3 (Leg Press 540 x 12,
+leg extension at 185 against the 215 the engine had asked for, no effort taps). It would have driven the next D3's
+targets and read as a leg-extension drop.
+- **The mark is an after-session answer**, so it lives in `S.sessionMeta` (`{off:{at}}`), never on the log.
+  `logOff(l)` is the one reader. Its index is rebuilt when the collection's array or length changes, or when
+  `sessionMetaSet()` bumps `_offVer`, because Count it again patches a row without changing the length (a mutant
+  without the bump kept the mark on after the undo). It is a `var`, because a reader can run before that line does.
+- **What it leaves out:** the engine (`historyFor()`, so `recommend()`, `classifyDecision()`, the spike guard and the
+  second pass), every strength trend and chart (`e1rmSeries()`, always, like a deload), PRs (`snapshotPRs()`,
+  `prBestSetFor()`, `prBackfill()`, `prSeries()`, `actualPR()`, Best sets), the plateau watch (`pwExcludeWhy()`: "you
+  marked it not counted"), `sessionMods().session` (predictions, experiments, Investigation's clean trend, meal
+  timing, the engine record), and the readers that walk `S.logs` themselves: `feltVsPlan()`, the same-day call's
+  last session, the deload forecast's felt trend and grind share, the WHOOP calibration, fuel against results,
+  readiness rows, bulk quality, set gaps and density, reset-session counts, track records, forecast resolution, plan
+  top sets, the video letter's lift rows, the Selector's skips, and sleep against performance.
+- **What it keeps:** weekly volume, the fatigue index and strain, the streak, the Standards and CHARLIE's sheet. He
+  did train.
+- **The tap rebuilds the PR log** for that session's lifts from its date on, through `prBackfill()` (the
+  `dataFixRename()` pattern). A PR set that day is gone, a later session it outranked can become one, and both come
+  back on undo. Rows that already match are left alone.
+- **The agents still see it**, labelled NOT COUNTED in `trainingContext()`, the debrief and `get_lift_history`
+  (`includeOff`), so a gap in the numbers is never left unexplained.
+- No session in his history was marked when this shipped, so every new branch was false on his data. That is why no
+  engine replay was run: with no mark, the engine reads exactly what it read before.

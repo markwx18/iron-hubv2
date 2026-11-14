@@ -13660,7 +13660,7 @@ setTimeout(async () => {
     ev("logSetFilter('S1');");
     ok('log: a filter with nothing in it says so', qa('#log .lg-row').length === 0 && /Nothing matches that filter/.test(q('#log')));
     ev("logSetFilter('all'); logToggle(9001);");
-    const open = ev("(function(){ var o = document.querySelector('#log .lg-open'); if(!o) return null; var b = o.querySelectorAll('.lg-acts button'); return {txt: o.textContent, edit: b[0].getAttribute('onclick'), del: b[1].getAttribute('onclick'), prev: o.previousElementSibling.getAttribute('aria-expanded')}; })()");
+    const open = ev("(function(){ var o = document.querySelector('#log .lg-open'); if(!o) return null; var b = o.querySelectorAll('.lg-acts button'); return {txt: o.textContent, edit: b[0].getAttribute('onclick'), del: b[b.length - 1].getAttribute('onclick'), prev: o.previousElementSibling.getAttribute('aria-expanded')}; })()");
     ok('log: tapping a row opens its sets, the PR marked, with Edit and Delete for that session', !!open && /Barbell Bench Press/.test(open.txt) && /· PR/.test(open.txt) &&
        open.edit === 'openEditSession(9001)' && open.del === 'delLog(9001)' && open.prev === 'true', JSON.stringify(open));
     ok('log: and its engine log', ev("!!document.querySelector('#log .lg-open .elog-wrap')"));
@@ -20305,6 +20305,56 @@ setTimeout(async () => {
     ev("plateauRisk = window.__12PR; plateauCauses = window.__12PC; deloadActive = window.__12DA; save = window.__12Save; window.confirm = window.__12Confirm; window.alert = window.__12Alert; S = JSON.parse(window.__12S);" +
        "Object.keys(window).filter(function(k){ return /^__12/.test(k); }).forEach(function(k){ try{ delete window[k]; }catch(e){} });");
     try { ev('renderHome(); renderNotif();'); } catch (e) {}
+  }
+
+  // ===== A session he marks "doesn't count" (logOff(), his ask 2026-11-14: a D6 at another gym with a friend) =====
+  // It still happened (showing up, load), but no target, trend, PR, plateau read or record may read its weights.
+  // The fixture's marked session is a big outlier ON PURPOSE: if any reader still sees it, the numbers move.
+  try {
+    ev("window.__offS = JSON.stringify(S); window.__offSave = save; window.__offSaves = []; save = function(t){ window.__offSaves.push(t === undefined ? 'touch' : t); };");
+    const NM = 'Zz Away Bench Press';
+    ev("window.__offD = function(n){ return mesoAddDays(todayKey(), -n); };");
+    const mk = (id, n, sets) => "{id:" + id + ", date:__offD(" + n + "), day:'D1', entries:[{exercise:'" + NM + "', sets:" + JSON.stringify(sets) + "}]}";
+    ev("S.logs = (S.logs || []).concat([" +
+      mk(915001, 20, [{w:100,r:10},{w:100,r:9},{w:100,r:9}]) + "," +
+      mk(915002, 13, [{w:105,r:9},{w:105,r:8},{w:105,r:8}]) + "," +
+      mk(915003, 6, [{w:105,r:10},{w:105,r:10},{w:105,r:9}]) + "," +
+      mk(915004, 1, [{w:150,r:12,ef:25,e:'e',ts:1000000},{w:150,r:12,ef:25,e:'e',ts:1180000},{w:150,r:11,ef:30,e:'e',ts:1360000}]) + "]);");
+    ev("S.prHistory = (S.prHistory || []).filter(function(p){ return p.exercise !== '" + NM + "'; }).concat(prBackfill().filter(function(p){ return p.exercise === '" + NM + "'; }));");
+    const J = (x) => JSON.parse(ev('JSON.stringify(' + x + ')'));
+    const OFF = "S.logs.filter(function(l){ return l.id === 915004; })[0]";
+    // What every reader should say once the session is out: the same app with that log removed outright.
+    const recWithout = (() => { ev("window.__offKeep = S.logs; S.logs = S.logs.filter(function(l){ return l.id !== 915004; });");
+      const r = J("{rec:recommend('" + NM + "'), best:bestE1RM('" + NM + "'), pr:prBackfill().filter(function(p){ return p.exercise === '" + NM + "'; }).map(function(p){ return p.date+'|'+p.e1rm; })}");
+      ev("S.logs = window.__offKeep; delete window.__offKeep;"); return r; })();
+    const before = J("{rec:recommend('" + NM + "'), hist0:historyFor('" + NM + "')[0].date, best:bestE1RM('" + NM + "')}");
+    ok('off: the fixture is one the mark must change (the outlier drives the target and the best before it)', before.hist0 === ev('__offD(1)') && before.best > 200 && JSON.stringify(before.rec) !== JSON.stringify(recWithout.rec), JSON.stringify(before));
+    const volBefore = J("weeklyVolumeByGroup(__offD(3), todayKey())");
+    ok('off: before the mark its effort taps are read (so the next check can tell)', ev("feltVsPlan(" + OFF + ") !== null"));
+    ev("save = function(t){ window.__offSaves.push(t === undefined ? 'touch' : t); };");
+    ev('logOffToggle(915004);');
+    ok('off: his tap stores the mark in sessionMeta, never on the log, and it is a save() that touches', ev(OFF + ".off === undefined") && ev("!!(sessionMetaFor(915004).off && sessionMetaFor(915004).off.at > 0)") && ev("logOff(" + OFF + ")") === true && J('window.__offSaves')[0] === 'touch');
+    ok('off: the engine never reads it: the next target is exactly the one without that session', JSON.stringify(J("recommend('" + NM + "')")) === JSON.stringify(recWithout.rec) && ev("historyFor('" + NM + "')[0].date") === ev('__offD(6)'));
+    ok('off: the strength trend, the best e1RM and the heaviest-lift record leave it out', !J("e1rmSeries('" + NM + "')").some(p => p.date === ev('__offD(1)')) && ev("bestE1RM('" + NM + "')") === recWithout.best && ev("actualPR('" + NM + "').w") === 105 && !J("e1rmSeries('" + NM + "', {excludeHome:true, excludeMod:true})").some(p => p.date === ev('__offD(1)')));
+    ok('off: the PR it set is gone from the PR log, and the log matches a replay without it', JSON.stringify(J("S.prHistory.filter(function(p){ return p.exercise === '" + NM + "'; }).map(function(p){ return p.date+'|'+p.e1rm; })")) === JSON.stringify(recWithout.pr) && Math.abs(J("snapshotPRs()")[NM] - recWithout.best) < 0.01);
+    ok('off: the plateau watch, predictions and experiments read it as shaped, with his reason in words', ev("pwExcludeWhy(" + OFF + ", '" + NM + "')") === 'you marked it not counted' && ev("sessionMods(" + OFF + ").session") === true && ev("predInterrupted(" + OFF + ", '" + NM + "')") === true && !J("pwCleanHist('" + NM + "')").some(h => h.date === ev('__offD(1)')));
+    ok('off: how it felt is not read (the next same-day call and the deload forecast see only real sessions)', ev("feltVsPlan(" + OFF + ")") === null);
+    ok('off: it is still load: weekly volume is unchanged by the mark', JSON.stringify(J("weeklyVolumeByGroup(__offD(3), todayKey())")) === JSON.stringify(volBefore) && Object.keys(volBefore).length > 0, JSON.stringify(volBefore));
+    const tool = ev("agRunDataTool('get_lift_history', {exercise:'" + NM + "'})");
+    ok('off: DELTA’s lookup still lists it, labelled, so a gap is never unexplained', tool.indexOf(ev('__offD(1)') + ': ') >= 0 && /NOT COUNTED/.test(tool), tool);
+    ev('logOpen[915004] = true;');
+    const row = ev("logRowHTML(" + OFF + ")");
+    ok('off: the Log row says not counted and offers the undo', /not counted/.test(row) && /logOffToggle\(915004\)">Count it again</.test(row) && /Not counted\. It still counts as a day you trained/.test(row));
+    ev("S = JSON.parse(JSON.stringify(S));");
+    ok('off: a pull that replaces S wholesale keeps the mark (the index is rebuilt from the new collection)', ev("logOff(" + OFF + ")") === true && ev("historyFor('" + NM + "')[0].date") === ev('__offD(6)'));
+    ev('logOffToggle(915004);');
+    ok('off: Count it again undoes all of it, PR row included', ev("logOff(" + OFF + ")") === false && ev("historyFor('" + NM + "')[0].date") === ev('__offD(1)') && JSON.stringify(J("recommend('" + NM + "')")) === JSON.stringify(before.rec) &&
+       J("S.prHistory.filter(function(p){ return p.exercise === '" + NM + "'; })").some(p => p.date === ev('__offD(1)')) && /Doesn\u2019t count/.test(ev("logRowHTML(" + OFF + ")")));
+    ok('off: an unmarked session is untouched by any of this', ev("logOff(S.logs.filter(function(l){ return l.id === 915003; })[0])") === false);
+  } catch (e) {
+    ok('not-counted session section', false, e.stack);
+  } finally {
+    ev("save = window.__offSave; S = JSON.parse(window.__offS); ['__offS','__offSave','__offSaves','__offD'].forEach(function(k){ try{ delete window[k]; }catch(e){} });");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

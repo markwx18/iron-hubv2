@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-11-13-v5m">
+<meta name="ironhub-build" content="2026-11-14-v5n">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3643,8 +3643,12 @@ function historyFor(ex, opts){
     // invisible to DELTA while the prompt summary above still listed them. An analysis tool
     // that hides the newest data is worse than no tool. Opt-in, so nothing else moves.
     if(lg.deload && !withDeload) continue;
+    // A session he marked "doesn't count" (logOff()) never drives a target either. The agents' tool asks for it
+    // (includeOff) and labels it, for the same reason as the deload above.
+    const off = logOff(lg);
+    if(off && !(opts && opts.includeOff)) continue;
     const e = lg.entries.find(en => en.exercise===ex);
-    if(e && e.sets.length) out.push({date:lg.date, sets:e.sets, deload:!!lg.deload, home:!!lg.home});
+    if(e && e.sets.length) out.push({date:lg.date, sets:e.sets, deload:!!lg.deload, home:!!lg.home, off:off});
   }
   // A HOME session is done with whatever dumbbells or kettlebells are at hand, so its weights say
   // nothing about the gym ladder -- yet a home set could stand in for "last session" and move the
@@ -3737,7 +3741,7 @@ function engTop(sets){ return Math.max.apply(null, [0].concat((sets||[]).map(fun
 function engPasses(nm, hist){
   const dec = {};
   (S.logs||[]).forEach(function(l){
-    if(!l || l.deload || !l.decisions || Array.isArray(l.decisions)) return;
+    if(!l || l.deload || logOff(l) || !l.decisions || Array.isArray(l.decisions)) return;
     const d = l.decisions[nm];
     if(d && typeof d === 'object' && !dec[l.date]) dec[l.date] = d;
   });
@@ -4546,7 +4550,7 @@ function bestE1RM(ex){
    is what the Road now tracks \u2014 chunkier than e1RM since it only moves when a
    real heavier weight is touched, but never inflated by a formula. */
 function prSeries(ex){
-  const sorted = [...S.logs].filter(l=>!l.deload && l.entries.some(e=>e.exercise===ex)).sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted = [...S.logs].filter(l=>!l.deload && !logOff(l) && l.entries.some(e=>e.exercise===ex)).sort((a,b)=>a.date.localeCompare(b.date));
   const out = [];
   let runningMax = 0;
   sorted.forEach(l=>{
@@ -4560,6 +4564,7 @@ function prSeries(ex){
 function actualPR(ex){
   let best = null;
   [...S.logs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{
+    if(logOff(l)) return;   // a session he said does not count holds no record
     l.entries.forEach(e=>{
       if(e.exercise !== ex) return;
       e.sets.forEach(s=>{
@@ -4582,7 +4587,7 @@ const PR_HISTORY_MAX = 500;
 function snapshotPRs(){
   const m = {};
   S.logs.forEach(l=>{
-    if(l.deload) return;           // deload weeks are excluded from the e1RM trend, so they can't set PRs
+    if(l.deload || logOff(l)) return;   // deload weeks (and sessions he said do not count) are out of the e1RM trend, so they can't set PRs
     l.entries.forEach(e=>e.sets.forEach(s=>{
       const w = +s.w||0, r = +s.r||0;
       // r>0 guard: epley() returns w unchanged for r<=1, so a stray 0-rep set would
@@ -4606,7 +4611,7 @@ function snapshotPRs(){
 function prBestSetFor(ex){
   let best = null;
   [...S.logs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{
-    if(l.deload) return;
+    if(l.deload || logOff(l)) return;
     l.entries.forEach(e=>{
       if(e.exercise!==ex) return;
       e.sets.forEach(s=>{
@@ -4660,7 +4665,7 @@ function checkPRs(before){
    live-detected row mean the same thing. */
 function prBackfill(){
   // Practice rows replay as sessions of their own, so a practice set that beat the record is a row here too.
-  const logs = [...S.logs].filter(l=>!l.deload)
+  const logs = [...S.logs].filter(l=>!l.deload && !logOff(l))
     .concat(practiceState().map(p=>({date:p.date, practice:true, entries:[{exercise:p.lift, sets:p.sets||[]}]})))
     .sort((a,b)=>a.date.localeCompare(b.date));
   const best = {}, out = [];
@@ -5364,6 +5369,8 @@ function logRowHTML(l){
   if(mins) bits.push(mins+' min');
   if(l.deload) bits.push('deload');
   if(l.home) bits.push('home');
+  const off = logOff(l);
+  if(off) bits.push('not counted');
   let h = '<button type="button" class="lg-row" aria-expanded="'+open+'" onclick="logToggle('+l.id+')">'+
     '<span class="lg-tick" style="background:'+dayColor(l.day)+'"></span>'+
     '<span class="lg-b"><span class="lg-d">'+esc(fmtDate(l.date))+'</span><b>'+esc(l.day+(l.dayName || dayName(l.day) ? ' \u00b7 '+(l.dayName || dayName(l.day)) : ''))+'</b><span>'+esc(bits.join(' \u00b7 '))+'</span></span>'+
@@ -5374,7 +5381,10 @@ function logRowHTML(l){
     h += '<div class="lg-open">'+(l.entries || []).map(function(e){
         return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>';
       }).join('')+
-      '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button><button class="btn ghost sm" onclick="delLog('+l.id+')">Delete</button></div>'+
+      (off ? '<p class="small" style="color:var(--dim);margin:6px 0 0">Not counted. It still counts as a day you trained and as load, but no target, chart, PR, plateau read or forecast uses its weights.</p>' : '')+
+      '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button>'+
+        '<button class="btn ghost sm" onclick="logOffToggle('+l.id+')">'+(off ? 'Count it again' : 'Doesn’t count')+'</button>'+
+        '<button class="btn ghost sm" onclick="delLog('+l.id+')">Delete</button></div>'+
       '<div class="elog-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\');this.querySelector(\'.et-chev\').classList.toggle(\'open\')">\u2699 Engine log <span class="et-chev">\u25be</span></div>'+
       '<div class="elog-wrap">'+engineLogHTML(l)+'</div></div>';
   }
@@ -5405,6 +5415,32 @@ function renderLog(){
   html += '<section class="lg-list" aria-label="History, '+all.length+' sessions">'+shown.map(logRowHTML).join('')+'</section>';
   html += subSection('Log a past session', past, false, {pref:'log.past', cls:'grp', summary:'From a screenshot, or by hand'});
   el.innerHTML = html;
+}
+/* His "doesn't count" tap on a Log row, and its undo (logOff()). The mark goes through sessionMetaSet(), which
+   save()s. Then the PR rows of that session's lifts from its date on are rebuilt from prBackfill() (the
+   dataFixRename() pattern): a PR set that day is no PR once the session is out, and a later session it outranked can
+   be one, and both come back on undo. Rows that already match are left alone, so a session that set no PR writes
+   nothing more. */
+function logOffToggle(id){
+  const l = (S.logs || []).find(function(x){ return x && x.id === id; });
+  if(!l) return;
+  const was = logOff(l);
+  sessionMetaSet(id, {off: was ? null : {at: Date.now()}});
+  try{
+    const lifts = (l.entries || []).map(function(e){ return e && e.exercise; }).filter(Boolean);
+    const mine = function(p){ return p && lifts.indexOf(p.exercise) >= 0 && String(p.date) >= l.date; };
+    const key = function(p){ return p.exercise+'|'+p.date+'|'+(Math.round((+p.e1rm || 0) * 10) / 10); };
+    const want = prBackfill().filter(mine), have = (S.prHistory || []).filter(mine);
+    const a = want.map(key).sort().join(','), b = have.map(key).sort().join(',');
+    if(a !== b){
+      S.prHistory = (S.prHistory || []).filter(function(p){ return !mine(p); });
+      want.forEach(function(r){ S.prHistory.push(stampRec(r)); });
+      S.prHistory.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
+      save();
+    }
+  }catch(e){ console.warn('PR rebuild after the not-counted mark failed', e); }
+  renderLog();
+  try{ rerenderActive(true); }catch(e){}
 }
 function delLog(id){
   if(!confirm('Delete this session permanently?')) return;
@@ -5671,15 +5707,31 @@ const PR_LIFTS = {
   'Barbell Bench Press': {milestones:[95,115,135,155,185,205,225,245], capPerWeek:1.75},
   'Barbell Back Squat':  {milestones:[135,185,225,275,315,365], capPerWeek:2.5}
 };
+/* A session he marked "doesn't count" (his ask, 2026-11-14: a D6 at another gym with a friend, low effort, different
+   machines). It still happened: it counts as showing up and as load (volume, fatigue, the streak, the Standards).
+   It is never a strength reading: no target, trend, chart, PR, plateau read, prediction, experiment or engine record
+   reads it. The mark is his answer about a saved session, so it lives in S.sessionMeta ({off:{at}}), never on the
+   log, which may already be pushed. Read through this one function; the index is rebuilt when the collection
+   changes (a pull replaces the array, sessionMetaSet() bumps _offVer). */
+var _offIdx = null, _offVer = 0;   // var: a reader can run before this line is reached at load
+function logOffIds(){
+  const a = S.sessionMeta;
+  if(_offIdx && _offIdx.a === a && _offIdx.n === (a ? a.length : 0) && _offIdx.v === _offVer) return _offIdx.ids;
+  const ids = {};
+  (Array.isArray(a) ? a : []).forEach(function(r){ if(r && r.id != null && r.off && r.off.at) ids[r.id] = r.date || 1; });
+  _offIdx = {a:a, n:a ? a.length : 0, v:_offVer, ids:ids};
+  return ids;
+}
+function logOff(l){ return !!(l && l.id != null && logOffIds()[l.id]); }
 /* What a saved session WAS, beyond what was lifted (V4 stage 2). The one reader of every "this was
    not a normal session" marker, the way effBucket() is the one effort reader, so the prediction
    record, experiments and Investigation cannot drift apart on what counts. Older logs simply lack
    the newer fields (swapFrom, removed, set rm/p, toggledAt): absent reads as "not recorded". */
 function sessionMods(l){
-  const m = {session:false, deload:false, home:false, coachPlan:false, call:'', toggled:false, skippedCheckIn:false, quick:[],
+  const m = {session:false, off:false, deload:false, home:false, coachPlan:false, call:'', toggled:false, skippedCheckIn:false, quick:[],
              swapped:[], swapFrom:{}, added:[], removed:[], oneRM:[], override:[], callRecover:[], liftDeload:[], todayAdj:[], callDrop:''};
   if(!l) return m;
-  m.deload = !!l.deload; m.home = !!l.home; m.coachPlan = !!l.coachPlan;
+  m.deload = !!l.deload; m.home = !!l.home; m.coachPlan = !!l.coachPlan; m.off = logOff(l);
   if(l.call && !l.call.off && (l.call.call === 'easy' || l.call.call === 'recover')) m.call = l.call.call;
   m.toggled = !!(l.call && l.call.toggledAt);
   m.skippedCheckIn = !!l.skippedCheckIn;
@@ -5703,7 +5755,7 @@ function sessionMods(l){
     else if(c === 'chat-today' && m.todayAdj.indexOf(nm) < 0) m.todayAdj.push(nm);
   });
   // The whole session was shaped by something other than the engine.
-  m.session = m.deload || m.home || m.coachPlan || !!m.call;
+  m.session = m.off || m.deload || m.home || m.coachPlan || !!m.call;
   return m;
 }
 /* This lift's numbers that day were shaped by something other than the engine: the session as a
@@ -5720,6 +5772,7 @@ function e1rmSeries(ex, opts){
   const pts = [];
   [...S.logs].sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{
     if(l.deload) return; // exclude deload weeks from strength trend
+    if(logOff(l)) return; // a session he said does not count is never a strength point (logOff())
     if(excludeHome && l.home) return; // HOME sessions run lighter/shorter by design — opt-in exclusion for Investigation
     if(excludeMod && sessionModLift(sessionMods(l), ex)) return;
     const e = l.entries.find(en=>en.exercise===ex);
@@ -6200,12 +6253,12 @@ function renderProgress(){
    review (his ask, 2026-10-20), and keeps its pref key so a fold he opened stays open. */
 function progressBestSetsFold(){
   const bests = {};
-  S.logs.forEach(l=>l.entries.forEach(e=>e.sets.forEach(s=>{
+  S.logs.forEach(l=>{ if(!logOff(l)) l.entries.forEach(e=>e.sets.forEach(s=>{
     const w = +s.w||0, r = +s.r||0;
     if(w<=0) return;
     const cur = bests[e.exercise];
     if(!cur || w>cur.w || (w===cur.w && r>=cur.r)) bests[e.exercise]={w, r, v:epley(w,r), date:l.date};
-  })));
+  })); });
   const keys = Object.keys(bests).sort();
   let bestHTML = '<div class="card">';
   if(!keys.length) bestHTML += '<p class="small">Nothing logged yet.</p>';
@@ -7280,7 +7333,7 @@ function trainingContext(){
   // ' DELOAD' matters as much as ' HOME': agContext() announces only a deload that is active
   // RIGHT NOW, so a finished one showed up here as an unexplained drop in load with nothing to
   // attribute it to, which reads as a stall.
-  const logTxt = recent.map(l=>fmtDate(l.date)+' ['+l.day+' '+(l.dayName||dayName(l.day))+(l.home?' · HOME':'')+(l.deload?' · DELOAD (intentionally light)':'')+']\n'+
+  const logTxt = recent.map(l=>fmtDate(l.date)+' ['+l.day+' '+(l.dayName||dayName(l.day))+(l.home?' · HOME':'')+(l.deload?' · DELOAD (intentionally light)':'')+(logOff(l)?' · NOT COUNTED (he marked it: another gym or an off day; not a strength reading, not a regression)':'')+']\n'+
     l.entries.map(e=>'  '+e.exercise+': '+summ(e.sets)).join('\n')).join('\n');
   // By date, not by insertion order: a backdated weigh-in used to become "the latest".
   const _wByDate = [...(S.weights||[])].sort((a,b)=>a.date.localeCompare(b.date));
@@ -12350,7 +12403,7 @@ function liveSetGapSecs(dk){
   const key = dk+'|'+(S.logs || []).length;
   if(_liveGap.k === key) return _liveGap.v;
   const gaps = []; let n = 0;
-  (S.logs || []).filter(function(l){ return l && l.day === dk && !l.deload; }).slice(-12).forEach(function(l){
+  (S.logs || []).filter(function(l){ return l && l.day === dk && !l.deload && !logOff(l); }).slice(-12).forEach(function(l){
     const ts = [];
     (l.entries || []).forEach(function(e){ (e.sets || []).forEach(function(s){ if(+s.ts > 0) ts.push(+s.ts); }); });
     if(ts.length < 2) return;
@@ -13294,6 +13347,7 @@ function sessionMetaSet(logId, patch){
   }
   Object.assign(r, patch);
   stampRec(r);
+  _offVer++;   // logOff()'s index: a patch can change the mark without changing the collection's length
   if(S.sessionMeta.length > SESSION_META_MAX) S.sessionMeta = S.sessionMeta.slice(-SESSION_META_MAX);
   save();
   return r;
@@ -14228,7 +14282,7 @@ function deloadCheck(){
   });
   // 2) recent grind/fail density across last ~10 logged sessions
   // Deload sessions are meant to feel easy, so they would only dilute the grind share.
-  const recentLogs=[...S.logs].filter(l=>!l.deload && _after(l.date)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  const recentLogs=[...S.logs].filter(l=>!l.deload && !logOff(l) && _after(l.date)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
   let grind=0, total=0;
   recentLogs.forEach(l=>l.entries.forEach(e=>e.sets.forEach(s=>{ total++; const b=effBucket(s); if(b==='grind'||b==='fail') grind++; })));
   if(total>=10){ const pct=grind/total; if(pct>=0.4){ reasons.push(Math.round(pct*100)+'% of recent sets tagged grind/fail \u2014 effort is creeping up'); score+=2; } else if(pct>=0.25){ reasons.push('A quarter of recent sets are grinders'); score+=1; } }
@@ -14497,7 +14551,7 @@ function sleepPerfData(){
   const out=[];
   S.readiness.forEach(r=>{
     if(!r.sleep || !SLEEP_SCORE[r.sleep]) return;
-    const log=S.logs.find(l=>l.date===r.date); if(!log) return;
+    const log=S.logs.find(l=>l.date===r.date && !logOff(l)); if(!log) return;
     let best=0;
     log.entries.forEach(e=>e.sets.forEach(s=>{ const v=epley(+s.w||0,+s.r||0); if(v>best) best=v; }));
     if(best>0) out.push({date:r.date, sleep:SLEEP_SCORE[r.sleep], bucket:r.sleep, perf:Math.round(best)});
@@ -15379,7 +15433,7 @@ function classifyDecision(ex, ready){
 /* Retro decision for logs saved without a stored decision (old/manual/screenshot).
    Compares each exercise's top weight to the previous non-deload session. */
 function retroDecision(log, exercise){
-  const priors = [...S.logs].filter(l=>l.date<log.date && !l.deload && l.entries.some(e=>e.exercise===exercise))
+  const priors = [...S.logs].filter(l=>l.date<log.date && !l.deload && !logOff(l) && l.entries.some(e=>e.exercise===exercise))
     .sort((a,b)=>b.date.localeCompare(a.date));
   const cur = log.entries.find(e=>e.exercise===exercise);
   if(!cur) return null;
@@ -16315,7 +16369,7 @@ const RESET_HOLD_SESSIONS = 2;
 function invResetSessionsSince(nm, at){
   const want = invNormName(nm);
   return (S.logs||[]).filter(function(l){
-    return l && !l.deload && +l.id > at && (l.entries||[]).some(function(e){ return invNormName(e.exercise) === want && e.sets && e.sets.length; });
+    return l && !l.deload && !logOff(l) && +l.id > at && (l.entries||[]).some(function(e){ return invNormName(e.exercise) === want && e.sets && e.sets.length; });
   }).length;
 }
 /* Whether a stored reset is still in force: null when expired or released, else {left} -- the
@@ -17358,7 +17412,7 @@ function agRunDataTool(name, inp){
       const names = agTrainedExNames();
       if(!names.length) return 'No exercises on record yet.';
       return names.map(function(nm){
-        const h = historyFor(nm, {includeDeload:true, includeHome:true});
+        const h = historyFor(nm, {includeDeload:true, includeHome:true, includeOff:true});
         return nm+' - '+h.length+' session'+(h.length===1?'':'s')+(h.length?', last '+h[0].date:', never logged');
       }).join('\n');
     }
@@ -17366,7 +17420,7 @@ function agRunDataTool(name, inp){
       const nm = agResolveExName(p.exercise);
       if(!nm) return 'No exercise called "'+String(p.exercise).slice(0,60)+'". Call list_lifts for the real names.';
       const lim = Math.max(1, Math.min(200, Math.round(+p.limit||30)));
-      const h = historyFor(nm, {includeDeload:true, includeHome:true}).slice(0, lim);
+      const h = historyFor(nm, {includeDeload:true, includeHome:true, includeOff:true}).slice(0, lim);
       if(!h.length) return nm+' has never been logged.';
       // Mode is stated the same way a deload is: an unexplained number is one the model will
       // explain to itself, and it guessed wrong about low-rep strength work.
@@ -17378,7 +17432,8 @@ function agRunDataTool(name, inp){
           const tw = Math.max(0, ...sn.sets.map(function(x){ return +x.w||0; }));
           return '  '+sn.date+': '+summ(sn.sets)+
             (isStrMode(nm)?'  (top weight '+tw+' lb)':'')+
-            (sn.deload?'  [DELOAD week \u2014 intentionally light, not a regression]':'');
+            (sn.deload?'  [DELOAD week \u2014 intentionally light, not a regression]':'')+
+            (sn.off?'  [NOT COUNTED \u2014 he marked this session (another gym or an off day); it is in no trend or target]':'');
         }).join('\n')+
         '\n'+'Effort tags: e=easy, g=grind, x=failed.'+strNote;
     }
@@ -19047,7 +19102,7 @@ function rpeTargetFor(dateKey){
    path: the carryover, the deload forecast and the agents' summary all read this one, so they can
    never disagree. delta > 0 means harder than planned. null for a deload, or too few tags to say. */
 function feltVsPlan(log){
-  if(!log || log.deload) return null;
+  if(!log || log.deload || logOff(log)) return null;
   const rpes = [];
   (log.entries||[]).forEach(function(e){ (e.sets||[]).forEach(function(st){ const r = effRpe(effLever(st)); if(r !== null) rpes.push(r); }); });
   if(rpes.length < 3) return null;
@@ -19118,7 +19173,7 @@ function whoopResponse(){
   (S.prHistory||[]).forEach(function(p){ if(p && p.date) prs[p.date] = (prs[p.date]||0) + 1; });
   const b = {below:[], normal:[], above:[]};
   (S.logs||[]).forEach(function(l){
-    if(!l || l.deload || l.home) return;
+    if(!l || l.deload || l.home || logOff(l)) return;
     if(l.call && !l.call.off && (l.call.call === 'easy' || l.call.call === 'recover')) return;
     const r = byDate[l.date];
     if(!r || typeof r.recovery !== 'number') return;
@@ -19208,7 +19263,7 @@ function dayCall(dateKey, dayKey){
     if(fi.ok) add({high:-1, overreached:-2, fresh:0.25}[fi.status] || 0, 'training load '+fi.status+' ('+fi.ratio+'\u00d7 your norm)', 'load');
   }catch(e){}
   if(dayKey){
-    const prev = (S.logs||[]).filter(function(l){ return l && l.day === dayKey && l.date < d && !l.deload; })
+    const prev = (S.logs||[]).filter(function(l){ return l && l.day === dayKey && l.date < d && !l.deload && !logOff(l); })
                              .sort(function(a, b){ return b.date.localeCompare(a.date); })[0];
     const f = prev ? feltVsPlan(prev) : null;
     if(f) add(f.delta >= 1 ? -1 : f.delta <= -1 ? 0.5 : 0, 'last '+dayKey+' felt RPE '+f.rpe+' against '+f.lo+'\u2013'+f.hi, 'history');
@@ -19401,6 +19456,7 @@ function pwCol(r){ return (r && r.col) || PW_LEVELS[(r && PW_LEVELS[r.lvl]) ? r.
    and nothing else (predictions, experiments) needs it, so sessionModLift() is not touched. */
 function pwExcludeWhy(l, nm, m){
   if(!l) return 'no session';
+  if(logOff(l)) return 'you marked it not counted';
   if(l.deload) return 'deload';
   if(l.home) return 'home day';
   m = m || sessionMods(l);
@@ -20412,7 +20468,7 @@ function deloadForecast(){
   let rNow = null, rThen = null;
   try{ const a = fatigueIndex(), b = fatigueIndex(mesoAddDays(t, -7)); if(a.ok) rNow = a.ratio; if(b.ok) rThen = b.ratio; }catch(e){}
   // Since the last deload only, like deloadCheck()'s signals: grinders before it are what it was for.
-  const felt = (S.logs||[]).filter(function(l){ return l && !l.deload && !l.home && (!since || l.date > since); })
+  const felt = (S.logs||[]).filter(function(l){ return l && !l.deload && !l.home && !logOff(l) && (!since || l.date > since); })
     .sort(function(a, b){ return b.date.localeCompare(a.date); }).map(feltVsPlan).filter(Boolean);
   const fNow = pxMean(felt.slice(0, 6).map(function(f){ return f.delta; })), fThen = pxMean(felt.slice(6, 12).map(function(f){ return f.delta; }));
   let pressure = d.score;
@@ -20465,7 +20521,7 @@ function fuelVsResults(){
   bodyweightSeriesSmoothed().forEach(function(p){ bw[weekKeyOf(p.date)] = p.v; });
   const best = {};   // lift -> week -> best e1RM that week
   (S.logs||[]).forEach(function(l){
-    if(!l || l.deload || l.home) return;
+    if(!l || l.deload || l.home || logOff(l)) return;
     const wk = weekKeyOf(l.date);
     (l.entries||[]).forEach(function(e){
       const v = Math.max(0, ...(e.sets||[]).map(function(st){ return epley(+st.w||0, +st.r||0); }));
@@ -20581,7 +20637,7 @@ function readinessFactorsCardHTML(){
    compared with other D1s, since rest times differ by day. Shown once a day has 4 timed sessions. */
 const DENSITY_MIN = 4;
 function sessionDensity(l){
-  if(!l || l.deload) return null;
+  if(!l || l.deload || logOff(l)) return null;
   const ts = []; let sets = 0;
   (l.entries||[]).forEach(function(e){ (e.sets||[]).forEach(function(st){ sets++; if(+st.ts > 0) ts.push(+st.ts); }); });
   if(ts.length < 4) return null;
@@ -20923,7 +20979,7 @@ function anReadinessRows(){
   (S.readiness||[]).forEach(r=>{ if(r && r.date && rdComplete(r)) byDate[r.date] = r; });
   const rows = [];
   S.logs.forEach(l=>{
-    if(l.deload) return;                       // deload sets are supposed to feel easy
+    if(l.deload || logOff(l)) return;          // deload sets are supposed to feel easy
     const rd = byDate[l.date]; if(!rd) return;
     let sets=0, tagged=0, hard=0;
     l.entries.forEach(e=>e.sets.forEach(s=>{
@@ -21139,7 +21195,7 @@ let anBqWeeks = 12;
 function anBqLifts(startKey){
   const counts = {};
   S.logs.forEach(l=>{
-    if(l.deload || l.date < startKey) return;
+    if(l.deload || logOff(l) || l.date < startKey) return;
     l.entries.forEach(e=>{ counts[e.exercise] = (counts[e.exercise]||0)+1; });
   });
   return Object.keys(counts).map(ex=>{
@@ -22065,7 +22121,7 @@ function fcSessionsFrom(){
 /* Has he already lifted W for R reps (logs outside a deload, and Bench Practice)? */
 function fcLiftDone(nm, W, R){
   const ok = function(s){ return (+s.w||0) >= W && (+s.r||0) >= R; };
-  if((S.logs||[]).some(function(l){ return l && !l.deload && (l.entries||[]).some(function(e){ return e.exercise === nm && (e.sets||[]).some(ok); }); })) return true;
+  if((S.logs||[]).some(function(l){ return l && !l.deload && !logOff(l) && (l.entries||[]).some(function(e){ return e.exercise === nm && (e.sets||[]).some(ok); }); })) return true;
   try{ return practiceSetsFor(nm).some(ok); }catch(e){ return false; }
 }
 /* The lifts the form offers: the forecastable main lifts first, then everything else he trains with a load. */
@@ -22349,7 +22405,7 @@ function fcLiftReachedOn(f){
   const ok = function(s){ const w = +s.w || 0, r = +s.r || 0; return R ? (w >= W && r >= R) : epley(w, r) >= W; };
   let best = null;
   (S.logs||[]).forEach(function(l){
-    if(!l || l.deload || !(l.date >= f.madeOn) || (best && l.date >= best)) return;
+    if(!l || l.deload || logOff(l) || !(l.date >= f.madeOn) || (best && l.date >= best)) return;
     const e = (l.entries||[]).find(function(x){ return x.exercise === f.subject; });
     if(e && (e.sets||[]).some(ok)) best = l.date;
   });
@@ -25284,7 +25340,7 @@ const TR_WORD = {held:'held', missed:'missed', toward:'moved the scale toward th
 const TR_ORDER = ['held','missed','toward','same','away','climbing','flat','down','better','worse','back','notyet','unclear','applied','pending','nodata'];
 /* A lift's gym sessions after a day, oldest first. */
 function trLiftSessions(nm, after){
-  return (S.logs||[]).filter(function(l){ return l && l.date > after && !l.deload && !l.home; })
+  return (S.logs||[]).filter(function(l){ return l && l.date > after && !l.deload && !l.home && !logOff(l); })
     .sort(function(a, b){ return a.date.localeCompare(b.date); })
     .map(function(l){ const e = (l.entries||[]).find(function(x){ return x.exercise === nm; }); return e && e.sets && e.sets.length ? {date:l.date, sets:e.sets} : null; })
     .filter(Boolean);
@@ -25332,7 +25388,7 @@ function agOutcome(p){
     // Back to level: in the first two sessions after the deload week, most lifts within 3% of their
     // best in the four weeks before it.
     const from = mesoAddDays(at, 6);
-    const after = (S.logs||[]).filter(function(l){ return l && l.date > from && !l.deload && !l.home; })
+    const after = (S.logs||[]).filter(function(l){ return l && l.date > from && !l.deload && !l.home && !logOff(l); })
       .sort(function(a, b){ return a.date.localeCompare(b.date); }).slice(0, 2);
     if(!after.length) return late();
     let n = 0, ok = 0;
@@ -27325,7 +27381,7 @@ function agTodaySessionNote(){
   let out = '';
   if(!l) out += '\n'+'TODAY ('+fmtDate(t)+'): no session logged — do not invent one; comment on the trend as usual.\n';
   else out += '\n'+'TODAY’S SESSION ('+fmtDate(t)+', '+l.day+' '+(l.dayName||dayName(l.day))+
-    (l.home?' · HOME':'')+(l.deload?' · DELOAD':'')+')'+(tgt && tgt.id === l.id ? ' -- DEBRIEF THIS' : '')+':\n'+agSessionDetail(l)+
+    (l.home?' · HOME':'')+(l.deload?' · DELOAD':'')+(logOff(l)?' · NOT COUNTED (his mark)':'')+')'+(tgt && tgt.id === l.id ? ' -- DEBRIEF THIS' : '')+':\n'+agSessionDetail(l)+
     'He trained today. Your summary MUST reference this specific session -- what he did, and '+
     'whether it changed anything -- even on a night your broader trend read is unchanged. '+
     '"Nothing new" can cover the TREND, but never the fact that he just trained; say what '+
@@ -27333,7 +27389,7 @@ function agTodaySessionNote(){
   // A session logged after last night's cycle had run: still owed its debrief.
   if(tgt && (!l || tgt.id !== l.id))
     out += '\n'+'LAST SESSION, logged after last night’s check ('+fmtDate(tgt.date)+', '+tgt.day+' '+(tgt.dayName||dayName(tgt.day))+
-      (tgt.home?' · HOME':'')+(tgt.deload?' · DELOAD':'')+') -- DEBRIEF THIS:\n'+agSessionDetail(tgt);
+      (tgt.home?' · HOME':'')+(tgt.deload?' · DELOAD':'')+(logOff(tgt)?' · NOT COUNTED (his mark: judge nothing on its weights)':'')+') -- DEBRIEF THIS:\n'+agSessionDetail(tgt);
   return out;
 }
 /* One session as DELTA reads it for a debrief: what was prescribed against what was done, how it
@@ -28144,7 +28200,7 @@ function planVerdict(p, row, asOf){
       const x = swapTrialOn();
       let trained = false, called = false, atW = false, hit = false;
       (S.logs || []).forEach(function(l){
-        if(!l || !inWin(l.date) || l.deload) return;
+        if(!l || !inWin(l.date) || l.deload || logOff(l)) return;
         (l.entries || []).forEach(function(e){
           if(!e || e.exercise !== c.lift) return;
           trained = true;
@@ -29396,7 +29452,7 @@ function vlIngest(text, week){
 function vlLiftRows(mon, sun){
   const trained = {};
   (S.logs || []).forEach(function(l){
-    if(!l || !l.date || l.date < mon || l.date > sun || l.deload) return;
+    if(!l || !l.date || l.date < mon || l.date > sun || l.deload || logOff(l)) return;
     (l.entries || []).forEach(function(e){ if(e && e.exercise) trained[e.exercise] = 1; });
   });
   if(!Object.keys(trained).length) return [];
@@ -32179,9 +32235,9 @@ function swtDuring(nm, l){
 function selSkips(nm, n){
   const out = {n:0, absent:0, swapped:0, short:0, out:0};
   const days = selDaysOf(nm);
-  const first = (historyFor(nm, {includeDeload:true, includeHome:true}).slice(-1)[0] || {}).date || '';
+  const first = (historyFor(nm, {includeDeload:true, includeHome:true, includeOff:true}).slice(-1)[0] || {}).date || '';
   if(!days.length || !first) return out;
-  (S.logs || []).filter(function(l){ return l && days.indexOf(l.day) >= 0 && l.date >= first && !l.deload && !l.home && !l.coachPlan; })
+  (S.logs || []).filter(function(l){ return l && days.indexOf(l.day) >= 0 && l.date >= first && !l.deload && !l.home && !l.coachPlan && !logOff(l); })
     .sort(function(a, b){ return b.date.localeCompare(a.date) || (+b.id - +a.id); }).slice(0, n).forEach(function(l){
       const m = sessionMods(l);
       if(m.callDrop === nm || swtDuring(nm, l)) return;

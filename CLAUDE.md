@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5263 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5277 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -296,6 +296,11 @@ Each has an entry in HISTORY.md under the same bold phrase.
 - **A correction to logged history runs once, and only on a current state** (`DATA_FIXES`; a new
   entry with a new id, never an edited one).
 - After-session answers live in `S.sessionMeta`, never on the log (it may already be pushed).
+- **A session he marks "doesn't count" is load, never strength** (`logOff()`, `{off:{at}}` in `S.sessionMeta`, the Log
+  row's tap `logOffToggle()`). It still counts as a day trained, for volume and fatigue, the streak and the Standards. No
+  target, trend, chart, PR, plateau read, prediction, experiment, forecast or engine record reads it: `historyFor()`,
+  `e1rmSeries()`, `sessionMods()` (`m.off`), `pwExcludeWhy()` and the PR readers skip it. A new strength reader that
+  walks `S.logs` must skip `logOff(l)` too. The agents see it labelled NOT COUNTED.
 - **Photos never go in `S`.** State holds an index; the blobs are in their own gist.
 
 **One source for each number**
