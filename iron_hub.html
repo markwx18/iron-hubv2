@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-11-14-v5n">
+<meta name="ironhub-build" content="2026-11-16-v5o">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2304,6 +2304,43 @@
   .lv-seg-gap{flex:0 0 6px;}
   .lv-prog-n{margin-left:auto; padding-left:8px; font-family:var(--disp); font-weight:700; font-size:15px; white-space:nowrap;}
   .lv-prog-n span{color:var(--dim);}
+  /* LIVE feedback (2026-11-16): quiet lines, never a status colour, so nothing here reads as a warning. */
+  .lv-ghost{margin:0 2px 8px; font-size:12.5px; line-height:1.4; color:var(--muted);}
+  .lv-ghost p{margin:0;}
+  .lv-ghost b{color:var(--text); font-weight:600;}
+  .lv-ghost-p{color:var(--dim);}
+  .lv-plan{margin:-4px 2px 10px; font-size:12.5px; line-height:1.4; color:var(--muted);}
+  .lv-plan b{color:var(--text); font-weight:600;}
+  .lv-prw[hidden]{display:none !important;}
+  .lfb-chip{margin:12px auto 0; max-width:340px; padding:10px 12px; border-radius:12px; background:var(--base); text-align:left; font-size:13px; color:var(--muted); line-height:1.4;}
+  .lfb-chip-t{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  .lfb-chip-t b{font-family:var(--disp); font-weight:700; font-size:18px; letter-spacing:.03em; color:var(--text);}
+  .lfb-k{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim);}
+  .lfb-est{font-size:11px; color:var(--dim);}
+  .lfb-nb{color:var(--amber); font-weight:600;}
+  .lfb-spark{margin-top:6px; width:100%;}
+  .lfb-chip-pr{display:flex; align-items:center; gap:6px; margin-top:6px; color:var(--amber);}
+  .lfb-chip-pr svg{flex:none;}
+  .s-lfb:empty{display:none;}
+  .lfb-score{display:flex; align-items:center; gap:14px; margin:12px 0 4px; padding:12px; border-radius:14px; background:var(--panel2); text-align:left;}
+  .lfb-score-n{flex:none; font-family:var(--disp); font-weight:700; line-height:1;}
+  .lfb-score-n b{font-size:38px; color:var(--text);}
+  .lfb-score-n span{font-size:15px; color:var(--dim);}
+  .lfb-score-b{min-width:0; display:flex; flex-direction:column; gap:2px; font-size:12.5px; color:var(--muted);}
+  .lfb-score-b p{margin:2px 0 0; color:var(--text); line-height:1.4;}
+  .lfb-score-k{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim);}
+  .lfb-plan-s{margin:8px 0 4px; padding:0 2px; text-align:left; font-size:12.5px; color:var(--muted);}
+  .lfb-plan-s p{margin:3px 0 0; line-height:1.4;}
+  .lg-score{font-family:var(--disp); font-weight:700; font-size:15px; color:var(--text);}
+  .lg-score span{font-family:var(--body); font-weight:400; font-size:11px; color:var(--dim);}
+  .lfb-strip{margin:14px 0 4px;}
+  .lfb-strip-c{display:flex; align-items:flex-end; gap:6px; margin-top:6px;}
+  .lfb-cell{flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px;}
+  .lfb-cell i{display:block; flex:none; width:100%; max-width:26px; border-radius:5px 5px 2px 2px; background:var(--panel2); box-shadow:inset 0 0 0 1px var(--line2);}
+  .lfb-cell b{font-family:var(--disp); font-size:12.5px; font-weight:600; color:var(--muted);}
+  .lfb-sw{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid var(--panel2); cursor:pointer;}
+  .lfb-sw > span{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .lfb-sw.sub{padding-left:22px;}
   .lv-sec{font-family:var(--disp); font-weight:700; font-size:15px; letter-spacing:.05em; text-transform:uppercase; margin:18px 2px 8px; color:var(--text);}
   .lv4-top{display:flex; flex-direction:column; align-items:center; gap:2px; padding:16px 16px 4px; text-align:center; min-width:0;}
   .lv4-eye{font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--amber);}
@@ -5374,7 +5411,7 @@ function logRowHTML(l){
   let h = '<button type="button" class="lg-row" aria-expanded="'+open+'" onclick="logToggle('+l.id+')">'+
     '<span class="lg-tick" style="background:'+dayColor(l.day)+'"></span>'+
     '<span class="lg-b"><span class="lg-d">'+esc(fmtDate(l.date))+'</span><b>'+esc(l.day+(l.dayName || dayName(l.day) ? ' \u00b7 '+(l.dayName || dayName(l.day)) : ''))+'</b><span>'+esc(bits.join(' \u00b7 '))+'</span></span>'+
-    '<span class="lg-r">'+(prs.length ? '<span class="str-chip" style="color:var(--amber)">PR \u00d7'+prs.length+'</span>' : '')+
+    '<span class="lg-r">'+lfbLogScoreHTML(l)+(prs.length ? '<span class="str-chip" style="color:var(--amber)">PR \u00d7'+prs.length+'</span>' : '')+
       (meta && meta.feel ? '<span class="small">'+esc(FEEL_LABELS[meta.feel - 1] || '')+'</span>' : '')+'</span></button>';
   if(open){
     const prNames = prs.map(function(p){ return p.exercise; });
@@ -5406,6 +5443,7 @@ function renderLog(){
 
   let html = '';
   try{ html += logHeroHTML(); }catch(e){}
+  try{ html += lfbStripHTML(); }catch(e){}   // LIVE feedback: the last sessions' scores, '' with its switch off
   try{ html += bpCardHTML('log'); }catch(e){ console.warn('bench practice card failed', e); }
   html += logChipsHTML();
   const all = [...S.logs].sort((a,b)=>b.date.localeCompare(a.date));
@@ -11225,6 +11263,7 @@ function renderSettings(){
   app += html;
   try{ const dc = depthCardHTML(); if(dc) app += '<h2>Detail</h2>'+dc; }catch(e){}   // V5 stage 8, per device
   try{ app += '<h2>Look</h2>'+lookCardHTML(); }catch(e){}   // V5 stage 10, per device
+  try{ app += '<h2>LIVE feedback</h2>'+lfbCardHTML(); }catch(e){}   // per device (2026-11-16)
   app += ovCardHTML();   // V5 switches: empty until a stage registers one
   // Folded by default and remembered per device: eleven sections on one page was the complaint.
   el.innerHTML = '<div class="set-head"><span class="cc-eyebrow">This device</span><h2 class="hub-title">Settings</h2></div>'+
@@ -12605,7 +12644,9 @@ function renderLive(){
          '<span class="sb-fin" id="sbFin"></span></span></div>'+
        '<span class="sb-clock" id="sbClock">00:00</span></div>';
   h += liveProgHTML();
+  h += lfbGhostHTML();   // LIVE feedback: '' with its switch off
   h += '<div class="lv-subbar"><span class="lv-stage" id="lvStage"></span>'+_rdChip+'<span class="sb-prog" id="sbProg"></span>'+liveWakeHTML()+'</div>';
+  h += lfbPlanLineHTML();
   h += liveAteHTML();
   h += liveCallHTML();
   h += warmupCardHTML(live.day);
@@ -12713,6 +12754,410 @@ function liveMusclesHTML(){
       '<b class="lv-mus-c">'+o.done+'/'+o.planned+'</b></div>';
   }).join('')+'</section>';
 }
+/* ============================================================
+   LIVE FEEDBACK (2026-11-16, his "LIVE Feedback" plan). Something to read between sets, and a score after.
+   - ALL FREE: worked out on the phone from data the app already holds. No call, no new collection, no field on a log.
+   - READ-ONLY: nothing here changes a prescription, a weight, a set count or a Standard. recommend(),
+     classifyDecision() and intraAdvice() are only ever read.
+   - Four pieces, each a per-device switch (uiPref live.ghost, live.e1rm, live.plan, live.score; the ghost's pace
+     line is live.ghostPace), on until he turns one off in Settings. A choice about this screen, so never in S.
+     With every switch off LIVE draws exactly what it drew before.
+   - NO REPAINT OF ITS OWN. The ghost strip and the plan line are drawn by renderLive(), which already repaints once
+     a set is logged and carries typed values across (LIVE_KEEP_INPUTS); the e1RM chip goes into the rest card as it
+     mounts. They change only when a set is logged, never while he is typing one.
+   - The score is computed when read (sessionScore()), never stored, like predResolve(): a stored number would lose
+     to an older snapshot on a pull. It feeds nothing: not the agents, the Standards, the engine or the plan.
+   ============================================================ */
+const LFB_KEYS = {ghost:'live.ghost', pace:'live.ghostPace', e1rm:'live.e1rm', plan:'live.plan', score:'live.score'};
+const LFB_PACE_EVEN_MIN = 2;        // within this many minutes of the last session reads "on its pace"
+const LFB_SPARK_N = 6;              // clean sessions on the e1RM chip's sparkline, before today's point
+const LFB_SCORE_W = {done:50, call:30, eff:20};   // his plan's starting weights (completion, prescription, effort)
+const LFB_EFF_SPAN = 2;             // RPE over the target at which the effort part reaches 0
+const LFB_STRIP_N = 8;              // sessions on the Log's score strip
+const LFB_STRIP_PX = 40;            // a bar's height at 100, in px: a % height lost to the label under it
+function lfbOn(k){
+  const pk = LFB_KEYS[k];
+  if(!pk) return false;   // an unknown key is off, so a typo shows nothing
+  if(k === 'pace' && !lfbOn('ghost')) return false;
+  const v = uiPref()[pk];
+  return v === undefined ? true : !!v;
+}
+function lfbSet(k, on){
+  if(!LFB_KEYS[k]) return;
+  uiPrefSet(LFB_KEYS[k], !!on);   // this device only, never in S
+  try{ renderSettings(); }catch(e){}
+}
+function lfbTap(el){ lfbSet(el && el.getAttribute('data-k'), !!(el && el.checked)); }
+function lfbSign(n){ const r = Math.round(n); return r > 0 ? '+'+r : r < 0 ? '−'+Math.abs(r) : '±0'; }
+function lfbTs(entries){
+  const ts = [];
+  (entries || []).forEach(function(e){ ((e && e.sets) || []).forEach(function(s){ if(s && +s.ts > 0) ts.push(+s.ts); }); });
+  return ts.sort(function(a, b){ return a - b; });
+}
+
+/* ---- 1. the ghost session ----
+   The session the ghost runs against: his most recent session of this day key dated before today's, that the
+   plateau watch would count as a normal session (pwExcludeWhy() at the session level: not marked not counted, not a
+   deload, not a home day, not a coach plan, not a kept easy or recover call) and that was ended, not saved later
+   (recovered). An excluded session never becomes the reference: the walk goes back past it. Memoised on the logs
+   array and the not-counted index, because renderLive() runs on every tap. */
+let _lfbRef = {a:null, k:null, v:null};
+function lfbGhostRef(dk, date){
+  const a = S.logs, k = dk+'|'+date+'|'+((a || []).length)+'|'+_offVer;
+  if(_lfbRef.a === a && _lfbRef.k === k) return _lfbRef.v;
+  let v = null;
+  (a || []).forEach(function(l){
+    if(!l || l.day !== dk || !(l.date < date) || l.recovered || pwExcludeWhy(l, '')) return;
+    if(!(l.entries || []).some(function(e){ return e && (e.sets || []).length; })) return;
+    if(!v || l.date > v.date || (l.date === v.date && (+l.id || 0) > (+v.id || 0))) v = l;
+  });
+  _lfbRef = {a:a, k:k, v:v};
+  return v;
+}
+/* The lift of the set he logged last (by its ts; with no times, the lift he is on, else the last lift with a set). */
+function lfbLastLift(){
+  let best = null;
+  live.exercises.forEach(function(ex, i){
+    (ex.sets || []).forEach(function(s){ const t = +s.ts || 0; if(t > 0 && (!best || t >= best.t)) best = {i:i, t:t}; });
+  });
+  if(best) return best.i;
+  const cur = live.exercises[liveActiveIdx];
+  if(cur && (cur.sets || []).length) return liveActiveIdx;
+  for(let i = live.exercises.length - 1; i >= 0; i--) if((live.exercises[i].sets || []).length) return i;
+  return -1;
+}
+/* Set for set, never by the clock: the set he just logged against the same set last time. A race against the
+   clock would push him to cut rests, which costs strength on compounds. The pace is a second, plain line, and only
+   when both sessions carry set times (ts). */
+function lfbGhost(){
+  if(!live) return null;
+  const date = live.date || todayKey(), ref = lfbGhostRef(live.day, date);
+  if(!ref) return null;
+  const out = {ref:ref, set:null, pace:null};
+  const i = lfbLastLift(), ex = i >= 0 ? live.exercises[i] : null;
+  if(ex && !ex._1rm && !pwExcludeWhy(ref, ex.name)){
+    const e = (ref.entries || []).find(function(x){ return x && x.exercise === ex.name && (x.sets || []).length; });
+    const n = ex.sets.length, s = ex.sets[n - 1], r = e ? e.sets[n - 1] : null;
+    if(e && s) out.set = {name:ex.name, n:n, planned:Math.max(ex.planned || 3, n), lastN:e.sets.length,
+      today:{w:+s.w || 0, r:+s.r || 0}, last:r ? {w:+r.w || 0, r:+r.r || 0} : null, bw:isBodyweight(ex.name)};
+  }
+  if(lfbOn('pace')){
+    const tt = lfbTs(live.exercises), tr = lfbTs(ref.entries), n = tt.length;
+    if(n >= 2 && tr.length >= n){
+      const ahead = ((tr[n - 1] - tr[0]) - (tt[n - 1] - tt[0])) / 60000;
+      out.pace = {n:n, ahead:Math.round(ahead)};
+    }
+  }
+  return (out.set || out.pace) ? out : null;
+}
+function lfbWhen(d, today){
+  const n = daysBetween(d, today);
+  if(n >= 1 && n <= 7){
+    const p = String(d).split('-').map(Number);
+    return 'last '+new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', {weekday:'long'});
+  }
+  return 'your '+fmtDate(d)+' session';
+}
+function lfbLoad(x, bw){ return (bw || x.w <= 1) ? x.r+' reps' : x.w+' × '+x.r; }
+function lfbGhostHTML(){
+  if(!live || !lfbOn('ghost')) return '';
+  let g = null;
+  try{ g = lfbGhost(); }catch(e){ g = null; }
+  if(!g) return '';
+  const when = lfbWhen(g.ref.date, live.date || todayKey());
+  let h = '<div class="lv-ghost" id="lvGhost">';
+  if(g.set){
+    const s = g.set, bw = s.bw || (s.today.w <= 1 && (!s.last || s.last.w <= 1));
+    h += '<p class="lv-ghost-s"><b>'+esc(s.name)+'</b> · set '+s.n+' of '+s.planned+' · '+
+      (s.last ? 'last time '+esc(lfbLoad(s.last, bw))+', today '+esc(lfbLoad(s.today, bw))
+              : 'today '+esc(lfbLoad(s.today, bw))+', last time stopped at '+stdPl(s.lastN, 'set'))+'</p>';
+  }
+  if(g.pace){
+    const a = g.pace.ahead;
+    // Never red, never "behind": a slower session is often a better-rested one.
+    h += '<p class="lv-ghost-p">'+(Math.abs(a) < LFB_PACE_EVEN_MIN ? 'On the pace of '+esc(when)
+      : a > 0 ? 'About '+a+' min ahead of '+esc(when)
+      : 'About '+Math.abs(a)+' min longer than '+esc(when)+' at this point')+'</p>';
+  }
+  return h+'</div>';
+}
+
+/* ---- 2. the e1RM chip, in the rest card ----
+   The set he just logged as an estimated 1RM (epley(), the series' own formula), against his best (bestE1RM()) and
+   last session's top set, with a static sparkline of the lift's last LFB_SPARK_N clean sessions and today's best so
+   far landing on it. A 1RM test, a deloaded lift and a deload week say nothing (LIVE never logs warm-ups as sets).
+   Clean is e1rmSeries(…, {excludeMod:true}) as it is, less a session that was saved without being ended. It is the
+   PR watch too: while the chip is up, the lift's own PR watch line is folded into it, so he reads one line. */
+function lfbPriorPts(nm, date, bw){
+  const rec = {};
+  (S.logs || []).forEach(function(l){ if(l && l.recovered && (l.entries || []).some(function(e){ return e && e.exercise === nm; })) rec[l.date] = 1; });
+  if(!bw) return e1rmSeries(nm, {excludeMod:true}).filter(function(p){ return p.date < date && !rec[p.date]; });
+  const out = [];
+  (S.logs || []).slice().sort(function(a, b){ return a.date.localeCompare(b.date); }).forEach(function(l){
+    if(!l || !(l.date < date) || l.recovered || sessionModLift(sessionMods(l), nm)) return;
+    const e = (l.entries || []).find(function(x){ return x && x.exercise === nm; });
+    const top = e ? Math.max(0, ...(e.sets || []).map(function(s){ return +s.r || 0; })) : 0;
+    if(top > 0) out.push({date:l.date, v:top});
+  });
+  return out;
+}
+function lfbChip(i){
+  if(!live || !lfbOn('e1rm')) return null;
+  const ex = live.exercises[i];
+  if(!ex || ex._1rm || ex._deload || deloadActive()) return null;
+  const sets = (ex.sets || []).filter(function(s){ return s && !s.rm && +s.r > 0; });
+  if(!sets.length) return null;
+  const nm = ex.name, s = sets[sets.length - 1], date = live.date || todayKey();
+  const bw = isBodyweight(nm) || (+s.w || 0) <= 1;
+  const prior = lfbPriorPts(nm, date, bw);
+  const last = prior.length ? prior[prior.length - 1].v : null;
+  if(bw){
+    const best = prior.length ? Math.max(...prior.map(function(p){ return p.v; })) : null;
+    const top = Math.max(...sets.map(function(x){ return +x.r || 0; }));
+    return {i:i, name:nm, bw:true, cur:+s.r, best:best, last:last, nb:best !== null && +s.r > best, pts:prior.slice(-LFB_SPARK_N).concat([{date:date, v:top}])};
+  }
+  const cur = epley(+s.w || 0, +s.r || 0), best = bestE1RM(nm);
+  const top = Math.max(...sets.map(function(x){ return epley(+x.w || 0, +x.r || 0); }));
+  const out = {i:i, name:nm, bw:false, cur:cur, best:best > 0 ? best : null, last:last, nb:best > 0 && cur > best + 0.05,
+               pts:prior.slice(-LFB_SPARK_N).concat([{date:date, v:Math.round(top * 10) / 10}]), pr:null};
+  if(!out.nb){ try{ out.pr = livePrWatch(ex, intraAdvice(ex)); }catch(e){ out.pr = null; } }
+  return out;
+}
+function lfbChipHTML(i){
+  let c = null;
+  try{ c = lfbChip(i); }catch(e){ c = null; }
+  if(!c) return '';
+  const unit = c.bw ? ' reps' : '';
+  const head = c.bw ? '<b>'+c.cur+' reps</b>' : '<b>e1RM '+Math.round(c.cur)+'</b><span class="lfb-est">estimate</span>';
+  const bits = [];
+  if(c.nb) bits.push('<b class="lfb-nb">new best'+(c.bw ? '' : ' estimate')+'</b> (was '+Math.round(c.best)+unit+')');
+  else if(c.best !== null) bits.push('best '+Math.round(c.best)+unit+' ('+lfbSign(c.cur - c.best)+')');
+  if(c.last !== null) bits.push('last time '+Math.round(c.last)+unit+' ('+lfbSign(c.cur - c.last)+')');
+  else bits.push('first time on record');
+  let spark = '';
+  if(c.pts.length >= 2){
+    const W = ckSparkW(150), H = 34;
+    spark = '<div class="lfb-spark" role="img" aria-label="'+(c.bw ? 'Top reps' : 'Estimated 1RM')+', the last '+(c.pts.length - 1)+' clean sessions and today" style="max-width:'+W+'px">'+
+      anSpark(c.pts, W, H, 'var(--amber)', {area:false})+'</div>';
+  }
+  return '<div class="lfb-chip" id="lfbChip" data-ex="'+c.i+'">'+
+    '<div class="lfb-chip-t"><span class="lfb-k">'+(c.i !== liveActiveIdx ? esc(c.name)+' · ' : '')+'This set</span>'+head+'</div>'+
+    '<div class="lfb-chip-d">'+bits.join(' · ')+'</div>'+spark+
+    (c.pr ? '<div class="lfb-chip-pr">'+SUM_TROPHY+'<span><b>PR watch</b> · '+esc(c.pr.txt)+'</span></div>' : '')+'</div>';
+}
+/* One line, not two: the lift card's own PR watch line hides while the chip stands for it, and comes back the moment
+   the rest card goes (skip, a new set). Patched in place, so nothing is repainted. */
+function lfbPrMerge(i){
+  try{
+    document.querySelectorAll('.lv-prw[data-lfb]').forEach(function(el){ el.hidden = false; el.removeAttribute('data-lfb'); });
+    if(i === null || i === undefined || i < 0 || !document.getElementById('lfbChip')) return;
+    const card = document.getElementById('liveex-'+i), el = card && card.querySelector('.lv3-presc.lv-prw');
+    if(el){ el.hidden = true; el.setAttribute('data-lfb', '1'); }
+  }catch(e){}
+}
+
+/* ---- 3. the Plan of Record tie-in ----
+   Only the checks a session can move (sessions, every scheduled day, a lift's set at the call), only priorities
+   whose window holds the day and that are not already settled. It reads planFor() and planVerdict() and writes
+   nothing. No plan for the week, or the Plan of Record off: nothing. */
+/* The one list of checks a session can move, and what each needs: x is {first: no other session that day before
+   this one, sched: a scheduled training day, lifts: today's lifts (LIVE), log: the saved session (after)}. A check
+   type with no row here (weigh-ins, intake, check-ins, bodyweight) is never shown. */
+const LFB_PLAN_MOVES = {
+  sessions:{now:function(c, x){ return x.first; }, after:function(c, x){ return x.first; }},
+  planned: {now:function(c, x){ return x.first && x.sched; }, after:function(c, x){ return x.first && x.sched; }},
+  topSet:  {now:function(c, x){ return x.lifts.indexOf(c.lift) >= 0; },
+            after:function(c, x){   // a set at the call: the verdict's own rule
+              return (x.log.entries || []).some(function(e){
+                return e && e.exercise === c.lift && (e.sets || []).some(function(s){ return s && s.p && +s.p.w > 0 && +s.w >= +s.p.w && +s.r >= (+s.p.lo || 1); });
+              }); }}
+};
+function lfbPlanRow(date){ try{ return planFor(weekKeyOf(date)); }catch(e){ return null; } }
+function lfbSchedOn(date){ try{ return svJudgeable(date) && scheduledDayFor(date) !== 'REST'; }catch(e){ return false; } }
+function lfbPlanToday(){
+  if(!live || !lfbOn('plan')) return [];
+  const date = live.date || todayKey(), row = lfbPlanRow(date);
+  if(!row) return [];
+  const x = {first:!(S.logs || []).some(function(l){ return l && l.date === date; }), sched:lfbSchedOn(date),
+             lifts:live.exercises.filter(function(e){ return e && !e._swapped; }).map(function(e){ return e.name; })};
+  const out = [];
+  row.pri.forEach(function(p){
+    const c = p.check, mv = LFB_PLAN_MOVES[c.type];
+    if(!mv || date < row.week || date > p.byDate || !mv.now(c, x)) return;
+    let v; try{ v = planVerdict(p, row, date); }catch(e){ return; }
+    if(v.v === 'met' || v.v === 'held' || v.v === 'nodata') return;
+    out.push(planCheckSay(c)+(c.type === 'sessions' && v.got !== null ? ' ('+v.got+' done)' : c.type === 'planned' ? ' (today is one)' : ''));
+  });
+  return out;
+}
+function lfbPlanLineHTML(){
+  let items = [];
+  try{ items = lfbPlanToday(); }catch(e){ items = []; }
+  if(!items.length) return '';
+  return '<p class="lv-plan" id="lvPlan"><b>Counts toward Plan of Record</b> · '+items.map(esc).join(' · ')+'</p>';
+}
+/* After the session: which priority it met or moved. Moved means this session is what counted: the day's first
+   session for a count of days, and a set at the call (the verdict's own rule) for a lift's check. */
+function lfbPlanAfter(log){
+  if(!log || !log.date || log.deload || logOff(log)) return [];
+  const row = lfbPlanRow(log.date);
+  if(!row) return [];
+  const x = {first:!(S.logs || []).some(function(l){ return l && l.date === log.date && l.id !== log.id && (+l.id || 0) < (+log.id || 0); }),
+             sched:lfbSchedOn(log.date), log:log};
+  const out = [];
+  row.pri.forEach(function(p){
+    const c = p.check, mv = LFB_PLAN_MOVES[c.type];
+    if(!mv || log.date < row.week || log.date > p.byDate || !mv.after(c, x)) return;
+    let v; try{ v = planVerdict(p, row); }catch(e){ return; }
+    const cnt = (v.got !== null && v.need !== null) ? ' ('+v.got+' of '+v.need+')' : '';
+    out.push({p:p, v:v, text:v.v === 'met' ? 'Met: '+planCheckSay(c)+cnt : 'Counted toward: '+planCheckSay(c)+' · '+planVerdictText(p, v)});
+  });
+  return out;
+}
+
+/* ---- 4. the session score ----
+   Out of 100, judged against the session's OWN plan (log.plan: the call, a deload, a short-on-time cut and a
+   recover switch are already in it), so following an easy day scores as well as following a hard one.
+   - Done (LFB_SCORE_W.done): planned sets logged against planned sets, each lift capped at its plan, so an extra set
+     adds nothing. A lift with no sets, or one he removed (log.removed), counts as not done.
+   - At the call (.call): of the planned sets he did (the first n per lift), those at the called weight (s.p, else
+     the plan's; an unloadable call counts either neighbour) with at least the bottom of the range. Heavier than
+     called is off the call: the score rewards doing the plan, never beating it.
+   - Effort (.eff): feltVsPlan() on the planned sets only. It counts against him only when it ran HARDER than the
+     target: marking easier is never a loss, or the score would pay for pushing harder.
+   A part that cannot be read (no call, fewer than three effort taps, a deload's effort) is left out and the others
+   carry its weight. A 1RM test is a test, not a plan, and is left out. A session he marked not counted, or one with
+   no plan behind it, has no score. Pure: reads the log, the gear and the meso phase. */
+function lfbAtCall(nm, w, pw){
+  if(Math.abs(w - pw) < 0.01) return true;
+  try{ if(!gearLoadable(nm, pw)){ const nr = gearNear(nm, pw); return Math.abs(w - nr.lo) < 0.01 || Math.abs(w - nr.hi) < 0.01; } }catch(e){}
+  return false;
+}
+function sessionScore(log){
+  if(!log || !log.plan || typeof log.plan !== 'object' || logOff(log)) return null;
+  const m = sessionMods(log), by = {};
+  (log.entries || []).forEach(function(e){ if(e && e.exercise) by[e.exercise] = (e.sets || []).filter(function(s){ return s && !s.rm; }); });
+  let planned = 0, done = 0, callN = 0, callOn = 0, heavy = 0, light = 0, short = 0;
+  const skipped = [], kept = [], ns = [];
+  Object.keys(log.plan).forEach(function(nm){
+    const p = log.plan[nm] || {}, n = Math.max(0, Math.round(+p.n || 0));
+    if(!n || m.oneRM.indexOf(nm) >= 0) return;
+    ns.push(n);
+    const got = (by[nm] || []).slice(0, n);
+    planned += n; done += got.length;
+    if(!got.length) skipped.push(nm);
+    kept.push({exercise:nm, sets:got});
+    let bwL = false; try{ bwL = pwBwLift(nm); }catch(e){}
+    got.forEach(function(s){
+      const cw = s.p && +s.p.w > 0 ? +s.p.w : (+p.w > 0 ? +p.w : 0);
+      const lo = s.p && +s.p.w > 0 ? (+s.p.lo || 0) : (+p.lo || 0);
+      if(!(cw > 0)) return;
+      callN++;
+      // A bodyweight lift is logged at the 0.5-lb marker, so its call is the reps (the watch reads it the same way).
+      if(bwL || (+s.w || 0) <= 1){ if((+s.r || 0) >= lo) callOn++; else short++; return; }
+      const w = +s.w || 0, at = lfbAtCall(nm, w, cw);
+      if(at && (+s.r || 0) >= lo) callOn++;
+      else if(!at && w > cw) heavy++;
+      else if(!at) light++;
+      else short++;
+    });
+  });
+  // A planned lift he took out of the session: its set count was not recorded, so it counts as the session's usual.
+  const usual = ns.length ? ns.slice().sort(function(a, b){ return a - b; })[Math.floor(ns.length / 2)] : 3;
+  m.removed.forEach(function(nm){ if(!log.plan[nm]){ planned += usual; skipped.push(nm); } });
+  if(!planned) return null;
+  let felt = null;
+  try{ felt = feltVsPlan({id:log.id, date:log.date, deload:log.deload, entries:kept}); }catch(e){ felt = null; }
+  const parts = {done:done / planned, call:callN ? callOn / callN : null,
+                 eff:felt ? Math.max(0, 1 - Math.max(0, felt.delta) / LFB_EFF_SPAN) : null};
+  let num = 0, den = 0;
+  Object.keys(LFB_SCORE_W).forEach(function(k){ if(parts[k] !== null){ num += LFB_SCORE_W[k] * parts[k]; den += LFB_SCORE_W[k]; } });
+  const score = Math.round(num / den * 100);
+  const out = {score:score, parts:parts, planned:planned, done:done, callN:callN, callOn:callOn, heavy:heavy, light:light, short:short,
+               skipped:skipped, felt:felt, shaped:m.deload ? 'deload' : m.call ? m.call : (m.quick.indexOf('short') >= 0 ? 'short' : '')};
+  out.why = lfbScoreWhy(out);
+  return out;
+}
+/* The one plain line: the part that cost the most, in his numbers. */
+function lfbScoreWhy(s){
+  const lead = s.shaped === 'deload' ? 'Scored against the deload’s plan. ' : s.shaped === 'easy' ? 'Scored against today’s easy call. '
+    : s.shaped === 'recover' ? 'Scored against today’s recover call. ' : s.shaped === 'short' ? 'Scored against the trimmed plan. ' : '';
+  const loss = {done:LFB_SCORE_W.done * (1 - s.parts.done), call:s.parts.call === null ? 0 : LFB_SCORE_W.call * (1 - s.parts.call),
+                eff:s.parts.eff === null ? 0 : LFB_SCORE_W.eff * (1 - s.parts.eff)};
+  const top = Object.keys(loss).sort(function(a, b){ return loss[b] - loss[a]; })[0];
+  if(!(loss[top] > 0.5)) return lead+'Every planned set done at the call'+(s.parts.eff === null ? '.' : ', effort on target.');
+  if(top === 'done') return lead+stdPl(s.planned - s.done, 'planned set')+' not done'+(s.skipped.length ? ' ('+s.skipped.slice(0, 2).join(', ')+(s.skipped.length > 2 ? ' and more' : '')+' skipped)' : '')+'.';
+  if(top === 'call'){
+    const off = s.callN - s.callOn, why = [];
+    if(s.heavy) why.push(s.heavy+' heavier than called');
+    if(s.light) why.push(s.light+' lighter');
+    if(s.short) why.push(s.short+' under the rep range');
+    return lead+off+' of '+stdPl(s.callN, 'set')+' off the call ('+why.join(', ')+')'+(s.heavy ? '. The score counts doing the plan, not beating it.' : '.');
+  }
+  return lead+'Effort ran harder than the target: RPE '+s.felt.rpe+' against '+s.felt.lo+'–'+s.felt.hi+'.';
+}
+function lfbPct(x){ return x === null ? '–' : Math.round(x * 100)+'%'; }
+function lfbScoreHTML(s){
+  return '<div class="lfb-score"><div class="lfb-score-n"><b>'+s.score+'</b><span>/100</span></div>'+
+    '<div class="lfb-score-b"><span class="lfb-score-k">Session score</span>'+
+    '<span class="lfb-parts">Done '+lfbPct(s.parts.done)+' · At the call '+lfbPct(s.parts.call)+' · Effort '+(s.parts.eff === null ? 'not read' : lfbPct(s.parts.eff))+'</span>'+
+    '<p>'+esc(s.why)+'</p></div></div>';
+}
+/* The summary overlay's part: the score, then what the session did for the Plan of Record. Its box is made the first
+   time there is something to put in it, so with both switches off the overlay is the one it always was. */
+function lfbSummaryApply(logId){
+  const l = logId ? (S.logs || []).find(function(x){ return x && x.id === logId; }) : null;
+  let h = '';
+  if(l && lfbOn('score')){ try{ const s = sessionScore(l); if(s) h += lfbScoreHTML(s); }catch(e){} }
+  if(l && lfbOn('plan')){
+    try{ const a = lfbPlanAfter(l); if(a.length) h += '<div class="lfb-plan-s"><span class="lfb-score-k">Plan of Record</span>'+a.map(function(x){ return '<p>'+esc(x.text)+'</p>'; }).join('')+'</div>'; }catch(e){}
+  }
+  let el = document.getElementById('sumLfb');
+  if(!el && !h) return;
+  if(!el){
+    const f = document.getElementById('sumFacts');
+    if(!f || !f.parentNode) return;
+    el = document.createElement('div'); el.className = 's-lfb'; el.id = 'sumLfb';
+    f.parentNode.insertBefore(el, f.nextSibling);
+  }
+  el.innerHTML = h;
+}
+/* Train > Log: a small score on each row, and the last LFB_STRIP_N scored sessions as a strip. */
+function lfbLogScoreHTML(l){
+  if(!lfbOn('score')) return '';
+  let s = null; try{ s = sessionScore(l); }catch(e){ s = null; }
+  return s ? '<span class="lg-score" title="Session score">'+s.score+' <span>score</span></span>' : '';
+}
+function lfbStripHTML(){
+  if(!lfbOn('score')) return '';
+  const rows = [];
+  (S.logs || []).slice().sort(function(a, b){ return b.date.localeCompare(a.date) || ((+b.id || 0) - (+a.id || 0)); }).some(function(l){
+    let s = null; try{ s = sessionScore(l); }catch(e){ s = null; }
+    if(s) rows.push({l:l, s:s.score});
+    return rows.length >= LFB_STRIP_N;
+  });
+  if(!rows.length) return '';
+  rows.reverse();
+  return '<div class="lfb-strip" id="lfbStrip"><span class="lfb-score-k">Session score · last '+stdPl(rows.length, 'session')+'</span>'+
+    '<div class="lfb-strip-c" role="img" aria-label="Session scores, oldest to newest: '+rows.map(function(r){ return r.s; }).join(', ')+'">'+
+    rows.map(function(r){ return '<span class="lfb-cell" title="'+esc(fmtDate(r.l.date)+' · '+r.l.day)+'"><i style="height:'+Math.max(3, Math.round(r.s * LFB_STRIP_PX / 100))+'px"></i><b>'+r.s+'</b></span>'; }).join('')+
+    '</div></div>';
+}
+/* Settings: the four switches (and the ghost's pace line), this device only. */
+function lfbCardHTML(){
+  const row = function(k, label, note){
+    const on = lfbOn(k), dis = k === 'pace' && !lfbOn('ghost');
+    return '<label class="lfb-sw'+(k === 'pace' ? ' sub' : '')+'"><input type="checkbox" style="width:auto;margin-top:2px" data-k="'+k+'"'+(on ? ' checked' : '')+(dis ? ' disabled' : '')+' onchange="lfbTap(this)">'+
+      '<span><b>'+label+'</b><span class="small">'+note+'</span></span></label>';
+  };
+  return '<div class="card" id="lfbCard"><p class="small">What LIVE shows between sets, and the score after a session. All worked out on this device from your own logs: free, and none of it changes what the app prescribes. This device only.</p>'+
+    row('ghost', 'Ghost session', 'Each set against the same set in your last normal session of this day.')+
+    row('pace', 'Pace line', 'Minutes ahead of or longer than that session. Never a race: rest as long as the set needs.')+
+    row('e1rm', 'e1RM chip', 'In the rest card: the set as an estimated 1RM, against your best and last time, with the PR watch.')+
+    row('plan', 'Plan of Record line', 'Which of this week’s priorities today’s session counts toward, and after, what it met.')+
+    row('score', 'Session score', 'Out of 100 after a session, for following its own plan. On the summary and the Log.')+'</div>';
+}
+
 /* ---- DELTA, live in-session ---- */
 let liveDeltaOpen = false;
 function liveDeltaToggle(){ liveDeltaOpen = !liveDeltaOpen; renderLive(); }
@@ -13402,6 +13847,7 @@ function showSummary(d){
   const fe = document.getElementById('sumFeel'); if(fe) fe.innerHTML = _sumLogId ? summaryFeelHTML(_sumLogId) : '';
   const xe = document.getElementById('sumExp'); if(xe) xe.innerHTML = (_sumLogId && typeof expSummaryHTML === 'function') ? expSummaryHTML(_sumLogId) : '';
   const de = document.getElementById('sumDrops'); if(de){ try{ de.innerHTML = _sumLogId ? summaryDropsHTML(_sumLogId) : ''; }catch(e){ de.innerHTML = ''; } }
+  try{ lfbSummaryApply(_sumLogId); }catch(e){}   // LIVE feedback: the score and the plan, nothing with both off
   document.getElementById('sumGrid').innerHTML =
     '<div class="s-cell"><div class="n">'+d.exercises+'</div><div class="l">Exercises</div></div>'+
     '<div class="s-cell"><div class="n">'+d.sets+'</div><div class="l">Sets</div></div>'+
@@ -13429,7 +13875,7 @@ function startRest(seconds, exIdx){
   rest = {running:true, endTime:Date.now()+seconds*1000, total:seconds, exIdx:exIdx, timer:setInterval(restTick,500)};
   mountRestTimer();
 }
-function stopRest(){ if(rest.timer) clearInterval(rest.timer); rest.running=false; rest.timer=null; const slot=document.getElementById('restSlot'); if(slot) slot.innerHTML=''; }
+function stopRest(){ if(rest.timer) clearInterval(rest.timer); rest.running=false; rest.timer=null; const slot=document.getElementById('restSlot'); if(slot) slot.innerHTML=''; lfbPrMerge(null); }
 function restTick(){ paintRest(); if(restSecsRemaining()<=0){ clearInterval(rest.timer); rest.timer=null; } }
 function adjustRest(d){ rest.endTime = Math.max(Date.now(), rest.endTime + d*1000); rest.total = Math.max(rest.total, restSecsRemaining()); paintRest(); }
 function skipRest(){ stopRest(); }
@@ -13443,7 +13889,9 @@ function mountRestTimer(){
     '<circle class="rt-fg" id="rtArc" cx="79" cy="79" r="70" stroke-dasharray="'+RT_C.toFixed(1)+'" stroke-dashoffset="0"></circle>'+
     '</svg><div class="rt-center"><div class="rt-time" id="rtTime">0:00</div><div class="rt-label" id="rtLabel">Rest</div></div></div>'+
     '<div class="rt-btns"><button onclick="adjustRest(-15)">−15s</button><button onclick="adjustRest(15)">+15s</button><button onclick="skipRest()">Skip</button></div>'+
-    (function(){ const t = restPreviewText(liveActiveIdx); return t ? '<div class="rt-next" id="rtNext">'+esc(t)+'</div>' : ''; })()+'</div>';
+    (function(){ const t = restPreviewText(liveActiveIdx); return t ? '<div class="rt-next" id="rtNext">'+esc(t)+'</div>' : ''; })()+
+    lfbChipHTML(rest.exIdx)+'</div>';   // LIVE feedback: '' with its switch off
+  lfbPrMerge(rest.exIdx);
   paintRest();
 }
 /* What comes after this rest (V4 stage 4): the next set's call and, on a plate-loaded lift, the plate

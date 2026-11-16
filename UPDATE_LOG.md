@@ -392,3 +392,16 @@ V5 never touched the part of the app that picks your weights. This does. I score
 **One new paid switch, off:** *Engine record in DELTA's nightly prompt*. DELTA is told which lifts keep passing up a jump. About 1 to 5 cents a month.
 
 Not built, because your history gave no reason to: a rule for a bad day (the engine stepped a weight back only twice in five months) and a rule for the first session after time off (your top weights did not drop after two or three weeks away from a lift). The trip in December is the first real test of the second one.
+
+## Something to read between sets, and a score after (Nov 16)
+
+Four things for the rest periods, all worked out on your phone from your own logs. Free, no sound, and none of it changes a weight, a rep target or a set count. Each one has its own switch in Settings, under LIVE feedback, and they are on to start. The switches are per device.
+
+- **The ghost session.** Under the set bar: the set you just logged against the same set in your last normal session of that day, "Bench Press · set 3 of 4 · last time 150 x 8, today 155 x 7". "Normal" means the same sessions the plateau watch counts: not a deload, not an easy or recover day you kept, not one you marked as not counting, not one saved after you forgot to end it. A second, quieter line gives the pace ("about 4 min ahead of last Tuesday"). It is never red and never says "behind", because a slower session is often a better-rested one. The pace line has its own switch if you'd rather not see it.
+- **The e1RM chip.** In the rest card: that set as an estimated 1RM, against your best and last time, with a small line of your last six clean sessions and today's point on the end. Hanging Leg Raise shows reps. It replaces the PR watch line while it is up, so you read one line, not two.
+- **The Plan of Record line.** At the top of LIVE: which of this week's priorities today counts toward ("Counts toward Plan of Record · 4 sessions logged (3 done)"). Only the ones a session can move. After the session, the summary says which it met or moved.
+- **The session score.** Out of 100 on the summary, and on every Log row, with your last 8 sessions as a strip. It has three parts: sets done (50), sets at the called weight and reps (30), and effort (20). It is judged against that session's own plan, so an easy or recover day you follow scores the same as a hard day you follow.
+  - **Going heavier than called, or doing extra sets, never raises it.** A heavier set counts as off the call. The score is for doing the plan, not beating it.
+  - **Effort only counts against you when it ran harder than the target.** If it also counted against you for feeling easy, the score would pay you to push harder, which is what the engine is built to stop.
+  - **On your 28 sessions that have a plan:** median 91. Sessions where you did every planned set land between 77 and 98, mostly 88 to 96. The 4 with a skipped lift land at 73 to 84. What usually keeps it under 100 is sets a little off the call: on your history, 57 sets were lighter than called, 35 heavier and 18 short of the rep range, out of 391.
+  - It feeds nothing: not the agents, the Standards, the engine or the plan. It is worked out each time it is shown and never saved.

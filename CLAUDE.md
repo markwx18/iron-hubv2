@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5277 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5341 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -163,6 +163,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
+| LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()` |
 | Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `nutTierCal()`, `nutTierPro()` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
 | Holds | `holdBlocks()`, `holdOn()`, `holdAdd()` / `holdCancel()`, `stdHeldBy()`, `holdContextLine()`, `holdCardHTML()`, `awayRun()`, `awayClean()` |
@@ -761,6 +762,29 @@ motion", and a fast-gain amber.
 - **DELTA's line is a paid switch** (`engContextLine()`): DELTA only, lifts whose jumps keep being passed up, capped at
   `ENG_PROMPT_MAX`, absent when there is nothing to say. Off, every prompt is byte-identical.
 - The replay rewinds logs only: the split, flags and settings are today's in both configurations.
+
+**LIVE feedback** (2026-11-16, his plan "LIVE Feedback"; per-device `uiPref` switches `live.ghost`, `live.ghostPace`,
+`live.e1rm`, `live.plan`, `live.score`, on by default, read through `lfbOn()`; no `OV` row because none of it is in `S`)
+- **Read-only and free.** Nothing here changes a prescription, a weight, a set count or a Standard. No call, no new
+  collection, no field on a log. With every switch off LIVE, the rest card, the summary overlay and the Log are
+  byte-identical to `v5n` (checked across builds on his state).
+- **No repaint of its own.** The ghost strip and the plan line are drawn by `renderLive()`; the chip is drawn into the
+  rest card by `mountRestTimer()`. Nothing new reacts to typing; it changes only when a set is logged.
+- **The ghost compares set for set, never by the clock** (`lfbGhost()`). Its reference (`lfbGhostRef()`) is the newest
+  session of the day key before today that `pwExcludeWhy(l, '')` passes and that was not `recovered`. The pace is a
+  second line, needs `ts` on both sessions, is never a status colour and never says "behind".
+- **The e1RM chip is the PR watch while it is up** (`lfbChipHTML()`, `lfbPrMerge()`): the card's `.lv-prw` line is
+  hidden in place and shown again by `stopRest()`. It reads `bestE1RM()` and `e1rmSeries(…, {excludeMod:true})` as they
+  are, less recovered sessions. A 1RM test, a deloaded lift or a deload week shows nothing; a bodyweight lift shows reps.
+- **The plan line names only checks a session can move** (`LFB_PLAN_MOVES`: sessions, planned, topSet), from
+  `planFor()` and `planVerdict()`, and writes nothing. No plan for the week, nothing.
+- **The session score is computed when read and feeds nothing** (`sessionScore(log)`, pure). It is judged against
+  `log.plan`; each lift is capped at its planned sets; a set is at the call by `s.p` (else the plan) with an
+  unloadable call allowing either gear neighbour (`lfbAtCall()`); a bodyweight lift is judged on reps. **Heavier than
+  called is off the call, and effort counts only when it ran harder than the target** (read from the planned sets
+  only), so going heavier, harder or longer can never raise it. A not-counted session or one with no plan has no
+  score. The weights `LFB_SCORE_W` (50/30/20) were checked on his 28 planned sessions: median 91, a skipped lift 73 to
+  84. Replay before moving them.
 
 | Stage | Status |
 |---|---|

@@ -3407,3 +3407,42 @@ targets and read as a leg-extension drop.
   (`includeOff`), so a gap in the numbers is never left unexplained.
 - No session in his history was marked when this shipped, so every new branch was false on his data. That is why no
   engine replay was run: with no mark, the engine reads exactly what it read before.
+
+### LIVE feedback (2026-11-16, `v5o`)
+
+**LIVE feedback** came from his plan of the same name: boredom between sets and no feedback while training. He chose
+four pieces (the ghost session, the live e1RM chip, the plan tie-in, the session score) and ruled out any narration or
+sound for now. Not built, and not to be built without his word: the 2D map lighting up per set, a flourish for a PR
+or a round number, a 10-second end-of-session recap.
+
+- **Where each piece is drawn.** The ghost strip sits right under `liveProgHTML()`, the plan line right under
+  `.lv-subbar`, both inside `renderLive()`'s one string, so they cost no repaint and inherit the input carry-over. The
+  chip is the last thing in `.resttimer`, after the next-set line, so it reads "Then 155 x 8", then the PR watch.
+- **Why the PR watch is hidden, not removed.** The rest card is cleared by `stopRest()` without a repaint (Skip, a new
+  set), so if `liveExHTML()` had stopped drawing `.lv-prw` while resting, skipping the rest would leave no PR line at
+  all. The line is always drawn; `lfbPrMerge()` sets `hidden` on it while the chip stands for it and `stopRest()` clears
+  it. `.lv-prw` is `display:flex`, which beats the `hidden` attribute, hence `.lv-prw[hidden]{display:none !important}`.
+- **The ghost's reference walks back past excluded sessions** rather than stopping at the newest one, so a deload week
+  never leaves him with no comparison. It keys on the day key, so a renamed day keeps its history and a strength
+  block's S1 compares with S1. The set compared is the one logged last by `ts` (with no times, the lift he is on), so
+  tapping Done does not blank the comparison as the next lift comes up.
+- **The score on his 28 planned sessions** (state of 2026-11-12, sessions through Nov 10, `score_replay.js` in that
+  session's scratchpad): median 91, p25 88, p75 94; every planned set done 77 to 98; a skipped lift 73 to 84. Done
+  averaged 96%, at the call 71%, effort 99%: on his history the effort part almost never moves (he taps inside 7 to 8),
+  and "at the call" is what separates sessions. The plan wanted a faithful session around 85 to 95 and a skipped lift
+  visibly lower; 50/30/20 already does that, so the weights were left as he wrote them.
+- **The first replay found bodyweight sets read as lighter than called** (Dips and Hanging Leg Raise logged at the
+  0.5-lb marker against a called 5). Bodyweight lifts are judged on reps now, through `pwBwLift()`, the watch's own test.
+- **Most off-call sets on his history are real**: machine weights a stack step lighter, and sets after a changed
+  per-set call (`s.p` follows what he did, so after a heavier first set the call for set 2 is the heavier weight, and
+  going back to the plan reads as off). The Abductor/Adductor Machine logs two exercises under one name (125 and 200
+  alternating), so it reads off on most sessions; that is the data, not the score.
+- **Why effort is one-sided.** The plan said "how close to target, not a higher score for more effort". A symmetric
+  part penalises feeling easy, so going heavier and harder on a session that felt easy would score higher than the
+  faithful one. The suite builds exactly that case. One-sided, a heavier set can only cost points.
+- **Byte-identity with the switches off** was checked across builds (`identity.js`): `v5n` and this build, each in
+  jsdom, his real state, his last D1 half done; LIVE's body, the rest card, the summary overlay, six Log rows and the
+  Log section all match exactly.
+- **Layout** was checked in a real browser at 393 and 320 px: no horizontal scroll, the ghost and plan lines wrap to two
+  or three lines, the chip fits in the rest card. The Log strip's bars were first sized in `%` and all drew the same
+  height (the label under each bar shrank them); they are sized in px now (`LFB_STRIP_PX`).

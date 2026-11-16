@@ -20357,6 +20357,255 @@ setTimeout(async () => {
     ev("save = window.__offSave; S = JSON.parse(window.__offS); ['__offS','__offSave','__offSaves','__offD'].forEach(function(k){ try{ delete window[k]; }catch(e){} });");
   }
 
+  // ===== LIVE feedback (2026-11-16, his "LIVE Feedback" plan): the ghost, the e1RM chip, the plan line, the score =====
+  // All read-only and on the device; each piece is a per-device switch, on until he turns it off. jsdom draws no
+  // layout, so these assert which branch was drawn and what it says; the look is checked in a real browser.
+  console.log('\n=== LIVE FEEDBACK ===');
+  try {
+    ev("window.__lfS = JSON.stringify(S); window.__lfPref = localStorage.getItem(UI_PREF_KEY); window.__lfSave = save; save = function(){};" +
+       "MODE = 'live'; liveEditSet = null; painOpenFor = null; painDraftLevel = 0; liveDeltaOpen = false; liveDockEff = ''; liveDockLever = null; stopRest();" +
+       "localStorage.removeItem(UI_PREF_KEY); window.__lfD = function(n){ return mesoAddDays(todayKey(), -n); };" +
+       "S.logs = []; S.sessionMeta = []; S.planRecord = []; S.readiness = []; S.practice = [];");
+    const J = (x) => JSON.parse(ev('JSON.stringify(' + x + ')'));
+    const dated = (o) => JSON.stringify(o).replace(/"__D(\d+)__"/g, '__lfD($1)').replace(/"__TODAY__"/g, 'todayKey()');
+    const val = (id) => ev("(document.getElementById('" + id + "')||{}).value");
+    const T = 1700000000000, MIN = 60000;
+    const sets = (rows, t0, step) => rows.map((r, k) => Object.assign({w: r[0], r: r[1]}, t0 === null ? {} : {ts: t0 + k * (step || 5) * MIN}, r[2] || {}));
+    const exL = (name, o) => Object.assign({name: name, sets: [], done: false, planned: 3, lo: 8, hi: 12, targetW: 100, repMode: 'hyp'}, o || {});
+    const setLive = (day, exs, extra) => ev('live = ' + dated(Object.assign({date: '__TODAY__', day: day, startedAt: T, curIdx: 0, trimmed: false, exercises: exs}, extra || {})) + '; liveActiveIdx = 0;');
+    const offAll = () => ev("['live.ghost','live.ghostPace','live.e1rm','live.plan','live.score'].forEach(function(k){ uiPrefSet(k, false); });");
+
+    // ---- with every switch off, nothing new is drawn anywhere ----
+    // Checked first, before any summary has made its box: the overlay must be the one it always was.
+    offAll();
+    setLive('D1', [exL('Zz LF Off Bench', {sets: sets([[100, 9]], T)})]);
+    ev("S.logs = [" + dated({id: 920001, date: '__D3__', day: 'D1', entries: [{exercise: 'Zz LF Off Bench', sets: sets([[95, 9]], T)}],
+       plan: {'Zz LF Off Bench': {w: 95, lo: 8, hi: 12, n: 3}}}) + "];");
+    ev("renderLive(); startRest(90, 0);");
+    const offBody = ev("document.getElementById('liveBody').innerHTML");
+    ok('LF off: LIVE draws no ghost strip, no plan line and no chip with every switch off', !/lv-ghost|lv-plan|lfbChip|lfb-/.test(offBody), offBody.slice(0, 200));
+    // An earlier summary this session (switches on) may already have made the box: off, it is emptied, and hidden.
+    ev("(function(){ var x = document.getElementById('sumLfb'); if(x){ x.innerHTML = 'stale'; } var l = S.logs[0]; showSummary({logId: l.id, sum: sessionSummary(l), exercises: 1, sets: 1, vol: 0, prs: [], note: ''}); })();");
+    ok('LF off: a box an earlier summary made is emptied', ev("(document.getElementById('sumLfb') || {innerHTML:''}).innerHTML") === '');
+    ev("(function(){ var x = document.getElementById('sumLfb'); if(x) x.remove(); var l = S.logs[0]; showSummary({logId: l.id, sum: sessionSummary(l), exercises: 1, sets: 1, vol: 0, prs: [], note: ''}); })();");
+    ok('LF off: a fresh summary overlay gets no new box (byte-identical markup)', ev("document.getElementById('sumLfb')") === null);
+    ev("summaryOverlay.classList.remove('show'); _sumLogId = null; stopRest();");
+    ok('LF off: the Log has no score and no strip', !/lg-score/.test(ev("logRowHTML(S.logs[0])")) && ev("lfbStripHTML()") === '');
+    ev("localStorage.removeItem(UI_PREF_KEY);");
+    ok('LF: every piece is on by default (a per-device pref he has never set)', ['ghost', 'pace', 'e1rm', 'plan', 'score'].every(k => ev("lfbOn('" + k + "')") === true) && ev("lfbOn('nope')") === false);
+
+    // ---- 1. the ghost session ----
+    // His D1 history, newest first: marked not counted, recovered, a kept easy call, a deload, then the clean one.
+    // Each excluded one is newer than the clean one, so dropping any single exclusion moves the reference.
+    const g = (id, n, extra, bench, row, t0) => Object.assign({id: id, date: '__D' + n + '__', day: 'D1',
+      entries: [{exercise: 'Zz Ghost Bench', sets: sets(bench, t0)}, {exercise: 'Zz Ghost Row', sets: sets(row, t0 === null ? null : t0 + 15 * MIN)}]}, extra);
+    ev("S.logs = [" + [
+      g(920101, 9, {}, [[150, 8], [150, 7], [145, 7]], [[120, 10], [120, 10], [120, 9]], T),   // every set differs, so the wrong set cannot pass
+      g(920102, 6, {deload: true}, [[100, 8], [100, 8]], [[80, 10]], T),
+      g(920103, 4, {call: {call: 'easy', off: false}}, [[140, 9], [140, 9]], [[110, 10]], T),
+      g(920104, 3, {recovered: true}, [[145, 9], [145, 9]], [[115, 10]], T),
+      g(920105, 2, {}, [[130, 6], [130, 6]], [[100, 10]], T),
+      Object.assign(g(920106, 1, {}, [[160, 5]], [[130, 8]], T), {day: 'D2'}),
+      Object.assign(g(920107, 5, {}, [[150, 8], [150, 8]], [[120, 10]], null), {day: 'D3'})
+    ].map(dated).join(',') + "]; S.sessionMeta = [{id:920105, date:__lfD(2), off:{at:1}}];");
+    ok('ghost: the reference is the newest CLEAN session of the day: not marked not counted, not recovered, not an easy call, not a deload, not another day',
+       ev("(lfbGhostRef('D1', todayKey()) || {}).id") === 920101, String(ev("(lfbGhostRef('D1', todayKey()) || {}).id")));
+    const T2 = T + 86400000;
+    setLive('D1', [exL('Zz Ghost Bench', {planned: 4, lo: 6, hi: 10, targetW: 155, sets: sets([[155, 7], [155, 7]], T2, 2)}), exL('Zz Ghost Row', {targetW: 120})]);
+    let gh = ev("lfbGhostHTML()");
+    ok('ghost: set for set: set 2 today against set 2 last time', gh.indexOf('<b>Zz Ghost Bench</b> · set 2 of 4 · last time 150 × 7, today 155 × 7') >= 0, gh);
+    ok('ghost: the pace is a second, plain line: minutes ahead at the same number of sets (2 min against 5)', /class="lv-ghost-p">About 3 min ahead of your .+ session</.test(gh), gh);
+    setLive('D1', [exL('Zz Ghost Bench', {planned: 4, lo: 6, hi: 10, targetW: 155, sets: sets([[155, 7], [155, 7]], T2, 9)})]);
+    gh = ev("lfbGhostHTML()");
+    ok('ghost: a slower session is never "behind" and never a status colour', /About 4 min longer than your .+ session at this point/.test(gh) && !/behind|var\(--bad\)|var\(--warn\)/i.test(gh), gh);
+    setLive('D1', [exL('Zz Ghost Bench', {planned: 4, lo: 6, hi: 10, targetW: 155, sets: sets([[155, 7], [155, 7]], T2, 6)})]);
+    ok('ghost: within a couple of minutes it is on the same pace', /On the pace of your /.test(ev("lfbGhostHTML()")));
+    ok('ghost: a session within the week is named by its weekday', ev("lfbWhen(__lfD(3), todayKey())") === 'last ' + ev("new Date(__lfD(3)+'T12:00:00').toLocaleDateString('en-US', {weekday:'long'})"));
+    ev("uiPrefSet('live.ghostPace', false);");
+    gh = ev("lfbGhostHTML()");
+    ok('ghost: the pace line has its own switch, and the set comparison stays without it', !/lv-ghost-p/.test(gh) && /set 2 of 4/.test(gh), gh);
+    ev("uiPrefSet('live.ghostPace', true);");
+    setLive('D3', [exL('Zz Ghost Bench', {planned: 4, sets: sets([[155, 7], [155, 7]], T2, 2)})]);
+    gh = ev("lfbGhostHTML()");
+    ok('ghost: an untimed reference gives the set comparison alone', /last time 150 × 8, today 155 × 7/.test(gh) && !/lv-ghost-p/.test(gh) && ev("lfbGhost().pace") === null, gh);
+    setLive('D9', [exL('Zz Ghost Bench', {planned: 4, sets: sets([[155, 7]], T2)})]);
+    ok('ghost: with no reference at all it shows nothing', ev("lfbGhostHTML()") === '' && ev("lfbGhost()") === null);
+    setLive('D1', [exL('Zz Ghost Bench', {planned: 3, sets: sets([[155, 7], [155, 7], [155, 6], [150, 8]], T2, 2)})]);
+    gh = ev("lfbGhostHTML()");
+    ok('ghost: a set beyond last time’s says where last time stopped', gh.indexOf('set 4 of 4 · today 150 × 8, last time stopped at 3 sets') >= 0, gh);
+    // Drawn by the repaint he already gets, and a repaint mid-set keeps what he typed.
+    setLive('D1', [exL('Zz Ghost Bench', {planned: 4, lo: 6, hi: 10, targetW: 155, sets: sets([[155, 7], [155, 7]], T2, 2)}), exL('Zz Ghost Row', {targetW: 120})]);
+    ev("renderLive();");
+    const ghTxt = ev("(document.getElementById('lvGhost')||{}).textContent");
+    ok('ghost: renderLive() draws the strip under the set segments', !!ghTxt && ev("document.querySelector('#liveBody .lv-prog').nextElementSibling.id") === 'lvGhost', ghTxt);
+    ev("document.getElementById('dockW').value = '160'; document.getElementById('dockR').value = '6'; liveLogLabel();");
+    ok('ghost: typing a set changes nothing in it', ev("document.getElementById('lvGhost').textContent") === ghTxt);
+    ev("pickEff('solid');");
+    ok('ghost: a repaint mid-set keeps the typed weight and reps, and the strip with them', val('dockW') === '160' && val('dockR') === '6' && ev("document.getElementById('lvGhost').textContent") === ghTxt, val('dockW') + '/' + val('dockR'));
+    ev("uiPrefSet('live.ghost', false);");
+    ok('ghost: off, nothing is drawn and the pace line goes with it', ev("lfbGhostHTML()") === '' && ev("lfbOn('pace')") === false);
+    ev("uiPrefSet('live.ghost', true); pickEff('solid');");
+
+    // ---- 2. the e1RM chip ----
+    const c = (id, n, nm, rows, extra) => Object.assign({id: id, date: '__D' + n + '__', day: 'D2', entries: [{exercise: nm, sets: sets(rows, null)}]}, extra || {});
+    ev("S.logs = [" + [
+      c(920201, 20, 'Zz Chip Press', [[100, 10]]), c(920202, 15, 'Zz Chip Press', [[115, 6]]), c(920203, 10, 'Zz Chip Press', [[110, 6]]),
+      c(920204, 6, 'Zz Chip Press', [[150, 10]], {deload: true}), c(920205, 4, 'Zz Chip Press', [[95, 10]], {recovered: true}),
+      c(920301, 8, 'Hanging Leg Raise', [[0.5, 12], [0.5, 10]]), c(920302, 5, 'Hanging Leg Raise', [[0.5, 15], [0.5, 12]]), c(920303, 3, 'Hanging Leg Raise', [[0.5, 14], [0.5, 11]])
+    ].map(dated).join(',') + "]; S.sessionMeta = [];");
+    setLive('D2', [exL('Zz Chip Press', {lo: 6, hi: 10, targetW: 105, sets: sets([[105, 9]], T2)})]);
+    let ch = ev("lfbChipHTML(0)");
+    // 105 x 9 is 136.5; the best (deload left out) is 115 x 6 = 138; last clean session 110 x 6 = 132. The recovered
+    // session (95 x 10 = 126.7) is newer, and must not be "last time".
+    ok('chip: this set as an estimate, against the best and last time', /<b>e1RM 137<\/b><span class="lfb-est">estimate<\/span>/.test(ch) && ch.indexOf('best 138 (−1) · last time 132 (+5)') >= 0, ch);
+    ok('chip: the best is bestE1RM() as it is', ev("Math.round(bestE1RM('Zz Chip Press'))") === 138);
+    ok('chip: the sparkline is the clean sessions and today, through the chart kit', /aria-label="Estimated 1RM, the last 3 clean sessions and today"/.test(ch) && /<svg class="ck"/.test(ch) && J("lfbChip(0).pts").length === 4);
+    setLive('D2', [exL('Zz Chip Press', {lo: 6, hi: 10, targetW: 110, sets: sets([[110, 9]], T2)})]);
+    ch = ev("lfbChipHTML(0)");
+    ok('chip: a set past the best says so, and promises no PR it has already beaten', /new best estimate<\/b> \(was 138\)/.test(ch) && !/PR watch/.test(ch), ch);
+    ok('chip: a deloaded lift, a 1RM test and a set marked as a test say nothing',
+       ev("(function(){ live.exercises[0]._deload = true; var a = lfbChipHTML(0); delete live.exercises[0]._deload; live.exercises[0]._1rm = true; var b = lfbChipHTML(0); delete live.exercises[0]._1rm; live.exercises[0].sets[0].rm = 1; var d = lfbChipHTML(0); delete live.exercises[0].sets[0].rm; return a + b + d; })()") === '');
+    setLive('D2', [exL('Hanging Leg Raise', {lo: 12, hi: 20, targetW: 0.5, sets: sets([[0.5, 13]], T2)})]);
+    ch = ev("lfbChipHTML(0)");
+    ok('chip: a bodyweight lift shows reps, as the watch does', /<b>13 reps<\/b>/.test(ch) && ch.indexOf('best 15 reps (−2) · last time 14 reps (−1)') >= 0 && !/e1RM/.test(ch), ch);
+    // One line, not two: the PR watch folds into the chip while it is up, and comes back when the rest card goes.
+    setLive('D2', [exL('Zz Chip Press', {lo: 6, hi: 10, targetW: 105, sets: sets([[105, 9]], T2)})]);
+    ev("renderLive();");
+    ok('chip: control: the lift card carries a PR watch line before the rest starts', ev("!!document.querySelector('#liveex-0 .lv-prw') && !document.querySelector('#liveex-0 .lv-prw').hidden"));
+    ev("window.__lfRL = renderLive; window.__lfRLn = 0; renderLive = function(){ window.__lfRLn++; return window.__lfRL.apply(this, arguments); }; window.__lfDock = document.getElementById('dockW');");
+    ev("startRest(90, 0);");
+    const pwTxt = ev("livePrWatch(live.exercises[0], intraAdvice(live.exercises[0])).txt");
+    ch = ev("(document.getElementById('lfbChip')||{}).outerHTML || ''");
+    ok('chip: it sits in the rest card, and carries the PR watch line', ev("!!document.querySelector('#restSlot .resttimer #lfbChip')") && ch.indexOf('<b>PR watch</b> · ' + pwTxt) >= 0, ch);
+    ok('chip: ...so the card’s own PR watch line is hidden: he reads one line', ev("document.querySelector('#liveex-0 .lv-prw').hidden") === true);
+    ok('chip: mounting it repaints nothing (the dock is the same node, renderLive() was not called)', ev("window.__lfRLn") === 0 && ev("document.getElementById('dockW') === window.__lfDock"));
+    ev("skipRest();");
+    ok('chip: when the rest card goes, the PR watch line comes back', ev("!document.getElementById('lfbChip') && document.querySelector('#liveex-0 .lv-prw').hidden === false"));
+    ev("renderLive = window.__lfRL; delete window.__lfRL; delete window.__lfRLn; delete window.__lfDock;");
+    ev("uiPrefSet('live.e1rm', false); renderLive(); startRest(90, 0);");
+    ok('chip: off, the rest card is the one it was and the PR watch line stays', ev("!document.getElementById('lfbChip') && document.querySelector('#liveex-0 .lv-prw').hidden === false"));
+    ev("stopRest(); uiPrefSet('live.e1rm', true);");
+
+    // ---- 3. the Plan of Record tie-in ----
+    ev("S.overhaul = Object.assign({}, S.overhaul || {}, {planRecord:true}); S.logs = []; S.readiness = [];");
+    const wk = ev("weekKeyOf(todayKey())"), sun = ev("mesoAddDays(weekKeyOf(todayKey()), 6)");
+    const planRow = (id, at, lift) => ({id: id, week: wk, by: 'me', at: at, pri: [
+      {standard: 'show', check: {type: 'sessions', n: 7}, byDate: sun},
+      {standard: 'recovery', check: {type: 'checkins', n: 3}, byDate: sun},
+      {standard: 'lifts', check: {type: 'topSet', lift: lift}, byDate: sun}]});
+    ev("S.planRecord = [" + JSON.stringify(planRow('lfp1', 1, 'Zz Plan Bench')) + "];");
+    ok('plan: control: the fixture is a plan the app stands behind', ev("!!planFor(weekKeyOf(todayKey()))"));
+    setLive('D1', [exL('Zz Plan Bench'), exL('Zz Plan Row')]);
+    let pl = ev("lfbPlanLineHTML()");
+    ok('plan: the line names what today can move: the session count and today’s lift', /Counts toward Plan of Record/.test(pl) && pl.indexOf('7 sessions logged (0 done)') >= 0 && pl.indexOf('Zz Plan Bench: a set at the weight the app called, in its rep range') >= 0, pl);
+    ok('plan: ...and nothing a session cannot move (morning check-ins)', !/check-in/.test(pl), pl);
+    ev("renderLive();");
+    ok('plan: drawn once, in LIVE’s header area under the stage line', ev("(document.getElementById('lvPlan')||{}).previousElementSibling.className") === 'lv-subbar');
+    ev("S.planRecord.push(" + JSON.stringify(planRow('lfp2', 2, 'Zz Not Today')) + ");");
+    pl = ev("lfbPlanLineHTML()");
+    ok('plan: a lift check for a lift not in today’s session is not shown', !/Zz Not Today/.test(pl) && /7 sessions logged/.test(pl), pl);
+    ev("S.logs.push(" + dated({id: 920401, date: '__TODAY__', day: 'D2', entries: [{exercise: 'Zz Other', sets: [{w: 50, r: 10}]}]}) + ");");
+    ok('plan: a second session the same day does not count toward the number of sessions', !/sessions logged/.test(ev("lfbPlanLineHTML()")));
+    ev("S.logs = []; S.planRecord = [];");
+    ok('plan: a week with no Plan of Record shows nothing', ev("lfbPlanLineHTML()") === '');
+    ev("S.planRecord = [" + JSON.stringify(planRow('lfp1', 1, 'Zz Plan Bench')) + "];");
+    // After: which priority this session met or moved.
+    const plog = {id: 920402, date: '__TODAY__', day: 'D1', entries: [{exercise: 'Zz Plan Bench', sets: [{w: 100, r: 9, p: {w: 100, lo: 8, hi: 12}}, {w: 100, r: 7, p: {w: 100, lo: 8, hi: 12}}]}],
+                  plan: {'Zz Plan Bench': {w: 100, lo: 8, hi: 12, n: 2}}};
+    ev("S.logs.push(" + dated(plog) + ");");
+    const after = J("lfbPlanAfter(S.logs[S.logs.length - 1]).map(function(x){ return x.text; })");
+    ok('plan: after, the summary says what this session met and moved', after.length === 2 && /^Counted toward: 7 sessions logged · Open · 1 of 7 so far$/.test(after[0]) && /^Met: Zz Plan Bench: a set at the weight the app called, in its rep range$/.test(after[1]), JSON.stringify(after));
+    ev("S.logs.push(" + dated({id: 920403, date: '__TODAY__', day: 'D1', entries: [{exercise: 'Zz Plan Bench', sets: [{w: 95, r: 9, p: {w: 100, lo: 8, hi: 12}}]}],
+       plan: {'Zz Plan Bench': {w: 100, lo: 8, hi: 12, n: 1}}}) + ");");
+    ok('plan: after, a second session that trained the lift off the call moved nothing', J("lfbPlanAfter(S.logs[S.logs.length - 1])").length === 0);
+    ev("S.logs.pop();");
+    const keepS = ev("JSON.stringify(S)");
+    ev("lfbPlanToday(); lfbPlanLineHTML(); lfbPlanAfter(S.logs[S.logs.length - 1]); lfbGhostHTML(); lfbChipHTML(0); sessionScore(S.logs[S.logs.length - 1]); lfbStripHTML(); logRowHTML(S.logs[S.logs.length - 1]);");
+    ok('LF: none of it writes anything: S is byte-identical after every reader', ev("JSON.stringify(S)") === keepS);
+
+    // ---- 4. the session score ----
+    const tgt = J("rpeTargetFor(__lfD(1))"), mid = (tgt.lo + tgt.hi) / 2;
+    const LV = {mid: Math.round((10 - mid) * 25), easy: 100, hard: 0};
+    const st = (w, r, pw, lo, ef) => ({w: w, r: r, ef: ef, p: {w: pw, lo: lo, hi: lo + 4}});
+    // Messy on purpose: one set short of its reps and one lighter, so "done" and "at the call" read differently.
+    const scLog = (o) => {
+      o = o || {};
+      const k = o.k || 1, ef = o.ef !== undefined ? o.ef : LV.mid, A = o.A || 100;
+      const plan = {'Zz Sc Press': {w: 100 * k, lo: 8, hi: 12, n: 3}, 'Zz Sc Row': {w: 80 * k, lo: 8, hi: 12, n: 3}, 'Zz Sc Raise': {w: 20 * k, lo: 12, hi: 20, n: 2}};
+      const ents = [
+        {exercise: 'Zz Sc Press', sets: [st(A * k, 10, 100 * k, 8, ef), st(A * k, 9, 100 * k, 8, ef), st(A * k, 7, 100 * k, 8, ef)].concat(o.extra ? [st(100 * k, 10, 100 * k, 8, o.extraEf !== undefined ? o.extraEf : ef), st(100 * k, 10, 100 * k, 8, o.extraEf !== undefined ? o.extraEf : ef)] : [])},
+        {exercise: 'Zz Sc Row', sets: [st(80 * k, 10, 80 * k, 8, ef), st(75 * k, 10, 80 * k, 8, ef), st((o.rowHeavy ? 85 : 80) * k, 9, 80 * k, 8, ef)]},
+        {exercise: 'Zz Sc Raise', sets: [st(20 * k, 15, 20 * k, 12, ef), st(20 * k, 13, 20 * k, 12, ef)]}];
+      const l = {id: o.id || 920500, date: '__D1__', day: 'D1', entries: o.skipRaise ? ents.slice(0, 2) : ents, plan: plan};
+      if(o.removeRaise){ delete plan['Zz Sc Raise']; l.entries = ents.slice(0, 2); l.removed = ['Zz Sc Raise']; }
+      if(o.oneRM){ plan['Zz Sc 1RM'] = {w: 200, lo: 1, hi: 1, n: 3}; l.entries = l.entries.concat([{exercise: 'Zz Sc 1RM', sets: [{w: 180, r: 1, rm: 1}, {w: 195, r: 1, rm: 1}]}]); }
+      Object.assign(l, o.extraLog || {});
+      return dated(l);
+    };
+    const SC = (o) => J('sessionScore(' + scLog(o) + ')');
+    const fa = SC();
+    ok('score: a faithful but messy session lands in the 90s, not at 100 (one set short, one lighter)', fa && fa.score === 93 && fa.parts.done === 1 && fa.parts.call === 0.75 && fa.parts.eff === 1, JSON.stringify(fa));
+    ok('score: its one plain line names what cost the points', /^2 of 8 sets off the call \(1 lighter, 1 under the rep range\)\.$/.test(fa.why), fa.why);
+    const sk = SC({skipRaise: true});
+    ok('score: a skipped lift is visibly lower, and the line says which', sk.score === 78 && sk.score < fa.score && /2 planned sets not done \(Zz Sc Raise skipped\)/.test(sk.why), JSON.stringify(sk));
+    const rm = SC({removeRaise: true});
+    ok('score: a planned lift he removed from the session counts as not done too', rm.score < fa.score && rm.planned === 9 && rm.skipped.indexOf('Zz Sc Raise') >= 0, JSON.stringify(rm));
+    const rc = SC({k: 0.85, ef: LV.easy, extraLog: {call: {call: 'recover', off: false}}});
+    ok('score: a recover day followed faithfully, and felt easy, scores exactly what the hard day does', rc.score === fa.score && rc.parts.eff === 1 && /^Scored against today’s recover call\./.test(rc.why), JSON.stringify(rc));
+    const dl = SC({k: 0.6, extraLog: {deload: true}});
+    ok('score: a deload is scored against the deload’s plan; its effort is not read, and the rest carry the weight', dl.parts.eff === null && dl.score === Math.round((50 * 1 + 30 * 0.75) / 80 * 100) && dl.shaped === 'deload', JSON.stringify(dl));
+    const hv = SC({A: 110});
+    ok('score: THE KEY CASE: heavier than prescribed scores below the faithful session, and the line says why', hv.score < fa.score && hv.heavy === 3 && /\(3 heavier than called, 1 lighter\)\. The score counts doing the plan, not beating it\./.test(hv.why), JSON.stringify(hv));
+    const ex2 = SC({extra: true});
+    ok('score: extra sets add nothing (each lift is capped at its plan)', ex2.score === fa.score && ex2.done === 8, JSON.stringify(ex2));
+    // Heavier AND harder, against a faithful session that felt easy: a symmetric effort part would pay the heavier one.
+    const easyF = SC({ef: LV.easy}), hvHard = SC({rowHeavy: true, ef: LV.hard});
+    ok('score: feeling easy is never a loss, and going heavier and harder never pays', easyF.score === fa.score && hvHard.score < easyF.score, easyF.score + ' vs ' + hvHard.score);
+    const hot = SC({ef: LV.hard});
+    ok('score: effort counts against him when it ran harder than the target', hot.parts.eff === Math.max(0, 1 - (10 - tgt.hi) / 2) && hot.score < fa.score && /^Effort ran harder than the target: RPE 10 against /.test(hot.why), JSON.stringify(hot));
+    ok('score: easy extra sets cannot pull a hard session’s effort back to target (effort reads the planned sets only)', SC({ef: LV.hard, extra: true, extraEf: LV.easy}).score === hot.score);
+    ok('score: a 1RM test inside the session is left out of it', SC({oneRM: true}).score === fa.score);
+    ok('score: an unloadable call counts either neighbour his gear can make, and nothing else',
+       ev("gearLoadable('Barbell Bench Press', 152.5)") === false && ev("lfbAtCall('Barbell Bench Press', 150, 152.5)") === true && ev("lfbAtCall('Barbell Bench Press', 155, 152.5)") === true &&
+       ev("lfbAtCall('Barbell Bench Press', 145, 152.5)") === false && ev("lfbAtCall('Barbell Bench Press', 160, 155)") === false);
+    const bwS = J('sessionScore(' + dated({id: 920510, date: '__D1__', day: 'D1', plan: {'Hanging Leg Raise': {w: 5, lo: 12, hi: 20, n: 2}},
+      entries: [{exercise: 'Hanging Leg Raise', sets: [{w: 0.5, r: 14, p: {w: 5, lo: 12, hi: 20}}, {w: 0.5, r: 12, p: {w: 5, lo: 12, hi: 20}}]}]}) + ')');
+    ok('score: a bodyweight lift at the 0.5 marker is judged on its reps, not as "lighter"', bwS && bwS.parts.call === 1 && bwS.light === 0, JSON.stringify(bwS));
+    ok('score: no plan behind a session, no score', ev("sessionScore({id:920520, date:todayKey(), day:'D1', entries:[{exercise:'X', sets:[{w:1, r:1}]}]})") === null);
+    ev("S.sessionMeta = [{id:920521, date:__lfD(1), off:{at:1}}];");
+    ok('score: a session he marked not counted has no score', ev('sessionScore(' + scLog({id: 920521}) + ')') === null && ev('!!sessionScore(' + scLog({id: 920522}) + ')'));
+    ev("S.sessionMeta = [];");
+    // Where it shows: the summary, each Log row, and the last sessions as a strip. Never stored.
+    ev("S.logs = [" + Array.from({length: 10}, (_, i) => scLog({id: 920600 + i, skipRaise: i === 9, extraLog: {date: '__D' + (12 - i) + '__'}})).join(',') + "];");
+    ev("(function(){ var l = S.logs[9]; showSummary({logId: l.id, sum: sessionSummary(l), exercises: 2, sets: 6, vol: 0, prs: [], note: ''}); })();");
+    const sumH = ev("(document.getElementById('sumLfb')||{}).innerHTML || ''");
+    ok('score: the summary shows the score, its three parts and the line', /<b>78<\/b><span>\/100<\/span>/.test(sumH) && /Done 75% · At the call 67% · Effort 100%/.test(sumH) && /Zz Sc Raise skipped/.test(sumH) &&
+       ev("document.getElementById('sumLfb').previousElementSibling.id") === 'sumFacts', sumH);
+    ok('score: computed when read: nothing was written onto the log or into S', ev("S.logs[9].score === undefined && !('score' in S.logs[9])") && !/"score"/.test(ev("JSON.stringify(S.logs)")));
+    ev("summaryOverlay.classList.remove('show'); _sumLogId = null;");
+    ok('score: each Log row carries its score, with the word', /<span class="lg-score" title="Session score">93 <span>score<\/span><\/span>/.test(ev("logRowHTML(S.logs[0])")));
+    const strip = ev("lfbStripHTML()");
+    const cells = (strip.match(/class="lfb-cell"/g) || []).length;
+    ok('score: the Log strip is the last 8 sessions, oldest to newest', cells === 8 && /Session score · last 8 sessions/.test(strip) && /aria-label="Session scores, oldest to newest: 93, 93, 93, 93, 93, 93, 93, 78"/.test(strip), strip.slice(0, 300));
+    ev("uiPrefSet('live.score', false);");
+    ok('score: off, no row score and no strip', ev("lfbStripHTML()") === '' && !/lg-score/.test(ev("logRowHTML(S.logs[0])")));
+
+    // ---- Settings: the switches are his tap, this device only ----
+    ev("localStorage.removeItem(UI_PREF_KEY); renderSettings();");
+    ok('settings: one card, five switches, all on to start', ev("document.querySelectorAll('#lfbCard input[type=checkbox][data-k]').length") === 5 && ev("document.querySelectorAll('#lfbCard input:checked').length") === 5);
+    const sBefore = ev("JSON.stringify(S)");
+    ev("(function(){ var b = document.querySelector('#lfbCard input[data-k=\"ghost\"]'); b.checked = false; lfbTap(b); })();");
+    ok('settings: a tap turns one off for this device, never in S, and the pace line follows the ghost', ev("uiPref()['live.ghost']") === false && ev("JSON.stringify(S)") === sBefore &&
+       ev("document.querySelector('#lfbCard input[data-k=\"pace\"]').disabled") === true);
+  } catch (e) {
+    ok('LIVE feedback section', false, e.stack);
+  } finally {
+    ev("try{ stopRest(); }catch(e){} live = null; MODE = 'review'; liveDockEff = ''; liveDockLever = null; save = window.__lfSave; S = JSON.parse(window.__lfS);" +
+       "try{ if(window.__lfPref === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, window.__lfPref); }catch(e){}" +
+       "try{ summaryOverlay.classList.remove('show'); _sumLogId = null; var x = document.getElementById('sumLfb'); if(x) x.remove(); }catch(e){}" +
+       "['__lfS','__lfPref','__lfSave','__lfD'].forEach(function(k){ try{ delete window[k]; }catch(e){} });");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);
