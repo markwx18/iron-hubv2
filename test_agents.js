@@ -7790,7 +7790,7 @@ setTimeout(async () => {
 
     // --- ladder shape ---
     ok('calorie ladder is seven buckets', ev("nutBuckets('cal').length") === 7, 'n=' + ev("nutBuckets('cal').length"));
-    ok('protein ladder is eight buckets', ev("nutBuckets('pro').length") === 8, 'n=' + ev("nutBuckets('pro').length"));
+    ok('protein ladder is fourteen buckets (up to 220+)', ev("nutBuckets('pro').length") === 14, 'n=' + ev("nutBuckets('pro').length"));
     // The invariant that keeps a pill's colour and the history badge it produces in agreement:
     // both come from the same two classifiers, so a bucket must classify as its own tier.
     ok('every calorie bucket midpoint classifies as that bucket’s own tier',
@@ -7809,7 +7809,7 @@ setTimeout(async () => {
     ev("S.nutrition = []; nutExact = false; nutPick = {cal:null, pro:null};");
     ev('renderFuel')();
     ok('the ladder renders as tappable pills',
-       ev("document.querySelectorAll('#fuel .nut-pill').length") === 15,
+       ev("document.querySelectorAll('#fuel .nut-pill').length") === 21,
        'n=' + ev("document.querySelectorAll('#fuel .nut-pill').length"));
     ev(`(function(){
           var g = document.querySelectorAll('#fuel .nut-grp');
@@ -13831,7 +13831,7 @@ setTimeout(async () => {
     ok('fuel: yesterday’s row is not today’s: not logged, and no arc', rc.big === '—' && rc.sub === 'not logged yet' && rc.arcs === 1, JSON.stringify(rc));
     ok('fuel: the rings come first, then the ladder, then the planner', ev("document.getElementById('fuel').firstElementChild.classList.contains('fu-rings')") &&
        ev("(function(){ var h = document.getElementById('fuel').innerHTML; return h.indexOf('nut-pill') > 0 && h.indexOf('nut-pill') < h.indexOf('Close Today'); })()"));
-    ok('fuel: the tap ladder is here now, all 15 ranges', qa('#fuel .nut-pill').length === 15);
+    ok('fuel: the tap ladder is here now, all 21 ranges', qa('#fuel .nut-pill').length === 21);
     ev("(function(){ var g = document.querySelectorAll('#fuel .nut-grp'); g[0].querySelectorAll('.nut-pill')[3].click(); g[1].querySelectorAll('.nut-pill')[5].click(); })(); document.getElementById('nDate').value = '2026-10-05'; addNutrition();");
     const logged = JSON.parse(ev("JSON.stringify(S.nutrition.find(function(n){ return n.date === '2026-10-05'; }) || null)"));
     ok('fuel: a tap logs the range midpoint as an estimate', logged && logged.cals === 3800 && logged.protein === 145 && logged.est === true, JSON.stringify(logged));
@@ -14488,13 +14488,13 @@ setTimeout(async () => {
           {exercise: 'Lying Leg Curl', weight: 90, reps: 6, e1rm: 108, prev: 104, gain: 4, date: '2026-10-12', t: 1}]);
         S.split = Object.assign({}, S.split, {D6: {name: 'Legs', exercises: ['Lying Leg Curl', {name: 'Hammer Curl', inc: 5}]}});
         S.meso = {template: null, active: {startedAt: '2026-10-05', startKey: '2026-10-05', weeks: [], splits: {bx: {status: 'approved', split: {S1: {name: 'a', exercises: [{name: 'Lying Leg Curl', inc: 5, sets: 2}]}}}}}};
-        S.dataFixes = ['ipm-plip-2026-09-19'];
+        S.dataFixes = ['ipm-plip-2026-09-19', 'heavy-slots-2026-11-21'];
         S.logs.forEach(function(l){ if(/^lc/.test(String(l.id))) l.t = 1; });`);
     const sets = (id) => JSON.parse(ev("JSON.stringify(S.logs.find(function(l){ return l.id === '" + id + "'; }))"));
     ev("window.__lcSR = syncReady; syncReady = function(){ return true; }; S.settings.autoSync = true;");
-    ok('run: on a synced device whose pull did not succeed, nothing changes yet', ev('dataFixesRun(false)') === 0 && sets('lc1').entries[0].sets[0].w === 35 && ev('S.dataFixes.length') === 1);
+    ok('run: on a synced device whose pull did not succeed, nothing changes yet', ev('dataFixesRun(false)') === 0 && sets('lc1').entries[0].sets[0].w === 35 && ev('S.dataFixes.length') === 2);
     ev("window.__lcT = S.meta.changedAt; S.meta.changedAt = 1;");
-    ok('run: after a good pull it applies once', ev('dataFixesRun(true)') === 1 && JSON.stringify(ev('S.dataFixes')) === '["ipm-plip-2026-09-19","llc-per-side-2026-10-05"]');
+    ok('run: after a good pull it applies once', ev('dataFixesRun(true)') === 1 && JSON.stringify(ev('S.dataFixes')) === '["ipm-plip-2026-09-19","heavy-slots-2026-11-21","llc-per-side-2026-10-05"]');
     const a = sets('lc1'), b = sets('lc2'), c = sets('lc3');
     ok('fix: every set of the lift through Oct 5 is doubled', JSON.stringify(a.entries[0].sets.map(s => s.w)) === '[70,70]' && JSON.stringify(b.entries[0].sets.map(s => s.w)) === '[90,90]');
     ok('fix: and what was prescribed, planned and decided with it', JSON.stringify(b.entries[0].sets.map(s => s.p.w)) === '[80,90]' && b.plan['Lying Leg Curl'].w === 80 &&
@@ -14512,10 +14512,10 @@ setTimeout(async () => {
     ok('run: never twice', ev('dataFixesRun(true)') === 0 && sets('lc1').entries[0].sets[0].w === 70);
     // the mark travels with the data: a device pulling the corrected snapshot does not apply it again
     ev("window.__lcSnap = JSON.parse(JSON.stringify(S));");
-    ev("S.dataFixes = ['ipm-plip-2026-09-19']; S.logs.find(function(l){ return l.id === 'lc1'; }).entries[0].sets[0].w = 35;");
+    ev("S.dataFixes = ['ipm-plip-2026-09-19', 'heavy-slots-2026-11-21']; S.logs.find(function(l){ return l.id === 'lc1'; }).entries[0].sets[0].w = 35;");
     ev("applyPulled(window.__lcSnap); delete window.__lcSnap;");
     ok('sync: the mark arrives with the corrected data, so the other device leaves it alone', ev('dataFixesRun(true)') === 0 && sets('lc1').entries[0].sets[0].w === 70);
-    ev("syncReady = function(){ return false; }; S.dataFixes = ['ipm-plip-2026-09-19']; S.logs.find(function(l){ return l.id === 'lc1'; }).entries[0].sets[0].w = 35;");
+    ev("syncReady = function(){ return false; }; S.dataFixes = ['ipm-plip-2026-09-19', 'heavy-slots-2026-11-21']; S.logs.find(function(l){ return l.id === 'lc1'; }).entries[0].sets[0].w = 35;");
     ok('run: a device without sync applies it at once', ev('dataFixesRun(false)') === 1 && sets('lc1').entries[0].sets[0].w === 70);
     ev("syncReady = window.__lcSR; delete window.__lcSR;");
     // the boot pull reports whether it worked, and the correction waits on it
@@ -14561,11 +14561,11 @@ setTimeout(async () => {
                      {exercise: '${A}', weight: 165, reps: 12, e1rm: 231, prev: 175, gain: 56, date: '2026-10-20', t: 1}];
       S.split = Object.assign({}, S.split, {D1: {name: 'Push', exercises: ['${A}', 'Pec Deck']}, D5: {name: 'Chest + Back', exercises: [{name: '${A}', inc: 15}, 'Cable Fly']}});
       S.meso = null;
-      S.dataFixes = ['llc-per-side-2026-10-05'];`);
+      S.dataFixes = ['llc-per-side-2026-10-05', 'heavy-slots-2026-11-21'];`);
     const lg = (id) => JSON.parse(ev("JSON.stringify(S.logs.find(function(l){ return l.id === '" + id + "'; }))"));
     const names = (id) => lg(id).entries.map(e => e.exercise).join(',');
     ev("window.__ipSR = syncReady; syncReady = function(){ return false; }; window.__ipLive = live; live = {exercises: []};");
-    ok('rename: waits while a LIVE session is open, and stays unmarked', ev('dataFixesRun(false)') === 0 && names('ip2') === A + ',Cable Fly' && ev('S.dataFixes.length') === 1);
+    ok('rename: waits while a LIVE session is open, and stays unmarked', ev('dataFixesRun(false)') === 0 && names('ip2') === A + ',Cable Fly' && ev('S.dataFixes.length') === 2);
     ev("live = null;");
     ok('rename: runs once LIVE is closed', ev('dataFixesRun(false)') === 1 && ev("S.dataFixes.indexOf('ipm-plip-2026-09-19')") >= 0);
     ok('rename: D5 sessions in the window take the new name', names('ip2') === B + ',Cable Fly');
@@ -20604,6 +20604,171 @@ setTimeout(async () => {
        "try{ if(window.__lfPref === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, window.__lfPref); }catch(e){}" +
        "try{ summaryOverlay.classList.remove('show'); _sumLogId = null; var x = document.getElementById('sumLfb'); if(x) x.remove(); }catch(e){}" +
        "['__lfS','__lfPref','__lfSave','__lfD'].forEach(function(k){ try{ delete window[k]; }catch(e){} });");
+  }
+
+  console.log('=== HEAVY SLOTS: A SECOND DAY FOR BENCH AND SQUAT, AND THE PROTEIN LADDER (2026-11-21) ===');
+  try {
+    w.__hvS = ev('JSON.stringify(S)');
+    // ---- Fixture: bench stands on D1 (3 sets) and D5 (a 2-set heavy slot dated 2026-03-10). Fixed dates, and the engine is
+    // asked for 'ok' with the day told (_slotDayForce), so nothing here depends on the day the suite runs. ----
+    const SINCE = '2026-03-10';
+    const mkLog = (id, date, day, lift, sets) => ({id: id, date: date, day: day, entries: [{exercise: lift, sets: sets.map(([wt, r, e]) => ({w: wt, r: r, e: e || 'solid', ef: e === 'grind' ? 35 : 70}))}]});
+    const B = 'Barbell Bench Press', Q = 'Barbell Back Squat';
+    const logs = [
+      // before the slot: messy, as his are (a pyramid, a short set, a grind)
+      mkLog('hv1', '2026-02-24', 'D1', B, [[135, 10], [150, 5], [150, 5], [150, 4, 'grind']]),
+      mkLog('hv2', '2026-03-03', 'D1', B, [[135, 8], [155, 6], [155, 5], [155, 5]]),
+      // after it: a heavy day that went well (two sets at the ceiling, 6), and an S1 day from a strength block
+      mkLog('hv3', '2026-03-12', 'D5', B, [[155, 6], [155, 6]]),
+      mkLog('hv4', '2026-03-14', 'S1', B, [[155, 6, 'grind'], [155, 3, 'grind']]),
+      // squat the same way: D6 is the home slot, D3 the heavy one
+      mkLog('hq1', '2026-02-26', 'D6', Q, [[225, 8], [315, 5], [315, 5], [315, 4, 'grind']]),
+      mkLog('hq2', '2026-03-05', 'D6', Q, [[225, 8], [325, 5], [325, 5], [325, 4]]),
+      mkLog('hq3', '2026-03-13', 'D3', Q, [[325, 6], [325, 6]])
+    ];
+    ev(`S.logs = ${JSON.stringify(logs)}.map(stampRec); S.overhaul = {}; S.deload = null; S.fuel = S.fuel || {};
+        S.split = {D1:{name:'Chest', exercises:[{name:'${B}', inc:5, repMode:'str'}, 'Pec Deck Fly']},
+                   D3:{name:'Legs', exercises:[{name:'${Q}', inc:10, repMode:'str', sets:2, since:'${SINCE}'}, 'Leg Press']},
+                   D5:{name:'Chest + Back', exercises:[{name:'${B}', inc:5, repMode:'str', sets:2, since:'${SINCE}'}, 'Cable Fly']},
+                   D6:{name:'Legs', exercises:[{name:'${Q}', inc:10, repMode:'str'}, 'Machine Leg Curl']}};
+        _slotDayForce = null;`);
+    const day = (dk) => ev(`_slotDayForce = ${JSON.stringify(dk)}`);
+    const rec = (nm) => JSON.parse(ev(`JSON.stringify((function(){ var r = recommend('${nm}', 'ok'); return {w: r.sets[0].w, target: r.target}; })())`));
+    const cls = (nm) => JSON.parse(ev(`JSON.stringify((function(){ var c = classifyDecision('${nm}', 'ok'); return {code: c.code, to: c.to}; })())`));
+    const hdates = (nm, opt) => JSON.parse(ev(`JSON.stringify(historyFor('${nm}', ${opt}).map(function(h){ return h.date; }))`));
+    const without = (ids, fn) => { // the same question with some sessions never logged
+      const keep = ev('JSON.stringify(S.logs)');
+      ev(`S.logs = S.logs.filter(function(l){ return ${JSON.stringify(ids)}.indexOf(l.id) < 0; })`);
+      try { return fn(); } finally { ev(`S.logs = ${keep}`); }
+    };
+
+    // ---- the scope ----
+    ok('scope: a lift on two days with a dated slot has a scope: both days, from the slot’s date', JSON.stringify(ev(`slotScope('${B}')`)) === JSON.stringify({days: ['D1', 'D5'], from: SINCE}));
+    ok('scope: a lift on one day has none, and neither has a slot with no date', ev(`slotScope('Leg Press')`) === null &&
+       ev(`(function(){ var s = S.split.D5.exercises[0].since; delete S.split.D5.exercises[0].since; var r = slotScope('${B}'); S.split.D5.exercises[0].since = s; return r; })()`) === null);
+
+    // ---- the home slot never sees the heavy day ----
+    day('D1');
+    const d1 = rec(B), d1c = cls(B);
+    ok('home slot: the engine reads D1’s own sessions, then the pre-slot ones (D5’s heavy day is not "last session")',
+       JSON.stringify(hdates(B, '{slot:true}')) === JSON.stringify(['2026-03-14', '2026-03-03', '2026-02-24']), JSON.stringify(hdates(B, '{slot:true}')));
+    ok('home slot: its prescription is the one it would have had if the heavy day had never been logged',
+       without(['hv3'], () => rec(B).w === d1.w && rec(B).target === d1.target) && without(['hv3'], () => cls(B).code === d1c.code && cls(B).to === d1c.to), JSON.stringify([d1, d1c]));
+    // The S1 day (a strength block's key, not a slot of this lift) is the home slot's own last session here: 155 x 6, 3 on grinders.
+    ok('home slot: and it did not take D5’s jump (two sets of 6 would have asked 160)', +d1.w !== 160, JSON.stringify(d1));
+
+    // ---- the heavy slot ----
+    day('D5');
+    const d5 = rec(B), d5c = cls(B);
+    ok('heavy slot: reads its own session and the pre-slot ones, and the S1 day (nobody’s) too',
+       JSON.stringify(hdates(B, '{slot:true}')) === JSON.stringify(['2026-03-14', '2026-03-12', '2026-03-03', '2026-02-24']), JSON.stringify(hdates(B, '{slot:true}')));
+    ok('heavy slot: its first session starts from the history the home slot has (nothing of its own yet)',
+       without(['hv3', 'hv4'], () => { day('D5'); const a = rec(B); day('D1'); const b = rec(B); return a.w === b.w && a.target === b.target && JSON.stringify(hdates(B, '{slot:true}')) === '["2026-03-03","2026-02-24"]'; }));
+    // With the S1 session out of the way, the heavy day's own two sets at the ceiling earn the jump, on the slot only.
+    without(['hv4'], () => {
+      day('D5');
+      const a = rec(B), ac = cls(B);
+      ok('heavy slot: two sets at 6 earn its own jump (160), and the log says so', +a.w === 160 && ac.code === 'increase' && +ac.to === 160, JSON.stringify([a, ac]));
+      day('D1');
+      const h = rec(B), hc = cls(B);
+      ok('home slot: the same history asks 155, not 160: the jump belongs to the slot that earned it', +h.w === 155 && hc.code !== 'increase', JSON.stringify([h, hc]));
+    });
+    day('D1');
+    ok('both trees agree on every slot (recommend and classifyDecision)', ['D1', 'D5', 'D6', 'D3'].every((dk) => { day(dk); return [B, Q].every((nm) => { const r = rec(nm), c = cls(nm); return c.to === null || +c.to === +r.w || /hold|build|stall|grind|spike|rep-target|str-top|defer/.test(c.code); }); }));
+
+    // ---- squat, the same way ----
+    day('D6');
+    ok('squat: D6 never sees D3’s heavy day', JSON.stringify(hdates(Q, '{slot:true}')) === JSON.stringify(['2026-03-05', '2026-02-26']), JSON.stringify(hdates(Q, '{slot:true}')));
+    day('D3');
+    ok('squat: D3 reads its own heavy day and the pre-slot history', JSON.stringify(hdates(Q, '{slot:true}')) === JSON.stringify(['2026-03-13', '2026-03-05', '2026-02-26']), JSON.stringify(hdates(Q, '{slot:true}')));
+    ok('squat: the heavy day’s two sets at 6 earn its jump of one increment (335)', +rec(Q).w === 335, JSON.stringify(rec(Q)));
+    day('D6');
+    ok('squat: and D6 asks what its own 325 x 5, 5, 4 asks (325, not 335)', +rec(Q).w === 325, JSON.stringify(rec(Q)));
+
+    // ---- one lift, one trend: nothing outside the engine is split ----
+    day('D1');
+    ok('one name: the lift’s history, trend and PRs still see every session of it',
+       JSON.stringify(hdates(B)) === '["2026-03-14","2026-03-12","2026-03-03","2026-02-24"]' && JSON.stringify(hdates(B, '{slot:true}')) !== JSON.stringify(hdates(B)));
+    ok('one name: e1rmSeries has one point per session of the lift, the heavy day’s among them, in date order',
+       JSON.stringify(ev(`e1rmSeries('${B}').map(function(p){ return p.date; })`)) === '["2026-02-24","2026-03-03","2026-03-12","2026-03-14"]');
+    ok('one name: bestE1RM reads the heavy day too', ev(`bestE1RM('${B}')`) >= ev('epley(155, 6)') - 0.01);
+    ok('no scope with no dated slot: the shared history is exactly as it was (the heavy day IS last session)', (function(){
+      ev(`S.split.D5.exercises[0] = {name:'${B}', inc:5, repMode:'str', sets:2}`); day('D1');
+      const r = JSON.stringify(hdates(B, '{slot:true}')) === JSON.stringify(hdates(B));
+      ev(`S.split.D5.exercises[0] = {name:'${B}', inc:5, repMode:'str', sets:2, since:'${SINCE}'}`); return r; })());
+    ok('the engine told no day, on a day that is not a slot, reads the shared history', (function(){ day(null); return JSON.stringify(hdates(B, '{slot:true}')) === JSON.stringify(hdates(B)); })());
+
+    // ---- LIVE: two sets, no back-off, the slot’s own count ----
+    day('D5');
+    ev(`S.logs = S.logs.filter(function(l){ return l.id !== 'hv4'; })`);
+    const slotSets = ev('JSON.stringify(liveSlotSets("D5"))'), homeSets = ev('JSON.stringify(liveSlotSets("D1"))');
+    ok('live: D5 carries two sets for bench and D1 carries none of its own', slotSets === JSON.stringify({[B]: 2}) && homeSets === '{}', slotSets + ' ' + homeSets);
+    const exD5 = JSON.parse(ev(`JSON.stringify((function(){ var e = buildOneLiveExerciseBase('${B}', null, {call:'normal', sets:2}); return {planned:e.planned, backoffW:e.backoffW, repMode:e.repMode, lo:e.lo, hi:e.hi, w:e.targetW}; })())`));
+    day('D1');
+    const exD1 = JSON.parse(ev(`JSON.stringify((function(){ var e = buildOneLiveExerciseBase('${B}', null, {call:'normal'}); return {planned:e.planned, backoffW:e.backoffW, repMode:e.repMode, lo:e.lo, hi:e.hi, w:e.targetW}; })())`));
+    ok('live: the heavy slot is 2 sets of 3-6 in strength mode, with no back-off to promise', exD5.planned === 2 && exD5.backoffW === null && exD5.repMode === 'str' && exD5.lo === 3 && exD5.hi === 6 && +exD5.w === 160, JSON.stringify(exD5));
+    ok('live: the home slot is still 3 sets with its back-off, and its own weight', exD1.planned === 3 && exD1.backoffW > 0 && exD1.backoffW < exD1.w && exD1.repMode === 'str' && +exD1.w === 155, JSON.stringify(exD1));
+    ok('live: the dock’s "last time" for the heavy slot is its own session, and for the home slot is not the heavy one', (function(){
+      day('D5'); const a = ev(`lastSessionFor('${B}', true).date`); day('D1'); const b = ev(`lastSessionFor('${B}', true).date`);
+      const agents = ev(`lastSessionFor('${B}').date`);   // the agents' readers (the reset ceiling) keep the one name
+      return a === '2026-03-12' && b === '2026-03-03' && agents === '2026-03-12'; })());
+    // The three places LIVE shows or uses "last time" each ask for the slot's own session (the strip, the +/- chip, the first set's aim).
+    without(['hv4'], () => {
+      ev(`S.logs.find(function(l){ return l.id === 'hv3'; }).entries[0].sets = [{w: 155, r: 4, e: 'solid'}, {w: 155, r: 4, e: 'solid'}]`);
+      day('D5');
+      const s5 = ev(`lastSessionStrip('${B}')`), c5 = ev(`setDeltaChip('${B}', 0, 155, 4)`), a5 = ev(`intraFirstAim({name:'${B}', targetW:155, lo:3, hi:6})`);
+      day('D1');
+      const s1 = ev(`lastSessionStrip('${B}')`), c1 = ev(`setDeltaChip('${B}', 0, 155, 4)`), a1 = ev(`intraFirstAim({name:'${B}', targetW:155, lo:3, hi:6})`);
+      ok('live: the strip names the slot’s own last session (D5: Mar 12; D1: Mar 3)', s5.indexOf(ev("fmtDate('2026-03-12')")) > 0 && s1.indexOf(ev("fmtDate('2026-03-03')")) > 0 && s1.indexOf(ev("fmtDate('2026-03-12')")) < 0, s5 + ' | ' + s1);
+      ok('live: the set chip compares with the slot’s own set (D5: 155 x 4 is "="; D1: against 135 it is +20lb)', /delta same/.test(c5) && /\+20lb/.test(c1), c5 + ' | ' + c1);
+      ok('live: the first set’s aim follows the slot’s own last top set (D5 got 4 so aims 5; D1 got 6 so aims 6)', a5 === 5 && a1 === 6, a5 + ' ' + a1);
+    });
+    ok('live: the same lift cannot be put on a day twice (a swap onto bench on D5 is refused)', ev(`agSwapClashDay('Cable Fly', '${B}')`) === 'D5' && ev(`agSwapClashDay('Pec Deck Fly', '${B}')`) === 'D1');
+    ok('live: setCount is per day already, so the two slots keep their own counts', ev(`(function(){ var d = S.split.D5.exercises[0], h = S.split.D1.exercises[0]; return d.sets === 2 && h.sets === undefined; })()`));
+
+    // ---- the data fix: his plan, once ----
+    ev(`_slotDayForce = undefined; S.split = {D1:{name:'Chest', exercises:[{name:'${B}', inc:5, repMode:'str'}, 'Pec Deck Fly']},
+        D3:{name:'Legs', exercises:[{name:'Leg Press', inc:90}, 'Machine Leg Curl']},
+        D5:{name:'Chest + Back', exercises:[{name:'Plate Loaded Chest Press', inc:5}, 'Cable Fly']},
+        D6:{name:'Legs', exercises:[{name:'${Q}', inc:10, repMode:'str'}, 'Machine Leg Curl']}};
+        S.dataFixes = DATA_FIXES.map(function(f){ return f.id; }).filter(function(i){ return i !== 'heavy-slots-2026-11-21'; });
+        S.meso = null; live = null;`);
+    const fx = JSON.parse(ev(`JSON.stringify(DATA_FIXES.find(function(f){ return f.id === 'heavy-slots-2026-11-21'; }))`));
+    ok('fix: one entry, two slots: D5 bench and D3 squat, two sets each', fx && fx.kind === 'addSlots' && JSON.stringify(fx.slots) === JSON.stringify([{day: 'D5', name: B, sets: 2}, {day: 'D3', name: Q, sets: 2}]));
+    const before = JSON.parse(ev('JSON.stringify(S.split)'));
+    ev("window.__hvR = syncReady; syncReady = function(){ return false; }; S.settings.autoSync = false;");
+    ev("live = {date: todayKey(), day: 'D1', exercises: []};");
+    ok('fix: waits while a LIVE session is open, and stays unmarked', ev('dataFixesRun(false)') === 0 && JSON.stringify(ev('S.split')) === JSON.stringify(before) && ev("S.dataFixes.indexOf('heavy-slots-2026-11-21')") < 0);
+    ev('live = null;');
+    ok('fix: runs once LIVE is closed, and is marked', ev('dataFixesRun(false)') === 1 && ev("S.dataFixes.indexOf('heavy-slots-2026-11-21')") >= 0);
+    const after = JSON.parse(ev('JSON.stringify(S.split)')), today = ev('todayKey()');
+    ok('fix: bench goes first on D5, in strength mode, 2 sets, the lift’s own increment, dated today',
+       JSON.stringify(after.D5.exercises[0]) === JSON.stringify({name: B, inc: 5, repMode: 'str', sets: 2, since: today}) && after.D5.exercises.length === before.D5.exercises.length + 1, JSON.stringify(after.D5.exercises[0]));
+    ok('fix: squat goes first on D3 with its 10 lb step', JSON.stringify(after.D3.exercises[0]) === JSON.stringify({name: Q, inc: 10, repMode: 'str', sets: 2, since: today}), JSON.stringify(after.D3.exercises[0]));
+    ok('fix: nothing else on those days, and D1 and D6 are byte-identical', JSON.stringify(after.D5.exercises.slice(1)) === JSON.stringify(before.D5.exercises) && JSON.stringify(after.D3.exercises.slice(1)) === JSON.stringify(before.D3.exercises) &&
+       JSON.stringify(after.D1) === JSON.stringify(before.D1) && JSON.stringify(after.D6) === JSON.stringify(before.D6));
+    ok('fix: never twice', ev('dataFixesRun(false)') === 0 && JSON.stringify(ev('S.split')) === JSON.stringify(after));
+    ok('fix: the new slots make a scope that starts today, so no logged session moves', JSON.stringify(ev(`slotScope('${B}')`)) === JSON.stringify({days: ['D1', 'D5'], from: today}) && ev(`slotScope('${Q}').days.join()`) === 'D3,D6');
+    ok('fix: a day that already holds the lift is left alone (never one lift twice on a day)', (function(){
+      ev(`S.dataFixes = S.dataFixes.filter(function(i){ return i !== 'heavy-slots-2026-11-21'; }); S.split.D5.exercises = ['Cable Fly', {name:'${B}', inc:5}]; S.split.D3.exercises = ['Leg Press'];`);
+      const n = ev(`dataFixAddSlots(DATA_FIXES.find(function(f){ return f.id === 'heavy-slots-2026-11-21'; }))`);
+      return n === 1 && ev(`S.split.D5.exercises.filter(function(x){ return exName(x) === '${B}'; }).length`) === 1 && ev(`S.split.D3.exercises[0].name`) === Q; })());
+    ev("syncReady = window.__hvR; delete window.__hvR;");
+
+    // ---- the protein ladder: 220+ is the top ----
+    ev("S.fuel = {proTarget: 150, calTarget: 3000};");
+    const pl = JSON.parse(ev("JSON.stringify(nutBuckets('pro').map(function(b){ return {l:b.label, t:b.tier, m:b.mid}; }))"));
+    ok('protein: fourteen ranges, from <100 to 220+', pl.length === 14 && pl[0].l === '<100' && pl[pl.length - 1].l === '220+', JSON.stringify(pl.map(b => b.l)));
+    ok('protein: every range between is 10 wide and in order', JSON.stringify(pl.slice(1, -1).map(b => b.l)) === JSON.stringify(['100–110', '110–120', '120–130', '130–140', '140–150', '150–160', '160–170', '170–180', '180–190', '190–200', '200–210', '210–220']));
+    ok('protein: everything from 140 up is on target (it is a floor), under that is under or way under', pl.slice(0, 2).every(b => b.t === 'way') && pl.slice(2, 5).every(b => b.t === 'way' || b.t === 'slight') && pl.slice(5).every(b => b.t === 'on') && pl[pl.length - 1].m === 225, JSON.stringify(pl));
+    ok('protein: a tapped range stores its midpoint, and the open top is 225', pl[pl.length - 2].m === 215 && pl[7].m === 165);
+    ok('protein: re-centres on the target (a 160 target tops out at 230+), and the calorie ladder is untouched', (function(){
+      ev("S.fuel.proTarget = 160"); const top = ev("nutBuckets('pro').slice(-1)[0].label"); ev("S.fuel.proTarget = 150");
+      return top === '230+' && ev("nutBuckets('cal').length") === 7 && ev("nutBuckets('cal').slice(-1)[0].label") === '3400+'; })());
+  } catch (e) {
+    ok('heavy slots section', false, e.stack);
+  } finally {
+    ev("try{ _slotDayForce = undefined; live = null; S = JSON.parse(window.__hvS); delete window.__hvS; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

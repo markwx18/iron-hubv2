@@ -61,7 +61,9 @@ const SHIM = "\n;(function(){ try{ var R = Date; window.__RealDate = R; window._
   " D.prototype = R.prototype; D.now = function(){ return R.now() + (window.__clockOff || 0); }; D.UTC = R.UTC; D.parse = R.parse;" +
   " window.Date = D; }catch(e){} })();\n";
 
-const HELPER = "window.__rp = function(d, names, call, force){" +
+const HELPER = "window.__rp = function(d, names, call, force, day){" +
+  // A lift on two days reads its own slot (slotScope): the replay says which day each session was.
+  " try{ _slotDayForce = day || null; }catch(e){}" +
   " S.logs = window.__allLogs.filter(function(l){ return l.date < d; });" +
   " window.__clockOff = new window.__RealDate(d + 'T12:00:00').getTime() - window.__RealDate.now();" +
   " if(force){ if(!S.overhaul || typeof S.overhaul !== 'object' || Array.isArray(S.overhaul)) S.overhaul = {};" +
@@ -121,7 +123,7 @@ setTimeout(function(){
     const names = ents.map(function(e){ return e.exercise; });
     const call = (l.call && l.call.call && !l.call.off) ? l.call.call : 'normal';
     wa.__args = wb.__args = null;
-    const ra = wa.__rp(l.date, names, call, force(false)), rb = wb.__rp(l.date, names, call, force(true));
+    const ra = wa.__rp(l.date, names, call, force(false), l.day), rb = wb.__rp(l.date, names, call, force(true), l.day);
     ents.forEach(function(e, i){
       const a = ra[i], b = rb[i];
       if(a.err) errs.push('A ' + l.date + ' ' + e.exercise + ': ' + a.err);

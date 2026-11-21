@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5341 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5383 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -160,6 +160,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Evidence | `EVIDENCE`, `evEntryOk()`, `evBuild()`, `evidenceFor()`, `evTagsFor()`, `agEvidenceBlock()`, `evCiteClean()`, `evCiteHTML()`, `evCheckHTML()` |
 | Schedule | `currentDayKey()`, `scheduledDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()` |
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
+| Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
@@ -284,6 +285,13 @@ Each has an entry in HISTORY.md under the same bold phrase.
   **Pre-workout strain sets a floor under the call.**
 - **A reset holds `RESET_HOLD_SESSIONS` (2) sessions**, then hands back to the engine.
 - **Strength mode off is stored as `'hyp'`,** never `null`.
+- **A lift on two days reads its own slot** (heavy slots, 2026-11-21). A slot carries `since`; the ENGINE asks
+  `historyFor(nm, {slot:true})` (`recommend()`, `classifyDecision()`, `lastSessionFor(nm, true)`). A log before `since`
+  is everyone's, a later one belongs to the day trained, and a day that is not a slot of the lift (S1, home) is
+  everyone's. Nothing else is scoped: the trend, PRs, `e1rmSeries()`, the plateau watch and the agents keep one name, and
+  a lift with no dated slot reads as it always did. The slots arrive by `DATA_FIXES` `heavy-slots-2026-11-21`
+  (`addSlots`); deleting one ends its scope. A slot of `STR_CEIL_SETS` sets or fewer has no back-off. The replay passes
+  each session's day (`_slotDayForce`).
 - A prescription is never rounded to the gear: an unloadable weight is named with both neighbours.
 
 **What a record is**

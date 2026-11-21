@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-11-16-v5o">
+<meta name="ironhub-build" content="2026-11-21-v5p">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3025,8 +3025,28 @@ function ovCardHTML(){
    merge, and it would fold four months of a different machine into this one. */
 const DATA_FIXES = [
   {id:'llc-per-side-2026-10-05', lift:'Lying Leg Curl', factor:2, through:'2026-10-05', inc:10},
-  {id:'ipm-plip-2026-09-19', kind:'rename', from:'Incline Press Machine', to:'Plate Loaded Incline Press', day:'D5', since:'2026-09-19', through:'2026-10-28', slot:true}
+  {id:'ipm-plip-2026-09-19', kind:'rename', from:'Incline Press Machine', to:'Plate Loaded Incline Press', day:'D5', since:'2026-09-19', through:'2026-10-28', slot:true},
+  /* His plan of 2026-11-21 ("Second Heavy Exposure for Bench and Squat"): a 2-set strength slot first on D5 (bench) and
+     D3 (squat), beside D1's bench and D6's squat. Each new slot is dated the day it lands (`since`), which is what
+     starts its own prescription history (slotScope()); no logged session changes. It is the permanent split only:
+     a strength block keeps the split it was generated with. A day that already holds the lift is left alone. */
+  {id:'heavy-slots-2026-11-21', kind:'addSlots', slots:[
+    {day:'D5', name:'Barbell Bench Press', sets:2},
+    {day:'D3', name:'Barbell Back Squat', sets:2}]}
 ];
+/* Adds each slot first on its day, in strength mode, with the lift's own increment, dated today. Returns the slots added. */
+function dataFixAddSlots(fx){
+  const since = todayKey();
+  let n = 0;
+  (fx.slots || []).forEach(function(sl){
+    const d = (S.split || {})[sl.day];
+    if(!d || !Array.isArray(d.exercises)) return;
+    if(d.exercises.some(function(x){ return exName(x) === sl.name; })) return;
+    d.exercises.unshift({name:sl.name, inc:slotInc(sl.name), repMode:'str', sets:sl.sets, since:since});
+    n++;
+  });
+  return n;
+}
 /* A rename inside a window: the sessions of fx.day dated fx.since through fx.through, with every field on those
    logs that keys on the name, then the PR rows in the window rebuilt for both names (a 130 x 12 that was a PR on the
    old machine is not one beside 180 x 7 on this one), then the day's slot. Returns the sets moved. */
@@ -3087,6 +3107,7 @@ function dataFixRename(fx){
 }
 function dataFixApply(fx){
   if(fx.kind === 'rename') return dataFixRename(fx);
+  if(fx.kind === 'addSlots') return dataFixAddSlots(fx);
   const k = function(v){ return (typeof v === 'number' && isFinite(v)) ? Math.round(v * fx.factor * 10) / 10 : v; };
   let n = 0;
   (S.logs || []).forEach(function(l){
@@ -3135,12 +3156,14 @@ function dataFixesRun(pulled){
     if(S.dataFixes.indexOf(fx.id) >= 0) return;
     /* An open LIVE session holds its own copy of the names (exRenameBlocker()'s reason), so a rename waits for
        the next open rather than renaming the split under it. */
-    if(fx.kind === 'rename' && typeof live !== 'undefined' && live) return;
+    if((fx.kind === 'rename' || fx.kind === 'addSlots') && typeof live !== 'undefined' && live) return;
     const n = dataFixApply(fx);
     S.dataFixes.push(fx.id);
     ran++;
     try{
-      agLog('charlie', fx.kind === 'rename'
+      agLog('charlie', fx.kind === 'addSlots'
+        ? 'Added '+n+' heavy strength slot'+(n === 1 ? '' : 's')+' (2 sets of 3–6): '+fx.slots.map(function(s){ return s.name+' on '+s.day; }).join(', ')+'. Each starts its own history from today; nothing logged changed.'
+        : fx.kind === 'rename'
         ? 'Corrected '+fx.day+' from '+fmtDate(fx.since)+' to '+fmtDate(fx.through)+': '+n+' logged set'+(n === 1 ? '' : 's')+' of '+fx.from+' were '+fx.to+', and '+fx.day+' now lists '+fx.to+'.'
         : 'Corrected '+fx.lift+': '+n+' logged set'+(n === 1 ? '' : 's')+' through '+fmtDate(fx.through)+' were per side, so their weights are now the total.');
     }catch(e){}
@@ -3667,6 +3690,44 @@ function consecutiveEasyStreak(hist){
 }
 function isBodyweight(name){ return /hanging leg raise/i.test(name); }
 
+/* ---- Heavy slots: one lift on two days, one prescription history per day ----
+   Bench and squat can stand on a second day as a short heavy slot (2 sets, 3-6, his plan of 2026-11-21). The engine
+   reads a lift's history by NAME, so a shared history would let a 2-set heavy day be "last session" for the other day
+   and earn it a jump its own work had not (replayed on his logs: D1 bench heavier on 12 of 17 sessions when the heavy
+   day went well). So the ENGINE reads per slot, from the day a slot was added: a log dated before `since` is
+   everyone's, a later one belongs to the day it was trained on, and a day that is not a slot of the lift (a strength
+   block's S1, a home day) is everyone's too. The slot's first session therefore starts from the same history the
+   other slot has, and from then on they diverge. A slot carries `since` (YYYY-MM-DD); a lift with no slot that does
+   has no scope at all and reads as it always did, and deleting the slot ends it. Only the engine's own readers ask
+   ({slot:true}); the lift's trend, PRs, plateau watch and the agents' tools keep the one name. */
+let _slotDayForce;   // undefined = the day of today's session; a day key, or null, = told (the replay and the suite)
+function histSlotDay(){
+  if(_slotDayForce !== undefined) return _slotDayForce;
+  try{
+    if(typeof live !== 'undefined' && live && live.date === todayKey()) return live.day || null;
+    const dk = currentDayKey();
+    return (dk && dk !== 'REST') ? dk : null;
+  }catch(e){ return null; }
+}
+/* {days, from} for a lift standing on more than one day of the split in force with a slot dated, else null. */
+function slotScope(name){
+  const scan = function(src){
+    const days = []; let from = '';
+    for(const dk in (src || {})){
+      ((src[dk] || {}).exercises || []).forEach(function(x){
+        if(exName(x) !== name) return;
+        days.push(dk);
+        const s = (x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(x.since || ''))) ? String(x.since) : '';
+        if(s && (!from || s < from)) from = s;
+      });
+    }
+    return {days:days, from:from};
+  };
+  const act = (typeof activeSplitObj === 'function') ? activeSplitObj() : S.split;
+  let r = scan(act);
+  if(!r.days.length && act !== S.split) r = scan(S.split);
+  return (r.days.length > 1 && r.from) ? r : null;
+}
 /* last sessions containing an exercise, newest first */
 function historyFor(ex, opts){
   const out = [];
@@ -3685,7 +3746,16 @@ function historyFor(ex, opts){
     const off = logOff(lg);
     if(off && !(opts && opts.includeOff)) continue;
     const e = lg.entries.find(en => en.exercise===ex);
-    if(e && e.sets.length) out.push({date:lg.date, sets:e.sets, deload:!!lg.deload, home:!!lg.home, off:off});
+    if(e && e.sets.length) out.push({date:lg.date, sets:e.sets, deload:!!lg.deload, home:!!lg.home, off:off, day:lg.day});
+  }
+  /* A lift with a second slot (a heavy day for bench or squat) reads only its own slot's sessions when the ENGINE asks
+     ({slot:true}); everything else (charts, the plateau watch, PRs, the agents) keeps one name, one history. See slotScope(). */
+  if(opts && opts.slot && out.length){
+    const sc = slotScope(ex), dk = histSlotDay();
+    if(sc && dk && sc.days.indexOf(dk) >= 0){
+      const mine = out.filter(function(h){ return h.date < sc.from || h.day === dk || sc.days.indexOf(h.day) < 0; });
+      if(mine.length) return (mine.some(h => !h.home) && !(opts && opts.includeHome)) ? mine.filter(h => !h.home) : mine;
+    }
   }
   // A HOME session is done with whatever dumbbells or kettlebells are at hand, so its weights say
   // nothing about the gym ladder -- yet a home set could stand in for "last session" and move the
@@ -3856,7 +3926,7 @@ function engStuck(nm){
   finally{ _engStuckBusy = false; }
 }
 function recommend(ex, ready){
-  const hist = historyFor(ex);
+  const hist = historyFor(ex, {slot:true});   // this slot's own sessions when the lift stands on two days (slotScope)
   const ff = isFormFocus(ex);
   const {lo: _lo, hi: _hi} = exRepMode(ex);
   const lo = ff ? FORM_LO : _lo;
@@ -8971,7 +9041,9 @@ function nutBuckets(kind){
   const isCal = kind === 'cal';
   const t    = isCal ? calTarget() : proTarget();
   const step = isCal ? 200 : 10;
-  const offs = isCal ? [-600,-400,-200,0,200] : [-50,-40,-30,-20,-10,0];
+  /* Protein runs up to target+70 (220+ on the 150 target): he eats well past the floor, and the old top of target+10 put
+     every big day in one bucket. All of the added ranges are at or above the floor, so they are all "on target". */
+  const offs = isCal ? [-600,-400,-200,0,200] : [-50,-40,-30,-20,-10,0,10,20,30,40,50,60];
   const tier = isCal ? nutTierCal : nutTierPro;
   const lowEdge = t + offs[0];
   const hiEdge  = t + offs[offs.length-1] + step;
@@ -12187,6 +12259,9 @@ function buildOneLiveExerciseBase(nm, homeEquipList, opts){
   const _xn = (typeof expLiveNote==='function') ? expLiveNote(nm) : '';
   if(_xn) rec.detail = _xn+' '+(rec.detail||'');
   let backoffW = backoffWeightFor(nm, +firstW||0);
+  // A slot of STR_CEIL_SETS sets or fewer (a heavy slot) has no set left to back off: "2 top sets, then a back-off" would
+  // promise a third. A slot of three or more is exactly as it was.
+  if(backoffW && planned <= STR_CEIL_SETS) backoffW = null;
   // HOME mode: the normal progression engine above still computes a suggested weight
   // (and backoff) \u2014 it just gets snapped to what's actually on hand (dumbbells/
   // kettlebells come in fixed increments, not 5-lb plate math) instead of the
@@ -12314,7 +12389,7 @@ function intraAdvice(ex){
    floor on a new heavier one, and the reps he already owns on a lighter day. Always inside the range. */
 function intraFirstAim(ex){
   const w = +ex.targetW || 0, lo = +ex.lo || 1, hi = +ex.hi || lo;
-  let ls = null; try{ ls = lastSessionFor(ex.name); }catch(e){ ls = null; }
+  let ls = null; try{ ls = lastSessionFor(ex.name, true); }catch(e){ ls = null; }
   if(!ls || !ls.sets || !ls.sets.length) return lo;
   const top = ls.sets.reduce(function(m, s){ return (+s.w || 0) > (+m.w || 0) ? s : m; }, ls.sets[0]);
   const tw = +top.w || 0, tr = +top.r || 0;
@@ -14600,15 +14675,16 @@ function techEvidenceHTML(name){
 }
 
 /* ===================== 2 + 6. LAST SESSION + DELTAS ===================== */
-function lastSessionFor(name){ const h=historyFor(name); return h.length?h[0]:null; }
+/* slot: LIVE's own readers ask for this slot's last session (the aim, the strip, the delta chip); the agents' ceilings do not. */
+function lastSessionFor(name, slot){ const h=historyFor(name, slot ? {slot:true} : undefined); return h.length?h[0]:null; }
 function lastSessionStrip(name){
-  const ls=lastSessionFor(name);
+  const ls=lastSessionFor(name, true);
   if(!ls) return '<div class="dock-last"><span class="dl-tag">First time</span> no prior data for this lift</div>';
   const sets=ls.sets.map(s=>{ const b=effBucket(s); return s.w+'×'+s.r+(b?({easy:'\u1d49',solid:'',grind:'\u1d4d',fail:'\u1da0'}[b]||''):''); }).join('  ');
   return '<div class="dock-last"><span class="dl-tag">Last \u00b7 '+fmtDate(ls.date)+'</span>'+esc(sets)+'</div>';
 }
 function setDeltaChip(name, setIdx, w, r){
-  const ls=lastSessionFor(name); if(!ls||!ls.sets[setIdx]) return '';
+  const ls=lastSessionFor(name, true); if(!ls||!ls.sets[setIdx]) return '';
   const pw=+ls.sets[setIdx].w||0, pr=+ls.sets[setIdx].r||0;
   const dw=w-pw, dr=r-pr;
   if(dw===0 && dr===0) return '<span class="delta same">=</span>';
@@ -15757,7 +15833,7 @@ function saveEditSession(id){
    for the internal system logger. One entry per exercise per session. */
 function classifyDecision(ex, ready){
   const nm = exName(ex);
-  const hist = historyFor(nm);
+  const hist = historyFor(nm, {slot:true});   // as recommend(): this slot's own sessions
   const ff = isFormFocus(nm);
   const rm = exRepMode(nm);
   const lo = ff ? FORM_LO : rm.lo, hi = ff ? FORM_HI : rm.hi;

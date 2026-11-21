@@ -405,3 +405,15 @@ Four things for the rest periods, all worked out on your phone from your own log
   - **Effort only counts against you when it ran harder than the target.** If it also counted against you for feeling easy, the score would pay you to push harder, which is what the engine is built to stop.
   - **On your 28 sessions that have a plan:** median 91. Sessions where you did every planned set land between 77 and 98, mostly 88 to 96. The 4 with a skipped lift land at 73 to 84. What usually keeps it under 100 is sets a little off the call: on your history, 57 sets were lighter than called, 35 heavier and 18 short of the rep range, out of 391.
   - It feeds nothing: not the agents, the Standards, the engine or the plan. It is worked out each time it is shown and never saved.
+
+## A second heavy day for bench and squat, and a longer protein ladder (Nov 21)
+
+**Heavy slots.** Bench Press is now first on D5 and Back Squat is first on D3, each as 2 heavy sets of 3 to 6 in strength mode, beside D1's bench and D6's squat. They land the first time you open the app after this update (there is nothing to tap), and a Charlie line in the feed says so. Nothing you have logged changes.
+
+- **Each day keeps its own weight.** D1's bench goes by D1's sessions and D5's by D5's. Before, one name meant one history, and a clean heavy day would have pushed D1 up a jump it had not earned (in a replay on your logs, D1 bench came out heavier on 12 of 17 sessions, and D6 squat on 6 of 7). The first D5 or D3 session starts from what the other day has, then they separate.
+- **It is still one lift.** Your bench and squat trend, PRs, the plateau watch and the Strength hero count every session of the lift, from both days.
+- **Two sets means two sets**: no back-off line on the heavy slot. The RPE 8 idea (one or two reps in reserve) is yours to hold; the app has no field for it.
+- **To drop one**, delete that lift from the day in Settings. Everything else on those days is unchanged, and so is every other day's prescription (replayed: 0 differences across 578).
+- **Check in two weeks**: recovery and the next D3 and D5 against before. If either suffers, drop a leg press set on D3 or a chest press set on D5 first, before touching the heavy sets.
+
+**Protein ladder.** The tap ladder on Fuel now goes up to 220+ instead of 160+: ranges of 10 from under 100 up to 220+. Everything from 150 up still counts as on target (protein is a floor), so nothing about your targets or the agents changed.

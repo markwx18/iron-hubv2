@@ -3446,3 +3446,53 @@ or a round number, a 10-second end-of-session recap.
 - **Layout** was checked in a real browser at 393 and 320 px: no horizontal scroll, the ghost and plan lines wrap to two
   or three lines, the chip fits in the rest card. The Log strip's bars were first sized in `%` and all drew the same
   height (the label under each bar shrank them); they are sized in px now (`LFB_STRIP_PX`).
+
+### Heavy slots (2026-11-21, `v5p`)
+
+**A lift on two days reads its own slot.** His plan "Second Heavy Exposure for Bench and Squat": his e1RMs had been nearly
+flat since June (squat 367 to 357, trap bar 285 to 278, bench 164 to 191), about 82% of his sets were 7 to 12 reps, and
+bench and squat were each trained once a cycle. He asked for a 2-set heavy slot (3 to 6, strength mode) first on D5 (bench)
+and on D3 (squat), beside D1's bench and D6's squat, with the engine question settled by a replay before building.
+
+- **The options, replayed.** Option 1 (one shared history by name) was simulated on his real logs plus modelled heavy
+  sessions (2 sets, taken at what the engine asked, 3 days after each D1 bench and 3 days before each D6 squat; the heavy
+  sessions are a model, not data, so three rep patterns were run). Heavy day grinding at 3: D1 unchanged (0 of 17), D6 1 of
+  7. Heavy day at 4 to 5: the same. Heavy day clean at 6, 6: **D1 bench was heavier on 12 of 17 sessions and D6 squat on 6
+  of 7**, because two sets at the ceiling earn a jump on the lift's name, and D1's next session asked for it though its own
+  three sets (155 x 5, 5, 5) had not earned it. That is the plan's "wrong jump", and it breaks "no change to prescriptions
+  on any other day". Option 2 (a separate name) would split his trend, PRs and plateau watch into two lines, which he did
+  not want.
+- **What was built is a third way: one name, a history per slot.** `slotScope()` (a lift on more than one day of the
+  split in force with a slot carrying `since`), `histSlotDay()` (the live session's day, else today's scheduled day, else
+  `_slotDayForce` for the replay and the suite) and `historyFor(nm, {slot:true})`. A slot's history: a log dated before the
+  earliest `since` is everyone's; a later one is visible only to the day it was trained on; a day that is not a slot of
+  the lift (S1 from a strength block, a home day) is everyone's. So the slot's first session starts from the other slot's
+  history ("where possible"), and from then on they diverge. Why the date and not just the day key: D3 held the squat from
+  June to August and D5 held bench once, on 2026-06-19, so a bare day rule would have hidden eight old D3 squat sessions
+  from D6.
+- **Who asks for the slot:** `recommend()`, `classifyDecision()` (and so `engPasses()`, `e1Spike()` and the stall check,
+  which take the history they are handed) and LIVE's three "last time" readers through `lastSessionFor(nm, true)` (the
+  strip, the set chip, `intraFirstAim()`). The ghost session already keys on the day. Not scoped on purpose:
+  `e1rmSeries()`, PRs, the plateau watch, the Strength hero, the agents' tools, and `lastSessionFor(nm)` for the reset
+  ceiling.
+- **The replay, shipped build against the last one** (`scripts/engine_replay.js`, 108 sessions, 578 prescriptions, his
+  state of 2026-11-21 with both slots added and dated today): 0 differences of any kind, B heavier than A: 0. With the
+  slots dated 2026-01-01 so the scope is live over all his history (a stress case, not the shipped one) there were 2
+  differences, on 2026-06-23 and 2026-06-29, the sessions right after the one old D5 bench and the old D3 squats: that is
+  the day rule meeting old history, which is exactly what `since` is for. The harness now tells each session its day.
+- **The slots arrive by a data fix, not a tap**: `DATA_FIXES` `heavy-slots-2026-11-21` (`kind:'addSlots'`) puts a
+  `{name, inc, repMode:'str', sets:2, since:<today>}` first on D5 (bench) and D3 (squat), once, only on a current state,
+  never while a LIVE session is open, never onto a day that already holds the lift (`agSwapClashDay()` guards the swap
+  side), and only in `S.split`: a strength block keeps the split it was generated with (the Dec 14 block is unchanged).
+  Deleting a slot in Settings ends its scope. `setCount` was already per exercise and per day, so no agent permission
+  changed.
+- **A slot of 2 sets has no back-off.** `backoffWeightFor()` is per lift, and the card said "2 top sets, then a back-off",
+  promising a third set. `buildOneLiveExerciseBase()` drops it when `planned <= STR_CEIL_SETS`; a slot of 3 or more is as
+  it was.
+- **Not done:** the plan's "to about RPE 8" has no field in the app (a strength lift's target is the 3 to 6 range and the
+  effort lever), so it is a habit, not a prescription. The two-week check (recovery and the next D3 and D5 against before;
+  then drop a leg press or chest press set first) is his, from the Log and the Hub.
+- **Protein ladder.** Same day, his ask: the tap ladder's top was 160+ (the 150 target plus 10), so every big day fell
+  into one bucket. `nutBuckets('pro')` now runs to target+70: 14 ranges, 10 wide, <100 to 220+, the open top stored as
+  225. Every range at or above the floor is "on target" (`nutTierPro()` is unchanged: protein has a floor, not a
+  ceiling), so no tier, target or prompt moved. The ladder is relative to the target (a 160 target tops out at 230+).
