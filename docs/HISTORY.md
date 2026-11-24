@@ -3496,3 +3496,66 @@ and on D3 (squat), beside D1's bench and D6's squat, with the engine question se
   into one bucket. `nutBuckets('pro')` now runs to target+70: 14 ranges, 10 wide, <100 to 220+, the open top stored as
   225. Every range at or above the floor is "on target" (`nutTierPro()` is unchanged: protein has a floor, not a
   ceiling), so no tier, target or prompt moved. The ladder is relative to the target (a 160 target tops out at 230+).
+
+### Chat, the second pass (2026-11-23, `v5q`)
+
+His ask: the agents "lack common sense", the cards "do not match with what I asked, or they get prompted poorly", they
+should "change things in the app more efficiently", and the chat should be more comfortable. Read against his 38 chat
+messages on the live state (2026-11-14 to 11-22), the failures were these:
+
+- **A note instead of the change, then a claim about the note.** "Do NOT count today's D6 session ... make a note across
+  the whole site" became `remember_note`, and ZULU said it "keeps today's numbers out of the plateau watch, effort scoring,
+  and any 'is this lift stalling' read". A note is text in a prompt; nothing reads it as a rule. The "doesn't count" mark
+  (`logOff()`) shipped the same week with no chat tool. "My next assignment will be 165 lb ... make a note" got a note and
+  a question about the weight, where a `set_lift_weight` card was the obvious second card. The scale with a low battery
+  got a note and "I've told Echo"; there is still no way to set a weigh-in aside (asked of him, not built).
+- **Schedule cards that did not do what he said.** "This week, 11/18 a D6 and 11/22 a D3" became a permanent cycle
+  rewrite (with a warning that it repeats). "Back to normal, and today a D6" became a rotation that did not put D6 on
+  today. "It should go D6 today, rest tomorrow, then D1" got a third card he dismissed. Where today falls in a rotation is
+  `(daysBetween(anchor, today) mod length)`, and the model was doing that in its head with the anchor somewhere in a
+  long prompt.
+- **Replies that were only "card's up".** "Is it worth bumping some isolation exercises ... Thoughts?" got "Card's up for
+  Overhead Press → 145 lb next session" and no thoughts. "What about 150? And any other exercises you deem should be
+  bumped" got "Waiting on your tap". The tool result told the model "say it is waiting for his tap", and it did, instead
+  of answering.
+- **Two live cards for one thing.** The 145 card stayed pending under the 150 one.
+
+What changed:
+
+- **Two new chat actions**, each the same write as his own button and in DELTA's, CHARLIE's and ZULU's lanes:
+  `train_day_today` (`S.overrideDay`, like "Train anyway": the split in force's days, never REST, refused while a session
+  runs) and `mark_session_not_counted` (`logOffToggle()`, found by date, the day needed when two sessions share it;
+  `counted:true` puts one back). Its Undo is the opposite tap (`CHAT_UNDO_TOGGLE`): `S.sessionMeta` is a synced history
+  collection, so putting an old copy back would be unioned away on the next pull.
+- **A note says what it is.** The card: "by itself it changes nothing in the app, no number, trend, plan or session". The
+  tool description and the tool result say the same, and the rules (`chatActionRules()`) say a note is never a stand-in
+  for a tool, and to offer `set_lift_weight` when he names his next weight.
+- **A schedule card carries its dates** (`chatSchedPreview()`, 8 days: today, then each date, the changed ones marked
+  "was X"). Worked out beside `scheduledDayFor()` with the same precedence (a strength block's dates, then today's
+  override, then the pattern or map). The model gets the same list in the tool result with "check that against what he
+  asked" and is told a second call replaces the first. The cycle card's detail reads "From today: ...", because the
+  stored order starts at the anchor and "D4 → D5 → rest → D6" for "D6 today" reads as the wrong card.
+- **`set_cycle_pattern` takes `from_today`**: the model writes the order as it runs from today and the validator turns it
+  onto the anchor. The anchor still never moves (`agValidateFixShape()`), and the stored card holds the turned pattern
+  without the flag, so the tap's re-check reads it the same way. The same order as now is refused as no change.
+- **No one-off future dates.** V4 removed date overrides on purpose; the rules now say so to the model: today is
+  `train_day_today`, a future date is "switch it on the day" or a lasting change said to be lasting.
+- **The tool result asks for an answer, not filler**: "never say it is done ... do not describe it again, use the reply
+  to answer what he asked, every part of it." The rules add that a card is never the whole reply.
+- **A newer card replaces the one still waiting** for the same thing (`chatCardKey()`: one lift's weight or mode, the
+  same lifts' sets, the schedule, fuel, today's workout or day, one session's mark). Within a reply the first card is
+  dropped; across replies the older one is marked `replaced` on the list as it is after the await (`chatSupersede()`),
+  and the model hears "was replaced". Notes, foods and added lifts never replace each other.
+- **Apply all** under a reply with two or more waiting cards, only when each is about something different
+  (`chatApplyAllOk()`, `chatCardArea()`): "train D6 today" and "the order for good" are alternatives, and applying both
+  would do both. Each still goes through `coachApplyProposal()` and its re-check, in order.
+- **Messages carry `at`.** The chat draws a day line where the date changes; a message from an earlier day reaches the
+  model as `[said Sat, Nov 14]`, so "today's session" in a week-old message is not this morning. Older messages have no
+  stamp and get neither.
+- **The chat**: a fold under the head listing what that coach can change, in words (`CHAT_ACTION_LABEL`); Try again after
+  a failed reply (`agChatRetry()`: the message is taken off and sent once more, never duplicated); a taller box
+  (`min(56vh, 480px)`, it was 340px); the scope chip of a permanent card in `--warn` with the word "Permanent".
+- **Cost**: two more tool definitions and about 700 more characters of rules on each chat call (a fraction of a cent);
+  nightly calls are untouched.
+- **Checked** at 393 and 320 px in a real browser (no horizontal scroll; the date chips wrap). Mutants: each rule above
+  was undone in a copy and its test went red.

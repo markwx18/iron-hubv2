@@ -417,3 +417,18 @@ Four things for the rest periods, all worked out on your phone from your own log
 - **Check in two weeks**: recovery and the next D3 and D5 against before. If either suffers, drop a leg press set on D3 or a chest press set on D5 first, before touching the heavy sets.
 
 **Protein ladder.** The tap ladder on Fuel now goes up to 220+ instead of 160+: ranges of 10 from under 100 up to 220+. Everything from 150 up still counts as on target (protein is a floor), so nothing about your targets or the agents changed.
+
+## Chatting with the agents, fixed where it went wrong (Nov 23)
+
+I read your chats from the last ten days and fixed each place the agents got it wrong.
+
+- **"Don't count that session" now actually does it.** DELTA, CHARLIE and ZULU can mark a session as not counting, the same as tapping it in the Log. Before, they saved a note and said it kept the session out of your trends. It didn't: a note is only something the agents read. Note cards now say so plainly.
+- **"Make today a D6" is one tap for today only.** It's the same as Train anyway: tomorrow is back on your schedule and nothing later moves.
+- **Schedule cards show the dates.** A card that changes your cycle or week lists the next 8 days, with each changed day marked "was D3". The agent gets the same list and checks it against what you asked before it replies. For the cycle it now writes the order starting from today, and the app does the date math. That was where all three of CHARLIE's cards went wrong.
+- **There is still no one-off move for a future day** ("make the 18th a D6"). On the day, ask and it switches that day. If you want a lasting change, the card will say it repeats every cycle.
+- **Questions get answers.** When you ask "thoughts?" or "any others?" along with a change, the reply answers it. It doesn't just say "card's up, waiting on your tap".
+- **A newer card replaces the old one.** "Make it 145" then "what about 150" leaves one card, not two. The old one says "Replaced by a newer card".
+- **Apply all** shows up when a reply has two or more cards about different things. It doesn't show up when the cards are two ways of doing the same thing.
+- **The chat itself**: a date line between days, a "What CHARLIE can change" list under each agent's name, a Try again button when a reply fails, a taller chat box, and "Permanent" in yellow on any card that changes things for good.
+
+Not changed: nothing is applied without your tap, and nothing the nightly agents do changed.

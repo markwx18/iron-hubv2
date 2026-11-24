@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-11-21-v5p">
+<meta name="ironhub-build" content="2026-11-23-v5q">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1052,7 +1052,23 @@
   .ag-le-h{font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:3px}
   .ag-le-t{font-size:12.5px;line-height:1.5;color:var(--muted)}
   .ag-chat{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
-  .ag-chat-box{max-height:340px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+  .ag-chat-box{max-height:min(56vh,480px);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+  .ag-can{border-bottom:1px solid var(--line);padding:6px 10px;font-size:12.5px;color:var(--muted)}
+  .ag-can summary{cursor:pointer;color:var(--dim);font-size:12px;letter-spacing:.02em;padding:4px 0;min-height:28px;display:flex;align-items:center}
+  .ag-can-list{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+  .ag-can-list span{border:1px solid var(--line2);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--text);background:var(--panel2)}
+  .ag-can-note{font-size:12px;color:var(--dim);line-height:1.45;margin-bottom:4px}
+  .ag-day{align-self:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:6px 0 2px}
+  .cprop-dates{display:flex;flex-wrap:wrap;gap:4px;margin:-3px 0 9px}
+  .cprop-date{display:inline-flex;align-items:baseline;gap:4px;border:1px solid var(--line2);border-radius:8px;padding:2px 7px;font-size:12px;color:var(--muted)}
+  .cprop-date i{font-style:normal;color:var(--dim);font-size:11px}
+  .cprop-date b{font-family:var(--mono);font-weight:600;color:var(--muted)}
+  .cprop-date.ch{border-color:var(--warn)}
+  .cprop-date.ch b{color:var(--text)}
+  .cprop-date s{text-decoration:none;color:var(--warn);font-size:11px}
+  .cprop-scope.perm{color:var(--warn);border-color:var(--warn)}
+  .cprop-all{align-self:flex-start}
+  .ag-retry{margin-left:6px}
   .ag-chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
   .ag-chat-in textarea{flex:1;min-height:38px;max-height:110px;resize:vertical}
   .ag-pill-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -7502,7 +7518,7 @@ async function sendChat(){
   if(!txt) return;
   inp.value = '';
   agChatErr = null;
-  S.chat.push({role:'user', content:txt}); save();
+  S.chat.push({role:'user', content:txt, at:Date.now()}); save();
   agThinkingFor = 'zulu'; renderCoach();
   try{
     // "An evidence-based strength coach" claimed evidence it was never given, and "give specific weights,
@@ -7536,9 +7552,10 @@ async function sendChat(){
     const zopts = {route:'chat:zulu', fuelTools:true, actions:{defs:coachToolDefs('zulu'), onCall:chatActionHandler('zulu', staged, refused)}};
     const {text} = await callClaudeWithData(msgs, system, 4000, zopts);
     // S is read after the await, so a pull during the reply cannot strand it on an old copy.
-    const msg = {role:'assistant', content:text || (staged.length ? 'Here\u2019s what I\u2019d change \u2014 review and apply below:' : '\u2014')};
+    const msg = {role:'assistant', content:text || (staged.length ? 'Here\u2019s what I\u2019d change \u2014 review and apply below:' : '\u2014'), at:Date.now()};
     if(staged.length) msg.proposals = staged;
     if(refused.length) msg.refused = refused;
+    chatSupersede(S.chat, staged);   // into the S that exists after the await
     S.chat.push(msg); save(); agThinkingFor = null; renderCoach();
   }catch(e){
     agThinkingFor = null;
@@ -13256,7 +13273,7 @@ async function liveDeltaSend(){
   const q = (el.value||'').trim(); if(!q) return;
   el.value='';
   const a = agState();
-  a.chats.delta.push({role:'user', content:q});
+  a.chats.delta.push({role:'user', content:q, at:Date.now()});
   save(); renderLive();
   const think = document.getElementById('liveDeltaThinking');
   if(think) think.textContent = 'DELTA is thinking\u2026';
@@ -13273,7 +13290,7 @@ async function liveDeltaSend(){
     // maxRounds 2 rather than the usual 6 -- see the note in callClaudeWithData.
     const {text} = await callClaudeWithData(msgs, sys, 4000, {maxRounds:2, route:'live:delta'});
     // re-resolve: a sync pull during the await may have replaced S (see note in agRunAll)
-    agState().chats.delta.push({role:'assistant', content:text||'\u2014'});
+    agState().chats.delta.push({role:'assistant', content:text||'\u2014', at:Date.now()});
     save(); renderLive();
   }catch(e){
     if(think) think.textContent = 'DELTA unavailable: '+e.message;
@@ -17248,15 +17265,33 @@ function clearExpiredCoachDayPlan(){
    setCount's, a food through fpCheckFood, the schedule through its mode gate, with agConflict()'s
    cross-review rules on top. Applied cards can be undone the same day on the device that applied them
    (chatUndo*), and only while nothing else has changed what they changed. */
+/* train_day_today and mark_session_not_counted (2026-11-23): his chats asked for both ("make it so today is a D6",
+   "do NOT count today's D6 session") and, with no tool for either, got a permanent cycle rewrite and a memory note that
+   ZULU then said kept the session out of the plateau watch. Each is the same write as his own button: "Train anyway"
+   (S.overrideDay, today only) and the Log row's "doesn't count" tap (logOffToggle()). */
 const CHAT_LANES = {
   delta:['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_today_workout','start_deload','end_deload',
-         'set_lift_weight','set_sets','adjust_today','set_lift_mode','start_experiment','remember_note','offer_forecast'],
+         'set_lift_weight','set_sets','adjust_today','set_lift_mode','start_experiment','remember_note','offer_forecast',
+         'train_day_today','mark_session_not_counted'],
   echo:['adjust_fuel','set_food_stock','set_food_pref','add_food','set_workout_time','start_experiment','remember_note','offer_forecast'],
-  charlie:['set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','remember_note','offer_forecast']
+  charlie:['set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','remember_note','offer_forecast',
+           'train_day_today','mark_session_not_counted']
 };
 const CHAT_ALL = ['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_today_workout','adjust_fuel','start_deload',
   'remember_note','end_deload','set_lift_weight','set_sets','set_lift_mode','start_experiment','set_food_stock','set_food_pref','add_food',
-  'set_workout_time','set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','adjust_today','offer_forecast'];
+  'set_workout_time','set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','adjust_today','offer_forecast',
+  'train_day_today','mark_session_not_counted'];
+/* What each action does, in his words, for the "what I can change" line under a chat's head. */
+const CHAT_ACTION_LABEL = {
+  add_exercise_permanent:'add a lift to a day', remove_exercise_permanent:'take a lift off a day', swap_exercise_permanent:'swap one lift for another',
+  set_today_workout:'set today’s whole workout', adjust_fuel:'your calorie and protein targets', start_deload:'start a deload', end_deload:'end a deload',
+  remember_note:'remember something about you', set_lift_weight:'a lift’s next weight', set_sets:'a lift’s sets for good',
+  set_lift_mode:'strength mode, Form Focus, MAXED', start_experiment:'start an experiment', set_food_stock:'what food is in the house',
+  set_food_pref:'liked and disliked foods', add_food:'add a food', set_workout_time:'your workout time', set_week_schedule:'the weekday schedule',
+  set_cycle_pattern:'the cycle order', resize_block_segment:'how long a plan segment runs', rename_exercise:'rename or merge a lift',
+  set_home_today:'a home workout today', adjust_today:'today’s sets and weights', offer_forecast:'set up a forecast',
+  train_day_today:'which day you train today', mark_session_not_counted:'a session that doesn’t count'
+};
 const CHAT_CARDS_MAX = 3;
 function chatActionsFor(agent){ return (!agent || agent === 'zulu') ? CHAT_ALL : (CHAT_LANES[agent] || []); }
 /* The tool schema advertised to the model, only the agent's own actions. Kept short: every chat
@@ -17297,7 +17332,7 @@ function coachToolDefs(agent){
       }}},
     {name:'start_deload', description:'Start a deload week (auto-loads ~60% weights for light sets, excluded from progression). Use only when fatigue/overreach is clearly indicated.',
       input_schema:{type:'object', properties:{}}},
-    {name:'remember_note', description:'Save a durable note about the user that you should recall in every future conversation. Use for lasting facts: injuries and limitations, equipment quirks at his gym, exercise preferences and dislikes, goals with deadlines, schedule constraints. Do NOT use for things already visible in the training data (his logs, split, bodyweight, fuel targets) or for passing details from one session.',
+    {name:'remember_note', description:'Save a durable note about the user that you should recall in every future conversation. Use for lasting facts: injuries and limitations, equipment quirks at his gym, exercise preferences and dislikes, goals with deadlines, schedule constraints. Do NOT use for things already visible in the training data (his logs, split, bodyweight, fuel targets) or for passing details from one session. A note is only text the coaches read: it changes no number, trend, plan, weight or session in the app. When he asks for something the app can do (not count a session, set a weight, move today), use that tool; a note is never a stand-in for it.',
       input_schema:{type:'object', properties:{
         note:{type:'string', description:'The fact to remember, written concisely in the third person (e.g. "Left shoulder aggravated by barbell overhead press; dumbbells are fine"). Max ~240 chars.'},
         tag:{type:'string', enum:['injury','preference','goal','schedule','equipment','general'], description:'Category for this note.'}
@@ -17335,8 +17370,15 @@ function coachToolDefs(agent){
       input_schema:{type:'object', properties:{time:{type:'string'}}, required:['time']}},
     {name:'set_week_schedule', description:'Set the weekday schedule (only while on a weekday schedule). Keys 0=Sun..6=Sat, values a day key or REST, all seven.',
       input_schema:{type:'object', properties:{map:{type:'object', description:'e.g. {"0":"REST","1":"D1",...}'}}, required:['map']}},
-    {name:'set_cycle_pattern', description:'Set the rotating cycle\'s order of days (only while on a rotating cycle). The cycle start date is never changed.',
-      input_schema:{type:'object', properties:{pattern:{type:'array', items:{type:'string'}}}, required:['pattern']}},
+    {name:'set_cycle_pattern', description:'PERMANENT: set the rotating cycle\'s order of days (only while on a rotating cycle); it repeats every cycle from now on. The cycle start date is never changed. Write the order as it should run starting TODAY and set from_today true: the app lines it up with the start date, so you never work out where in the cycle today falls. The tool replies with the dates it produces; check them against what he asked.',
+      input_schema:{type:'object', properties:{pattern:{type:'array', items:{type:'string'}},
+        from_today:{type:'boolean', description:'true: pattern[0] is today, pattern[1] tomorrow, and so on. false or absent: the pattern as stored, from the cycle start date.'}}, required:['pattern']}},
+    {name:'train_day_today', description:'TODAY ONLY: train a different day of the split today (the "Train anyway" button). Tomorrow the schedule is back exactly as it was; nothing later moves. Use for "make today a D6", "I want to do legs today".',
+      input_schema:{type:'object', properties:{day:{type:'string', description:'Day key, one of: '+dayList}}, required:['day']}},
+    {name:'mark_session_not_counted', description:'Mark a logged session as "doesn’t count" (the Log row’s tap): it stays a day trained for the streak, volume and fatigue, but no trend, chart, PR, plateau read, prediction or the engine reads it. Use when he says a session should not count (another gym, not full effort, different machines). counted:true puts a marked one back.',
+      input_schema:{type:'object', properties:{date:{type:'string', description:'YYYY-MM-DD of the session'},
+        day:{type:'string', description:'Day key, only if he logged more than one session that date'},
+        counted:{type:'boolean', description:'false (default): does not count. true: counts again.'}}, required:['date']}},
     {name:'resize_block_segment', description:'Change how many days the plan segment he is in lasts (1-60). Every later date moves.',
       input_schema:{type:'object', properties:{days:{type:'number'}}, required:['days']}},
     {name:'rename_exercise', description:'Rename an exercise everywhere, or merge it into another name he already has (moves its history). Cannot be undone from chat.',
@@ -17348,6 +17390,41 @@ function coachToolDefs(agent){
   return all.filter(function(t){ return allow.indexOf(t.name) >= 0; });
 }
 
+/* What a schedule card does to the coming days (2026-11-23). Three of CHARLIE's cycle cards in a row put the wrong day
+   on the date he named ("That's not right. It should go D6 today, rest tomorrow, then D1"), because where today falls in
+   a rotation was left to the model to work out. The card shows the dates, and the model is handed the same list to check
+   before it replies (chatActionHandler()). Reads only: the would-be day is worked out beside scheduledDayFor(), with a
+   strength block's dates and today's "Train anyway" winning exactly as they do there. */
+const CHAT_SCHED_DAYS = 8;
+function chatSchedDayWith(k, sch){
+  const mr = (typeof mesoRotationDayFor === 'function') ? mesoRotationDayFor(k) : null;
+  if(mr) return mr;
+  if(sch.map) return sch.map[new Date(k+'T00:00:00').getDay()] || 'REST';
+  scheduleInit();
+  const pat = sch.pattern || [], len = pat.length || 1;
+  return pat[((daysBetween(S.cycleSchedule.anchor, k) % len) + len) % len] || 'REST';
+}
+function chatSchedPreview(name, inp){
+  const t = todayKey(), out = [], dn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const ov = (S.overrideDay && S.overrideDay.date === t) ? S.overrideDay.day : null;
+  const sch = name === 'set_week_schedule' ? {map:(inp && inp.map) || {}} : {pattern:(inp && inp.pattern) || []};
+  for(let i = 0; i < CHAT_SCHED_DAYS; i++){
+    const k = mesoAddDays(t, i);
+    const was = i === 0 ? currentDayKey() : scheduledDayFor(k);
+    let now = was;
+    if(name === 'train_day_today'){ if(i === 0) now = inp.day; }
+    else now = (i === 0 && ov) ? ov : chatSchedDayWith(k, sch);
+    out.push({k:k, lbl:i === 0 ? 'Today' : dn[new Date(k+'T00:00:00').getDay()]+' '+homeShortDate(k), was:was, now:now});
+  }
+  return out;
+}
+/* The same list as words, for the model and for an old card drawn without its row of dates. */
+function chatSchedText(dates){
+  return (dates || []).map(function(d){
+    const w = function(x){ return x === 'REST' ? 'rest' : x; };
+    return d.lbl+' '+w(d.now)+(d.now !== d.was ? ' (was '+w(d.was)+')' : '');
+  }).join(', ');
+}
 /* Turn a tool_use block into a human-readable proposal for the apply-card. */
 function coachDescribeAction(name, inp){
   switch(name){
@@ -17366,7 +17443,19 @@ function coachDescribeAction(name, inp){
     case 'start_deload':
       return {verb:'Start deload week', scope:'Recovery', detail:'Begin a 7-day deload \u2014 ~60% loads, light sets, excluded from progression and trend charts.'};
     case 'remember_note':
-      return {verb:'Remember this', scope:'Coach memory \u00b7 '+(inp.tag||'general'), detail:'\u201c'+inp.note+'\u201d \u2014 saved permanently and included in every future coach conversation. You can delete it any time from the memory card.'};
+      // Says what a note is NOT (2026-11-23): ZULU told him a note kept a session out of the plateau watch. The card is the
+      // app's words, so this holds whatever the reply above it claims.
+      return {verb:'Remember this', scope:'Coach memory \u00b7 '+(inp.tag||'general'), detail:'\u201c'+inp.note+'\u201d \u2014 saved permanently and included in every future coach conversation. '+
+        'It is something the coaches read: by itself it changes nothing in the app, no number, trend, plan or session. You can delete it any time from the memory card.'};
+    case 'train_day_today':
+      return {verb:'Train '+inp.day+' today', scope:'Today only', detail:'Today is '+inp.day+(dayName(inp.day) ? ' ('+dayName(inp.day)+')' : '')+
+        (inp.was ? ' instead of '+(inp.was === 'REST' ? 'a rest day' : inp.was) : '')+'. Tomorrow the schedule is back exactly as it was; nothing later moves.',
+        dates:chatSchedPreview('train_day_today', inp)};
+    case 'mark_session_not_counted':
+      return inp.counted
+        ? {verb:'Count it again', scope:'Log \u00b7 '+fmtDate(inp.date), detail:'Your '+inp.day+' session on '+fmtDate(inp.date)+' counts again for trends, PRs, the plateau watch and the engine.'}
+        : {verb:'Doesn\u2019t count', scope:'Log \u00b7 '+fmtDate(inp.date), detail:'Your '+inp.day+' session on '+fmtDate(inp.date)+' stays a day trained (streak, volume, fatigue), '+
+            'but no trend, chart, PR, plateau read, prediction or the engine reads it. You can change it back from its row in the Log.'};
     case 'offer_forecast':{
       const own = AGENTS[(FC_KIND[inp.kind] || {}).agent] || {name:'An agent'};
       return {verb:'Make it a forecast', scope:'Forecasts \u00b7 '+own.name, detail:'Opens Forecasts with this filled in'+(inp.exercise ? ': '+inp.exercise : '')+
@@ -17422,10 +17511,20 @@ function coachDescribeAction(name, inp){
       return {verb:'Workout time', scope:'Fuel timing', detail:inp.time ? 'Fuel timing plans around a '+fuelClockFrom(inp.time, 0)+' workout.' : 'Clear the workout time.'};
     case 'set_week_schedule':{
       const dn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      return {verb:'Weekly schedule', scope:'Schedule', detail:[1,2,3,4,5,6,0].map(function(d){ return dn[d]+' '+(inp.map[d] === 'REST' ? 'rest' : inp.map[d]); }).join(' \u00b7 ')};
+      return {verb:'Weekly schedule', scope:'Permanent \u00b7 schedule', detail:[1,2,3,4,5,6,0].map(function(d){ return dn[d]+' '+(inp.map[d] === 'REST' ? 'rest' : inp.map[d]); }).join(' \u00b7 ')+'. Every week from now on.',
+        dates:chatSchedPreview('set_week_schedule', inp)};
     }
-    case 'set_cycle_pattern':
-      return {verb:'Cycle order', scope:'Schedule', detail:inp.pattern.map(function(x){ return x === 'REST' ? 'rest' : x; }).join(' \u2192 ')+'. The cycle start date stays.'};
+    case 'set_cycle_pattern':{
+      // Read from today's slot, the way he asks for it: the stored order starts at the anchor, and "D4 \u2192 D5 \u2192 rest \u2192 D6"
+      // for "D6 today, then rest, then D1" reads as the wrong card.
+      const pat = inp.pattern || [], len = pat.length || 1;
+      let off = 0;
+      try{ scheduleInit(); off = ((daysBetween(S.cycleSchedule.anchor, todayKey()) % len) + len) % len; }catch(e){ off = 0; }
+      const from = pat.slice(off).concat(pat.slice(0, off));
+      return {verb:'Cycle order', scope:'Permanent \u00b7 schedule', detail:'From today: '+from.map(function(x){ return x === 'REST' ? 'rest' : x; }).join(' \u2192 ')+
+        ', then round again. It repeats every cycle from now on; the cycle start date stays.',
+        dates:chatSchedPreview('set_cycle_pattern', inp)};
+    }
     case 'resize_block_segment':
       return {verb:'Resize this segment', scope:'Plan \u00b7 '+(inp.name||''), detail:(inp.name||'This segment')+': '+inp.from+' \u2192 '+inp.days+' days. Every later date moves.'};
     case 'rename_exercise':
@@ -17630,9 +17729,46 @@ function coachValidateAction(name, inp, agent){
     return {ok:true, inp:{map:r.fx.payload.map}};
   }
   if(name==='set_cycle_pattern'){
-    const r = viaFix({type:'cycleSchedule', payload:{pattern:inp.pattern}});
+    // from_today: the model writes the order as it runs from today, and the app turns it to the anchor, which never
+    // moves (agValidateFixShape). Where today falls in the rotation is arithmetic, and it got it wrong (2026-11-16).
+    // The stored card holds the turned pattern and no from_today, so the check at his tap reads it the same way.
+    let pat = inp.pattern;
+    if(inp.from_today === true && Array.isArray(pat) && pat.length){
+      scheduleInit();
+      const len = pat.length, off = ((daysBetween(S.cycleSchedule.anchor, todayKey()) % len) + len) % len, rot = [];
+      for(let i = 0; i < len; i++) rot[(off + i) % len] = pat[i];
+      pat = rot;
+    }
+    const r = viaFix({type:'cycleSchedule', payload:{pattern:pat}});
     if(!r.ok) return r;
+    if(JSON.stringify(r.fx.payload.pattern) === JSON.stringify(cyclePattern())) return {ok:false, error:'That is already the cycle order.'};
     return {ok:true, inp:{pattern:r.fx.payload.pattern}};
+  }
+  // Today only, the same write as his "Train anyway" (trainAnyway()): the split in force's own days, never REST.
+  if(name==='train_day_today'){
+    const d = String(inp.day || '').toUpperCase().trim(), keys = activeDayKeys();
+    if(keys.indexOf(d) < 0) return {ok:false, error:'No day “'+String(inp.day || '').slice(0, 12)+'” in the split in force ('+keys.join(', ')+').'};
+    const cur = currentDayKey();
+    if(cur === d) return {ok:false, error:'Today is already '+d+'.'};
+    if(live && live.date === todayKey()) return {ok:false, error:'A '+live.day+' session is running; end it first.'};
+    return {ok:true, inp:{day:d, was:cur}};
+  }
+  // The Log row's "doesn't count" tap (logOffToggle()). One session, found by its date; two that day need the day.
+  if(name==='mark_session_not_counted'){
+    const date = String(inp.date || '').trim(), counted = inp.counted === true;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {ok:false, error:'A date looks like 2026-11-14.'};
+    let ls = (S.logs || []).filter(function(l){ return l && l.date === date && l.id != null; });
+    if(inp.id != null) ls = ls.filter(function(l){ return l.id === inp.id; });
+    if(!ls.length) return {ok:false, error:'No session is logged on '+fmtDate(date)+(live && live.date === date ? '; the one running now counts only once it is ended, so ask again after' : '')+'.'};
+    if(inp.day){
+      const d = String(inp.day).toUpperCase().trim();
+      ls = ls.filter(function(l){ return String(l.day || '').toUpperCase() === d; });
+      if(!ls.length) return {ok:false, error:'No '+d+' session is logged on '+fmtDate(date)+'.'};
+    }
+    if(ls.length > 1) return {ok:false, error:'Two sessions are logged on '+fmtDate(date)+' ('+ls.map(function(l){ return l.day; }).join(' and ')+'); say which day.'};
+    const l = ls[0];
+    if(logOff(l) !== counted) return {ok:false, error:'That session is already '+(counted ? 'counted' : 'marked as not counted')+'.'};
+    return {ok:true, inp:{date:date, day:l.day, id:l.id, counted:counted}};
   }
   if(name==='resize_block_segment'){
     const w = mesoCurrentWeek();
@@ -17855,6 +17991,15 @@ function coachExecuteAction(name, inp, agent){
   if(name==='resize_block_segment'){ mesoSetWeekDays(inp.n, inp.days); return 'Segment is now '+inp.days+' days.'; }
   if(name==='rename_exercise'){ exRenameEverywhere(inp.from, inp.to); save(); try{ refreshSplitEditor(); }catch(e){} return inp.from+' \u2192 '+inp.to+' everywhere.'; }
   if(name==='set_home_today'){ S.homeToday = inp.on ? {date:todayKey()} : null; save(); return inp.on ? 'Home session today.' : 'Gym session today.'; }
+  if(name==='train_day_today'){
+    S.overrideDay = {date:todayKey(), day:inp.day};
+    save(); setAccent(); try{ renderHeader(); }catch(e){}
+    return 'Today is '+inp.day+'. Tomorrow is back on the schedule.';
+  }
+  if(name==='mark_session_not_counted'){
+    logOffToggle(inp.id);   // the Log's own writer: the mark, and the PR list rebuilt around it
+    return 'Your '+inp.day+' session on '+fmtDate(inp.date)+(inp.counted ? ' counts again.' : ' no longer counts.');
+  }
   return 'Done.';
 }
 
@@ -18150,6 +18295,54 @@ function coachStageProposals(actions, agent){
       desc:coachDescribeAction(a.name, input), valid:v.ok, error:v.error||null, status:'pending'};
   });
 }
+/* A newer card for the same thing replaces the older one still waiting (2026-11-23): "Overhead Press to 145", then
+   "what about 150", left both cards pending, one tap from applying the one he had talked past. Cards about different
+   things never replace each other; a note, a food or an exercise added is never replaced. */
+function chatCardKey(p){
+  const i = (p && p.input) || {}, n = p && p.name;
+  if(n === 'set_cycle_pattern' || n === 'set_week_schedule') return 'sched';
+  if(n === 'set_lift_weight' || n === 'set_lift_mode') return n+'|'+(i.exercise || '');
+  if(n === 'set_sets' || n === 'adjust_today'){
+    const l = (Array.isArray(i.changes) ? i.changes : []).map(function(c){ return c && c.exercise; }).filter(Boolean).sort();
+    return l.length ? n+'|'+l.join(',') : null;
+  }
+  if(n === 'mark_session_not_counted') return n+'|'+i.id;
+  if(['adjust_fuel', 'set_today_workout', 'train_day_today', 'set_home_today', 'set_workout_time', 'resize_block_segment'].indexOf(n) >= 0) return n;
+  return null;
+}
+/* Mark the cards in a chat that the newest ones replace. Run on the list as it is AFTER the reply's await. */
+function chatSupersede(list, fresh){
+  const keys = (fresh || []).map(chatCardKey).filter(Boolean);
+  if(!keys.length) return 0;
+  let n = 0;
+  (list || []).forEach(function(m){
+    (m && m.proposals || []).forEach(function(p){
+      if(p.status === 'pending' && fresh.indexOf(p) < 0 && keys.indexOf(chatCardKey(p)) >= 0){ p.status = 'replaced'; n++; }
+    });
+  });
+  return n;
+}
+/* Apply every card still waiting under one reply, in order, each through its own tap path (re-checked as it goes, so
+   the second sees what the first changed). */
+/* Two cards about the same area are often offered as alternatives ("train D6 today" OR "change the order for good"), and
+   applying both would do both. Apply all is offered only when every waiting card is about something different. */
+function chatCardArea(p){
+  const n = p && p.name;
+  if(['set_cycle_pattern', 'set_week_schedule', 'train_day_today', 'set_today_workout'].indexOf(n) >= 0) return 'day';
+  const k = chatCardKey(p);
+  if(k) return k.replace(/^set_lift_(weight|mode)\|/, 'lift|');
+  return n === 'remember_note' || n === 'add_food' ? null : n+'|'+JSON.stringify((p && p.input) || {});
+}
+function chatApplyAllOk(list){
+  const w = (list || []).filter(function(p){ return p.valid && p.status === 'pending'; });
+  const areas = w.map(chatCardArea).filter(Boolean);
+  return w.length >= 2 && areas.every(function(a, i){ return areas.indexOf(a) === i; }) ? w : null;
+}
+function coachApplyAll(pid){
+  const found = coachFindProposal(pid); if(!found) return;
+  const w = chatApplyAllOk(found.msg.proposals); if(!w) return;
+  w.map(function(p){ return p.id; }).forEach(function(id){ coachApplyProposal(id); });
+}
 function coachFindProposal(pid){
   const lists = [S.chat || []];
   const ch = agState().chats || {};
@@ -18163,7 +18356,17 @@ const CHAT_UNDO_KEYS = {add_exercise_permanent:['split'], remove_exercise_perman
   set_today_workout:['coachDayPlan','overrideDay'], adjust_fuel:['fuel','targetHist'], start_deload:['deload'], end_deload:['deload','meso'],
   remember_note:['coachMem'], set_lift_weight:['invest'], set_sets:['split','meso'], set_lift_mode:['split','meso'], start_experiment:['experiments'],
   set_food_stock:['fuel'], set_food_pref:['fuel'], add_food:['fuel'], set_workout_time:['fuel'], set_week_schedule:['schedule'],
-  set_cycle_pattern:['cycleSchedule'], resize_block_segment:['meso'], set_home_today:['homeToday'], adjust_today:['todayAdjust']};
+  set_cycle_pattern:['cycleSchedule'], resize_block_segment:['meso'], set_home_today:['homeToday'], adjust_today:['todayAdjust'],
+  train_day_today:['overrideDay']};
+/* A card whose write is a synced history row cannot be undone by putting an old copy back: the row is unioned in again on
+   the next pull. Its Undo is the opposite tap through the same writer, and only while the mark is still as the card left
+   it (2026-11-23). */
+const CHAT_UNDO_TOGGLE = {
+  mark_session_not_counted:{
+    still:function(inp){ const l = (S.logs || []).find(function(x){ return x && x.id === inp.id; }); return !!l && logOff(l) === !inp.counted; },
+    back:function(inp){ logOffToggle(inp.id); }
+  }
+};
 const CHAT_UNDO_KEY = 'ironhub:chatundo', CHAT_UNDO_MAX = 12;
 /* Kept on this device only: an undo is a choice made on the screen in front of him, and the snapshots
    would otherwise ride along on every sync. Only today's are kept. */
@@ -18192,6 +18395,7 @@ function coachApplyProposal(pid){
     const conf = coachExecuteAction(p.name, v.inp || p.input, agent);
     p.status='applied'; p.confirm=conf;
     if(keys){ const st = chatUndoStore(); st[p.id] = {day:todayKey(), at:Date.now(), keys:keys, before:before, after:chatUndoSnap(keys)}; chatUndoSave(st); }
+    else if(CHAT_UNDO_TOGGLE[p.name]){ const st = chatUndoStore(); st[p.id] = {day:todayKey(), at:Date.now(), toggle:true}; chatUndoSave(st); }
     if(agent !== 'zulu') agLog(agent, 'You applied \u201c'+p.desc.verb+'\u201d from chat: '+conf);
   }catch(e){ p.status='failed'; p.error=e.message; }
   save(); renderCoach();
@@ -18205,6 +18409,16 @@ function coachUndoProposal(pid){
   const found = coachFindProposal(pid); if(!found) return false;
   const p = found.p, st = chatUndoStore(), e = st[pid];
   if(p.status !== 'applied' || !e || e.day !== todayKey()) return false;
+  if(e.toggle){
+    const tg = CHAT_UNDO_TOGGLE[p.name];
+    if(!tg || !tg.still(p.input || {})){ alert('Something else has changed this since, so it cannot be undone from the card. Change it back by hand.'); return false; }
+    tg.back(p.input || {});
+    delete st[pid]; chatUndoSave(st);
+    p.status = 'undone';
+    try{ agLog(p.agent || 'zulu', 'You undid “'+p.desc.verb+'”.'); }catch(_){}
+    save(); renderCoach();
+    return true;
+  }
   if(chatUndoSnap(e.keys) !== e.after){
     alert('Something else has changed this since, so it cannot be undone from the card. Change it back by hand.');
     return false;
@@ -18230,12 +18444,21 @@ function coachProposalHTML(p){
     applied:'<div class="cprop-done"><span>\u2713</span>'+esc(p.confirm||'Applied')+'</div>',
     dismissed:'<div class="cprop-dismissed">Dismissed</div>',
     failed:'<div class="cprop-failed"><span>\u2717</span>'+esc(p.error||'Could not apply')+'</div>',
-    undone:'<div class="cprop-undone">Undone</div>'
+    undone:'<div class="cprop-undone">Undone</div>',
+    replaced:'<div class="cprop-dismissed">\u21bb Replaced by a newer card</div>'
   }[p.status];
   let h = '<div class="cprop '+(p.status!=='pending'?'done':'')+'">';
   h += '<div class="cprop-top"><span class="cprop-verb">'+esc(p.desc.verb)+'</span>'+
-       (p.desc.scope?'<span class="cprop-scope">'+esc(p.desc.scope)+'</span>':'')+'</div>';
+       (p.desc.scope?'<span class="cprop-scope'+(/^Permanent/.test(p.desc.scope) ? ' perm' : '')+'">'+esc(p.desc.scope)+'</span>':'')+'</div>';
   h += '<div class="cprop-detail">'+esc(p.desc.detail)+'</div>';
+  // The dates a schedule card produces, the changed ones marked with a word as well as weight.
+  if(Array.isArray(p.desc.dates) && p.desc.dates.length && p.status !== 'replaced' && p.status !== 'dismissed'){
+    const w = function(x){ return x === 'REST' ? 'rest' : String(x); };
+    h += '<div class="cprop-dates" aria-label="What the next days become">'+p.desc.dates.map(function(d){
+      const ch = d.now !== d.was;
+      return '<span class="cprop-date'+(ch ? ' ch' : '')+'"><i>'+esc(d.lbl)+'</i><b>'+esc(w(d.now))+'</b>'+(ch ? '<s>was '+esc(w(d.was))+'</s>' : '')+'</span>';
+    }).join('')+'</div>';
+  }
   if(p.status==='pending'){
     if(p.valid){
       h += '<div class="cprop-acts">'+
@@ -18254,11 +18477,21 @@ function coachProposalHTML(p){
 }
 /* The chat history the model sees, with what became of each card, so it neither re-proposes a card he
    dismissed nor claims one he never applied. */
+/* A message from an earlier day carries that day (2026-11-23): "do NOT count today's session" is about the day he said
+   it, and replayed a week later it read as this morning. Messages from before `at` existed have no date to give. */
+function chatSaidOn(m){
+  if(!m || !(+m.at > 0)) return '';
+  const k = dateKeyOf(new Date(+m.at));
+  return k === todayKey() ? '' : k;
+}
 function chatHistoryMsgs(list, n){
   return (list || []).slice(-n).map(function(m){
     let content = m.content;
+    const said = chatSaidOn(m);
+    if(said) content = '[said '+fmtDate(said)+'] '+(content || '');
     if(m.proposals && m.proposals.length){
       const notes = m.proposals.map(function(p){
+        if(p.status==='replaced') return '[Action \u201c'+p.desc.verb+'\u201d was replaced by a newer card]';
         if(p.status==='applied') return '[Action \u201c'+p.desc.verb+'\u201d was applied: '+(p.confirm||'done')+']';
         if(p.status==='undone') return '[Action \u201c'+p.desc.verb+'\u201d was applied, then undone by the user]';
         if(p.status==='failed') return '[Action \u201c'+p.desc.verb+'\u201d failed: '+(p.error||'error')+' \u2014 do not retry unless the user asks again]';
@@ -26368,7 +26601,19 @@ function chatActionRules(id){
       'how long his streak will run or how he will look by a date, answer, then you may call offer_forecast so the app can track it: it only fills in his Forecasts form. ' : '')+
     'Read TODAY below before asking him anything: never ask what day it is, which split is in force or what LIVE will give him, because it '+
     'is stated there. Use day keys exactly as listed. If a tool says a change was not proposed, or a card left a lift out, tell him what and '+
-    'why in one line, and never say a change was made that was not.';
+    'why in one line, and never say a change was made that was not. '+
+    // Each of these is a failure from his own chats, 2026-11-14 to 11-18 (HISTORY.md, "Chat, the second pass").
+    'A NOTE IS NOT A CHANGE: remember_note saves text the coaches read and changes nothing in the app. When he asks the app to do '+
+      'something, use the tool that does it'+(has('mark_session_not_counted') ? ' (a session that should not count is mark_session_not_counted)' : '')+
+      ', and if no tool of yours does it, say so plainly and say what you can do instead. Never tell him a note keeps anything out of a number, '+
+      'sets a weight or moves a day. When he tells you his next weight or target for a lift, '+(has('set_lift_weight') ? 'offer set_lift_weight with it' : 'say DELTA can set it')+'. '+
+    (has('set_cycle_pattern') || has('set_week_schedule') || has('train_day_today') ? 'DATES: the app has no one-off move for a future date. '+
+      (has('train_day_today') ? 'For today only, use train_day_today. ' : '')+'For a future date, say he can switch it on the day, or offer a lasting change '+
+      'to the order and say it repeats every cycle. Never make a lasting change to get a one-off result unless he says he wants it for good. '+
+      (has('set_cycle_pattern') ? 'For the cycle order, write it as it runs from today with from_today true. ' : '')+
+      'A schedule card answers with the dates it produces: check them against what he asked before you reply. ' : '')+
+    'ANSWER WHAT HE ASKED: a card is never the whole reply. When his message also asks a question ("thoughts?", "any others?"), answer it in '+
+      'words, and answer every part of it. A message marked [said <date>] was said that day, and its "today" means that date.';
 }
 /* Lifts left out of a card, grouped by reason: six lifts with one reason are one line, not six. */
 function chatSkipGroups(skipped){
@@ -26413,11 +26658,22 @@ function chatActionHandler(id, staged, refused){
         ? ' For today\u2019s session only, adjust_today works on any lift.' : '';
       return 'Not proposed: '+String(pr.error || 'not allowed').replace(/\.?$/, '.')+hint+' Tell him why in one line; nothing changed.';
     }
+    // A second card for the same thing in one reply replaces the first (the model checked the dates and tried again).
+    const key = chatCardKey(pr);
+    let swapped = false;
+    if(key){ for(let i = staged.length - 1; i >= 0; i--){ if(chatCardKey(staged[i]) === key){ staged.splice(i, 1); swapped = true; } } }
     staged.push(pr);
     const left = (pr.input && pr.input.skipped) || [];
-    return 'Shown to him as a card: '+pr.desc.verb+' \u2014 '+pr.desc.detail+
+    const dates = Array.isArray(pr.desc.dates) && pr.desc.dates.length ? chatSchedText(pr.desc.dates) : '';
+    // It used to end "say it is waiting for his tap", and the replies became that and nothing else ("Card's up for
+    // Overhead Press" to "Is it worth bumping some isolation exercises? Thoughts?", 2026-11-17).
+    return 'Shown to him as a card'+(swapped ? ' (it replaces your earlier card for the same thing)' : '')+': '+pr.desc.verb+' \u2014 '+pr.desc.detail+
+      (dates ? ' With it the next '+pr.desc.dates.length+' days run: '+dates+'. Check that against what he asked; if it is not what he asked, '+
+        'call the tool again with the right order (the new card replaces this one), or tell him plainly what this card does instead.' : '')+
+      (pr.name === 'remember_note' ? ' A note is text the coaches read and changes nothing in the app: never tell him it excludes, sets or moves anything.' : '')+
       (left.length ? ' The card leaves out '+left.map(function(x){ return x.exercise; }).join(', ')+'; tell him which and why.' : '')+
-      ' Nothing changes until he taps Apply; say it is waiting for his tap.';
+      ' Nothing changes until he taps Apply, so never say it is done. The card sits under your reply with its own Apply button: do not '+
+      'describe it again, use the reply to answer what he asked, every part of it.';
   };
 }
 /* What the app knows about TODAY, stated outright (2026-10-10). The rotation and its anchor were in the
@@ -30450,7 +30706,7 @@ async function agSendChat(id){
   el.value='';
   const a = agState();
   agChatErr = null;
-  a.chats[id].push({role:'user', content:q});
+  a.chats[id].push({role:'user', content:q, at:Date.now()});
   save(); agThinkingFor = id; renderOps();
   try{
     const isEcho = id === 'echo';
@@ -30467,9 +30723,10 @@ async function agSendChat(id){
     if(isEcho) opts.fuelTools = true;
     const {text} = await callClaudeWithData(msgs, sys, 4000, opts);
     // re-resolve: a sync pull during the await may have replaced S (see note in agRunAll)
-    const reply = {role:'assistant', content:text||(staged.length ? 'Here\u2019s what I\u2019d change \u2014 review and apply below:' : '\u2014')};
+    const reply = {role:'assistant', content:text||(staged.length ? 'Here\u2019s what I\u2019d change \u2014 review and apply below:' : '\u2014'), at:Date.now()};
     if(staged.length) reply.proposals = staged;
     if(refused.length) reply.refused = refused;
+    chatSupersede(agState().chats[id], staged);
     agState().chats[id].push(reply);
     save(); agThinkingFor = null; renderOps();
   }catch(e){
@@ -32483,6 +32740,7 @@ function agPropHTML(p){
    A chat opened for the first time is treated as fully seen so history doesn't cascade in. */
 const agSeen = {};
 let agChatTall = false;
+let agCanOpen = false;      // the "what it can change" fold under a chat's head
 let agThinkingFor = null;   // agent id currently awaiting a reply
 let agChatErr = null;       // {id, msg} \u2014 surfaced in-box instead of via DOM poking
 function agChatToggleTall(){ agChatTall = !agChatTall; renderOps(); }
@@ -32505,18 +32763,35 @@ function agChatHTML(){
     '<span class="t" style="color:'+A.col+'">'+esc(A.name)+'</span>'+
     '<button class="btn ghost sm" style="margin-left:auto" onclick="agChatToggleTall()">'+
     (agChatTall?'Shrink':'Expand')+'</button></div>';
+  // What this coach's cards can change, so he knows what to ask for (2026-11-23). Open state is module-scoped: the tab is
+  // regenerated every 30 s.
+  const canDo = chatActionsFor(id).map(function(n){ return CHAT_ACTION_LABEL[n]; }).filter(Boolean);
+  if(canDo.length){
+    h += '<details class="ag-can"'+(agCanOpen ? ' open' : '')+' ontoggle="agCanOpen=this.open"><summary>What '+esc(A.name)+' can change</summary>'+
+      '<div class="ag-can-list">'+canDo.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>'+
+      '<div class="ag-can-note">Ask in your own words. Every change comes back as a card, and nothing changes until you tap Apply.</div></details>';
+  }
   h += '<div class="ag-chat-box'+(agChatTall?' tall':'')+'" id="agChatBox">';
   if(!msgs.length){
     h += '<div class="msg sys">'+esc(A.name)+' \u2014 '+esc(A.role)+'. '+
       (isZulu ? 'Carries everything Coach knew, including its memory and your full chat history.'
               : 'Ask about its domain, or ask it to change something there. It reads your full training data, and every change waits for your tap.')+'</div>';
   }
+  let lastDay = '';
   msgs.forEach((m,i)=>{
     const isNew = i >= firstNew;
+    // A day line where the date changes, from the stamp each message carries since 2026-11-23 (older ones have none).
+    if(+m.at > 0){
+      const dk = dateKeyOf(new Date(+m.at));
+      if(dk !== lastDay){ h += '<div class="ag-day">'+esc(dk === todayKey() ? 'Today' : fmtDate(dk))+'</div>'; lastDay = dk; }
+    }
     const body = m.role==='user' ? esc(m.content) : renderMarkdown(m.content);
     if(m.content) h += '<div class="msg '+(m.role==='user'?'me':'ai')+(isNew?' ag-new':'')+'">'+body+'</div>';
     if(m.proposals && m.proposals.length){
-      h += '<div class="cprop-wrap'+(isNew?' ag-new':'')+'">'+m.proposals.map(p=>coachProposalHTML(p)).join('')+'</div>';
+      const waiting = chatApplyAllOk(m.proposals);
+      h += '<div class="cprop-wrap'+(isNew?' ag-new':'')+'">'+m.proposals.map(p=>coachProposalHTML(p)).join('')+
+        (waiting ? '<button class="btn sm cprop-all" data-pid="'+esc(waiting[0].id)+'" onclick="coachApplyAll(this.dataset.pid)">Apply all '+waiting.length+'</button>' : '')+
+        '</div>';
     }
     if(m.refused && m.refused.length){
       h += '<div class="cprop-refused">'+m.refused.map(function(r){
@@ -32529,7 +32804,9 @@ function agChatHTML(){
       '<i></i><i></i><i></i></span></div>';
   }
   if(agChatErr && agChatErr.id === id){
-    h += '<div class="msg sys" style="color:var(--amber)">'+esc(agChatErr.msg)+'</div>';
+    const last = msgs[msgs.length - 1];
+    h += '<div class="msg sys" style="color:var(--amber)">'+esc(agChatErr.msg)+
+      (last && last.role === 'user' && agThinkingFor !== id ? ' <button class="btn ghost sm ag-retry" onclick="agChatRetry(\''+id+'\')">Try again</button>' : '')+'</div>';
   }
   agSeen[id] = msgs.length;
   h += '</div>'+
@@ -32541,6 +32818,20 @@ function agChatHTML(){
     h += '<div style="margin-top:6px"><button class="btn ghost sm" onclick="agClearChat(\''+id+'\')">Clear '+esc(A.name)+' chat</button></div>';
   }
   return h;
+}
+/* Send the last message again after a failed reply, without a second copy of it in the chat: it is taken off and goes
+   back through the ordinary send. */
+function agChatRetry(id){
+  if(agThinkingFor || !Object.prototype.hasOwnProperty.call(AGENTS, id)) return;
+  const list = id === 'zulu' ? S.chat : (agState().chats[id] || []);
+  const last = list[list.length - 1];
+  if(!last || last.role !== 'user') return;
+  list.pop();
+  agChatErr = null; agActiveChat = id;
+  renderOps();
+  const el = document.getElementById('agChatIn'); if(!el) return;
+  el.value = last.content;
+  return id === 'zulu' ? sendChat() : agSendChat(id);
 }
 function agClearChat(id){
   if(!confirm('Clear '+AGENTS[id].name+'\u2019s chat history? '+(id==='zulu'?'Its memory is kept separately and stays.':'')+' This only clears the conversation, not proposals or the activity log.')) return;

@@ -20771,6 +20771,195 @@ setTimeout(async () => {
     ev("try{ _slotDayForce = undefined; live = null; S = JSON.parse(window.__hvS); delete window.__hvS; }catch(e){}");
   }
 
+  // ---- Chat, the second pass (2026-11-23): what his own chats got wrong, each as a rule the app holds ----
+  console.log('=== CHAT, THE SECOND PASS: NOTES ARE NOT CHANGES, SCHEDULE CARDS SHOW THEIR DATES, A NEWER CARD REPLACES THE OLD ONE (2026-11-23) ===');
+  try {
+    w.__c2S = ev('JSON.stringify(S)');
+    // A Thursday 115 days after the anchor: 115 % 8 = 3, so today is NOT the first slot of the cycle (a cleaner offset
+    // would let an unturned pattern pass).
+    ev("window.__c2TK = todayKey; todayKey = function(){ return '2026-11-26'; }; window.__c2Al = window.alert; window.alert = function(m){ window.__c2Alerted = m; };");
+    ev("window.__c2Ai = aiRequest; live = null; localStorage.removeItem(CHAT_UNDO_KEY); S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT));" +
+       " S.deload = null; S.pain = []; expState().active = null; invState().overrides = {}; invState().flags = []; mesoState().active = null; S.homeToday = null; S.overrideDay = null;" +
+       " S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-08-03', pattern:['D1','D2','D3','REST','D4','D5','D6','REST']}; S.chat = []; agState().chats = {zulu:[], delta:[], echo:[], charlie:[]}; agState().log = []; S.sessionMeta = []; S.coachMem = [];");
+    ev("S.logs = [{id:'c2a', date:'2026-11-14', day:'D6', entries:[{exercise:'Leg Press', sets:[{w:450, r:12, e:'solid'}, {w:540, r:9, e:'grind'}]}]}," +
+       " {id:'c2b', date:'2026-11-20', day:'D2', entries:[{exercise:'Lat Pulldown', sets:[{w:150, r:10, e:'solid'}, {w:150, r:9, e:'solid'}]}]}," +
+       " {id:'c2c', date:'2026-11-20', day:'D3', entries:[{exercise:'Machine Leg Curl', sets:[{w:100, r:12, e:'solid'}]}]}," +
+       " {id:'c2d', date:'2026-11-21', day:'D4', entries:[{exercise:'Overhead Press Machine', sets:[{w:140, r:10, e:'solid'}, {w:140, r:10, e:'easy'}]}]}];");
+    const cv = (name, inp, who) => { w.__inp = inp; return JSON.parse(ev("JSON.stringify(coachValidateAction(" + JSON.stringify(name) + ", window.__inp, " + JSON.stringify(who) + "))")); };
+    // A card as the chat holds it: on a reply in that coach's chat, where Apply finds it.
+    const stage = (who, name, inp) => { w.__inp = inp; return JSON.parse(ev("(function(){ var p = coachStageProposals([{name:" + JSON.stringify(name) + ", input:window.__inp}], " + JSON.stringify(who) + ")[0];" +
+      " (" + (who === 'zulu' ? "S.chat" : "agState().chats[" + JSON.stringify(who) + "]") + ").push({role:'assistant', content:'ok', proposals:[p]}); return JSON.stringify(p); })()")); };
+    const names = who => JSON.parse(ev("JSON.stringify(coachToolDefs(" + JSON.stringify(who) + ").map(function(t){ return t.name; }))"));
+
+    // --- the two new actions, in the lanes that own them ---
+    ok('lanes: DELTA, CHARLIE and ZULU can train another day today and mark a session not counted; ECHO cannot',
+       ['delta', 'charlie', 'zulu'].every(x => names(x).indexOf('train_day_today') >= 0 && names(x).indexOf('mark_session_not_counted') >= 0) &&
+       names('echo').indexOf('train_day_today') < 0 && names('echo').indexOf('mark_session_not_counted') < 0 &&
+       cv('mark_session_not_counted', {date: '2026-11-14'}, 'echo').ok === false);
+    ok('lanes: every action has words for the "what it can change" line', ev("CHAT_ALL.every(function(n){ return !!CHAT_ACTION_LABEL[n]; })") === true);
+
+    // --- the cycle order, written from today ---
+    const ord = ['D6', 'REST', 'D1', 'D2', 'D3', 'D4', 'D5', 'REST'];
+    const cp = stage('charlie', 'set_cycle_pattern', {pattern: ord, from_today: true});
+    ok('cycle: written from today, today is its first day and tomorrow its second, whatever the anchor',
+       cp.valid && cp.desc.dates.length === 8 && cp.desc.dates.map(d => d.now).join() === ord.join(), JSON.stringify(cp.desc.dates && cp.desc.dates.map(d => d.now)));
+    // 115 days from the anchor, 115 % 8 = 3: slot 3 of the stored order is today.
+    ok('cycle: the stored card holds the order turned onto the anchor, and no from_today',
+       JSON.stringify(cp.input.pattern) === JSON.stringify(['D4', 'D5', 'REST', 'D6', 'REST', 'D1', 'D2', 'D3']) && !('from_today' in cp.input), JSON.stringify(cp.input));
+    // The turned order, checked by what it does: under it scheduledDayFor() gives the order he asked, starting today.
+    ev("window.__c2pat = S.cycleSchedule.pattern.slice();");
+    ev("coachApplyProposal(" + JSON.stringify(cp.id) + ")");
+    ok('cycle: applied, the calendar runs D6 today, rest tomorrow, then D1, and the anchor never moved',
+       [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ev("scheduledDayFor(mesoAddDays(todayKey(), " + i + "))")).join() === ord.concat(['D6']).join() &&
+       ev("S.cycleSchedule.anchor") === '2026-08-03', [0, 1, 2].map(i => ev("scheduledDayFor(mesoAddDays(todayKey(), " + i + "))")).join());
+    ok('cycle: the same order again is refused as no change', /already the cycle order/.test(cv('set_cycle_pattern', {pattern: ord, from_today: true}, 'charlie').error || ''));
+    ev("S.cycleSchedule.pattern = window.__c2pat;");
+    const asIs = cv('set_cycle_pattern', {pattern: ord}, 'charlie');
+    ok('cycle: without from_today the pattern is taken as stored, from the anchor (the old meaning)', asIs.ok && JSON.stringify(asIs.inp.pattern) === JSON.stringify(ord));
+    ok('cycle: the card says permanent, reads the order from today, and marks each date that changes with what it was',
+       /^Permanent/.test(cp.desc.scope) && /repeats every cycle/.test(cp.desc.detail) && /^From today: D6 → rest → D1 → D2/.test(cp.desc.detail) && cp.desc.dates[0].lbl === 'Today' && cp.desc.dates[0].was === 'REST' && cp.desc.dates[0].now === 'D6');
+    ok('cycle: a weekday map card shows its dates too', (function(){
+      ev("S.scheduleMode = 'dow';");
+      const wk = stage('charlie', 'set_week_schedule', {map: {0: 'REST', 1: 'D1', 2: 'D2', 3: 'REST', 4: 'D3', 5: 'D4', 6: 'D5'}});
+      ev("S.scheduleMode = 'cycle';");
+      return wk.valid && wk.desc.dates.length === 8 && wk.desc.dates[0].now === 'D3'; })());
+
+    // --- today only ---
+    const td = cv('train_day_today', {day: 'd6'}, 'charlie');
+    ok('today: a day of the split is accepted in its own key, and says what today was', td.ok && td.inp.day === 'D6' && td.inp.was === 'REST', JSON.stringify(td));
+    ev("S.overrideDay = {date: todayKey(), day: 'D2'};");
+    ok('today: today’s own day, a day that is not in the split, or REST is refused',
+       /Today is already D2/.test(cv('train_day_today', {day: 'D2'}, 'charlie').error || '') && cv('train_day_today', {day: 'REST'}, 'charlie').ok === false &&
+       /not|No day/.test(cv('train_day_today', {day: 'D9'}, 'charlie').error || ''));
+    ev("S.overrideDay = null;");
+    ev("live = {date: todayKey(), day: 'D2', exercises: []};");
+    ok('today: refused while a session is running', /session is running/.test(cv('train_day_today', {day: 'D6'}, 'charlie').error || ''));
+    ev("live = null;");
+    const tp = stage('charlie', 'train_day_today', {day: 'D6'});
+    ev("coachApplyProposal(" + JSON.stringify(tp.id) + ")");
+    ok('today: applied, today is D6 and tomorrow is exactly what the schedule said',
+       ev("currentDayKey()") === 'D6' && ev("scheduledDayFor(mesoAddDays(todayKey(), 1))") === 'D4' && JSON.stringify(ev("S.overrideDay")) === JSON.stringify({date: '2026-11-26', day: 'D6'}) &&
+       tp.desc.dates[0].now === 'D6' && tp.desc.dates.slice(1).every(d => d.now === d.was));
+    ok('today: and Undo puts today back', ev("coachUndoProposal(" + JSON.stringify(tp.id) + ")") === true && ev("currentDayKey()") === 'REST');
+
+    // --- a session that does not count ---
+    ok('not counted: a date with no session is refused, and says so', /No session is logged/.test(cv('mark_session_not_counted', {date: '2026-11-15'}, 'delta').error || ''));
+    ok('not counted: two sessions that day need the day', /say which day/.test(cv('mark_session_not_counted', {date: '2026-11-20'}, 'delta').error || '') &&
+       cv('mark_session_not_counted', {date: '2026-11-20', day: 'd3'}, 'delta').inp.id === 'c2c');
+    const np = stage('zulu', 'mark_session_not_counted', {date: '2026-11-14'});
+    ev("coachApplyProposal(" + JSON.stringify(np.id) + ")");
+    ok('not counted: applied through the Log’s own writer, the session is out of the strength readers',
+       ev("logOff(S.logs.find(function(l){ return l.id === 'c2a'; }))") === true && ev("historyFor('Leg Press').length") === 0 && /no longer counts/.test(ev("coachFindProposal(" + JSON.stringify(np.id) + ").p.confirm")));
+    ok('not counted: marking it again is refused; counting it again is a card of its own',
+       /already marked/.test(cv('mark_session_not_counted', {date: '2026-11-14'}, 'zulu').error || '') && cv('mark_session_not_counted', {date: '2026-11-14', counted: true}, 'zulu').ok === true);
+    ok('not counted: Undo is the opposite tap (a new row, never an old copy put back), and the session counts again',
+       ev("coachUndoProposal(" + JSON.stringify(np.id) + ")") === true && ev("logOff(S.logs.find(function(l){ return l.id === 'c2a'; }))") === false &&
+       ev("S.sessionMeta.filter(function(r){ return r.id === 'c2a'; }).length") === 1 && ev("historyFor('Leg Press').length") === 1);
+    const np2 = stage('zulu', 'mark_session_not_counted', {date: '2026-11-14'});
+    ev("coachApplyProposal(" + JSON.stringify(np2.id) + "); logOffToggle('c2a'); window.__c2Alerted = '';");
+    ok('not counted: no Undo once he has changed it back by hand', ev("coachUndoProposal(" + JSON.stringify(np2.id) + ")") === false && /cannot be undone/.test(ev("window.__c2Alerted")));
+
+    // --- a note says what it is ---
+    const nn = stage('zulu', 'remember_note', {note: 'Scale ran on a low battery through late October', tag: 'equipment'});
+    ok('note: the card says a note changes nothing in the app by itself', /changes nothing in the app/.test(nn.desc.detail));
+
+    // --- the model's side ---
+    ev("S.chat = []; agState().chats = {zulu:[], delta:[], echo:[], charlie:[]};");
+    // An earlier section's stubAgents() can leave callClaudeWithData stubbed; these tests need the real loop around aiRequest.
+    ev("window.__c2CC = callClaudeWithData; if(window.__realData) callClaudeWithData = window.__realData;");
+    ev("var __t2 = document.getElementById('agChatIn'); if(!__t2){ __t2 = document.createElement('textarea'); __t2.id = 'agChatIn'; document.body.appendChild(__t2); }");
+    const script = (rounds, swapS) => `window.__c2N = 0; window.__c2Res = []; window.__c2Sys = '';
+        aiRequest = async function(m, sys, tools, mt, opts){
+          window.__c2N++; window.__c2Sys = sys; window.__c2Msgs = m;
+          var r = ${JSON.stringify(rounds)};
+          if(window.__c2N <= r.length){
+            ${swapS ? 'if(window.__c2N === 1) S = JSON.parse(JSON.stringify(S));' : ''}
+            if(window.__c2N > 1){ var last = m[m.length-1]; window.__c2Res = window.__c2Res.concat((last.content || []).map(function(b){ return String(b.content); })); }
+            return {content:r[window.__c2N - 1].map(function(c, i){ return {type:'tool_use', id:'tu'+window.__c2N+'_'+i, name:c[0], input:c[1]}; }), stop_reason:'tool_use'};
+          }
+          var last2 = m[m.length-1];
+          window.__c2Res = window.__c2Res.concat((last2.content || []).map(function(b){ return String(b.content); }));
+          return {content:[{type:'text', text:'Answer.'}], stop_reason:'end_turn'};
+        };`;
+    const send = async (who, rounds, swapS, q) => { ev(script(rounds, swapS)); ev("document.getElementById('agChatIn').value = " + JSON.stringify(q || 'please change it') + ";"); await ev(who === 'zulu' ? "sendChat()" : "agSendChat(" + JSON.stringify(who) + ")"); };
+    const chatOf = who => JSON.parse(ev(who === 'zulu' ? "JSON.stringify(S.chat)" : "JSON.stringify(agState().chats[" + JSON.stringify(who) + "])"));
+
+    await send('charlie', [[['set_cycle_pattern', {pattern: ord, from_today: true}]]]);
+    const r0 = ev("window.__c2Res[0]");
+    ok('model: a schedule card hands the model the dates it produces, to check against his ask',
+       /next 8 days run: Today D6 \(was rest\), Fri Nov 27 rest \(was D4\), Sat Nov 28 D1 \(was D5\)/.test(r0) && /Check that against what he asked/.test(r0), r0);
+    ok('model: the tool result no longer asks for "waiting for his tap" filler; it asks for an answer to every part',
+       !/say it is waiting for his tap/.test(r0) && /every part of it/.test(r0) && /never say it is done/.test(r0));
+    ok('model: the rules say a note is not a change, and how to handle a one-off date',
+       /A NOTE IS NOT A CHANGE/.test(ev("window.__c2Sys")) && /no one-off move for a future date/.test(ev("window.__c2Sys")) && /from_today true/.test(ev("window.__c2Sys")));
+    ok('model: ECHO’s rules carry no schedule lines it has no tool for', (function(){ const r = ev("chatActionRules('echo')"); return /A NOTE IS NOT A CHANGE/.test(r) && !/DATES:/.test(r) && !/train_day_today/.test(r); })());
+
+    // A second card for the same thing in ONE reply: the first is dropped (he sees one card).
+    await send('charlie', [[['set_cycle_pattern', {pattern: ['D1', 'D2', 'D3', 'REST', 'D4', 'D5', 'D6', 'REST'], from_today: true}]], [['set_cycle_pattern', {pattern: ord, from_today: true}]]]);
+    const cr = chatOf('charlie'), lastC = cr[cr.length - 1];
+    ok('replace: two cards for the same thing in one reply leave one, the newer, and the model is told it replaced the first',
+       (lastC.proposals || []).length === 1 && JSON.stringify(lastC.proposals[0].desc.dates.map(d => d.now)) === JSON.stringify(ord) && /replaces your earlier card/.test(ev("window.__c2Res[1]")), JSON.stringify(lastC.proposals));
+    ok('replace: and the card from the reply before, still waiting, is marked replaced', cr[1].proposals[0].status === 'replaced', cr[1].proposals[0].status);
+
+    // Across replies, on the S that exists AFTER the await (a pull mid-reply).
+    await send('delta', [[['set_lift_weight', {exercise: 'Overhead Press Machine', weight: 145}], ['set_lift_weight', {exercise: 'Lat Pulldown', weight: 155}]]]);
+    await send('delta', [[['set_lift_weight', {exercise: 'Overhead Press Machine', weight: 150}]]], true);
+    const dr = chatOf('delta'), firstD = dr[1].proposals, lastD = dr[dr.length - 1].proposals;
+    ok('replace: "what about 150" replaces the 145 card, even with S swapped mid-reply; the pulldown card is untouched',
+       firstD[0].status === 'replaced' && firstD[1].status === 'pending' && lastD.length === 1 && lastD[0].status === 'pending' && lastD[0].input.weight === 150,
+       JSON.stringify(firstD.map(p => p.status)));
+    ok('replace: a replaced card cannot be applied', (function(){ ev("coachApplyProposal(" + JSON.stringify(firstD[0].id) + ")"); return !ev("invOverrideFor('Overhead Press Machine')"); })());
+    ok('replace: the model hears it was replaced', /was replaced by a newer card/.test(ev("JSON.stringify(chatHistoryMsgs(agState().chats.delta, 14))")));
+    ok('replace: a note, a food or an added lift is never replaced', ev("chatCardKey({name:'remember_note', input:{note:'x'}})") === null && ev("chatCardKey({name:'add_food', input:{}})") === null &&
+       ev("chatCardKey({name:'add_exercise_permanent', input:{day:'D1', exercise:'Cable Fly'}})") === null);
+
+    // Apply all: two waiting cards under one reply.
+    await send('delta', [[['set_lift_weight', {exercise: 'Lat Pulldown', weight: 160}], ['mark_session_not_counted', {date: '2026-11-21'}]]]);
+    const ar = chatOf('delta'), lastA = ar[ar.length - 1].proposals;
+    ev("agActiveChat = 'delta';");
+    const hApply = ev("agChatHTML()");
+    ok('apply all: a reply with two waiting cards offers one button for both', /Apply all 2/.test(hApply) && lastA.length === 2);
+    ev("coachApplyAll(" + JSON.stringify(lastA[0].id) + ")");
+    ok('apply all: both go through their own tap path, each checked again', ev("invOverrideFor('Lat Pulldown').w") === 160 && ev("logOff(S.logs.find(function(l){ return l.id === 'c2d'; }))") === true &&
+       JSON.parse(ev("JSON.stringify(agState().chats.delta.slice(-1)[0].proposals.map(function(p){ return p.status; }))")).join() === 'applied,applied');
+    ok('apply all: no button once nothing is waiting', !/Apply all/.test(ev("agChatHTML()").split('cprop-wrap').slice(-1)[0]));
+    // Offered as alternatives ("train D6 today" OR "the order for good"): applying both would do both, so no button.
+    await send('charlie', [[['train_day_today', {day: 'D6'}], ['set_cycle_pattern', {pattern: ord, from_today: true}]]]);
+    ev("agActiveChat = 'charlie';");
+    const altIds = chatOf('charlie').slice(-1)[0].proposals.map(p => p.id);
+    ok('apply all: two cards about the same thing (two ways to set today) get no Apply all, and the call refuses too',
+       altIds.length === 2 && !/Apply all/.test(ev("agChatHTML()").split('cprop-wrap').slice(-1)[0]) &&
+       (ev("coachApplyAll(" + JSON.stringify(altIds[0]) + ")"), ev("currentDayKey()")) === 'REST');
+    ev("agActiveChat = 'delta';");
+
+    // --- an old message says when it was said ---
+    ev("window.__c2old = new Date('2026-11-14T15:00:00').getTime(); window.__c2now = new Date('2026-11-26T09:00:00').getTime();");
+    const hm = JSON.parse(ev("JSON.stringify(chatHistoryMsgs([{role:'user', content:'do not count today’s session', at:window.__c2old}, {role:'assistant', content:'ok', at:window.__c2old}," +
+       " {role:'user', content:'and now?', at:window.__c2now}, {role:'user', content:'no stamp'}], 8))"));
+    ok('dates: a message from an earlier day carries that day; today’s and unstamped ones carry nothing',
+       /^\[said Sat, Nov 14\] do not count/.test(hm[0].content) && hm[2].content === 'and now?' && hm[3].content === 'no stamp', JSON.stringify(hm.map(m => m.content)));
+    ok('dates: new messages are stamped', chatOf('delta').slice(-2).every(m => +m.at > 0));
+    ev("agState().chats.charlie = [{role:'user', content:'old', at:window.__c2old}, {role:'assistant', content:'old reply', at:window.__c2old}, {role:'user', content:'new', at:window.__c2now}]; agActiveChat = 'charlie';");
+    const hd = ev("agChatHTML()");
+    ok('dates: the chat draws a day line where the date changes, once per day',
+       (hd.match(/class="ag-day"/g) || []).length === 2 && /class="ag-day">Sat, Nov 14</.test(hd) && /class="ag-day">Today</.test(hd), (hd.match(/class="ag-day">[^<]*/g) || []).join('|'));
+    ok('ui: the chat lists what this coach can change, in words', /What CHARLIE can change/.test(hd) && hd.indexOf('which day you train today') >= 0 && hd.indexOf('your calorie and protein targets') < 0);
+
+    // --- Try again after a failure, with no second copy of his message ---
+    ev("aiRequest = async function(){ throw new Error('overloaded'); };");
+    ev("document.getElementById('agChatIn').value = 'move my rest day';");
+    await ev("agSendChat('charlie')");
+    ok('retry: a failed reply offers Try again', /Try again/.test(ev("agChatHTML()")));
+    ev(script([[]]));
+    await ev("agChatRetry('charlie')");
+    const rc = chatOf('charlie');
+    ok('retry: it sends the same message once, and the reply lands', rc.filter(m => m.content === 'move my rest day').length === 1 && rc[rc.length - 1].role === 'assistant' && rc[rc.length - 2].content === 'move my rest day' && !ev("agChatErr"));
+  } catch (e) {
+    ok('chat second pass section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__c2CC) callClaudeWithData = window.__c2CC; delete window.__c2CC; aiRequest = window.__c2Ai; todayKey = window.__c2TK; window.alert = window.__c2Al; live = null; agChatErr = null; agThinkingFor = null; agActiveChat = 'zulu'; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__c2S); delete window.__c2S; }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

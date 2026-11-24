@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5383 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5424 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -172,7 +172,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Forecasts and records | `anFanProject()` / `anFanAt()`, `predTick()` / `predResolve()`, `fcRun()` / `fcResolve()` |
 | Agents, nightly | `agRunAll()`, `agBaseContext()`, `intelSummary()`, `svSheet()`, `agIngest()`, `agLog()` |
 | Agents, the queue | `agValidateFix()` = `agValidateFixShape()` then `agConflict()`, `agApprove()`, `agApplyFix()` |
-| Agents, chat | `chatContext()`, `coachToolDefs()`, `coachValidateAction()`, `coachApplyProposal()` |
+| Agents, chat | `chatContext()`, `coachToolDefs()`, `coachValidateAction()`, `coachApplyProposal()`, `chatActionRules()`, `chatActionHandler()`, `chatSchedPreview()`, `chatCardKey()`, `chatSupersede()`, `chatApplyAllOk()`, `chatHistoryMsgs()`, `agChatHTML()` |
 | Selector and swap trials | `selState()` (one row per lift), `selScore()`, `selCandidates()`, `swapTrialOn()`, `swtView()`, `baseSplitObj()`, `swtCheck()`, `swtStartMine()`, `swtTrials()`, `swtDecide()`, `agSwapNeeds()`, `selContextLine()` |
 | Analysts and squads | `ANALYSTS`, `anlPass()` (the one read), `anlLeadStatus()`, `anlNums()`, `anlStrips()`, `anlSquadLine()`, `dosTargets()`, `hubSquadsHTML()` |
 | Desk, watches, Plan of Record | `hubDeskHTML()`, `deskPlusTopHTML()`, `deskAnalystCards()`, `WATCH_SERIES`, `watchSpecOk()`, `watchList()`, `watchEval()`, `watchAdd()`, `watchOffers()`, `watchFiredLine()`, `PLAN_CHECKS`, `planRowOk()`, `planFor()`, `planCardHTML()` |
@@ -220,6 +220,18 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
   `agValidateDiagnosis()`, `fcValidate()`, `planValidate()`, `ordValidate()`): a bad night costs commentary, never content.
 - **There is no write tool and there must never be one.** Data tools only read. A chat call only
   stages a card (at most `CHAT_CARDS_MAX`), and his tap checks it again.
+- **A chat card says what it does, in the app's words** (2026-11-23, "Chat, the second pass"):
+  - **A note is not a change.** `remember_note`'s card says it changes nothing in the app. A request the app can carry
+    out is a card for that action, and each is the same writer as his own button: `train_day_today` is "Train anyway"
+    (`S.overrideDay`, today only), `mark_session_not_counted` is the Log's tap (`logOffToggle()`).
+  - **A schedule card carries the dates it produces** (`chatSchedPreview()`), on the card and in the tool result the
+    model reads before it replies. `set_cycle_pattern` with `from_today` is turned onto the anchor in the validator; the
+    anchor never moves, and there is still no one-off move for a future date.
+  - **A newer card for the same thing replaces the older one still waiting** (`chatCardKey()`; `chatSupersede()` on the
+    list as it is after the await). **Apply all only when every waiting card is about something different**
+    (`chatApplyAllOk()`: alternatives are never applied together), each through `coachApplyProposal()`.
+  - **An Undo of a synced history row is the opposite tap** (`CHAT_UNDO_TOGGLE`), never an old copy put back.
+  - A chat message carries `at`; one from an earlier day reaches the model as `[said <date>]` (`chatSaidOn()`).
 - **A chart or a check from a model is a spec, never numbers.** The app draws and measures from
   his data. A model never defines a measure outside the fixed set.
 - **Schedule fixes are mode-gated in both directions**, and the cycle anchor date is never changed
