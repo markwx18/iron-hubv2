@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5424 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5438 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -142,6 +142,14 @@ result is written into the state that exists *after* it. The suite swaps `S` mid
   `syncReconcileBeforePush()` first: one GET, a second merge with `pushedAt` as the cutoff, and no
   push at all if the gist cannot be read. "Not applied" is asked of `syncSeenAt()`, never of
   `changedAt`.
+- **A push that lands late repairs what it covered** (2026-12-05). The check and the PATCH are two requests, and a
+  PATCH in flight as a PC sleeps lands hours later. After the PATCH, `syncOverwrote()` compares the revision GitHub
+  says it replaced (`history[1]`) with the one the check read (`_pushBasis`); if they differ,
+  `syncRecoverOverwritten()` reads that revision back, puts back every history row the checked revision did not hold
+  (`mergeHistoryWhere()`), and pushes once more. **Judged by which revision held a row, never by its stamp**: a
+  stamp says when a row was written, not when it reached the gist.
+- **A pull keeps what this device never uploaded**: `applyPulled()`'s cutoff is the older of the snapshot and this
+  device's `pushedAt`, the same rule the reconcile uses. A row older than both was deleted elsewhere and stays deleted.
 - History collections are `SYNC_HISTORY` (unioned by key, per collection). Everything else in `S`
   is replaced whole on a pull; `S.agents` has its own merge in `applyPulled()`. A record that must
   not be lost to a pull is a history row, immutable, with its verdict computed when read.

@@ -916,6 +916,163 @@ setTimeout(async () => {
     ev("S.settings.ghToken=''; S.settings.gistId='';");
   }
 
+  // 2026-12-05: the D3 session of 12/4 and that morning's weigh-in. The PC checked the gist at 11:17 PM, went to sleep
+  // with its PATCH in flight, and at 10:40 AM wrote its 11:17 PM copy over the phone's 9:54 AM upload. The check had
+  // passed eleven hours earlier. D3 was WRITTEN at 5:48 PM, before the check, and only UPLOADED the next morning, so no
+  // rule on a row's write stamp can tell it from a row deleted here: the fixture's phone rows are stamped before the
+  // check on purpose. What the push can know is which revision it replaced (GitHub's reply lists them) and which rows
+  // the revision it checked held.
+  console.log('=== A PUSH THAT LANDS LATE PUTS BACK WHAT IT COVERED ===');
+  try {
+    const realFetch = w.fetch;
+    let revs = [], patches = [], verGets = 0, verFail = false, beforeOurs = null;
+    const commit = (payload) => {
+      const v = 'r' + String(revs.length + 1).padStart(3, '0') + 'cafe';
+      revs.unshift({ version: v, payload: JSON.parse(JSON.stringify(payload)) });
+      return v;
+    };
+    const gistJson = () => ({ history: revs.map(r => ({ version: r.version })),
+      files: { 'ironhub_data.json': { content: JSON.stringify(revs[0].payload) } } });
+    w.fetch = (url, opts) => {
+      if (opts && opts.method === 'PATCH') {
+        const payload = JSON.parse(JSON.parse(opts.body).files['ironhub_data.json'].content);
+        patches.push(payload);
+        // The other device's upload lands while ours is in flight, then ours lands on top of it.
+        if (beforeOurs) { const f = beforeOurs; beforeOurs = null; f(); }
+        commit(payload);
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(gistJson()) });
+      }
+      const m = /\/gists\/gist1\/(\w+)$/.exec(url);
+      if (m) {
+        verGets++;
+        if (verFail) return Promise.resolve({ ok: false, status: 502, json: () => Promise.resolve({}) });
+        const r = revs.find(x => x.version === m[1]);
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({
+          files: { 'ironhub_data.json': { content: JSON.stringify(r.payload) } } }) });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(gistJson()) });
+    };
+    ev("S.settings.ghToken='tok'; S.settings.gistId='gist1'; S.settings.autoSync=true;");
+    ev("window.__lpSave = JSON.stringify({logs:S.logs, weights:S.weights, meta:S.meta});");
+    const appNow = ev('Date.now()');
+    const tCheck = appNow - 3600000;
+    // The revision this device checked and has seen. It holds 'lpdeleted1', which this device has since deleted.
+    ev("S.meta.changedAt = " + tCheck + "; S.meta.pushedAt = " + tCheck + "; localStorage.setItem(SYNC_SEEN_KEY, String(" + tCheck + "));");
+    const seen = JSON.parse(ev("JSON.stringify(S)"));
+    seen.logs = seen.logs.concat([{ id: 'lpdeleted1', date: '2026-12-01', day: 'D1', t: tCheck - 86400000,
+      entries: [{ exercise: 'Deleted On This Device', sets: [{ w: 95, r: 10 }] }] }]);
+    seen.meta = { changedAt: tCheck, pushedAt: tCheck, lastSync: tCheck };
+    commit({ app: 'ironhub', v: 1, exportedAt: tCheck, data: seen });
+    const phoneWrites = (rows) => () => {
+      const ph = JSON.parse(JSON.stringify(revs[0].payload));
+      rows(ph.data);
+      ph.exportedAt = appNow - 600000;
+      ph.data.meta = { changedAt: ph.exportedAt, pushedAt: ph.exportedAt, lastSync: ph.exportedAt };
+      commit(ph);
+    };
+    // The phone's upload: a session and a weigh-in, both written BEFORE this device's check (uneven offsets).
+    beforeOurs = phoneWrites(d => {
+      d.logs.push({ id: 'lpphone1', date: '2026-12-04', day: 'D3', t: tCheck - 6 * 3600000 - 17000,
+        entries: [{ exercise: 'Barbell Back Squat', sets: [{ w: 315, r: 6, ef: 45, e: 'solid' }, { w: 315, r: 6, ef: 40, e: 'grind' }] }] });
+      d.weights.push({ date: '2031-03-05', lbs: 163.4, t: tCheck - 5 * 3600000 - 4100 });
+    });
+    ev("S.fuel.workoutTime = S.fuel.workoutTime; save(); clearTimeout(_pushTimer); _pushTimer = null;");
+    patches = []; verGets = 0;
+    await ev("syncPush(false)");
+    ok('a push that replaced a revision it never checked puts back the session that revision held, effort tags and all',
+      ev("(function(){ var l = S.logs.find(function(x){ return x.id==='lpphone1'; }); return !!l && l.entries[0].sets[1].e==='grind' && l.entries[0].sets[1].ef===40; })()"),
+      'verGets=' + verGets + ' patches=' + patches.length);
+    ok('and the weigh-in that upload carried', ev("S.weights.some(function(x){ return x.date==='2031-03-05' && x.lbs===163.4; })"));
+    ok('and uploads again, so the cloud holds them',
+      patches.length === 2 && revs[0].payload.data.logs.some(l => l.id === 'lpphone1') &&
+      revs[0].payload.data.weights.some(x => x.date === '2031-03-05'), 'patches=' + patches.length);
+    ok('a row the checked revision held and this device deleted stays deleted',
+      ev("!S.logs.some(function(l){ return l.id==='lpdeleted1'; })") && !revs[0].payload.data.logs.some(l => l.id === 'lpdeleted1'));
+    ok('the repair says what it did in the feed', /reached the cloud late/.test(ev("agState().log[0].text")), ev("agState().log[0].text"));
+    ok('the repair leaves nothing flagged unsent', ev('S.meta.pushedAt') === ev('S.meta.changedAt'));
+
+    // A WHOOP-only commit in between: the read-back finds nothing new, and there is no second push.
+    beforeOurs = phoneWrites(() => {});
+    ev("save(); clearTimeout(_pushTimer); _pushTimer = null;");
+    patches = []; verGets = 0;
+    await ev("syncPush(false)");
+    ok('a commit in between that added no rows costs one read and no second push', patches.length === 1 && verGets === 1,
+      'patches=' + patches.length + ' verGets=' + verGets);
+
+    // Nothing in between, the common case: no extra read at all.
+    ev("save(); clearTimeout(_pushTimer); _pushTimer = null;");
+    patches = []; verGets = 0;
+    await ev("syncPush(false)");
+    ok('a push that replaced exactly what it checked reads nothing back', patches.length === 1 && verGets === 0,
+      'patches=' + patches.length + ' verGets=' + verGets);
+
+    // The revision cannot be read back: no second push, and the feed says so rather than nothing.
+    beforeOurs = phoneWrites(d => { d.logs.push({ id: 'lpphone2', date: '2026-12-05', day: 'D4', t: tCheck - 7000,
+      entries: [{ exercise: 'Leg Press', sets: [{ w: 450, r: 12 }] }] }); });
+    verFail = true;
+    ev("save(); clearTimeout(_pushTimer); _pushTimer = null;");
+    patches = [];
+    await ev("syncPush(false)");
+    ok('a repair that cannot read the revision back is not silent', patches.length === 1 && /could not be read back/.test(ev("agState().log[0].text")),
+      'patches=' + patches.length + ' log=' + ev("agState().log[0].text"));
+    verFail = false;
+
+    ev("(function(){ var s = JSON.parse(window.__lpSave); S.logs = s.logs; S.weights = s.weights; S.meta = s.meta; })(); delete window.__lpSave;");
+    ev("agState().log = agState().log.filter(function(e){ return !/reached the cloud late|could not be read back/.test(e.text); }); syncSeenReset();");
+    w.fetch = realFetch;
+    ev("S.settings.ghToken=''; S.settings.gistId='';");
+  } catch (e) {
+    ok('a push that lands late puts back what it covered', false, e.message);
+    ev("if(window.__lpSave){ (function(){ var s = JSON.parse(window.__lpSave); S.logs = s.logs; S.weights = s.weights; S.meta = s.meta; })(); delete window.__lpSave; }");
+    ev("agState().log = agState().log.filter(function(e){ return !/reached the cloud late|could not be read back/.test(e.text); }); syncSeenReset();");
+    ev("S.settings.ghToken=''; S.settings.gistId='';");
+  }
+
+  // The other half (2026-12-05): a push that fails (its check could not read the gist) and then a pull that works. The
+  // pull kept only rows stamped after the snapshot, so a session written here, never uploaded, vanished as soon as any
+  // other device had pushed after it was written. A row written since the last confirmed push cannot have been deleted
+  // elsewhere; a row older than it still can.
+  console.log('=== A PULL KEEPS WHAT THIS DEVICE NEVER UPLOADED ===');
+  try {
+    const realFetch = w.fetch;
+    let remote = null, getN = 0, patchesU = 0;
+    w.fetch = (url, opts) => {
+      if (opts && opts.method === 'PATCH') { patchesU++; return Promise.resolve({ ok: true, json: () => Promise.resolve({ id: 'gist1' }) }); }
+      getN++;
+      if (getN === 1) return Promise.reject(new TypeError('Load failed'));   // the push's check, on a dead network
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ files: { 'ironhub_data.json': { content: JSON.stringify(remote) } } }) });
+    };
+    ev("S.settings.ghToken='tok'; S.settings.gistId='gist1'; S.settings.autoSync=true;");
+    ev("window.__puSave = JSON.stringify({logs:S.logs, meta:S.meta});");
+    const appNow = ev('Date.now()');
+    const tPushed = appNow - 600000;
+    ev("S.meta.changedAt = " + tPushed + "; S.meta.pushedAt = " + tPushed + "; localStorage.setItem(SYNC_SEEN_KEY, String(" + tPushed + "));");
+    // Deleted on the phone: older than this device's last confirmed push, so it was on the gist.
+    ev("S.logs.push({id:'puolddel1', date:'2026-11-20', day:'D2', t:" + (tPushed - 86400000 - 3300) + ", entries:[{exercise:'Deleted On The Phone', sets:[{w:95,r:10}]}]});");
+    const snap = JSON.parse(ev("JSON.stringify(S)"));
+    // Written here after the last confirmed push, never uploaded.
+    ev("S.logs.push(stampRec({id:'puunsent1', date:'2026-12-04', day:'D3', entries:[{exercise:'Barbell Back Squat', sets:[{w:315,r:6,ef:45,e:'solid'}]}]})); save(); clearTimeout(_pushTimer); _pushTimer = null;");
+    snap.logs = snap.logs.filter(l => l.id !== 'puolddel1');
+    remote = { app: 'ironhub', v: 1, exportedAt: ev('Date.now()') + 5000, data: snap };
+    remote.data.meta = { changedAt: remote.exportedAt, pushedAt: remote.exportedAt, lastSync: remote.exportedAt };
+    ok('fixture: the other device pushed after the session was written, without it',
+      remote.exportedAt > ev("S.logs.find(function(l){ return l.id==='puunsent1'; }).t") && !remote.data.logs.some(l => l.id === 'puunsent1'));
+    await ev("bgSyncTick()");
+    ev("clearTimeout(_pushTimer); _pushTimer = null;");
+    ok('fixture: the push failed and the pull applied', patchesU === 0 && getN === 2 && ev('S.meta.changedAt') >= remote.exportedAt,
+      'patches=' + patchesU + ' gets=' + getN);
+    ok('a pull keeps a session this device wrote and never uploaded', ev("S.logs.some(function(l){ return l.id==='puunsent1'; })"));
+    ok('and leaves it flagged unsent, so the catch-up uploads it', ev('S.meta.changedAt') > ev('S.meta.pushedAt'));
+    ok('while a row deleted on another device stays deleted', ev("!S.logs.some(function(l){ return l.id==='puolddel1'; })"));
+    ev("(function(){ var s = JSON.parse(window.__puSave); S.logs = s.logs; S.meta = s.meta; })(); delete window.__puSave; syncSeenReset();");
+    w.fetch = realFetch;
+    ev("S.settings.ghToken=''; S.settings.gistId='';");
+  } catch (e) {
+    ok('a pull keeps what this device never uploaded', false, e.message);
+    ev("if(window.__puSave){ (function(){ var s = JSON.parse(window.__puSave); S.logs = s.logs; S.meta = s.meta; })(); delete window.__puSave; } syncSeenReset();");
+    ev("clearTimeout(_pushTimer); _pushTimer = null; S.settings.ghToken=''; S.settings.gistId='';");
+  }
+
   console.log('=== LIVE DELTA + CLEAR CHAT ===');
   ok('liveDeltaPanelHTML exists', ev("typeof liveDeltaPanelHTML") === 'function');
   ok('liveDeltaContext exists', ev("typeof liveDeltaContext") === 'function');

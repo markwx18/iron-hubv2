@@ -3559,3 +3559,54 @@ What changed:
   nightly calls are untouched.
 - **Checked** at 393 and 320 px in a real browser (no horizontal scroll; the date chips wrap). Mutants: each rule above
   was undone in a copy and its test went red.
+
+### A push that lands late repairs what it covered (2026-12-05, `v5r`)
+
+His report: "My D3 session yesterday (12/4) was finished but it did not process into the app." He had ended it
+properly on the phone and opened the app since. It was in neither the phone's state nor this PC's.
+
+What the gist's revisions showed (`scripts/gist_restore.js list`, then a diff by `SYNC_HISTORY` key):
+
+- 12/4, 5:48 PM ET: D3 ended on the phone (`d9x465a6t`). It did not reach the gist that night.
+- 12/4, 11:17 PM ET (04:17:51 UTC): the PC's Chrome (`d6ih6v3te`) ran a push. Its check read the gist (the 04:16
+  revision, no D3), it built its payload, and the PATCH was in flight as the PC went to sleep.
+- 12/5, 9:54 AM ET: the phone uploaded D3 and that morning's weigh-in (163.4). The gist was right for 46 minutes.
+- 12/5, 10:40:10 AM ET: the PC woke and the PATCH landed: a payload stamped 04:17:51, eleven hours old, over the
+  phone's upload. The PC's next push 13 s later carried `pushedAt` 04:17:51, which is how the writer was named.
+- The phone pulled the next snapshot and dropped D3 and the weigh-in by the stamp rule (`t > exportedAt`, else
+  "deleted elsewhere"). Lost with them: D3's after-session answer (`sessionMeta`) and the phone's spend row.
+
+Recovered by hand: the four rows were taken from the last good revision (`670e342`), re-stamped, and added to the
+current gist content (`051d6f3`). No whole-revision restore: that would have undone everything else since.
+
+The same shape had lost a weigh-in before (the note in `applyPulled()`: a push frozen in a backgrounded tab since
+22:08 landed 13.5 hours later). That fix hardened the receiving side by stamp, and D3 got past it: it was written
+at 5:48 PM, before the PC's check, and only uploaded the next morning. No rule on a row's write stamp can tell that
+row from one deleted on this device. A mutant that recovers by stamp (M3) fails the new test for exactly this reason.
+
+What changed:
+
+- `fetchGistData()` records the revision it read (`p._ver`, not enumerable). `syncReconcileBeforePush()` keeps it
+  with the key set of every history collection it held (`_pushBasis`, `syncHistKeys()`).
+- After a PATCH, `syncOverwrote()` reads GitHub's reply: `history[1]` is the revision ours replaced. Not the one
+  the check read means someone wrote in between. `syncRecoverOverwritten()` reads that revision back and puts back
+  each history row the checked revision did not hold and this device lacks (`mergeHistoryWhere()`, the core
+  `mergeUnseenHistory()` now shares). Then `pushedAt` is marked behind and it pushes once more (`_syncRecovering`:
+  one repair at a time, never recursing). A row the checked revision held and this device lacks was deleted here
+  and stays deleted. Only `SYNC_HISTORY` rows come back; the rest of `S` is last-writer-wins, as on any push.
+- A WHOOP-only commit in between reads back with nothing new: one GET, no second push. Nothing in between (the
+  common case) costs nothing. A reply without `history` (the suite's older stubs) does nothing.
+- The repair says what it did in the feed (CHARLIE). A revision it cannot read back is said there too, with its
+  short sha: the gist keeps every revision, so the rows are still there.
+- `applyPulled()`'s cutoff is now the older of the snapshot and this device's `pushedAt`. The reconcile already
+  kept those rows before a push. A plain pull did not, so a push whose check failed, followed by a pull that worked,
+  dropped an unsent session as soon as any other device had pushed after it was written.
+
+Tests: "A PUSH THAT LANDS LATE PUTS BACK WHAT IT COVERED" (a versioned stub where the phone's commit lands while
+ours is in flight, with rows stamped before the check) and "A PULL KEEPS WHAT THIS DEVICE NEVER UPLOADED". Mutants:
+no repair (6 red), recover everything (1 red, the deletion), recover by stamp (4 red), the old pull cutoff (2 red).
+
+Not fixed, and why: the PATCH itself is still unbounded. A timeout cannot stop a request the OS sends on wake, and
+the gist API takes no precondition on a PATCH. The repair runs as soon as the reply arrives, so the window is
+seconds once the device is awake. A device that pulls in those seconds drops the rows and gets them back on the
+next pull.

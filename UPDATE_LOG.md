@@ -432,3 +432,20 @@ I read your chats from the last ten days and fixed each place the agents got it 
 - **The chat itself**: a date line between days, a "What CHARLIE can change" list under each agent's name, a Try again button when a reply fails, a taller chat box, and "Permanent" in yellow on any card that changes things for good.
 
 Not changed: nothing is applied without your tap, and nothing the nightly agents do changed.
+
+## A session lost to a sleeping PC, put back and fixed (Dec 5)
+
+Your D3 session from Dec 4 went missing after you'd saved it, and so did your Dec 5 weigh-in. Both are back,
+every set with its effort tag, and so is your after-session answer.
+
+What happened: Iron Hub was open in Chrome on your PC at 11:17 PM on the 4th. It started an upload, and the PC
+went to sleep mid-upload. When the PC woke the next morning, it finished sending that 11-hour-old copy over the one
+your phone had just uploaded with D3 in it. Your phone then took D3 as deleted and dropped it.
+
+- **An upload that lands late now repairs itself.** After every upload the app checks what it replaced. If
+  another device wrote in between, it puts back their sessions, weigh-ins and check-ins and uploads again. A line
+  from CHARLIE in the feed says when this happens.
+- **A session that hasn't uploaded yet can't be dropped by a download.** Before, a failed upload followed by a
+  download could lose it.
+
+Nothing else changed. If something ever goes missing again, the cloud keeps every version, so it can be found.
