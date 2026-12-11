@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5516 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5552 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -86,8 +86,8 @@ a training day. The clock traps found so far: a stubbed `todayKey()` beside the 
 of day (a fixture "today at 6:16 AM" is newer than now before 6:16); the 25-hour day DST ends; an
 end date (an arc that is over says nothing).
 
-Setup (once): `npm install acorn jsdom`. The checkout is CRLF (`core.autocrlf`); the Edit tool
-keeps it, a hand-written patch script must normalise `\r\n` itself.
+Setup (once): `npm install acorn jsdom`. The committed files are LF (checked 2026-12-11; this line used to say CRLF, and
+a mutant's `\r\n` anchors then matched nothing). Check what the file holds before anchoring a patch on a line break.
 
 ## Testing bar
 
@@ -180,7 +180,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Forecasts and records | `anFanProject()` / `anFanAt()`, `predTick()` / `predResolve()`, `fcRun()` / `fcResolve()` |
 | Agents, nightly | `agRunAll()`, `agBaseContext()`, `intelSummary()`, `svSheet()`, `agIngest()`, `agLog()` |
 | Agents, the queue | `agValidateFix()` = `agValidateFixShape()` then `agConflict()`, `agApprove()`, `agApplyFix()` |
-| Agents, chat | `chatContext()`, `coachToolDefs()`, `coachValidateAction()`, `coachApplyProposal()`, `chatActionRules()`, `chatActionHandler()`, `chatSchedPreview()`, `chatCardKey()`, `chatSupersede()`, `chatApplyAllOk()`, `chatHistoryMsgs()`, `agChatHTML()` |
+| Agents, chat | `chatContext()`, `coachToolDefs()`, `coachValidateAction()`, `coachApplyProposal()`, `chatActionRules()`, `chatActionHandler()`, `chatSchedPreview()`, `chatCardKey()`, `chatSupersede()`, `chatApplyAllOk()`, `chatHistoryMsgs()`, `agChatHTML()`; marks and the meter `rmAdd()`, `rmActive()`, `rmCoverage()`, `rmContextLine()`; the web `webOn()`, `webToolDef()`, `webSources()` |
 | Selector and swap trials | `selState()` (one row per lift), `selScore()`, `selCandidates()`, `swapTrialOn()`, `swtView()`, `baseSplitObj()`, `swtCheck()`, `swtStartMine()`, `swtTrials()`, `swtDecide()`, `agSwapNeeds()`, `selContextLine()` |
 | Analysts and squads | `ANALYSTS`, `anlPass()` (the one read), `anlLeadStatus()`, `anlNums()`, `anlStrips()`, `anlSquadLine()`, `dosTargets()`, `hubSquadsHTML()` |
 | Desk, watches, Plan of Record | `hubDeskHTML()`, `deskPlusTopHTML()`, `deskAnalystCards()`, `WATCH_SERIES`, `watchSpecOk()`, `watchList()`, `watchEval()`, `watchAdd()`, `watchOffers()`, `watchFiredLine()`, `PLAN_CHECKS`, `planRowOk()`, `planFor()`, `planCardHTML()` |
@@ -262,6 +262,19 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
     the session with its prescription and the engine's reason (capped, `LIVE_PLAN_MAX`). It may stage only
     `LIVE_DELTA_ACTIONS`, enforced in `liveDeltaHandler()` and not only in what the model is shown; cards are the same cards,
     drawn in the panel, and `renderCoach()` repaints LIVE. It still never writes: his tap does.
+  - **A mark on a reply is a history row, and the meter is worked out when read** (2026-12-11, "The advice pass").
+    `S.replyMarks` (key `u|`): immutable `{id, at, agent, ref, kind, q, a, note?}`, kinds `wrong` and `unaware`, withdrawn by a
+    `{cancel}` row; a row failing `rmRowOk()` is ignored. Only a stamped reply can be marked. `rmCoverage()` never stores a
+    number and gives none under `RM_THIN` answers; "not marked" is never called right. `rmContextLine()` hands a coach only its
+    own marks (newest `RM_PROMPT_N`, `RM_RECENT_DAYS`, capped), absent when none.
+  - **The web lookup is the Hub chats only, behind a paid switch** (`OV.webLookup`, his choice 2026-12-11). Only
+    `agSendChat()` and `sendChat()` pass `opts.web`; LIVE, the nightly run and the brief never do. It is the API's
+    `web_search` server tool, read-only, `allowed_callers:['direct']` so `max_uses` (`WEB_MAX_USES`) holds across the whole
+    reply, `allowed_domains` = `WEB_DOMAINS` (widening the list is a scope change: ask). A `pause_turn` goes back unchanged;
+    search blocks are echoed byte for byte. Cited links are kept on the reply (`src`) and checked again when drawn. Searches
+    are priced in `aiUsageCost()` (`AI_SEARCH_USD`). `webRules()`: never his data in a query, the app outranks a page.
+  - **Today's lifts carry the engine's reason for DELTA and ZULU** (`agTodayWhyFn()`, capped): "why this weight" has an answer
+    in the Hub as well as at the rack.
 - **A chart or a check from a model is a spec, never numbers.** The app draws and measures from
   his data. A model never defines a measure outside the fixed set.
 - **Schedule fixes are mode-gated in both directions**, and the cycle anchor date is never changed
@@ -493,7 +506,7 @@ motion", and a fast-gain amber.
 
 **Rules every stage follows**
 - New history is a `SYNC_HISTORY` collection with immutable rows and its own key prefix. Taken:
-  `w n r l p x b m q f v k $ g y h s a o j t`.
+  `w n r l p x b m q f v k $ g y h s a o j t u`.
 - Anything an analyst shows is worked out when read, never stored and never posted to the Desk.
 - A stage ends with: acorn, the suite at 0 failed, a mutant per new rule, `scripts/clock_run.js`,
   the build marker, the copy to `index.html`, this file and `UPDATE_LOG.md`, a commit and a

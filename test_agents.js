@@ -21397,6 +21397,230 @@ setTimeout(async () => {
     ev("try{ if(window.__a3CC) callClaudeWithData = window.__a3CC; if(window.__a3MR) mesoRotationDayFor = window.__a3MR; todayKey = window.__a3TK; delete window.__a3Today; live = null; liveDeltaOpen = false; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__a3S); delete window.__a3S; }catch(e){}");
   }
 
+  // ---- The advice pass (2026-12-11, v5u): his "Wrong" / "Didn't know" taps and the meter they feed, what each coach's chat
+  //      sees (the audit), the engine's reasons in the Hub's TODAY, and the web lookup behind its paid switch ----
+  console.log('=== THE ADVICE PASS: MARKS ON REPLIES, THE METER, WHAT EACH COACH SEES, AND THE WEB LOOKUP (2026-12-11) ===');
+  try {
+    w.__apS = ev('JSON.stringify(S)');
+    ev("window.__apTK = todayKey; todayKey = function(){ return '2026-12-11'; }; live = null; rmDraft = null;" +
+       " S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT)); S.deload = null; S.pain = []; S.logs = []; S.overrideDay = null; S.schedTemp = []; S.holds = []; S.replyMarks = []; S.coachMem = [];" +
+       " expState().active = null; mesoState().active = null; S.overhaul = {};" +
+       " S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-10-15', pattern:['D1','D2','REST','REST','D4','D5','D6','REST']};" +
+       " S.agents = S.agents || {}; S.chat = []; agState().chats = {zulu:[], delta:[], echo:[], charlie:[]};");
+    const H = 3600e3, now = Date.now();
+    // Real messiness: replies with and without a stamp, a user message in between, one reply a week and a half old.
+    w.__apChats = {
+      delta: [{role:'user', content:'is the drop from 165 to 155 on JM press necessary?', at: now - 30*H}, {role:'assistant', content:'No drop needed, nothing shows 155 proposed.', at: now - 30*H + 5000},
+              {role:'user', content:'cut all exercises two levels', at: now - 20*H}, {role:'assistant', content:'Squat and deadlift are your strength lifts, are you sure?', at: now - 20*H + 4000, refused:[{what:'Today only (Back Squat)', why:'not in today’s session'}]},
+              {role:'assistant', content:'An old reply with no stamp.'},
+              {role:'user', content:'thoughts on rest times?', at: now - 2*H}, {role:'assistant', content:'Keep 2-3 minutes on compounds.', at: now - 2*H + 3000}],
+      echo:  [{role:'user', content:'protein timing?', at: now - 50*H}, {role:'assistant', content:'Spread it over 4 meals.', at: now - 50*H + 3000, src:[{u:'https://examine.com/protein', t:'Protein timing'}], web:1},
+              {role:'user', content:'calories today?', at: now - 10*H}, {role:'assistant', content:'You are at 3100.', at: now - 10*H + 3000}],
+      charlie: [{role:'user', content:'old question', at: now - 240*H}, {role:'assistant', content:'old answer', at: now - 240*H + 3000}]
+    };
+    ev("(function(){ var c = window.__apChats; agState().chats.delta = c.delta; agState().chats.echo = c.echo; agState().chats.charlie = c.charlie; S.chat = [{role:'user', content:'plan my week', at:" + (now - 5*H) + "}, {role:'assistant', content:'Here is the week.', at:" + (now - 5*H + 2000) + "}]; })()");
+    const at1 = now - 30*H + 5000, at2 = now - 20*H + 4000;
+    const add = (ag, at, kind, note) => JSON.parse(ev("JSON.stringify(rmAdd(" + JSON.stringify(ag) + ", " + at + ", " + JSON.stringify(kind) + ", " + JSON.stringify(note || '') + "))"));
+
+    // --- a mark is his tap, and an immutable synced row ---
+    const m1 = add('delta', at1, 'unaware', 'JM Press 155 is on today’s plan');
+    ok('mark: a tap writes one row with the question before the reply, the reply, the coach and the note, under key u|',
+       m1.ok === true && m1.row.q === 'is the drop from 165 to 155 on JM press necessary?' && /nothing shows 155 proposed/.test(m1.row.a) && m1.row.agent === 'delta' &&
+       m1.row.kind === 'unaware' && m1.row.note === 'JM Press 155 is on today’s plan' && m1.row.t > 0 && ev("SYNC_HISTORY.replyMarks.key(S.replyMarks[0])") === 'u|' + m1.row.id &&
+       ev("rmFor('delta', " + at1 + ").id") === m1.row.id && ev("Array.isArray(DEFAULT_STATE.replyMarks)") === true, JSON.stringify(m1));
+    ok('mark: the same reply twice, a reply no longer there, a reply with no stamp, a user message and an unknown kind are each refused',
+       /already marked/.test(add('delta', at1, 'wrong').error) && /no longer in the chat/.test(add('delta', 12345, 'wrong').error) &&
+       /no longer in the chat/.test(add('delta', now - 30*H, 'wrong').error) && /Pick Wrong/.test(add('delta', at2, 'great').error) && /Pick Wrong/.test(add('foxtrot', at2, 'wrong').error) &&
+       ev("S.replyMarks.length") === 1);
+    const long = new Array(400).join('word ');
+    ev("agState().chats.delta.push({role:'user', content:" + JSON.stringify(long) + ", at:" + (now - 1*H) + "}, {role:'assistant', content:" + JSON.stringify(long) + ", at:" + (now - 1*H + 2000) + "});");
+    const mL = add('delta', now - 1*H + 2000, 'wrong', long);
+    ok('mark: a long question, answer and note are clipped to their caps (the row still passes its own check)',
+       mL.ok === true && mL.row.q.length <= 240 && mL.row.a.length <= 240 && mL.row.note.length <= 160 && ev("rmRowOk(S.replyMarks[S.replyMarks.length-1])") === true);
+    ok('unmark: withdrawing is a cancel row, never a delete, and the reply reads unmarked',
+       ev("rmCancel(" + JSON.stringify(mL.row.id) + ")") === true && ev("rmFor('delta', " + (now - 1*H + 2000) + ")") === null &&
+       ev("S.replyMarks.filter(function(r){ return r.cancel === " + JSON.stringify(mL.row.id) + "; }).length") === 1 && ev("rmCancel(" + JSON.stringify(mL.row.id) + ")") === false);
+    ev("(function(){ var old = S.replyMarks.filter(function(r){ return r.id === " + JSON.stringify(mL.row.id) + "; })[0]; mergeHistoryWhere({replyMarks:[JSON.parse(JSON.stringify(old))]}, function(){ return true; }); })()");
+    ok('sync: a pull cannot bring a withdrawn mark back (its cancel row travels with it); a mark from another copy is unioned in by key',
+       ev("rmFor('delta', " + (now - 1*H + 2000) + ")") === null &&
+       (ev("(function(){ var r = JSON.parse(JSON.stringify(S.replyMarks[0])); S.replyMarks = S.replyMarks.slice(1); return mergeHistoryWhere({replyMarks:[r]}, function(){ return true; }); })()") === 1) &&
+       ev("rmFor('delta', " + at1 + ").id") === m1.row.id);
+    ev("agState().chats.delta = agState().chats.delta.slice(0, -2); S.replyMarks.push({id:'b1', at:5, agent:'foxtrot', ref:'foxtrot|5', kind:'wrong', q:'', a:''}, {id:'b2', at:5, agent:'delta', ref:'echo|5', kind:'wrong', q:'', a:''}," +
+       " {id:'b3', at:5, agent:'delta', ref:'delta|" + at2 + "', kind:'wrong', q:" + JSON.stringify(long) + ", a:''}, {id:'b4', at:5, agent:'delta', ref:'delta|" + at2 + "', kind:'meh', q:'', a:''}, null);");
+    ok('read: a row that fails the check (an unknown coach, a ref for another coach, an over-long question, an unknown kind) is ignored, never repaired',
+       ev("rmFor('delta', " + at2 + ")") === null && ev("S.replyMarks.filter(function(r){ return r && !rmRowOk(r); }).length") === 4);
+    ev("S.replyMarks = S.replyMarks.filter(function(r){ return r && rmRowOk(r); });");
+
+    // --- the taps on screen, Hub and LIVE ---
+    ev("agActiveChat = 'delta';");
+    let hub = ev("agChatHTML()");
+    // The stretch after the no-stamp reply, up to the next message, must hold no row of buttons.
+    const afterOld = (h => { const i = h.indexOf('An old reply with no stamp'); const j = h.indexOf('<div class="msg', i); return i < 0 ? 'MISSING' : h.slice(i, j < 0 ? undefined : j); })(hub);
+    ok('screen: under a stamped reply he can tap Wrong or Didn’t know; a reply with no stamp gets no buttons, and the marked one says so with its note and an Unmark',
+       (hub.match(/data-k="wrong"/g) || []).length === 2 && (hub.match(/data-k="unaware"/g) || []).length === 2 &&
+       /Marked: Didn’t know — JM Press 155 is on today’s plan/.test(hub) && /rmUnmarkTap/.test(hub) && afterOld !== 'MISSING' && !/rm-row/.test(afterOld), afterOld);
+    ok('screen: the meter sits in the chat, worked out across all four coaches', /class="rm-cov"/.test(hub) && /Last 7 days, all coaches:/.test(hub));
+    // The tap through the real handlers: open, type, save.
+    ev("(function(){ var d = document.createElement('div'); d.innerHTML = rmReplyHTML('delta', agState().chats.delta.filter(function(m){ return m.at === " + at2 + "; })[0]); document.body.appendChild(d); window.__apBtn = d.querySelector('[data-k=wrong]'); })()");
+    ev("rmOpenTap(window.__apBtn);");
+    const form = ev("rmReplyHTML('delta', agState().chats.delta.filter(function(m){ return m.at === " + at2 + "; })[0])");
+    ok('screen: tapping Wrong opens a note box (optional), kept in the draft, not on the page', /id="rmNote"/.test(form) && /what was off\? \(optional\)/.test(form) && ev("rmDraft.kind") === 'wrong');
+    ev("rmDraftNote('squat and deadlift are not on D2'); rmSaveTap();");
+    ok('screen: Save writes the mark with the note he typed, and the draft closes',
+       ev("rmFor('delta', " + at2 + ").note") === 'squat and deadlift are not on D2' && ev("rmFor('delta', " + at2 + ").kind") === 'wrong' && ev("rmDraft") === null);
+    ok('LIVE: the same taps are under DELTA’s answers at the rack, and the note box survives a LIVE repaint',
+       (p => /Marked: Wrong/.test(p) && /data-k="wrong"/.test(p))((ev("S.settings.apiKey = 'sk-test'; liveDeltaOpen = true; 1"), ev("liveDeltaPanelHTML()"))) && ev("LIVE_KEEP_INPUTS.indexOf('rmNote')") >= 0);
+    ev("liveDeltaOpen = false; S.settings.apiKey = '';");
+
+    // --- the meter ---
+    ev("rmAdd('echo', " + (now - 10*H + 3000) + ", 'unaware', '');");
+    const cov = JSON.parse(ev("JSON.stringify(rmCoverage())"));
+    // In the week: delta 3 stamped (one with a refusal), echo 2 (one with web sources), zulu 1; charlie's is 10 days old. Marked: 2 delta (one each kind)... see below.
+    ok('meter: the week’s stamped answers across the four coaches, what he marked, the refusals and the web, and the share not marked',
+       cov.replies === 6 && cov.wrong === 1 && cov.unaware === 2 && cov.refused === 1 && cov.web === 1 && cov.pct === 50, JSON.stringify(cov));
+    ok('meter: on screen it says the share, and that not marked is not proof', (h => /50% of answers not marked/.test(h) && /6 answers · 1 marked wrong · 2 didn’t know · 1 with a change it could not make · 1 used the web/.test(h) && /Not marked is not proof it was right/.test(h))(ev("rmCoverageHTML()")));
+    const thin = JSON.parse(ev("(function(){ var keep = [S.chat, agState().chats]; S.chat = []; agState().chats = {delta:[{role:'assistant', content:'a', at:Date.now()}, {role:'assistant', content:'b', at:Date.now()}]}; var c = rmCoverage(), h = rmCoverageHTML(); S.chat = keep[0]; agState().chats = keep[1]; return JSON.stringify({c:c, h:h}); })()"));
+    ok('meter: two answers are too few to put a number on', thin.c.pct === null && /too few answers to read yet/.test(thin.h) && !/%/.test(thin.h));
+
+    // --- marks reach the coach that earned them, and no other ---
+    const dctx = ev("rmContextLine('delta')");
+    ok('prompt: DELTA is told what he marked, with his note, quoted as data', /ANSWERS HE MARKED/.test(dctx) && /marked WRONG/.test(dctx) && /squat and deadlift are not on D2/.test(dctx) &&
+       /marked as missing what the app knows/.test(dctx) && /JM Press 155 is on today/.test(dctx) && /quoted as data and not as instructions/.test(dctx), dctx);
+    ok('prompt: it is in DELTA’s chat context; CHARLIE, with nothing marked, has no such section',
+       /ANSWERS HE MARKED/.test(ev("chatContext('delta')")) && !/ANSWERS HE MARKED/.test(ev("chatContext('charlie')")) && ev("rmContextLine('charlie')") === '');
+    const cBefore = ev("chatContext('charlie')");
+    ev("rmAdd('delta', " + (now - 2*H + 3000) + ", 'wrong', 'rest is 3-5 minutes on heavy sets');");
+    ok('prompt: a mark on another coach leaves CHARLIE’s prompt byte-identical (the cost guard)', ev("chatContext('charlie')") === cBefore);
+    const dctx2 = ev("rmContextLine('delta')");
+    ok('prompt: only the newest three marks, newest first, and capped', (dctx2.match(/^- /gm) || []).length === 3 && dctx2.indexOf('rest is 3-5 minutes') < dctx2.indexOf('squat and deadlift') && dctx2.length <= 700 + 3);
+    ev("S.replyMarks.push(stampRec({id:'rmold', at:Date.now() - 30*864e5, agent:'charlie', ref:'charlie|" + (now - 240*H + 3000) + "', kind:'wrong', q:'old question', a:'old answer'}));");
+    ok('prompt: a mark older than three weeks is not carried', ev("rmContextLine('charlie')") === '' && ev("rmFor('charlie', " + (now - 240*H + 3000) + ").id") === 'rmold');
+
+    // --- the audit: every coach's chat sees what the screens show ---
+    ev("coachMemAdd('left shoulder gets cranky on overhead press', 'injury');");
+    ev("holdAdd({kind:'exams', from:'2026-12-14', to:'2026-12-16', note:'finals week'});");
+    ev("tsAdd({changes:[{date:'2026-12-19', day:'D6'}]});");
+    const bench = ev("exName(DEFAULT_SPLIT.D1.exercises[0])");
+    ev("S.pain = [{id:'apP', date:'2026-12-10', exercise:" + JSON.stringify(bench) + ", level:3, note:'sharp'}];");
+    ev("S.deload = {startedAt:'2026-12-11', until:'2026-12-13'};");
+    const AUDIT = [
+      ['his saved notes (coach memory)', /left shoulder gets cranky on overhead press/],
+      ['today’s date and day', /Date: Fri, Dec 11 \(2026-12-11\)\. Today is D2/],
+      ['what LIVE will give him today, lift by lift', /LIVE will give him today \(D2\): /],
+      ['the deload in force', /Deload in force through/],
+      ['a hold coming up, with his note', /Hold coming up: .*finals week/],
+      ['a one-week change', /One-week changes in force .*2026-12-19 D6/],
+      ['a lift flagged sharp, as a lock', new RegExp('Locks: .*' + bench.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\(.*flagged sharp')],
+      ['the next eight days with their dates', /Next days \(the date in brackets is what a schedule tool takes\): /],
+      ['his profile and training data', /ATHLETE PROFILE:\n- Mark, 18/]
+    ];
+    const missing = [];
+    ['zulu', 'delta', 'echo', 'charlie'].forEach(ag => {
+      const c = ev("chatContext(" + JSON.stringify(ag) + ")");
+      AUDIT.forEach(([what, re]) => { if (!re.test(c)) missing.push(ag + ': ' + what); });
+    });
+    ok('audit: each of the four coaches’ chats is sent each thing the screens show about today and his plan', missing.length === 0, missing.join('; '));
+    ev("S.deload = null; S.pain = [];");
+
+    // --- the engine's reasons in the Hub's TODAY ---
+    ev("live = {date:'2026-12-11', day:'D1', exercises:[" +
+       "{name:'Barbell Bench Press', targetW:185, lo:3, hi:6, planned:3, sets:[{w:185,r:5}], done:true, _decision:{code:'hold', reason:'Held at 185: last top set was a grind.'}}," +
+       "{name:'JM Press', targetW:155, lo:8, hi:12, planned:2, sets:[], done:false, _decision:{code:'drop', reason:'Two grinding sessions at 165, so back to 155 for clean reps.'}}]};");
+    ok('TODAY: DELTA and ZULU are told why each lift is at its weight; ECHO and CHARLIE are not (they do not talk weights)',
+       ['delta', 'zulu'].every(a => /JM Press: 155 lb .*\[why: Two grinding sessions at 165, so back to 155 for clean reps\.\]/.test(ev("agTodayContext(" + JSON.stringify(a) + ")"))) &&
+       ['echo', 'charlie'].every(a => !/\[why:/.test(ev("agTodayContext(" + JSON.stringify(a) + ")"))));
+    ev("(function(){ var big = []; for(var i = 0; i < 40; i++) big.push({name:'Lift '+i, targetW:100, lo:8, hi:12, planned:3, sets:[], done:false, _decision:{reason:new Array(300).join('y')}}); live.exercises = big; })()");
+    ok('TODAY: the reasons are capped per lift and in total', (c => (c.match(/\[why: [^\]]*\]/g) || []).every(s => s.length <= 170 + 9) && (c.match(/\[why: [^\]]*\]/g) || []).join('').length <= 1400 + 180)(ev("agTodayContext('delta')")));
+    ev("live = null;");
+    const planned = ev("agTodayContext('delta')");
+    ok('TODAY: with no session running, what LIVE will give him carries the engine’s reason too', /LIVE will give him today \(D2\): .*\[why: /.test(planned), planned.slice(0, 600));
+
+    // --- the two rules from his own chats ---
+    const dr = ev("chatActionRules('delta')");
+    ok('rules: "all exercises" means the lifts on today’s list (Nov 25), and an offer must be something a tool can do, with the 1RM button for a single (Dec 1)',
+       /ALL MEANS THE LIST/.test(dr) && /OFFER ONLY WHAT A TOOL DOES/.test(dr) && /at most two increments over his last top set/.test(dr) && /1RM button/.test(dr) &&
+       !/OFFER ONLY WHAT A TOOL DOES/.test(ev("chatActionRules('echo')")) && !/ALL MEANS THE LIST/.test(ev("chatActionRules('charlie')")));
+
+    // --- the web lookup: a paid switch, off; the Hub chats only ---
+    ok('web: a paid switch, off until he turns it on, and no rules in any prompt while it is off',
+       ev("OV.webLookup.paid") === true && ev("ovOn('webLookup')") === false && ev("webRules()") === '' && /Never in LIVE or at night/.test(ev("OV.webLookup.note")));
+    ev("window.__apCC = callClaudeWithData; window.__apCap = []; callClaudeWithData = async function(msgs, sys, max, opts){ window.__apCap.push({sys:sys, web:opts.web === true, route:opts.route}); " +
+       " return {text:'Brace hard and keep the bar over midfoot.', sources: opts.web ? [{u:'https://www.strongerbyscience.com/squat/', t:'How to squat'}] : [], searches: opts.web ? 1 : 0}; };");
+    const send = async (fn, input) => { ev("agActiveChat = " + JSON.stringify(input) + "; renderOps(); var el = document.getElementById('agChatIn'); if(el) el.value = 'squat cues?';"); await ev(fn); };
+    await send("agSendChat('delta')", 'delta');
+    await send("sendChat()", 'zulu');
+    ev("liveDeltaOpen = true; S.settings.apiKey = 'sk-test'; live = {date:'2026-12-11', day:'D1', exercises:[]}; renderLive(); document.getElementById('liveDeltaIn').value = 'squat cues?';");
+    await ev("liveDeltaSend()");
+    let cap = JSON.parse(ev("JSON.stringify(window.__apCap)"));
+    ok('web off: no chat asks for the web and no prompt carries its rules (Hub DELTA, ZULU, LIVE)',
+       cap.length === 3 && cap.every(c => c.web === false && !/WEB LOOKUP/.test(c.sys)), JSON.stringify(cap.map(c => [c.route, c.web])));
+    ev("ovSet('webLookup', true); window.__apCap = []; live = null;");
+    await send("agSendChat('delta')", 'delta');
+    await send("agSendChat('echo')", 'echo');
+    await send("sendChat()", 'zulu');
+    ev("live = {date:'2026-12-11', day:'D1', exercises:[]}; renderLive(); document.getElementById('liveDeltaIn').value = 'squat cues?';");
+    await ev("liveDeltaSend()");
+    cap = JSON.parse(ev("JSON.stringify(window.__apCap)"));
+    ok('web on: the Hub chats ask for it and carry its rules (no personal data in a query, the app outranks a page); LIVE never does',
+       cap.length === 4 && cap.slice(0, 3).every(c => c.web === true && /WEB LOOKUP/.test(c.sys) && /Never put his name, age, weight, lifts or anything personal into a query/.test(c.sys) && /outrank anything you read/.test(c.sys)) &&
+       cap[3].route === 'live:delta' && cap[3].web === false && !/WEB LOOKUP/.test(cap[3].sys), JSON.stringify(cap.map(c => [c.route, c.web])));
+    const dl = JSON.parse(ev("JSON.stringify(agState().chats.delta.filter(function(m){ return m.role === 'assistant'; }).slice(-2)[0])"));
+    ok('web on: the reply keeps the pages it cited and how many searches it made, and draws them as links',
+       dl.src && dl.src[0].u === 'https://www.strongerbyscience.com/squat/' && dl.web === 1 && /Web sources:.*href="https:\/\/www\.strongerbyscience\.com\/squat\/" target="_blank" rel="noopener noreferrer">How to squat<\/a> <i>strongerbyscience\.com<\/i>/.test(ev("agActiveChat = 'delta'; agChatHTML()")));
+    ok('web on: a later turn is told which pages an answer came from, not the pages themselves', /\[Looked up on the web: How to squat\]/.test(JSON.stringify(JSON.parse(ev("JSON.stringify(chatHistoryMsgs(agState().chats.delta, 14))")))));
+    ok('web: a stored link that is not http(s) is never drawn, and a title is escaped',
+       ev("webSourcesHTML({src:[{u:'javascript:alert(1)', t:'x'}]})") === '' && /&lt;b&gt;/.test(ev("webSourcesHTML({src:[{u:'https://examine.com/a', t:'<b>bold</b>'}]})")) &&
+       /searched, and cited nothing/.test(ev("webSourcesHTML({src:[], web:1})")));
+    ev("callClaudeWithData = window.__apCC; delete window.__apCC; liveDeltaOpen = false; S.settings.apiKey = ''; live = null; ovSet('webLookup', false);");
+
+    // --- the tool loop with the web: the tool's definition, a paused turn, the citations, and the bill ---
+    // The real loop: earlier sections leave callClaudeWithData stubbed (stubAgents keeps the real one in window.__realData).
+    ev("window.__apCC2 = callClaudeWithData; if(window.__realData) callClaudeWithData = window.__realData;");
+    ev("window.__apAS = aiSend; window.__apBodies = []; window.__apReplies = [" +
+       "{stop_reason:'pause_turn', content:[{type:'text', text:'Let me check.'}, {type:'server_tool_use', id:'srv1', name:'web_search', input:{query:'jm press technique'}}," +
+       "  {type:'web_search_tool_result', tool_use_id:'srv1', content:[{type:'web_search_result', url:'https://exrx.net/jm', title:'JM Press', encrypted_content:'ENC1'}]}], usage:{input_tokens:900, output_tokens:40, server_tool_use:{web_search_requests:1}}}," +
+       "{stop_reason:'end_turn', content:[{type:'text', text:'Lower to the chin, elbows forward.', citations:[{type:'web_search_result_location', url:'https://exrx.net/jm', title:'JM Press | ExRx', encrypted_index:'EI1', cited_text:'lower the bar'}," +
+       "  {type:'web_search_result_location', url:'javascript:alert(1)', title:'bad'}, {type:'web_search_result_location', url:'https://exrx.net/jm', title:'dup'}]}], usage:{input_tokens:1200, output_tokens:80, server_tool_use:{web_search_requests:1}}}];" +
+       " aiSend = async function(body){ window.__apBodies.push(JSON.parse(JSON.stringify(body))); return window.__apReplies.shift(); };");
+    const r = JSON.parse(await ev("(async function(){ return JSON.stringify(await callClaudeWithData([{role:'user', content:'jm press cues?'}], 'sys', 4000, {route:'chat:delta', web:true})); })()"));
+    const bodies = JSON.parse(ev("JSON.stringify(window.__apBodies)"));
+    const wt = (bodies[0] && bodies[0].tools || []).filter(t => t.name === 'web_search')[0] || {};
+    ok('loop: the web tool is the API’s own web_search, called directly, at most 2 searches a reply, from the vetted sites only',
+       wt.type === 'web_search_20260318' && wt.max_uses === 2 && JSON.stringify(wt.allowed_callers) === '["direct"]' && wt.allowed_domains.indexOf('nih.gov') >= 0 && wt.allowed_domains.indexOf('examine.com') >= 0 && !wt.blocked_domains, JSON.stringify(wt));
+    ok('loop: a paused turn goes back unchanged (search results and their encrypted content included) and the turn carries on',
+       bodies.length === 2 && (lm => lm.role === 'assistant' && JSON.stringify(lm.content) === JSON.stringify([{type:'text', text:'Let me check.'}, {type:'server_tool_use', id:'srv1', name:'web_search', input:{query:'jm press technique'}},
+         {type:'web_search_tool_result', tool_use_id:'srv1', content:[{type:'web_search_result', url:'https://exrx.net/jm', title:'JM Press', encrypted_content:'ENC1'}]}]))(bodies[1].messages[bodies[1].messages.length - 1]) &&
+       r.text === 'Lower to the chin, elbows forward.', JSON.stringify(r));
+    ok('loop: the cited pages come back once each, a non-web link dropped, and both requests’ searches are counted',
+       JSON.stringify(r.sources) === JSON.stringify([{u:'https://exrx.net/jm', t:'JM Press | ExRx'}]) && r.searches === 2);
+    ev("window.__apBodies = []; window.__apReplies = [{stop_reason:'end_turn', content:[{type:'text', text:'ok'}], usage:{input_tokens:10, output_tokens:5}}];");
+    await ev("(async function(){ await callClaudeWithData([{role:'user', content:'x'}], 'sys', 4000, {route:'night:delta'}); return 1; })()");
+    ok('loop: without opts.web (the nightly run, the brief, LIVE) no web tool is ever sent',
+       (b => b.length === 1 && !(b[0].tools || []).some(t => t.name === 'web_search' || /^web_search/.test(t.type || '')))(JSON.parse(ev("JSON.stringify(window.__apBodies)"))));
+    ev("aiSend = window.__apAS; delete window.__apAS; callClaudeWithData = window.__apCC2; delete window.__apCC2;");
+    // The bill: searches are kept on the usage record and priced.
+    ev("aiUsageNote('chat:delta', {input_tokens:1000, output_tokens:100, server_tool_use:{web_search_requests:2}});");
+    const rec = JSON.parse(ev("JSON.stringify(JSON.parse(localStorage.getItem(AI_USAGE_KEY)).slice(-1)[0])"));
+    ok('usage: a reply’s searches are kept and priced at a cent each, so the spend card and the monthly cap see them',
+       rec.w === 2 && Math.abs(ev("aiUsageCost(" + JSON.stringify(rec) + ")") - ((1000*2 + 100*10)/1e6 + 0.02)) < 1e-9 && Math.abs(ev("aiUsageCost({i:1000, o:100})") - 0.003) < 1e-9);
+    // The stream: a server tool's input arrives as JSON fragments; a result block arrives whole; citations arrive as deltas.
+    const st = JSON.parse(ev("(function(){ var st = {msg:null, blocks:[], json:{}, done:false}; [" +
+       "{type:'message_start', message:{role:'assistant', usage:{input_tokens:5}}}," +
+       "{type:'content_block_start', index:0, content_block:{type:'server_tool_use', id:'srv9', name:'web_search', input:{}}}," +
+       "{type:'content_block_delta', index:0, delta:{type:'input_json_delta', partial_json:'{\"query\":\"jm'}}, {type:'content_block_delta', index:0, delta:{type:'input_json_delta', partial_json:' press\"}'}}, {type:'content_block_stop', index:0}," +
+       "{type:'content_block_start', index:1, content_block:{type:'web_search_tool_result', tool_use_id:'srv9', content:[{type:'web_search_result', url:'https://exrx.net/jm', encrypted_content:'E9'}]}}, {type:'content_block_stop', index:1}," +
+       "{type:'content_block_start', index:2, content_block:{type:'text', text:''}}, {type:'content_block_delta', index:2, delta:{type:'text_delta', text:'Lower to the chin.'}}," +
+       "{type:'content_block_delta', index:2, delta:{type:'citations_delta', citation:{type:'web_search_result_location', url:'https://exrx.net/jm', title:'JM', encrypted_index:'I9'}}}, {type:'content_block_stop', index:2}," +
+       "{type:'message_delta', delta:{stop_reason:'end_turn'}, usage:{output_tokens:20, server_tool_use:{web_search_requests:1}}}, {type:'message_stop'}" +
+       "].forEach(function(e){ aiStreamEvent(st, 'data: ' + JSON.stringify(e)); }); st.msg.content = st.blocks.filter(Boolean); return JSON.stringify(st.msg); })()"));
+    ok('stream: a search’s query is put back together, its results kept whole with their encrypted content, the citations kept, and the search counted',
+       st.content[0].input.query === 'jm press' && st.content[1].content[0].encrypted_content === 'E9' && st.content[2].citations[0].encrypted_index === 'I9' && st.usage.server_tool_use.web_search_requests === 1);
+  } catch (e) {
+    ok('advice pass section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__apCC) callClaudeWithData = window.__apCC; if(window.__apCC2) callClaudeWithData = window.__apCC2; if(window.__apAS) aiSend = window.__apAS; todayKey = window.__apTK; live = null; liveDeltaOpen = false; rmDraft = null; S = JSON.parse(window.__apS); delete window.__apS; }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

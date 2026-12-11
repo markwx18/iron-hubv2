@@ -483,3 +483,24 @@ Two things went wrong this week. You asked DELTA mid-workout why JM Press was dr
 
 Not changed: nothing is applied without your tap, the nightly agents can't make a one-week change, and your cycle order
 and its start date can't be moved by one.
+
+## Tell the coaches when they're wrong, see how often they are, and let them look things up (Dec 11)
+
+To make the coaches the place you go for workout advice, two things matter: they have to be right, and you have to be able
+to see whether they are.
+
+- **Two taps under every answer: "Wrong" and "Didn't know".** Use "Didn't know" when it missed something the app already
+  knows, like JM Press being on today's plan. You can add a short note on what was off. The mark goes back to that coach in
+  its next chats, so it stops repeating the miss. "Unmark" takes it back.
+- **A meter in the Hub chat.** Over the last 7 days, all coaches: how many answers, how many you marked, how many had a
+  change it couldn't make, and the share you didn't mark. Not marked isn't proof it was right, and the meter says so.
+- **DELTA and ZULU in the Hub now see why each of today's lifts is at its weight**, the same reasons DELTA gets in LIVE.
+- **Two lessons from your own chats.** "All exercises" now means exactly the lifts on today's list (on Nov 25 it brought up
+  squat and deadlift on a D2). And a coach only offers something a card can actually do (on Dec 1 it offered tomorrow's bench
+  at 185 and then couldn't set it). For a heavier single, it points you to the 1RM button in LIVE.
+- **Web lookup, off until you turn it on** (Settings, the switches card). The Hub chats can search a vetted list of research
+  and coaching sites (PubMed and NIH, Examine, Stronger By Science, the ISSN, ACSM and NSCA journals, ExRx and a few more).
+  That's at most 2 searches an answer, about 2 to 5 cents when it searches, and never in LIVE or at night. Every answer that
+  used it lists its links. Your numbers never go into a search, and the app's own numbers outrank anything it reads.
+
+Not changed: nothing is applied without your tap, a web page can't change a card, and the nightly agents can't search.

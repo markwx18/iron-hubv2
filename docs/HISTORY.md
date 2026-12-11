@@ -3715,3 +3715,64 @@ dates, where it listed five without. Mutants, each red: the override not read in
 limit removed (1), the past-date check removed (1), the strength-block refusal removed (1), cancel rows ignored (3), the
 preview ignoring a one-week change (1), a row's span not checked on read (3), a gone day still used (2), the plan block
 removed from live DELTA (5), the live action subset not enforced (1), the live prompt back to the thin one (1).
+
+### The advice pass: marks on replies, the meter, what each coach sees, and the web lookup (2026-12-11, `v5u`)
+
+His goal: the coaches as 90% of where his workout advice comes from. Before building, his last 30 days of chat (21 questions)
+were read off his live state, narrow queries only. Three fell short, and each became a rule here:
+- **Nov 25, a D2.** "Cut all exercises down two levels", and DELTA weighed in on squat and deadlift, which were not on D2.
+  The lifts were in TODAY; the model generalised "all" to his strength lifts. `chatActionRules()` now says ALL MEANS THE LIST.
+- **Dec 1.** DELTA offered "Want me to set tomorrow's bench at 185?"; he said "Yes", and both cards were refused (185 is more
+  than two increments over 165; a rest day has no session for `adjust_today`). An offer is a promise: OFFER ONLY WHAT A TOOL
+  DOES names both limits and points a single at a new weight to the 1RM button in LIVE.
+- **Dec 10, JM Press**, from the Hub side. `v5t` gave LIVE the engine's reasons; the Hub's TODAY still listed what LIVE would
+  give and never why. `agTodayWhyFn()` adds `[why: ...]` per lift for DELTA and ZULU (who talk weights), capped
+  (`TODAY_WHY_EACH`, `TODAY_WHY_MAX`). In LIVE the reasons now appear twice (TODAY and the plan block): a few hundred tokens,
+  accepted rather than a second code path.
+
+**Marks on replies are history rows.** `S.replyMarks` (key `u|`): `{id, at, agent, ref:'<agent>|<reply at>', kind, q, a,
+note?}`, kinds `wrong` and `unaware`, withdrawn by a `{cancel}` row, worked out when read (`rmActive()`), a row failing
+`rmRowOk()` ignored. The question and answer are copied into the row, clipped, so a mark still reads after a chat is cleared.
+Only a reply with a stamp (`at`, since 2026-11-23) can be marked. Two taps under every reply, Hub and LIVE (the same DELTA
+list), an optional note in a form whose draft is module-scoped (`rmDraft`); `rmNote` is in `LIVE_KEEP_INPUTS`. Save reads the
+draft, not the page, because the Hub and LIVE can both be drawn with the form.
+
+**The meter is computed and honest.** `rmCoverage()`: the last 7 days of stamped answers across the four coaches, how many he
+marked each way, how many carried a "Not changed" line, how many used the web, and the share not marked; under 3 answers it
+gives no number. The line says "not marked is not proof it was right". Nothing stored.
+
+**The marks go back to the coach that earned them.** `rmContextLine(agent)` in `chatContext()` (so Hub and LIVE): that
+coach's newest 3 within 21 days, his note quoted as data, capped at 700 characters, absent when there are none, so an unmarked
+coach's prompt is byte-identical (the suite checks CHARLIE's prompt is unchanged by a mark on DELTA).
+
+**The web lookup** (his choices: the Hub chats only, a vetted list of sites, a paid switch off until he taps it). `OV.webLookup`,
+paid. `agSendChat()` and `sendChat()` pass `opts.web` when `webOn()`; LIVE, the nightly run, the brief and everything else never
+do, and `callClaudeWithData()` adds the tool only then. The tool is the API's `web_search_20260318` with
+`allowed_callers:['direct']`: with the default (code-run "dynamic filtering"), searches made from code do not count against
+`max_uses` across requests, so a reply's limit of `WEB_MAX_USES` (2) would not hold. `allowed_domains` is `WEB_DOMAINS` (12
+research and coaching sites; a domain covers its subdomains). A `pause_turn` sends the paused message back unchanged and counts
+as a round; the final no-tools request keeps the web tool defined (the turn may hold search results, and `max_uses` still
+counts every search of the reply). Search results' `encrypted_content` and citations' `encrypted_index` must go back
+unchanged: `aiReadReply()` already kept whole blocks and citation deltas, and the suite checks a paused turn round-trips byte
+for byte. Cited pages (`webSources()`, https only, deduplicated, at most 5) are kept on the reply as `src`, drawn as links
+(`webSourcesHTML()`, every URL checked again when drawn), and a later turn gets "[Looked up on the web: titles]" but not the
+pages (they would be billed again every turn). `webRules()`: general knowledge only, never his data in a query, the app outranks
+a page, say how strong a source is, never diagnose pain; empty with the switch off. Searches are billed at $10 per 1,000:
+`aiUsageNote()` keeps `server_tool_use.web_search_requests` as `w` and `aiUsageCost()` prices it (`AI_SEARCH_USD`), so the
+spend card and the cap see them. Estimated 2 to 5 cents for a reply that searches.
+
+**A flaky runner assertion, fixed at the source.** `runnerTick()` stamped `at` and `autoAt` with two `Date.now()` calls; the
+suite failed once when they straddled a millisecond. One instant now.
+
+**Line endings.** This file used to say the checkout is CRLF. It is LF (checked 2026-12-11), and the mutant script's `\r\n`
+anchors matched nothing until changed. CLAUDE.md now says to check.
+
+**Checked in a real browser** (working copy on port 8731, an empty local state, sample marks, an open note form, three long
+source titles): the Hub chat and the LIVE panel at 393px and 320px, no overflow; buttons 28px tall.
+
+Tests: "THE ADVICE PASS" (36 assertions), including the audit: each of the four coaches' chat contexts is checked for his saved
+notes, today's date and day, what LIVE will give, a deload, a hold coming up with his note, a one-week change, a sharp lock,
+the next eight days, and his profile. Mutants, each red: cancel rows ignored, a second mark allowed, marks reaching every coach,
+marks missing from the prompt, the meter's week window removed, LIVE given the web, the switch ignored, no pause resume, any URL
+drawn, searches not billed, reasons for every coach, reasons uncapped, code-run filtering, no source dedupe, the web always in the
+loop, the ALL MEANS THE LIST rule removed, a mark's ref not checked.
