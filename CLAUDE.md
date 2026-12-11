@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5438 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5468 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -240,6 +240,14 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
     (`chatApplyAllOk()`: alternatives are never applied together), each through `coachApplyProposal()`.
   - **An Undo of a synced history row is the opposite tap** (`CHAT_UNDO_TOGGLE`), never an old copy put back.
   - A chat message carries `at`; one from an earlier day reaches the model as `[said <date>]` (`chatSaidOn()`).
+  - **A strength block ahead is in the prompt, and chat can put a lift on its days** (2026-12-08, "Strength week, the
+    agents and chat"). `mesoEditBlock()` is the one reader (the first strength block not over, with the split Plan holds
+    for it; it never makes a proposal); `mesoUpcomingBlockLine()` is the prompt section, absent when there is none and
+    when the block is in force (agContext's ACTIVE line covers that). `set_block_lift` (DELTA and ZULU) is a card, his tap
+    and `coachValidateAction()` again: a day of that block, a day keeps `MESO_STR_PER_DAY` lifts so a full day needs the
+    lift it replaces, a lift sits on one day, the sharp-flag and experiment refusals of the permanent add. It writes
+    that block's split only (never `S.split`, never a later block), undone through `meso`. A permanent tool never
+    reaches S1-S3; a block-day write never goes through `activeSplitObj()`.
 - **A chart or a check from a model is a spec, never numbers.** The app draws and measures from
   his data. A model never defines a measure outside the fixed set.
 - **Schedule fixes are mode-gated in both directions**, and the cycle anchor date is never changed

@@ -449,3 +449,17 @@ your phone had just uploaded with D3 in it. Your phone then took D3 as deleted a
   download could lose it.
 
 Nothing else changed. If something ever goes missing again, the cloud keeps every version, so it can be found.
+
+## Strength week, known by the coaches (Dec 8)
+
+ZULU told you "there's no strength week in this app." There is one, and it was only mentioned to the coaches while it
+was running. Now it's in their notes as soon as one is on the calendar, with every day's lifts.
+
+- **The coaches know a strength block is coming.** The line gives its dates, says whether you've approved it, and lists
+  S1, S2 and S3. Until it starts, they still treat your normal split as the plan.
+- **You can ask DELTA or ZULU to put a lift on a strength-block day.** "Dumbbell Bench Press on S2 instead of the
+  incline curl" gives you a card, and nothing changes until you tap Apply. It changes that block only, never your normal
+  split, and the card says so. A day holds five lifts, so a full day needs a lift to swap out. New lifts come in at your
+  normal rep range unless you ask for strength mode (3 to 6). Undo works the same day.
+
+Not changed: nothing is applied without your tap, and the nightly agents can't edit a strength block.

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-05-v5r">
+<meta name="ironhub-build" content="2026-12-08-v5s">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17363,20 +17363,21 @@ function clearExpiredCoachDayPlan(){
    ZULU then said kept the session out of the plateau watch. Each is the same write as his own button: "Train anyway"
    (S.overrideDay, today only) and the Log row's "doesn't count" tap (logOffToggle()). */
 const CHAT_LANES = {
-  delta:['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_today_workout','start_deload','end_deload',
+  delta:['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_block_lift','set_today_workout','start_deload','end_deload',
          'set_lift_weight','set_sets','adjust_today','set_lift_mode','start_experiment','remember_note','offer_forecast',
          'train_day_today','mark_session_not_counted'],
   echo:['adjust_fuel','set_food_stock','set_food_pref','add_food','set_workout_time','start_experiment','remember_note','offer_forecast'],
   charlie:['set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','remember_note','offer_forecast',
            'train_day_today','mark_session_not_counted']
 };
-const CHAT_ALL = ['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_today_workout','adjust_fuel','start_deload',
+const CHAT_ALL = ['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_block_lift','set_today_workout','adjust_fuel','start_deload',
   'remember_note','end_deload','set_lift_weight','set_sets','set_lift_mode','start_experiment','set_food_stock','set_food_pref','add_food',
   'set_workout_time','set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','adjust_today','offer_forecast',
   'train_day_today','mark_session_not_counted'];
 /* What each action does, in his words, for the "what I can change" line under a chat's head. */
 const CHAT_ACTION_LABEL = {
   add_exercise_permanent:'add a lift to a day', remove_exercise_permanent:'take a lift off a day', swap_exercise_permanent:'swap one lift for another',
+  set_block_lift:'add or swap a lift in a strength block',
   set_today_workout:'set today’s whole workout', adjust_fuel:'your calorie and protein targets', start_deload:'start a deload', end_deload:'end a deload',
   remember_note:'remember something about you', set_lift_weight:'a lift’s next weight', set_sets:'a lift’s sets for good',
   set_lift_mode:'strength mode, Form Focus, MAXED', start_experiment:'start an experiment', set_food_stock:'what food is in the house',
@@ -17395,8 +17396,17 @@ function coachToolDefs(agent){
   const blk = baseSplitObj();   // not activeSplitObj(): a swap trial's view is not a strength block
   const setDays = dayList + (blk !== S.split ? '; while the strength block runs also '+Object.keys(blk).join(', ') : '');
   const ex = function(d){ return {type:'string', description:d || 'Exercise name'}; };
+  let blkDays = 'S1, S2, S3';
+  try{ const eb = mesoEditBlock(); if(eb) blkDays = Object.keys(eb.rec.split).join(', '); }catch(e){}
   const all = [
-    {name:'add_exercise_permanent', description:'Permanently add an exercise to a training day in the split (applies to all future sessions on that day).',
+    {name:'set_block_lift', description:'Add a lift to a day of the STRENGTH BLOCK’s own split (S1, S2, S3), or swap one there, for that block only: his permanent split is not touched. Use this, never add_exercise_permanent, when he says "for strength week" or "in the strength block". A block day keeps at most '+MESO_STR_PER_DAY+' lifts, so when the day is full say which lift it replaces. mode: hyp (his normal rep range, the default for a new lift) or str (3-6 reps).',
+      input_schema:{type:'object', properties:{
+        day:{type:'string', description:'Block day key, one of: '+blkDays},
+        exercise:{type:'string', description:'Exercise name to put on that day'},
+        replace:{type:'string', description:'Lift on that day it takes the place of (keeps its position). Leave out to add at the end.'},
+        mode:{type:'string', enum:['hyp','str'], description:'hyp or str. Left out: hyp, or the replaced lift’s own mode.'}
+      }, required:['day','exercise']}},
+    {name:'add_exercise_permanent', description:'Permanently add an exercise to a training day in the PERMANENT split (applies to all future sessions on that day). It never reaches a strength block’s S1-S3: that is set_block_lift.',
       input_schema:{type:'object', properties:{
         day:{type:'string', description:'Day key, one of: '+dayList},
         exercise:{type:'string', description:'Exercise name'},
@@ -17527,6 +17537,15 @@ function coachDescribeAction(name, inp){
       return {verb:'Remove exercise', scope:'Permanent · '+inp.day, detail:'Remove '+inp.exercise+' from '+inp.day+', every session going forward.'};
     case 'swap_exercise_permanent':
       return {verb:'Swap exercise', scope:'Permanent · '+inp.day, detail:'Replace '+inp.from+' with '+inp.to+' on '+inp.day+', keeping its slot. '+inp.from+'\u2019s history stays saved.'};
+    case 'set_block_lift':{
+      const b = inp.block || {};
+      return {verb:inp.replace ? 'Swap a strength-block lift' : 'Add a strength-block lift', scope:'Strength block \u00b7 '+inp.day,
+        detail:(inp.replace ? 'Replace '+inp.replace+' with '+inp.exercise : 'Add '+inp.exercise)+' on '+inp.day+(inp.dayName ? ' ('+inp.dayName+')' : '')+
+          ' in the strength block '+(b.start ? fmtDate(b.start)+' to '+fmtDate(b.end) : '')+(b.status && b.status !== 'approved' ? ' (proposed, not yet approved)' : '')+
+          ', at '+(inp.mode === 'str' ? 'strength mode, 3\u20136 reps' : 'your normal rep range')+'. That block only: your permanent split is untouched'+
+          (b.later ? ', and the '+b.later+' later strength block'+(b.later === 1 ? '' : 's')+' keep their own lifts' : '')+'.'+
+          (inp.replace ? ' '+inp.replace+'\u2019s history stays saved.' : '')};
+    }
     case 'set_today_workout':
       return {verb:'Set today\u2019s workout', scope:'Today only · '+inp.day, detail:'For today\u2019s '+inp.day+' session only: '+(inp.exercises||[]).join(', ')+'. Your saved split is untouched.'};
     case 'adjust_fuel':{
@@ -17886,6 +17905,40 @@ function coachValidateAction(name, inp, agent){
     if(on === homeActiveToday()) return {ok:false, error:'Today is already '+(on ? 'a home' : 'a gym')+' session.'};
     return {ok:true, inp:{on:on}};
   }
+  // A lift on a strength block's own day (2026-12-08). Checked against the block's split, which is not S.split. The same
+  // refusals the permanent add and swap make (a sharp flag, an experiment), plus the block's own: a day keeps at most
+  // MESO_STR_PER_DAY lifts, and a lift sits on one day of a block. Everything is recomputed from state here, so the
+  // re-check at the tap sees the block as it is then.
+  if(name==='set_block_lift'){
+    const b = mesoEditBlock();
+    if(!b) return {ok:false, error:'No strength block with a split is running or coming up in your plan (Plan makes one for each strength block).'};
+    const split = b.rec.split, days = Object.keys(split);
+    const day = String(inp.day || '').trim().toUpperCase();
+    if(days.indexOf(day) < 0) return {ok:false, error:'The strength block’s days are '+days.join(', ')+'; there is no "'+String(inp.day || '').slice(0, 12)+'" in it.'};
+    const nm = exAcceptName(inp.exercise);
+    if(!nm) return {ok:false, error:'No usable exercise name given.'};
+    const same = function(x){ return invNormName(exName(x)) === invNormName(nm); };
+    const list = split[day].exercises || [];
+    if(list.some(same)) return {ok:false, error:nm+' is already on '+day+' of the strength block.'};
+    const other = days.find(function(d){ return d !== day && (split[d].exercises || []).some(same); });
+    if(other) return {ok:false, error:nm+' is already on '+other+' of the strength block; a lift sits on one day of a block.'};
+    let from = '', old = null;
+    if(inp.replace != null && String(inp.replace).trim()){
+      const i = list.findIndex(function(x){ return invNormName(exName(x)) === invNormName(String(inp.replace)); });
+      if(i < 0) return {ok:false, error:String(inp.replace).slice(0, 40)+' is not on '+day+' of the strength block (it has '+list.map(exName).join(', ')+').'};
+      old = list[i]; from = exName(old);
+      if(agExpOn(from)) return {ok:false, error:'An experiment is running on '+from+'; swapping it out would end the test early.'};
+    } else if(list.length >= MESO_STR_PER_DAY){
+      return {ok:false, error:day+' already has '+list.length+' lifts, the most a strength block keeps ('+list.map(exName).join(', ')+'); say which one '+nm+' replaces.'};
+    }
+    const sh = agSharpNear(nm);
+    if(sh) return {ok:false, error:'No added volume for '+nm+' while '+sh+' has a sharp flag from the last 14 days.'};
+    const mode = inp.mode === 'str' ? 'str' : inp.mode === 'hyp' ? 'hyp' : ((old && typeof old === 'object' && old.repMode === 'str') ? 'str' : 'hyp');
+    const out = {day:day, dayName:split[day].name || '', exercise:nm, mode:mode,
+      block:{start:b.start, end:b.end, status:b.status, later:b.later}};
+    if(from) out.replace = from;
+    return {ok:true, inp:out};
+  }
   const dayOk = d => !!S.split[d];
   // A today-only plan may be for a strength-block day (S1/S2/S3), which is in the split in force
   // but not in S.split. The permanent actions stay on S.split, which is all they write to.
@@ -17985,6 +18038,23 @@ function coachExecuteAction(name, inp, agent){
     if(i>=0) arr[i] = {name:inp.to, inc:slotInc(inp.to)};
     save(); setAccent();
     return inp.from+' \u2192 '+inp.to+' on '+inp.day+'.';
+  }
+  if(name==='set_block_lift'){
+    const b = mesoEditBlock();
+    if(!b || !b.rec.split[inp.day]) throw new Error('The strength block is no longer in your plan');
+    const d = b.rec.split[inp.day];
+    const arr = d.exercises = d.exercises || [];
+    const item = {name:inp.exercise, inc:slotInc(inp.exercise)};
+    if(inp.mode === 'str') item.repMode = 'str';
+    if(inp.replace){
+      const i = arr.findIndex(function(x){ return invNormName(exName(x)) === invNormName(inp.replace); });
+      if(i < 0) throw new Error(inp.replace+' is no longer on '+inp.day);
+      arr[i] = item;
+    } else arr.push(item);
+    b.rec.rationale = (b.rec.rationale || []).concat(['Edited from chat '+fmtDate(todayKey())+': '+(inp.replace ? inp.replace+' → ' : '+ ')+inp.exercise+' on '+inp.day+'.']).slice(-8);
+    save();
+    if(b.inForce){ try{ afterScheduleChange(); }catch(e){} }
+    return inp.exercise+(inp.replace ? ' in place of '+inp.replace : ' added')+' on '+inp.day+' of the strength block.';
   }
   if(name==='set_today_workout'){
     S.coachDayPlan = {date:todayKey(), day:inp.day, exercises:inp.exercises.slice()};
@@ -18400,6 +18470,8 @@ function chatCardKey(p){
     return l.length ? n+'|'+l.join(',') : null;
   }
   if(n === 'mark_session_not_counted') return n+'|'+i.id;
+  // A swap on a block day is replaced by a newer swap of the same lift; an add is never replaced (two lifts can both be added).
+  if(n === 'set_block_lift') return i.replace ? n+'|'+i.day+'|'+i.replace : null;
   if(['adjust_fuel', 'set_today_workout', 'train_day_today', 'set_home_today', 'set_workout_time', 'resize_block_segment'].indexOf(n) >= 0) return n;
   return null;
 }
@@ -18445,7 +18517,7 @@ function coachFindProposal(pid){
 }
 /* What each action can change, for its same-day Undo. A card with no entry has no Undo: a rename
    rewrites history across the whole app and is said, on the card, not to be undoable. */
-const CHAT_UNDO_KEYS = {add_exercise_permanent:['split'], remove_exercise_permanent:['split'], swap_exercise_permanent:['split'],
+const CHAT_UNDO_KEYS = {add_exercise_permanent:['split'], remove_exercise_permanent:['split'], swap_exercise_permanent:['split'], set_block_lift:['meso'],
   set_today_workout:['coachDayPlan','overrideDay'], adjust_fuel:['fuel','targetHist'], start_deload:['deload'], end_deload:['deload','meso'],
   remember_note:['coachMem'], set_lift_weight:['invest'], set_sets:['split','meso'], set_lift_mode:['split','meso'], start_experiment:['experiments'],
   set_food_stock:['fuel'], set_food_pref:['fuel'], add_food:['fuel'], set_workout_time:['fuel'], set_week_schedule:['schedule'],
@@ -19119,6 +19191,40 @@ function mesoEnsureProposals(){
       if(!a.splits[w.blockId]) mesoProposeSplit(w.blockId);
     }
   });
+}
+
+/* The strength block a chat card edits, and the one the agents are told is coming (2026-12-08). His plan was in
+   Hypertrophy week 9 of 9 and ZULU told him "there's no strength week slot" and had no tool to put a lift on S2: the
+   only strength-block line in any prompt was the one for a block IN FORCE, and every chat tool wrote to the permanent
+   split. This is the first strength block that is not over (running or ahead), with the split Plan holds for it. A
+   READER: it never makes a missing proposal (renderMeso() does), so a block with no split yet is simply not found.
+   `later` counts the strength blocks after it, which a card does not touch. */
+function mesoEditBlock(){
+  const a = mesoState().active; if(!a) return null;
+  const t = todayKey();
+  const ids = [];
+  (a.weeks||[]).forEach(function(w){ if(w && w.type==='str' && w.endKey>=t && ids.indexOf(w.blockId)<0) ids.push(w.blockId); });
+  if(!ids.length) return null;
+  const bid = ids[0], rec = (a.splits||{})[bid];
+  if(!rec || !rec.split) return null;
+  const segs = a.weeks.filter(function(w){ return w.blockId===bid; });
+  return {blockId:bid, rec:rec, start:segs[0].startKey, end:segs[segs.length-1].endKey, status:rec.status,
+          inForce:bid===mesoActiveStrBlockId(), later:ids.length-1};
+}
+/* One prompt section for a strength block that is not in force yet (an in-force one has agContext()'s own). Absent when
+   there is none, so a night without one is byte-identical. Capped: it rides every chat and every nightly prompt. */
+const MESO_AHEAD_MAX = 1500;
+function mesoUpcomingBlockLine(){
+  const b = mesoEditBlock(); if(!b || b.inForce) return '';
+  const rec = b.rec, t = todayKey();
+  const lines = Object.keys(rec.split).map(function(k){
+    return k+' ('+rec.split[k].name+'): '+(rec.split[k].exercises||[]).map(agSplitLiftText).join(', ');
+  }).join('\n');
+  const s = '\n\nSTRENGTH BLOCK AHEAD, NOT IN FORCE YET ('+(b.start<=t ? 'dated '+fmtDate(b.start) : 'starts '+fmtDate(b.start))+' to '+fmtDate(b.end)+'; '+
+    (b.status==='approved' ? 'approved' : 'only proposed, so it does nothing until he approves it in Plan')+'). Until then the permanent split above is what he trains. '+
+    'It then REPLACES the permanent split for those dates only, on its own '+((rec.rotation||MESO_DEFAULT_ROTATION).join(' ').replace(/REST/g, 'rest'))+' rotation:\n'+lines+
+    '\nThis is a real part of his plan: a strength week exists. Do not propose changes to the permanent split on the grounds of it.';
+  return s.length > MESO_AHEAD_MAX ? s.slice(0, MESO_AHEAD_MAX-1)+'…' : s;
 }
 
 /* ---- context handed to Coach so its advice matches the phase ---- */
@@ -26607,6 +26713,8 @@ function agContext(){
       '\nThis REPLACES the permanent split above for these dates only, on its own 3-on/2-off rotation — '+
       'do not treat this as a deviation from his plan, and do not propose changes against the permanent split\'s '+
       'exercises while this is in force.';
+  } else {
+    try{ blockTxt = mesoUpcomingBlockLine(); }catch(e){ blockTxt = ''; }
   }
   const deloadTxt = deloadActive()
     ? '\n\nDELOAD ACTIVE through '+deloadWindow().until+' (started '+deloadWindow().start+
@@ -26690,6 +26798,9 @@ function chatActionRules(id){
     (has('adjust_today') ? 'TODAY versus PERMANENT: anything about today\u2019s session only (fewer sets, lighter, short on time, a tweak during '+
       'a deload) is adjust_today, which works on any lift, locked or not, and never touches the split. set_sets, set_lift_mode and the '+
       'add/remove/swap tools change every future session of that day: use them only when he wants a lasting change, and say it is permanent. ' : '')+
+    (has('set_block_lift') ? 'STRENGTH WEEK: a strength block is a real part of his plan with its own days (S1-S3), listed in the context when one is running or '+
+      'coming. A lift for it is set_block_lift (an add, or a swap that names the lift it replaces); add_exercise_permanent would change his permanent '+
+      'split every time that day comes round. Never tell him the app has no strength-week slot. If no block is listed, say none is planned. ' : '')+
     (has('offer_forecast') ? 'FORECASTS: when he asks when he will reach a weight, what he will lift or weigh by a date, how many sessions he will log, '+
       'how long his streak will run or how he will look by a date, answer, then you may call offer_forecast so the app can track it: it only fills in his Forecasts form. ' : '')+
     'Read TODAY below before asking him anything: never ask what day it is, which split is in force or what LIVE will give him, because it '+

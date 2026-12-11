@@ -21117,6 +21117,118 @@ setTimeout(async () => {
     ev("try{ if(window.__c2CC) callClaudeWithData = window.__c2CC; delete window.__c2CC; aiRequest = window.__c2Ai; todayKey = window.__c2TK; window.alert = window.__c2Al; live = null; agChatErr = null; agThinkingFor = null; agActiveChat = 'zulu'; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__c2S); delete window.__c2S; }catch(e){}");
   }
 
+  // ---- Strength week (2026-12-08): ZULU told him "there's no strength week slot" with a block nine days off ----
+  console.log('=== STRENGTH WEEK: THE AGENTS KNOW A BLOCK IS COMING, AND CHAT CAN PUT A LIFT ON ITS DAYS (2026-12-08) ===');
+  try {
+    w.__swS = ev('JSON.stringify(S)');
+    ev("window.__swTK = todayKey; todayKey = function(){ return window.__swToday || '2026-12-08'; }; window.__swToday = '2026-12-08'; live = null; localStorage.removeItem(CHAT_UNDO_KEY);" +
+       " S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT)); S.deload = null; S.pain = []; expState().active = null; S.agents = S.agents || {}; S.chat = []; agState().chats = {zulu:[], delta:[], echo:[], charlie:[]};");
+    const mk = (a) => ev("(function(){ var x = " + JSON.stringify(a) + "; var m = mesoState(); m.active = x; return 1; })()");
+    const L = (names, str) => names.map((n, i) => (str && i < str) ? {name: n, inc: 5, repMode: 'str'} : {name: n, inc: 5});
+    const split1 = {
+      S1: {name: 'Squat', exercises: L(['Barbell Back Squat', 'Romanian Deadlift', 'Plate Loaded Leg Extension', 'Lying Leg Curl', 'Calf Raises'], 2)},
+      S2: {name: 'Press', exercises: L(['Barbell Bench Press', 'Barbell Overhead Press', 'Dumbbell Lateral Raises', 'Incline Dumbbell Curl', 'V-Cable Tricep Pushdown'], 2)},
+      S3: {name: 'Hinge + Pull', exercises: L(['Hip Thrust Machine', 'Barbell Row', 'Hammer Curl', 'Hanging Leg Raise', 'Cable Row, Single Arm'], 2)}
+    };
+    const split2 = JSON.parse(JSON.stringify(split1));
+    const wk = (type, id, s, e, n) => ({type: type, name: type, blockId: id, startKey: s, endKey: e, days: 7, n: n, repLo: 0, repHi: 0, rpeLo: 0, rpeHi: 0, cycle: 1});
+    const plan = (status1) => ({startedAt: '2026-10-05', startKey: '2026-10-05',
+      weeks: [wk('hyp', 'bh', '2026-12-07', '2026-12-13', 1), wk('str', 'bs', '2026-12-14', '2026-12-16', 2), wk('str', 'bs2', '2027-01-04', '2027-01-06', 3)],
+      splits: {bs: {status: status1, split: split1, rotation: ['S1', 'S2', 'S3', 'REST', 'REST'], rationale: []}, bs2: {status: 'proposed', split: split2, rotation: ['S1', 'S2', 'S3', 'REST', 'REST'], rationale: []}}});
+    const cv = (name, inp, who) => { w.__inp = inp; return JSON.parse(ev("JSON.stringify(coachValidateAction(" + JSON.stringify(name) + ", window.__inp, " + JSON.stringify(who || 'delta') + "))")); };
+    const names = who => JSON.parse(ev("JSON.stringify(coachToolDefs(" + JSON.stringify(who) + ").map(function(t){ return t.name; }))"));
+    const s2 = () => JSON.parse(ev("JSON.stringify(mesoState().active.splits.bs.split.S2.exercises.map(function(x){ return [exName(x), x.repMode || null]; }))"));
+
+    // --- what the agents are told ---
+    mk(plan('approved'));
+    const ctx = ev("agContext()");
+    ok('context: a strength block ahead is in the prompt, with its dates, its status and every day’s lifts',
+       /STRENGTH BLOCK AHEAD, NOT IN FORCE YET \(starts Mon, Dec 14 to Wed, Dec 16; approved\)/.test(ctx) && /S2 \(Press\): Barbell Bench Press/.test(ctx) && /Incline Dumbbell Curl/.test(ctx) &&
+       /S3 \(Hinge \+ Pull\)/.test(ctx) && /a strength week exists/.test(ctx), ctx.slice(-900));
+    ok('context: the permanent split is still what he trains until then (the line says so)', /Until then the permanent split above is what he trains/.test(ctx));
+    ev("mesoState().active.splits.bs.status = 'proposed';");
+    ok('context: a block he has not approved says it does nothing until he does', /only proposed, so it does nothing until he approves it in Plan/.test(ev("agContext()")));
+    mk(plan('approved'));
+    ev("window.__swToday = '2026-12-15';");
+    const inForce = ev("agContext()");
+    ok('context: while the block IS in force the existing ACTIVE line is used and the ahead line is not added',
+       /ACTIVE MESO STRENGTH BLOCK/.test(inForce) && !/STRENGTH BLOCK AHEAD/.test(inForce));
+    ev("window.__swToday = '2026-12-08'; mesoState().active = null;");
+    ok('context: no plan, no block line (a quiet night is byte-identical)', !/STRENGTH BLOCK/.test(ev("agContext()")));
+    ev("window.__swToday = '2027-02-01';"); mk(plan('approved'));
+    ok('context: blocks that are over say nothing', !/STRENGTH BLOCK/.test(ev("agContext()")));
+    ev("window.__swToday = '2026-12-08';");
+
+    // --- who has the action, and the model's rules ---
+    ok('lanes: DELTA and ZULU have set_block_lift; ECHO and CHARLIE do not, and ECHO is refused',
+       names('delta').indexOf('set_block_lift') >= 0 && names('zulu').indexOf('set_block_lift') >= 0 && names('echo').indexOf('set_block_lift') < 0 &&
+       names('charlie').indexOf('set_block_lift') < 0 && cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Incline Dumbbell Curl'}, 'echo').ok === false);
+    ok('rules: the model is told a strength week exists, to use set_block_lift, and ECHO’s rules say none of it',
+       /STRENGTH WEEK/.test(ev("chatActionRules('delta')")) && /Never tell him the app has no strength-week slot/.test(ev("chatActionRules('zulu')")) && !/STRENGTH WEEK/.test(ev("chatActionRules('echo')")));
+    ok('tool: the day list comes from the block, and the permanent add says it never reaches S1-S3',
+       /one of: S1, S2, S3/.test(ev("coachToolDefs('delta').find(function(t){ return t.name === 'set_block_lift'; }).input_schema.properties.day.description")) &&
+       /never reaches a strength block/.test(ev("coachToolDefs('delta').find(function(t){ return t.name === 'add_exercise_permanent'; }).description")));
+
+    // --- the checks ---
+    ok('check: a full day is refused with the lifts named, and asks which one it replaces',
+       (r => r.ok === false && /already has 5 lifts/.test(r.error) && /Incline Dumbbell Curl/.test(r.error) && /which one Dumbbell Bench Press replaces/.test(r.error))(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press'})), JSON.stringify(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press'})));
+    const good = cv('set_block_lift', {day: 's2', exercise: 'Dumbbell Bench Press', replace: 'incline dumbbell curl'});
+    ok('check: a swap is accepted, the day key is read in either case, and the card carries the block’s dates',
+       good.ok === true && good.inp.day === 'S2' && good.inp.replace === 'Incline Dumbbell Curl' && /Bench Press/i.test(good.inp.exercise) && good.inp.block.start === '2026-12-14' && good.inp.block.end === '2026-12-16' && good.inp.block.later === 1, JSON.stringify(good));
+    ok('check: a new lift defaults to his normal rep range (the swapped lift was accessory work)', good.inp.mode === 'hyp');
+    ok('check: str is taken only when asked', cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Incline Dumbbell Curl', mode: 'str'}).inp.mode === 'str');
+    ok('check: replacing a STR lift keeps its mode when none is named', cv('set_block_lift', {day: 'S2', exercise: 'Incline Barbell Bench Press', replace: 'Barbell Overhead Press'}).inp.mode === 'str');
+    ok('check: a day that is not in the block, a lift not on the day, and a lift already there are each refused with a reason',
+       /days are S1, S2, S3/.test(cv('set_block_lift', {day: 'D2', exercise: 'X Press Thing', replace: 'Hammer Curl'}).error) &&
+       /is not on S2/.test(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Hammer Curl'}).error) &&
+       /already on S2/.test(cv('set_block_lift', {day: 'S2', exercise: 'Barbell Bench Press', replace: 'Incline Dumbbell Curl'}).error));
+    ok('check: a lift already on another day of the block is refused (it sits on one day)',
+       /already on S3 of the strength block/.test(cv('set_block_lift', {day: 'S2', exercise: 'Hammer Curl', replace: 'Incline Dumbbell Curl'}).error));
+    ev("S.pain = [{id:'pw1', date:'2026-12-06', exercise:'Barbell Bench Press', level:3, note:''}];");
+    ok('check: a sharp flag on the same muscles refuses the swap, as the permanent add does', /sharp flag/.test(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Incline Dumbbell Curl'}).error || ''), JSON.stringify(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Incline Dumbbell Curl'})));
+    ev("S.pain = [];");
+    ev("window.__swToday = '2027-02-01';");
+    ok('check: with every strength block over there is nothing to change, and it says so', /No strength block/.test(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press', replace: 'Incline Dumbbell Curl'}).error));
+    ev("window.__swToday = '2026-12-08'; mesoState().active = null;");
+    ok('check: with no plan it says so and writes nothing', /No strength block/.test(cv('set_block_lift', {day: 'S2', exercise: 'Dumbbell Bench Press'}).error) && ev("mesoState().active") === null);
+
+    // --- through the model's loop and the tap ---
+    mk(plan('proposed'));
+    const permBefore = ev("JSON.stringify(S.split)");
+    const laterBefore = ev("JSON.stringify(mesoState().active.splits.bs2)");
+    const res = ev("(function(){ var st = window.__swSt = [], rf = window.__swRf = []; return chatActionHandler('delta', st, rf)('set_block_lift', {day:'S2', exercise:'Dumbbell Bench Press', replace:'Incline Dumbbell Curl'}); })()");
+    const card = JSON.parse(ev("JSON.stringify(window.__swSt[0])"));
+    ok('model: the tool result says a card was shown, and the card says what it does in his words',
+       /Shown to him as a card/.test(res) && card.valid && card.desc.verb === 'Swap a strength-block lift' && /Replace Incline Dumbbell Curl with .*Bench Press on S2 \(Press\)/.test(card.desc.detail) &&
+       /Dec 14 to .*Dec 16/.test(card.desc.detail) && /proposed, not yet approved/.test(card.desc.detail) && /permanent split is untouched/.test(card.desc.detail) && /1 later strength block keep their own lifts/.test(card.desc.detail), card.desc.detail);
+    ok('model: a full-day add is refused to the model with the reason, and no card is staged',
+       ev("(function(){ var st = [], rf = []; var r = chatActionHandler('delta', st, rf)('set_block_lift', {day:'S2', exercise:'Dumbbell Bench Press'}); window.__swR = JSON.stringify({r:r, n:st.length, rf:rf}); return 1; })()") === 1 &&
+       (o => /^Not proposed: S2 already has 5 lifts/.test(o.r) && o.n === 0 && o.rf.length === 1)(JSON.parse(ev("window.__swR"))));
+    ok('model: validating and staging changed nothing', s2().length === 5 && s2()[3][0] === 'Incline Dumbbell Curl' && ev("JSON.stringify(S.split)") === permBefore);
+    ev("S.chat.push({role:'assistant', content:'ok', proposals:[window.__swSt[0]]});");
+    ev("coachApplyProposal(window.__swSt[0].id)");
+    const after = s2();
+    ok('apply: the lift takes the swapped lift’s slot, the day stays five, and the neighbours do not move',
+       after.length === 5 && /Bench Press/i.test(after[3][0]) && after[3][0] !== 'Barbell Bench Press' && after[3][1] === null && after[4][0] === 'V-Cable Tricep Pushdown' && after[0][1] === 'str' && after[1][1] === 'str', JSON.stringify(after));
+    ok('apply: the card is applied, and says so', ev("window.__swSt[0].status") === 'applied' && /on S2 of the strength block/.test(ev("window.__swSt[0].confirm")));
+    ok('apply: the permanent split and the later block are untouched', ev("JSON.stringify(S.split)") === permBefore && ev("JSON.stringify(mesoState().active.splits.bs2)") === laterBefore);
+    ok('apply: the block’s notes say it was edited from chat', /Edited from chat/.test(ev("mesoState().active.splits.bs.rationale.join(' ')")));
+    ok('apply: an Undo is offered, and puts the block back as it was', ev("chatUndoAvailable(window.__swSt[0].id)") === true && ev("coachUndoProposal(window.__swSt[0].id)") === true && s2()[3][0] === 'Incline Dumbbell Curl');
+    // A card whose lift went elsewhere in the meantime fails at the tap, not silently.
+    ev("window.__swSt = []; chatActionHandler('delta', window.__swSt, [])('set_block_lift', {day:'S3', exercise:'Cable Crunch', replace:'Hammer Curl'}); S.chat.push({role:'assistant', content:'ok', proposals:[window.__swSt[0]]});" +
+       " var l = mesoState().active.splits.bs.split.S3.exercises; l.splice(2, 1);");
+    ev("coachApplyProposal(window.__swSt[0].id)");
+    ok('apply: a card whose lift has since left the day fails at the tap and changes nothing', ev("window.__swSt[0].status") === 'failed' && ev("mesoState().active.splits.bs.split.S3.exercises.length") === 4, ev("window.__swSt[0].status"));
+    // Cards: a swap of the same lift is replaced by a newer one; an add is never replaced.
+    ok('cards: a newer swap of the same lift replaces the older, an add is never replaced',
+       ev("chatCardKey({name:'set_block_lift', input:{day:'S2', replace:'Hammer Curl'}})") === 'set_block_lift|S2|Hammer Curl' && ev("chatCardKey({name:'set_block_lift', input:{day:'S2'}})") === null);
+    ok('cards: every action has words for the “what it can change” line', ev("CHAT_ALL.every(function(n){ return !!CHAT_ACTION_LABEL[n]; })") === true);
+  } catch (e) {
+    ok('strength week section', false, e.stack);
+  } finally {
+    ev("try{ todayKey = window.__swTK; delete window.__swToday; live = null; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__swS); delete window.__swS; }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

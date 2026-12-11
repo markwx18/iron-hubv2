@@ -3610,3 +3610,51 @@ Not fixed, and why: the PATCH itself is still unbounded. A timeout cannot stop a
 the gist API takes no precondition on a PATCH. The repair runs as soon as the reply arrives, so the window is
 seconds once the device is awake. A device that pulls in those seconds drops the rows and gets them back on the
 next pull.
+
+### Strength week, the agents and chat (2026-12-08, `v5s`)
+
+What he saw: in a chat with ZULU he asked for a Dumbbell Bench Press "specifically for my strength week". ZULU answered
+that "there's no 'strength week' slot separate from the permanent split in this app" and offered only to add it
+permanently as hypertrophy. His plan was Hypertrophy week 9 of 9 with a strength block, S1 to S3, a week and a day off.
+
+Two separate causes, both real:
+
+- **Awareness.** The only strength-block line in any prompt was `agContext()`'s ACTIVE one, written only while a
+  block is in force (`mesoActiveStrBlockId()`). A block ahead, or one proposed and not yet approved, was in no prompt,
+  so ZULU saw a plan with no strength week in it.
+- **No tool.** Every chat tool wrote to `S.split`; only `set_sets` and `set_lift_mode` reached a block's own days, and
+  only while it was in force. Nothing could add a lift to S2.
+
+What changed:
+
+- `mesoEditBlock()`: the first strength block whose end is not past (running or ahead), with its split from
+  `mesoState().active.splits`. A reader: `renderMeso()` is what makes a missing proposal, so a block without a split is
+  not found. `later` counts the strength blocks after it.
+- `mesoUpcomingBlockLine()`, capped (`MESO_AHEAD_MAX`), appended in `agContext()` when no block is in force. It says
+  the dates, whether it is approved or only proposed ("does nothing until he approves it in Plan"), that the permanent
+  split is what he trains until then, every day's lifts, and that a strength week exists. Chat and the nightly prompts
+  share `agContext()`, so both get it; with no block ahead, or one in force, both prompts are byte-identical.
+- `set_block_lift` (DELTA's lane, so ZULU's too): `day` (S1..S3, either case), `exercise`, optional `replace`, optional
+  `mode` (`hyp` or `str`). New lifts default to his normal rep range; a swap with no mode inherits the replaced lift's
+  (a swapped-out heavy lift stays heavy). A day with five lifts refuses an add and names its lifts, so the reply
+  asks which one it replaces. Refused too: a lift already on the day or on another day of the block, a lift not on the
+  day to replace, an experiment on the replaced lift, a sharp flag near the muscles. The card names the block's
+  dates, whether it is only proposed, the rep mode, "that block only", how many later blocks keep their own lifts.
+- Apply writes the block's split only (`rec.rationale` gets "Edited from chat"); `S.split` and later blocks are
+  untouched. If the block is in force, `afterScheduleChange()`. Undo is the snapshot of `S.meso` (`CHAT_UNDO_KEYS`).
+  `chatCardKey()`: a newer swap of the same lift replaces the older; an add is never replaced.
+- `chatActionRules()` carries a STRENGTH WEEK sentence for the agents that have the tool: use `set_block_lift`, never
+  the permanent add, never say there is no slot, say none is planned if no block is listed.
+- `add_exercise_permanent`'s description says it never reaches S1-S3.
+
+Why S2 and not S1 for his dumbbell bench: `MESO_STR_DAYS` keeps a heavy secondary press off S1 because S2 is the next
+day's press anchor. A dumbbell bench as an accessory is allowed anywhere; S2 is where the app already puts its
+pressing, and the editor's Add button marks a compound STR by default (a dumbbell bench lands at 3-6 until toggled).
+
+Not changed: the Plan screen's editor (`mesoEdAdd`, which does not resolve names) and the nightly queue (no fix type
+writes a block's split; `agValidateFix()` is untouched). No new model call, no new data for any prompt beyond the one
+capped section.
+
+Tests: "STRENGTH WEEK: THE AGENTS KNOW A BLOCK IS COMING, AND CHAT CAN PUT A LIFT ON ITS DAYS" (30 assertions).
+Mutants, each red: the five-lift cap removed (2), the ahead line removed (3), a swap that moves the slot (1), the
+other-day check removed (1), the lane removed (3), the inherited mode removed (1).
