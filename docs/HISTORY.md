@@ -3658,3 +3658,60 @@ capped section.
 Tests: "STRENGTH WEEK: THE AGENTS KNOW A BLOCK IS COMING, AND CHAT CAN PUT A LIFT ON ITS DAYS" (30 assertions).
 Mutants, each red: the five-lift cap removed (2), the ahead line removed (3), a swap that moves the slot (1), the
 other-day check removed (1), the lane removed (3), the inherited mode removed (1).
+
+### Agents, the third pass: live DELTA sees the plan, and a one-week change (2026-12-11, `v5t`)
+
+**What he reported.** DELTA in LIVE did not know JM Press was a normal lift of the day, and CHARLIE could not change one
+day of the sequence for a week. His goal: the agents should be 90%+ of who he talks to about training.
+
+**What the data showed** (read from his live state, 2026-12-11). On Dec 10 (D1, JM Press the last lift) he asked "Is the drop
+down from 165 lbs to 155 lbs on JM press necessary?" and DELTA answered "nothing in your history or today's log shows 155
+proposed". The LIVE quick-chat prompt was a thinner copy of the Hub's: `liveDeltaContext()` listed what was logged and the
+lift he was on, and never the prescription LIVE had built for each lift (weight, reps, sets, the engine's reason) or the
+lifts still to come. It had no TODAY block, none of the rules about what a card is, and no tools that could stage anything.
+The schedule half was deliberate: V4 removed date overrides, and the chat rules told the model "the app has no one-off
+move for a future date". His live cycle, `D1 D2 REST REST D4 D5 D6 REST`, has no D3 at all; whether that came from a
+"temporary" change that was made permanent is his to say, and nothing here edits it.
+
+**Live DELTA.** `liveDeltaSend()` now builds the Hub chat's prompt (`chatContext('delta')`, `chatActionRules('delta')`,
+the voice and tool notes) plus `liveDeltaContext()`. `liveDeltaPlanBlock()` adds "THIS SESSION, lift by lift": status
+(done, on it now, started, not started), `agTodayLiftText()`, what he logged, and the engine's reason, capped at
+`LIVE_PLAN_MAX`. The context also tells it never to say a listed lift is not part of the day or that no weight was
+proposed. It is offered four actions (`LIVE_DELTA_ACTIONS`: `adjust_today`, `set_lift_weight`, `set_sets`,
+`remember_note`); the subset is enforced in `liveDeltaHandler()`, so a schedule or permanent action the model asks for
+anyway is refused to it and shown as "Not changed". Cards are the Hub's (`coachProposalHTML()`), drawn in the panel;
+`renderCoach()` now also repaints LIVE, or Apply would look like nothing happened. `maxRounds` went from 2 to 3 (a lookup,
+a card, then the answer). **Cost:** a larger prompt on the same route, `live:delta`; no new route, no new model.
+
+**One-week change.** `S.schedTemp` (key `t|`, `SYNC_HISTORY`, capped `TS_KEEP`), rows `{id, from, to, days, note?, at, t}` and
+`{id, cancel, from, at, t}`. `scheduledDayFor()` reads `tsDayOn()` after the strength block and before
+`schedPlainDayFor()` (the old cycle/weekday body, moved out unchanged). Why a layer in `scheduledDayFor()` rather than
+something beside it, as holds are: holds change what counts as a miss, this changes which day it is, and the calendar, the
+Standards, the streak, `svSchedOn()`, the agents' "Next days" and the Discord snapshot all already ask that one function.
+Why it is not the V4 override back: a handful of dates (`TS_MAX_SPAN` 7 first to last, `TS_MAX_AHEAD` 14), only from a
+tapped card, it does not touch the anchor or the order, and it is gone by itself after its last date. `tsCheck()` refuses,
+never clamps: bad or duplicate or past dates, a day not in the split, a date in a strength block (the block keeps its own
+days), a date already trained, today while a session runs or "Train anyway" is set, a no-op (dropped from a card that has
+other dates). A swap names both dates because nothing shifts. A row failing `tsRowOk()`, or naming a day the split no
+longer has, is ignored (`tsDayOk()`). Undo is the opposite tap (`CHAT_UNDO_TOGGLE`, `tsRowFor()` finds the row by the
+card's deterministic key), a cancel row rather than a delete, so a pull cannot union the old row back; `cancel_temp_schedule`
+puts everything back and the Plan page's "One-week change" card (`tsCardHTML()`, empty when nothing is in force) has the
+same way back by hand. `chatSchedDayWith()` honours it, so a lasting-change card's preview does not promise a date the
+one-week change still owns. `anlStripKey()` carries `S.schedTemp.length`.
+
+**What the prompts say.** CHARLIE's and ZULU's rules get a ONE WEEK paragraph, and the DATES paragraph now says a week is
+`set_temp_schedule` and beyond that there is still no one-off move. Chat's TODAY lists 8 next days with the date a tool takes
+in brackets (`agCalNextDays(t, n, true)`); the nightly CALENDAR's seven days are byte-identical, no dates. `tsContextLine()`
+is in TODAY and in the nightly CALENDAR and is empty when nothing is in force, so a quiet prompt is unchanged.
+
+**Not changed:** the nightly queue (`agValidateFix()` untouched, no one-week fix type), DELTA's and ECHO's lanes for schedule
+tools, the cycle anchor, a strength block's dates. A model never writes a date row: it stages a card.
+
+**Checked in a real browser** (working copy on port 8731, an empty local state): the LIVE panel with a card and a refusal
+line, and the one-week card, at 393px and 320px, no overflow.
+
+Tests: "AGENTS, THE THIRD PASS" (48 assertions). One existing assertion changed on purpose: chat's TODAY lists eight days with
+dates, where it listed five without. Mutants, each red: the override not read in `scheduledDayFor()` (10 failures), the span
+limit removed (1), the past-date check removed (1), the strength-block refusal removed (1), cancel rows ignored (3), the
+preview ignoring a one-week change (1), a row's span not checked on read (3), a gone day still used (2), the plan block
+removed from live DELTA (5), the live action subset not enforced (1), the live prompt back to the thin one (1).

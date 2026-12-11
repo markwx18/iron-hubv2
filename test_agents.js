@@ -14962,7 +14962,7 @@ setTimeout(async () => {
     let ctx = ev("agTodayContext('zulu')");
     ok('today: the day is stated, not left to be worked out', /Today is D2 \u2014 Back \+ Biceps/.test(ctx), ctx);
     ok('today: every lift LIVE will give, with its weight and sets', d2.every(n => ctx.indexOf(n + ': ') >= 0) && /Lat Pulldown: \d+ lb \u00d7 \d+\u2013\d+, \d sets/.test(ctx), ctx);
-    ok('today: the next days come from the schedule', (ctx.match(/Next days: (.*)\./) || ['', ''])[1].split(', ').length === 5, ctx);
+    ok('today: the next days come from the schedule, eight of them, each with the date a schedule tool takes', (ctx.match(/Next days \(the date in brackets[^)]*\): (.*?)\.\n/) || ['', ''])[1].split(', ').length === 8 && /\[\d{4}-\d\d-\d\d\]/.test(ctx), ctx);
     ok('today: building it writes nothing', ev('JSON.stringify(S)') === before);
     ev("S.deload = {startedAt:'2026-10-10', until:'2026-10-16'};");
     ctx = ev("agTodayContext('zulu')");
@@ -15405,7 +15405,7 @@ setTimeout(async () => {
     ok('sync: the calendar says when today is a HOME session', /HOME session today/.test(cal.delta));
     // Chat's TODAY is built from the same lines and is unchanged: five days, its own header.
     const td = ev("agTodayContext('zulu')");
-    ok('sync: chat TODAY keeps its own header and five days', /^\nTODAY \(the app’s own read, right now/.test(td) && (td.match(/Next days: ([^\n]*)\./) || ['', ''])[1].split(', ').length === 5, td.slice(0, 300));
+    ok('sync: chat TODAY keeps its own header and lists eight days, each with the date a schedule tool takes (2026-12-11), while the nightly calendar stays at seven without dates', /^\nTODAY \(the app’s own read, right now/.test(td) && (td.match(/Next days \(the date in brackets[^)]*\): ([^\n]*)\./) || ['', ''])[1].split(', ').length === 8 && /\[\d{4}-\d\d-\d\d\]/.test(td) && !/\[\d{4}-/.test(cal.charlie), td.slice(0, 300));
 
     // --- the split with its numbers ---
     ev("S.split.ZQ = {name:'Zz Sync Day', exercises:[{name:'Zz SY Row', sets:4}, 'Zz SY Press', {name:'Zz SY Curl', formFocus:true}]};");
@@ -21227,6 +21227,174 @@ setTimeout(async () => {
     ok('strength week section', false, e.stack);
   } finally {
     ev("try{ todayKey = window.__swTK; delete window.__swToday; live = null; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__swS); delete window.__swS; }catch(e){}");
+  }
+
+  // ---- Agents, the third pass (2026-12-11): live DELTA saw what he had logged and not what LIVE had prescribed ("nothing shows
+  //      155 proposed" for JM Press), and CHARLIE could not change a named day for a week ----
+  console.log('=== AGENTS, THE THIRD PASS: LIVE DELTA SEES THE PLAN AND CAN STAGE CARDS, AND CHARLIE CAN CHANGE NAMED DAYS FOR A WEEK (2026-12-11) ===');
+  try {
+    w.__a3S = ev('JSON.stringify(S)');
+    ev("window.__a3TK = todayKey; todayKey = function(){ return window.__a3Today || '2026-12-11'; }; window.__a3Today = '2026-12-11'; live = null; localStorage.removeItem(CHAT_UNDO_KEY);" +
+       " S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT)); S.deload = null; S.pain = []; S.logs = []; S.overrideDay = null; S.schedTemp = []; expState().active = null; mesoState().active = null;" +
+       " S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-10-15', pattern:['D1','D2','REST','REST','D4','D5','D6','REST']};" +
+       " S.agents = S.agents || {}; S.chat = []; agState().chats = {zulu:[], delta:[], echo:[], charlie:[]};");
+    const cv = (name, inp, who) => { w.__inp = inp; return JSON.parse(ev("JSON.stringify(coachValidateAction(" + JSON.stringify(name) + ", window.__inp, " + JSON.stringify(who || 'charlie') + "))")); };
+    const names = who => JSON.parse(ev("JSON.stringify(coachToolDefs(" + JSON.stringify(who) + ").map(function(t){ return t.name; }))"));
+    const day = d => ev("scheduledDayFor(" + JSON.stringify(d) + ")");
+    const plain = d => ev("schedPlainDayFor(" + JSON.stringify(d) + ")");
+    const swap = {changes: [{date: '2026-12-15', day: 'D6'}, {date: '2026-12-16', day: 'D5'}], note: 'swap legs and chest day'};
+    ok('fixture: the cycle runs D2, rest, rest, D4, D5, D6, rest from Dec 11', ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'].map(day).join(',') === 'D2,REST,REST,D4,D5,D6,REST');
+
+    // --- who has it, and what the model is told ---
+    ok('lanes: CHARLIE and ZULU can set and cancel a one-week change; DELTA and ECHO cannot, and DELTA is refused',
+       ['charlie', 'zulu'].every(x => names(x).indexOf('set_temp_schedule') >= 0 && names(x).indexOf('cancel_temp_schedule') >= 0) &&
+       ['delta', 'echo'].every(x => names(x).indexOf('set_temp_schedule') < 0) && cv('set_temp_schedule', swap, 'delta').ok === false);
+    const rules = ev("chatActionRules('charlie')");
+    ok('rules: the model is told a one-week change exists, to name both dates for a swap, and that it is not the cycle',
+       /ONE WEEK:/.test(rules) && /name BOTH dates/.test(rules) && /never a lasting change to the cycle/.test(rules) && /a change for up to a week is set_temp_schedule/.test(rules) && !/ONE WEEK:/.test(ev("chatActionRules('echo')")));
+    ok('tool: the date format and the limits are in the definition',
+       (d => /YYYY-MM-DD/.test(JSON.stringify(d.input_schema)) && /at most 7 days/i.test(d.description) && /carries on exactly as it was/.test(d.description))(JSON.parse(ev("JSON.stringify(coachToolDefs('charlie').find(function(t){ return t.name === 'set_temp_schedule'; }))"))));
+
+    // --- the check: each refusal says why, and nothing is clamped ---
+    const e = (c, n) => cv('set_temp_schedule', {changes: c}).error || (n ? 'ACCEPTED' : '');
+    ok('check: a swap is accepted, with what each date was, the note and a stable key',
+       (r => r.ok === true && r.inp.changes.length === 2 && r.inp.changes[0].was === 'D5' && r.inp.changes[1].was === 'D6' && r.inp.note === 'swap legs and chest day' && /^ts:2026-12-15=D6,2026-12-16=D5$/.test(r.inp.key))(cv('set_temp_schedule', swap)));
+    ok('check: a lower-case day is read', cv('set_temp_schedule', {changes: [{date: '2026-12-14', day: 'rest'}]}).inp.changes[0].day === 'REST');
+    ok('check: no dates, a bad date, a past date, a day that does not exist, and a date listed twice are each refused with a reason',
+       /Name each date/.test(e([])) && /not a date/.test(e([{date: 'friday', day: 'D1'}])) && /not a date/.test(e([{date: '2026-02-31', day: 'D1'}])) && /already past/.test(e([{date: '2026-12-10', day: 'D1'}])) &&
+       /No day .D9. in the split/.test(e([{date: '2026-12-14', day: 'D9'}])) && /listed twice/.test(e([{date: '2026-12-14', day: 'D1'}, {date: '2026-12-14', day: 'D2'}])));
+    ok('check: more than 14 days ahead is refused, not clamped', /more than 14 days ahead/.test(e([{date: '2026-12-26', day: 'D1'}])) && cv('set_temp_schedule', {changes: [{date: '2026-12-25', day: 'D1'}]}).ok === true);
+    ok('check: a spread of more than a week is refused and points at the cycle',
+       /One week at most/.test(e([{date: '2026-12-12', day: 'D1'}, {date: '2026-12-19', day: 'D5'}])) && /set_cycle_pattern/.test(e([{date: '2026-12-12', day: 'D1'}, {date: '2026-12-19', day: 'D5'}])) &&
+       cv('set_temp_schedule', {changes: [{date: '2026-12-12', day: 'D1'}, {date: '2026-12-18', day: 'D5'}]}).ok === true);
+    ok('check: a date already running that day changes nothing, and is dropped from a card that has other dates',
+       /already run that way/.test(e([{date: '2026-12-14', day: 'D4'}])) && cv('set_temp_schedule', {changes: [{date: '2026-12-14', day: 'D4'}, {date: '2026-12-15', day: 'D6'}]}).inp.changes.length === 1);
+    ev("window.__a3MR = mesoRotationDayFor; mesoRotationDayFor = function(k){ return k === '2026-12-16' ? 'S2' : null; };");
+    ok('check: a date inside a strength block is refused and points at the block', /inside a strength block/.test(e([{date: '2026-12-16', day: 'D1'}])) && /set_block_lift/.test(e([{date: '2026-12-16', day: 'D1'}])));
+    ev("mesoRotationDayFor = window.__a3MR; delete window.__a3MR;");
+    ev("S.logs.push({id:'a3log', date:'2026-12-11', day:'D2', entries:[]});");
+    ok('check: a date already trained is refused', /already has a logged session/.test(e([{date: '2026-12-11', day: 'D1'}])));
+    ev("S.logs = S.logs.filter(function(l){ return l.id !== 'a3log'; }); live = {date:'2026-12-11', day:'D2', exercises:[]};");
+    ok('check: today is refused while a session runs', /session is running/.test(e([{date: '2026-12-11', day: 'D1'}])));
+    ev("live = null; S.overrideDay = {date:'2026-12-11', day:'D6'};");
+    ok('check: today set with Train anyway is refused (that wins)', /Train anyway/.test(e([{date: '2026-12-11', day: 'D1'}])));
+    ev("S.overrideDay = null;");
+
+    // --- the model's loop, the card, the tap ---
+    const before = ev("JSON.stringify([S.cycleSchedule, S.schedule, S.split])");
+    const res = ev("(function(){ var st = window.__a3St = [], rf = window.__a3Rf = []; return chatActionHandler('charlie', st, rf)('set_temp_schedule', {changes:[{date:'2026-12-15', day:'D6'},{date:'2026-12-16', day:'D5'}], note:'swap legs and chest day'}); })()");
+    const card = JSON.parse(ev("JSON.stringify(window.__a3St[0])"));
+    ok('model: the result says a card was shown and lists the days the week then runs, with what changed',
+       /Shown to him as a card/.test(res) && /With it the next \d+ days run/.test(res) && /Tue Dec 15 D6 \(was D5\)/.test(res) && /Wed Dec 16 D5 \(was D6\)/.test(res), res);
+    ok('model: the card says what it does in his words: these dates only, the usual order untouched',
+       card.valid && card.desc.verb === 'Change days for one week' && card.desc.scope === 'These dates only' && /is D6 \(usually D5\)/.test(card.desc.detail) && /usual order is not changed/.test(card.desc.detail) &&
+       card.desc.dates.some(d => d.now !== d.was) && card.desc.dates.some(d => d.now === d.was));
+    ok('model: staging wrote nothing, and the order is as it was', ev("JSON.stringify([S.cycleSchedule, S.schedule, S.split])") === before && ev("S.schedTemp.length") === 0 && day('2026-12-15') === 'D5');
+    ev("S.chat.push({role:'assistant', content:'ok', proposals:[window.__a3St[0]]});");
+    ev("coachApplyProposal(window.__a3St[0].id)");
+    ok('apply: the two dates swap and every other date is the order\u2019s own',
+       day('2026-12-15') === 'D6' && day('2026-12-16') === 'D5' && day('2026-12-14') === 'D4' && day('2026-12-17') === 'REST' && day('2026-12-18') === 'D1' && ev("window.__a3St[0].status") === 'applied');
+    ok('apply: the order and its start date are not touched, and the next cycle runs as it did',
+       ev("JSON.stringify(S.cycleSchedule)") === JSON.stringify({anchor: '2026-10-15', pattern: ['D1', 'D2', 'REST', 'REST', 'D4', 'D5', 'D6', 'REST']}) && day('2026-12-23') === plain('2026-12-23') && day('2026-12-24') === 'D6' && plain('2026-12-24') === 'D6');
+    const row = JSON.parse(ev("JSON.stringify(S.schedTemp[0])"));
+    ok('apply: one immutable, stamped row, in its own synced collection under key t|',
+       ev("S.schedTemp.length") === 1 && row.from === '2026-12-15' && row.to === '2026-12-16' && row.days['2026-12-15'] === 'D6' && row.t > 0 && ev("tsRowOk(S.schedTemp[0])") === true &&
+       ev("SYNC_HISTORY.schedTemp.key(S.schedTemp[0])") === 't|' + row.id);
+    ok('apply: the same day-of-week reads of other screens agree, because they all go through scheduledDayFor (the log\u2019s own read of a past day too)',
+       ev("svSchedOn({}, '2026-12-15')") === 'D6' && ev("scheduledDayFor('2026-12-16')") === 'D5');
+    ok('apply: after the last date the week is back by itself, and a past date still reads as it was in force',
+       (ev("window.__a3Today = '2026-12-20'; 1"), day('2026-12-15') === 'D6' && ev("tsUpcoming().length") === 0 && ev("tsCardHTML()") === ''));
+    ev("window.__a3Today = '2026-12-11';");
+
+    // --- a pull from another device, and rows that cannot be trusted ---
+    const rec = ev("(function(){ var r = JSON.parse(JSON.stringify(S.schedTemp[0])); S.schedTemp = []; var n = mergeHistoryWhere({schedTemp:[r]}, function(){ return true; }); return n; })()");
+    ok('sync: the row is unioned in by key from another copy, and the days come back', rec === 1 && day('2026-12-15') === 'D6');
+    ev("S.schedTemp.push({id:'bad1', from:'2026-12-12', to:'2026-12-25', days:{'2026-12-12':'D1'}}, {id:'bad2', from:'2026-12-12', to:'2026-12-12', days:{'2026-12-13':'D1'}}, {id:'bad3', from:'nope', to:'nope', days:{}}, {id:'bad4', from:'2026-12-12', to:'2026-12-12', days:{'2026-12-12':'D9'}}, null);");
+    ok('read: a row that fails the check (a spread over a week, a date outside its span, no dates, a day that is gone) is ignored, never repaired',
+       day('2026-12-12') === 'REST' && day('2026-12-13') === 'REST' && ev("S.schedTemp.filter(function(r){ return !tsRowOk(r); }).length") === 4 && day('2026-12-15') === 'D6');
+    ev("S.schedTemp = S.schedTemp.filter(function(r){ return tsRowOk(r) && r.id !== 'bad4'; });");
+    ev("S.split = Object.assign({}, S.split); delete S.split.D6;");
+    ok('read: a row naming a day the split no longer has leaves that date on the usual order', day('2026-12-15') === plain('2026-12-15') && day('2026-12-16') === 'D5');
+    ev("S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT));");
+
+    // --- the agents read it, and a lasting change keeps it ---
+    let ctx = ev("agTodayContext('charlie')");
+    ok('context: the next days carry the date a tool takes, and the one-week change is named with what it usually is',
+       /Next days \(the date in brackets is what a schedule tool takes\): .*Dec 15 \[2026-12-15\] D6/.test(ctx) && (ctx.match(/Next days[^:]*: (.*?)\.\n/) || ['', ''])[1].split(', ').length === 8 &&
+       /One-week changes in force .*2026-12-15 D6 \(usually D5\), 2026-12-16 D5 \(usually D6\)/.test(ctx), ctx);
+    ok('context: the nightly calendar has the same line', /One-week changes in force/.test(ev("agCalendarContext()")));
+    const lasting = ev("chatSchedPreview('set_cycle_pattern', {pattern:['D1','D1','D1','D1','D1','D1','D1','D1']}).filter(function(d){ return d.k === '2026-12-15'; })[0].now");
+    ok('preview: a lasting change to the order leaves the one-week dates as they are, as scheduledDayFor() does', lasting === 'D6');
+    ok('card: Today\u2019s Plan page lists the change with a way back', /id="tsCard"/.test(ev("tsCardHTML()")) && /Back to the usual order/.test(ev("tsCardHTML()")) && /usually D5/.test(ev("tsCardHTML()")));
+
+    // --- undo, and putting it back by hand ---
+    ok('undo: the card offers it, undo withdraws the row with a cancel row, and the dates are the order\u2019s again',
+       ev("chatUndoAvailable(window.__a3St[0].id)") === true && ev("coachUndoProposal(window.__a3St[0].id)") === true && day('2026-12-15') === 'D5' && day('2026-12-16') === 'D6' &&
+       ev("S.schedTemp.filter(function(r){ return r.cancel; }).length") === 1);
+    ok('undo: a pull cannot bring the withdrawn row back as live (its cancel row travels with it)',
+       (ev("(function(){ var old = S.schedTemp.filter(function(r){ return !r.cancel; })[0]; mergeHistoryWhere({schedTemp:[JSON.parse(JSON.stringify(old))]}, function(){ return true; }); return 1; })()"), day('2026-12-15') === 'D5'));
+    ev("window.__a3St = []; chatActionHandler('charlie', window.__a3St, [])('set_temp_schedule', {changes:[{date:'2026-12-15', day:'D6'}]}); S.chat.push({role:'assistant', content:'ok', proposals:[window.__a3St[0]]}); coachApplyProposal(window.__a3St[0].id);");
+    ok('undo: the same change can be made again after it was withdrawn', day('2026-12-15') === 'D6' && ev("tsUpcoming().length") === 1);
+    ev("tsCancelTap({dataset:{id: tsUpcoming()[0].id}});");
+    ok('tap: Back to the usual order on the card withdraws it', day('2026-12-15') === 'D5' && ev("tsUpcoming().length") === 0);
+    ev("window.__a3St = []; chatActionHandler('charlie', window.__a3St, [])('set_temp_schedule', {changes:[{date:'2026-12-15', day:'D6'},{date:'2026-12-16', day:'D5'}]}); S.chat.push({role:'assistant', content:'ok', proposals:[window.__a3St[0]]}); coachApplyProposal(window.__a3St[0].id);");
+    ok('cancel: with none in force it is refused; with one, the card names what goes back and applying puts every date back',
+       (cv('cancel_temp_schedule', {}).ok === true) && day('2026-12-15') === 'D6' &&
+       (ev("window.__a3C = []; chatActionHandler('charlie', window.__a3C, [])('cancel_temp_schedule', {}); S.chat.push({role:'assistant', content:'ok', proposals:[window.__a3C[0]]}); 1"), /Dec 15 goes back to D5/.test(ev("window.__a3C[0].desc.detail"))) &&
+       (ev("coachApplyProposal(window.__a3C[0].id)"), day('2026-12-15') === 'D5' && day('2026-12-16') === 'D6') && /no one-week change/.test(cv('cancel_temp_schedule', {}).error));
+    ok('cards: a newer one-week card replaces the older; and it is an alternative to a lasting change, so Apply all is not offered for both',
+       ev("chatCardKey({name:'set_temp_schedule', input:{}})") === 'sched-temp' && ev("chatCardArea({name:'set_temp_schedule', input:{}})") === ev("chatCardArea({name:'set_cycle_pattern', input:{}})"));
+    ok('cards: every action has words for the \u201cwhat it can change\u201d line', ev("CHAT_ALL.every(function(n){ return !!CHAT_ACTION_LABEL[n]; })") === true);
+    ctx = ev("agTodayContext('charlie')");
+    ok('context: with nothing in force there is no such line (a quiet prompt is unchanged)', !/One-week changes/.test(ctx) && ev("tsContextLine()") === '');
+
+    // --- LIVE DELTA: the plan, the rules, and cards from the rack ---
+    ev("S.schedTemp = []; liveActiveIdx = 1;");
+    ev("live = {date:'2026-12-11', day:'D1', exercises:[" +
+       "{name:'Barbell Bench Press', targetW:185, lo:3, hi:6, planned:3, sets:[{w:185,r:5}], done:true, _decision:{code:'hold', reason:'Held at 185: last top set was a grind.'}}," +
+       "{name:'Incline Dumbbell Press', targetW:60, lo:8, hi:12, planned:3, sets:[], done:false, _decision:{code:'bump', reason:'Last time 12 clean reps, so up 5.'}}," +
+       "{name:'JM Press', targetW:155, lo:8, hi:12, planned:2, sets:[], done:false, _decision:{code:'drop', reason:'Two grinding sessions at 165, so back to 155 for clean reps.'}}]};");
+    const lc = ev("liveDeltaContext()");
+    ok('live: every lift of the session is listed with its prescription, whether or not it was touched',
+       /THIS SESSION, lift by lift/.test(lc) && /JM Press: 155 lb \u00d7 8\u201312, 2 sets \[not started\]/.test(lc) && /Incline Dumbbell Press: 60 lb/.test(lc) && /Barbell Bench Press: 185 lb .*\[done\] logged 185\u00d75/.test(lc), lc);
+    ok('live: the engine\u2019s reason is there, so "why 155" has an answer', /Plan reason: Two grinding sessions at 165, so back to 155 for clean reps/.test(lc));
+    ok('live: the current lift is marked, and DELTA is told never to say a listed lift is not part of the day or that no weight was proposed',
+       /Incline Dumbbell Press: .*\[on it now\]/.test(lc) && /never tell him a lift on that list is not part of his day/.test(lc) && /never say the app proposed no weight/.test(lc));
+    ev("(function(){ var big = []; for(var i = 0; i < 40; i++) big.push({name:'Lift '+i, targetW:100, lo:8, hi:12, planned:3, sets:[], done:false, _decision:{reason:new Array(300).join('x')}}); live.exercises = big; })()");
+    ok('live: a very long day is capped, not allowed to swell the prompt', ev("liveDeltaPlanBlock().length") <= 2600 + 4);
+    ev("live.exercises = [{name:'Barbell Bench Press', targetW:185, lo:3, hi:6, planned:3, sets:[{w:185,r:5}], done:true, _decision:{code:'hold', reason:'Held at 185.'}}, {name:'JM Press', targetW:155, lo:8, hi:12, planned:2, sets:[], done:false, _decision:{code:'drop', reason:'Two grinding sessions at 165.'}}]; liveActiveIdx = 1;");
+
+    // The call: what it is sent, and what a card from the rack does.
+    ev("window.__a3CC = callClaudeWithData; window.__a3Cap = {}; callClaudeWithData = async function(msgs, sys, max, opts){" +
+       " window.__a3Cap = {sys:sys, route:opts.route, rounds:opts.maxRounds, names:opts.actions.defs.map(function(t){ return t.name; }).sort(), last:msgs[msgs.length-1].content};" +
+       " window.__a3Out = [opts.actions.onCall('adjust_today', {changes:[{exercise:'JM Press', sets:1}]}), opts.actions.onCall('set_cycle_pattern', {pattern:['D1','REST']}), opts.actions.onCall('set_temp_schedule', {changes:[{date:'2026-12-14', day:'D1'}]})];" +
+       " return {text:'Staying at 155 is right: two grinders at 165.'}; };");
+    ev("S.settings.apiKey = 'sk-test'; liveDeltaOpen = true; renderLive(); document.getElementById('liveDeltaIn').value = 'is the drop from 165 to 155 on JM press necessary?';");
+    await ev("liveDeltaSend()");
+    const cap = JSON.parse(ev("JSON.stringify(window.__a3Cap)")), outs = JSON.parse(ev("JSON.stringify(window.__a3Out)"));
+    ok('live call: it is sent the same rules and picture as the Hub chat (the rules for cards, TODAY) plus the session\u2019s plan',
+       /CHANGING THINGS/.test(cap.sys) && /A NOTE IS NOT A CHANGE/.test(cap.sys) && /TODAY \(the app/.test(cap.sys) && /Session in progress/.test(cap.sys) && /THIS SESSION, lift by lift/.test(cap.sys) &&
+       /Two grinding sessions at 165/.test(cap.sys) && /FROM THE RACK you can stage only/.test(cap.sys) && cap.route === 'live:delta' && cap.rounds === 3 && /drop from 165 to 155/.test(cap.last));
+    ok('live call: it is offered only the four rack actions, and not the permanent or schedule ones',
+       JSON.stringify(cap.names) === JSON.stringify(['adjust_today', 'remember_note', 'set_lift_weight', 'set_sets']));
+    ok('live call: a card for today\u2019s sets is staged; a schedule or permanent action is refused to the model even if it asks for one',
+       /Shown to him as a card/.test(outs[0]) && /^Not proposed: set_cycle_pattern is not available mid-workout/.test(outs[1]) && /^Not proposed: set_temp_schedule is not available mid-workout/.test(outs[2]));
+    const msgs = JSON.parse(ev("JSON.stringify(agState().chats.delta)"));
+    const rep = msgs[msgs.length - 1];
+    ok('live reply: the card and the two refusals are kept on the reply, and the answer is the model\u2019s text',
+       rep.role === 'assistant' && /Staying at 155/.test(rep.content) && rep.proposals.length === 1 && rep.proposals[0].name === 'adjust_today' && rep.proposals[0].valid === true && rep.refused.length === 2);
+    const panel = ev("liveDeltaPanelHTML()");
+    ok('live panel: the card is drawn with Apply and Dismiss, and the refusals as "Not changed" lines', /class="cprop /.test(panel) && /coachApplyProposal/.test(panel) && /coachDismissProposal/.test(panel) && (panel.match(/Not changed:/g) || []).length === 2);
+    ev("coachApplyProposal(agState().chats.delta[agState().chats.delta.length - 1].proposals[0].id)");
+    ok('live apply: his tap changes today only and the lift not yet started is rebuilt in the running session',
+       ev("S.todayAdjust && S.todayAdjust.lifts['JM Press'] && S.todayAdjust.lifts['JM Press'].sets") === 1 && ev("live.exercises[1].planned") === 1 && ev("live.exercises[0].planned") === 3 && ev("JSON.stringify(S.split)") === ev("JSON.stringify(DEFAULT_SPLIT)") &&
+       /changed for today|JM Press: .*1 set/.test(ev("liveDeltaContext()")));
+    ok('live apply: the panel repaints with the card applied', /cprop-done/.test(ev("liveDeltaPanelHTML()")));
+    ev("callClaudeWithData = window.__a3CC; delete window.__a3CC; liveDeltaOpen = false; S.settings.apiKey = ''; live = null; S.todayAdjust = null;");
+  } catch (e) {
+    ok('agents third pass section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__a3CC) callClaudeWithData = window.__a3CC; if(window.__a3MR) mesoRotationDayFor = window.__a3MR; todayKey = window.__a3TK; delete window.__a3Today; live = null; liveDeltaOpen = false; localStorage.removeItem(CHAT_UNDO_KEY); S = JSON.parse(window.__a3S); delete window.__a3S; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

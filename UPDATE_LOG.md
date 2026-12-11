@@ -463,3 +463,23 @@ was running. Now it's in their notes as soon as one is on the calendar, with eve
   normal rep range unless you ask for strength mode (3 to 6). Undo works the same day.
 
 Not changed: nothing is applied without your tap, and the nightly agents can't edit a strength block.
+
+## DELTA at the rack knows your plan, and CHARLIE can change a day for a week (Dec 11)
+
+Two things went wrong this week. You asked DELTA mid-workout why JM Press was dropping from 165 to 155 and it said no
+155 had been proposed. And CHARLIE couldn't change one day for a week without rewriting your whole cycle.
+
+- **DELTA in LIVE now sees the whole session.** Every lift of today, with the weight, reps and sets LIVE gave it, and
+  the app's reason ("two grinding sessions at 165, so back to 155"), whether you've started it or not. It also gets the
+  same notes and rules as the DELTA chat in the Hub, so the answers at the rack match the ones you get there.
+- **DELTA can offer changes from LIVE.** Today's sets and weights, a lift's next weight, a lift's sets for good, or a
+  note. They show as cards under its reply; nothing changes until you tap Apply, and Undo works. Anything bigger (the
+  split, the schedule, a deload) it tells you to ask about in the Hub after the session.
+- **CHARLIE (and ZULU) can change named days for up to a week.** "Swap D5 and D6 this week" or "rest on the 18th" gives
+  you a card with the dates it produces. Your normal order is not touched and carries on exactly as it was after the
+  last date, so there's nothing to undo afterwards. A swap names both days. Up to 14 days ahead, never a day you
+  already trained or a strength-week day. Undo on the card, or "Back to the usual order" on the Plan page.
+- **The coaches list the next eight days with their dates**, so a date they name is the date you meant.
+
+Not changed: nothing is applied without your tap, the nightly agents can't make a one-week change, and your cycle order
+and its start date can't be moved by one.

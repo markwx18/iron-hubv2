@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-08-v5s">
+<meta name="ironhub-build" content="2026-12-11-v5t">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2879,6 +2879,7 @@ const DEFAULT_STATE = {
                                // the video and the Library. Text only, never media; every number is worked out when played. See vlIngest().
   swapTrials: [],              // finished swap trials and his keep / go back, as immutable rows: see swtRecord(), swtDecide()
   holds: [],                   // {id, from, to, kind:'trip'|'sick'|'exams', gym:'none'|'hotel'|'home', note, at, t} — a block of days
+  schedTemp: [],               // {id, from, to, days:{date:day}, note?, at, t} or {id, cancel, from, at, t} — a one-week change to named dates (tsRowOk)
                                // he is away, sick or in exams, or {id, cancel:<block id>, from, at, t}, his removal of one.
                                // Immutable rows. Read-only context: nothing here moves a scheduled day. See holdBlocks().
   awayPlans: {},               // {<block id>: {hold, input:{from,to,gym,note}, at, reply?, err?, closed?}} — the trip plan he
@@ -3232,6 +3233,7 @@ const SYNC_HISTORY = {
   liftNotes: {key: r=>'k|'+r.id, ord: r=>String(r.date||'')+'|'+String(r.id||''), cap:()=>LN_KEEP},
   dayReasons: {key: r=>'y|'+r.id, ord: r=>String(r.date||'')+'|'+String(r.id||''), cap:()=>DR_KEEP},
   holds: {key: r=>'h|'+r.id, ord: r=>String(r.from||'')+'|'+String(r.id||''), cap:()=>HOLD_KEEP},
+  schedTemp: {key: r=>'t|'+r.id, ord: r=>String(r.from||'')+'|'+String(r.id||''), cap:()=>TS_KEEP},
   swapTrials: {key: r=>'s|'+r.id, ord: r=>String(r.date||'')+'|'+String(r.id||''), cap:()=>SWT_KEEP},
   watches: {key: r=>'a|'+r.id, ord: r=>String(r.day||'')+'|'+String(r.id||''), cap:()=>WATCH_KEEP},
   planRecord: {key: r=>'o|'+r.id, ord: r=>String(r.week||'')+'|'+String(r.id||''), cap:()=>PLAN_KEEP},
@@ -3476,11 +3478,155 @@ function scheduledDayFor(dateKey){
   // were a workaround for a plan model that could only think in whole weeks, and now that a
   // mesocycle phase can be measured in days, the thing they were papering over is gone. A
   // three-day strength block is expressed as a three-day strength block.
+  // What he asked a coach for as ONE WEEK (2026-12-11): a handful of named dates, over the order and under a strength block.
+  // It is not the date override V4 removed: at most TS_MAX_SPAN days, only from a tapped card, gone on its own afterwards.
+  const tm = tsDayOn(dateKey);
+  if(tm) return tm;
+  return schedPlainDayFor(dateKey);
+}
+/* The order itself, with nothing laid over it: the cycle, or the weekday map. */
+function schedPlainDayFor(dateKey){
   if(scheduleMode()==='cycle'){
     const pat = cyclePattern();
     return pat[cyclePosition(dateKey)] || 'REST';
   }
   return S.schedule[new Date(dateKey+'T00:00:00').getDay()] || 'REST';
+}
+/* ---- One-week changes (2026-12-11, his ask: "CHARLIE can't temporarily change a day for a week") ----
+   S.schedTemp is a SYNC_HISTORY collection (key 't|'): immutable rows {id, from, to, days:{date:day}, note?, at, t}, and
+   withdrawing one is a {cancel:<id>} row, as with holds. What is in force is worked out when read (tsActive()); a row that
+   fails tsRowOk() is ignored, never repaired. It lies over the cycle or weekday map and under a strength block, which
+   keeps its own dates (a date in a block is refused at the card). The cycle's anchor never moves, so the order carries on
+   exactly as it was the day after the last date. A row is only written by his tap (a chat card, tsAdd()). */
+const TS_MAX_SPAN = 7, TS_MAX_AHEAD = 14, TS_MAX_CHANGES = 7, TS_KEEP = 60, TS_NOTE_MAX = 120;
+function tsIsDate(s){
+  if(typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s+'T12:00:00');
+  return !isNaN(d) && dateKeyOf(d) === s;
+}
+function tsRowOk(r){
+  if(!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return false;
+  if(r.cancel !== undefined) return typeof r.cancel === 'string' && !!r.cancel;
+  if(!tsIsDate(r.from) || !tsIsDate(r.to) || r.to < r.from || daysBetween(r.from, r.to) > TS_MAX_SPAN - 1) return false;
+  const ks = (r.days && typeof r.days === 'object') ? Object.keys(r.days) : [];
+  if(!ks.length || ks.length > TS_MAX_CHANGES) return false;
+  return ks.every(function(k){ return tsIsDate(k) && k >= r.from && k <= r.to && typeof r.days[k] === 'string' && !!r.days[k]; });
+}
+/* A day a row names must still exist (REST, or a day of the permanent split): a lift's day removed later leaves that date on
+   the ordinary order rather than on a day that is gone. */
+function tsDayOk(d){ return d === 'REST' || (!!S.split && Object.prototype.hasOwnProperty.call(S.split, d)); }
+let _tsMemo = {arr:null, len:-1, sk:'', map:{}};
+function tsActive(){
+  const rows = Array.isArray(S.schedTemp) ? S.schedTemp : null;
+  if(!rows || !rows.length) return {};
+  const sk = Object.keys(S.split || {}).join(',');
+  if(_tsMemo.arr === rows && _tsMemo.len === rows.length && _tsMemo.sk === sk) return _tsMemo.map;
+  const gone = {};
+  rows.forEach(function(r){ if(r && r.cancel !== undefined && tsRowOk(r)) gone[r.cancel] = 1; });
+  const m = {};
+  rows.filter(function(r){ return r && r.cancel === undefined && tsRowOk(r) && !gone[r.id]; })
+    .sort(function(a, b){ return ((a.at || 0) - (b.at || 0)) || String(a.id).localeCompare(String(b.id)); })
+    .forEach(function(r){ Object.keys(r.days).forEach(function(d){ if(tsDayOk(r.days[d])) m[d] = {day:r.days[d], id:r.id, note:r.note || ''}; }); });
+  _tsMemo = {arr:rows, len:rows.length, sk:sk, map:m};
+  return m;
+}
+function tsDayOn(k){
+  if(!Array.isArray(S.schedTemp) || !S.schedTemp.length) return null;
+  const e = tsActive()[k];
+  return e ? e.day : null;
+}
+/* Dates still to come (today included) that a row changes: [{date, day, was, id, note}], oldest first. */
+function tsUpcoming(){
+  const t = todayKey(), m = tsActive();
+  return Object.keys(m).filter(function(d){ return d >= t; }).sort().map(function(d){
+    return {date:d, day:m[d].day, was:(mesoRotationDayFor(d) || schedPlainDayFor(d)), id:m[d].id, note:m[d].note};
+  });
+}
+/* The one check, for the card when it is staged and again when he taps Apply. Out of range is refused, never clamped. */
+function tsCheck(inp){
+  const t = todayKey(), list = Array.isArray(inp && inp.changes) ? inp.changes : [];
+  if(!list.length) return {ok:false, error:'Name each date (like 2026-12-18) and the day it becomes.'};
+  if(list.length > TS_MAX_CHANGES) return {ok:false, error:'At most '+TS_MAX_CHANGES+' dates at once.'};
+  const keys = Object.keys(S.split || {}), days = {}, was = {};
+  for(let i = 0; i < list.length; i++){
+    const c = list[i] || {}, d = String(c.date || '').trim(), dy = String(c.day || '').toUpperCase().trim();
+    if(!tsIsDate(d)) return {ok:false, error:'“'+d.slice(0, 12)+'” is not a date; a date looks like 2026-12-18.'};
+    if(days[d] !== undefined) return {ok:false, error:fmtDate(d)+' is listed twice.'};
+    if(d < t) return {ok:false, error:fmtDate(d)+' is already past.'};
+    if(d > mesoAddDays(t, TS_MAX_AHEAD)) return {ok:false, error:fmtDate(d)+' is more than '+TS_MAX_AHEAD+' days ahead; ask again nearer the date.'};
+    if(dy !== 'REST' && keys.indexOf(dy) < 0) return {ok:false, error:'No day “'+dy.slice(0, 12)+'” in the split ('+keys.join(', ')+') and it is not REST.'};
+    if(mesoRotationDayFor(d)) return {ok:false, error:fmtDate(d)+' is inside a strength block, which keeps its own days; change the block (set_block_lift) instead.'};
+    if((S.logs || []).some(function(l){ return l && l.date === d; })) return {ok:false, error:fmtDate(d)+' already has a logged session.'};
+    if(d === t && live && live.date === t) return {ok:false, error:'A '+live.day+' session is running today; end it first.'};
+    if(S.overrideDay && S.overrideDay.date === d) return {ok:false, error:'Today is already set with “Train anyway”, which wins over a one-week change.'};
+    days[d] = dy; was[d] = scheduledDayFor(d);
+  }
+  Object.keys(days).forEach(function(d){ if(days[d] === was[d]) delete days[d]; });
+  const ds = Object.keys(days).sort();
+  if(!ds.length) return {ok:false, error:'Those dates already run that way; nothing to change.'};
+  if(daysBetween(ds[0], ds[ds.length - 1]) > TS_MAX_SPAN - 1)
+    return {ok:false, error:'One week at most: the first and last date must be within '+TS_MAX_SPAN+' days of each other. A longer change is the order itself (set_cycle_pattern).'};
+  const note = String((inp && inp.note) || '').replace(/\s+/g, ' ').trim().slice(0, TS_NOTE_MAX);
+  return {ok:true, inp:{changes:ds.map(function(d){ return {date:d, day:days[d], was:was[d]}; }), note:note,
+    key:'ts:'+ds.map(function(d){ return d+'='+days[d]; }).join(',')}};
+}
+function tsAdd(inp){
+  const v = tsCheck(inp);
+  if(!v.ok) throw new Error(v.error);
+  const days = {};
+  v.inp.changes.forEach(function(c){ days[c.date] = c.day; });
+  const ds = Object.keys(days).sort();
+  const row = stampRec({id:v.inp.key+'@'+Date.now().toString(36), from:ds[0], to:ds[ds.length - 1], days:days, at:Date.now()});
+  if(v.inp.note) row.note = v.inp.note;
+  if(!tsRowOk(row)) throw new Error('That change did not pass the check.');
+  if(!Array.isArray(S.schedTemp)) S.schedTemp = [];
+  S.schedTemp.push(row);
+  if(S.schedTemp.length > TS_KEEP) S.schedTemp = S.schedTemp.slice(-TS_KEEP);
+  save();
+  return row;
+}
+/* Withdraw one row (a {cancel} row, never a delete: a pull would union the old row back). */
+function tsCancel(id){
+  const r = (S.schedTemp || []).find(function(x){ return x && x.id === id && x.cancel === undefined && tsRowOk(x); });
+  if(!r || !Object.keys(tsActive()).some(function(d){ return tsActive()[d].id === id; })) return false;
+  S.schedTemp.push(stampRec({id:'tc'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6), cancel:id, from:r.from, at:Date.now()}));
+  save();
+  return true;
+}
+/* The Undo of a card: the row that card wrote is the one whose id starts with its key and is still in force. */
+function tsRowFor(key){
+  const m = tsActive(), seen = {};
+  Object.keys(m).forEach(function(d){ if(String(m[d].id).indexOf(key+'@') === 0) seen[m[d].id] = 1; });
+  return Object.keys(seen).sort().pop() || null;
+}
+/* One line for a prompt: what is laid over the order, so an agent never has to explain a day that is not the pattern's. */
+function tsContextLine(){
+  const up = tsUpcoming();
+  if(!up.length) return '';
+  return 'One-week changes in force (laid over the usual order, gone by themselves after the last date; the order carries on as it was): '+
+    up.map(function(u){ return u.date+' '+(u.day === 'REST' ? 'rest' : u.day)+' (usually '+(u.was === 'REST' ? 'rest' : u.was)+')'; }).join(', ')+'.';
+}
+function tsCardHTML(){
+  const up = tsUpcoming();
+  if(!up.length) return '';
+  const byRow = {};
+  up.forEach(function(u){ (byRow[u.id] = byRow[u.id] || []).push(u); });
+  const w = function(x){ return x === 'REST' ? 'rest' : x; };
+  let h = '<div class="dash-sec">One-week change</div><div class="card" id="tsCard">';
+  Object.keys(byRow).forEach(function(id){
+    h += '<div class="hold-row"><p class="small">'+byRow[id].map(function(u){
+      return '<b>'+esc(fmtDate(u.date))+'</b> '+esc(w(u.day))+' <span style="color:var(--dim)">(usually '+esc(w(u.was))+')</span>';
+    }).join(' · ')+'</p>'+(byRow[id][0].note ? '<p class="small" style="color:var(--dim)">'+esc(byRow[id][0].note)+'</p>' : '')+
+      '<div><button class="btn ghost sm" style="margin-top:6px" data-id="'+esc(id)+'" onclick="tsCancelTap(this)">Back to the usual order</button></div></div>';
+  });
+  return h+'<p class="small" style="margin-top:8px;color:var(--dim)">These dates only. The order carries on as it was afterwards.</p></div>';
+}
+function tsCancelTap(el){
+  const id = el && el.dataset && el.dataset.id;
+  if(!id || !tsCancel(id)) return;
+  try{ setAccent(); renderHeader(); }catch(e){}
+  try{ renderHome(); }catch(e){}
+  try{ renderNotif(); }catch(e){}
 }
 function todayKey(){
   const d = new Date();
@@ -13357,9 +13503,53 @@ function liveDeltaContext(){
     ((live.call.why||[]).length ? ' \u2014 '+live.call.why.join('; ') : '')+'.\n';
   t += 'Completed so far this session: '+(done.length?done.map(e=>e.name+' \u2014 '+summ(e.sets)).join('; '):'none yet')+'.\n';
   if(cur && !cur.done) t += 'Currently on: '+cur.name+', logged this exercise so far: '+(cur.sets&&cur.sets.length?summ(cur.sets):'no sets yet')+'.\n';
+  // The whole session as LIVE built it (2026-12-11). He asked why JM Press was dropping 165 to 155 and DELTA answered that no
+  // 155 was proposed anywhere: it was shown what he had logged, never what the app had prescribed for the lift or why.
+  // Every lift of today's day is here, planned or not yet started, with the engine's own reason.
+  try{ t += liveDeltaPlanBlock(); }catch(e){}
   t += 'He is mid-workout \u2014 answer fast and concretely (swap a set, adjust weight/reps right now, whether to push or stop). '+
-       'You cannot change the app from here; if a lasting change is warranted, tell him to review it in Operations after.\n';
+       'A lift listed in THIS SESSION below is part of today\u2019s plan, whether or not he has touched it yet: never tell him a lift on that list '+
+       'is not part of his day, and never say the app proposed no weight when a "plan" is given for it.\n';
   return t;
+}
+/* Today's session lift by lift, as LIVE built it: status, the prescription (weight x reps x sets), the engine's reason, and what
+   he has logged. Capped, so a long day cannot swell the prompt. */
+const LIVE_PLAN_MAX = 2600;
+function liveDeltaPlanBlock(){
+  if(!live || !Array.isArray(live.exercises) || !live.exercises.length) return '';
+  const cur = live.exercises[liveActiveIdx];
+  const rows = live.exercises.map(function(ex){
+    const state = ex.done ? 'done' : (ex === cur ? 'on it now' : (ex.sets && ex.sets.length ? 'started' : 'not started'));
+    const why = ex._decision && ex._decision.reason ? ' Plan reason: '+String(ex._decision.reason).replace(/\s+/g, ' ').slice(0, 240) : '';
+    const sw = ex._swapped ? ' (swapped in for another lift)' : '';
+    return '- '+agTodayLiftText(ex)+sw+' ['+state+']'+(ex.sets && ex.sets.length ? ' logged '+summ(ex.sets) : '')+'.'+why;
+  });
+  let out = 'THIS SESSION, lift by lift (what LIVE prescribed, from the app; "planned" weights are the app\u2019s call for today):\n'+rows.join('\n');
+  if(out.length > LIVE_PLAN_MAX) out = out.slice(0, LIVE_PLAN_MAX)+' \u2026';
+  return out+'\n';
+}
+/* What DELTA may stage from the rack (2026-12-11): today's sets and weights, a lift's next weight, its sets for good, a note.
+   A subset of its own lane, on purpose: a permanent split edit or a schedule rewrite is not a mid-set decision, and every
+   definition is paid for on every round. The subset is enforced in liveDeltaHandler(), not only in what the model is shown. */
+const LIVE_DELTA_ACTIONS = ['adjust_today', 'set_lift_weight', 'set_sets', 'remember_note'];
+function liveDeltaDefs(){
+  return coachToolDefs('delta').filter(function(t){ return LIVE_DELTA_ACTIONS.indexOf(t.name) >= 0; });
+}
+function liveDeltaActionNote(){
+  return '\nFROM THE RACK you can stage only: adjust_today (today’s sets and weights, any lift not yet started), set_lift_weight (a lift’s next '+
+    'weight), set_sets (a lift’s sets for good) and remember_note. Each shows a card under your reply; nothing changes until he taps Apply. '+
+    'Anything else (the split, the schedule, a deload) is for the Hub chat after the session: say so in one line. A lift with a logged set '+
+    'is not rewritten by a today-only change.\n';
+}
+function liveDeltaHandler(staged, refused){
+  const inner = chatActionHandler('delta', staged, refused);
+  return function(name, inp){
+    if(LIVE_DELTA_ACTIONS.indexOf(name) < 0){
+      refused.push({what:chatActionWhat(name, inp), why:'not something to change from the rack; ask in the Hub chat after the session'});
+      return 'Not proposed: '+name+' is not available mid-workout. Tell him in one line that it can wait for the Hub chat; nothing changed.';
+    }
+    return inner(name, inp);
+  };
 }
 async function liveDeltaSend(){
   const el = document.getElementById('liveDeltaIn'); if(!el) return;
@@ -13371,19 +13561,27 @@ async function liveDeltaSend(){
   const think = document.getElementById('liveDeltaThinking');
   if(think) think.textContent = 'DELTA is thinking\u2026';
   try{
+    // The same picture and the same rules as the Hub chat (2026-12-11): this prompt used to be a thinner copy of it, with no TODAY
+    // block, no rules about what a card is, and no way to change anything, so the answers at the rack were the weakest he got.
     const sys = agSharedBrief()+
       '\nYou are DELTA, currently being consulted mid-workout through the LIVE session quick-chat. '+
-      'Keep answers short \u2014 he is standing at the rack. '+
-      'You cannot change app state from here.'+
+      'Keep answers short \u2014 he is standing at the rack. '+AG_VOICE.delta+stdStrictLine()+'\n'+chatVoiceRules()+chatActionRules('delta')+
+      liveDeltaActionNote()+
       '\nYou can look one thing up if you genuinely need it (get_lift_history is usually '+
       'the one), but prefer answering from what you already have: every lookup is another few '+
-      'seconds he spends waiting between sets.\n\n'+
-      coachMemContext()+trainingContext()+agContext()+(function(){ try{ return agLiftRefLine('delta'); }catch(e){ return ''; } })()+liveDeltaContext();
-    const msgs = a.chats.delta.slice(-14).map(m=>({role:m.role, content:m.content}));
-    // maxRounds 2 rather than the usual 6 -- see the note in callClaudeWithData.
-    const {text} = await callClaudeWithData(msgs, sys, 4000, {maxRounds:2, route:'live:delta'});
+      'seconds he spends waiting between sets.\n'+agToolNote()+'\n'+chatContext('delta')+liveDeltaContext();
+    const msgs = chatHistoryMsgs(a.chats.delta, 14);
+    // A card is only staged here: it is checked again and applied only when he taps Apply, exactly as in the Hub chat.
+    const staged = [], refused = [];
+    const opts = {maxRounds:3, route:'live:delta', actions:{defs:liveDeltaDefs(), onCall:liveDeltaHandler(staged, refused)}};
+    // maxRounds 3: a lookup, a card, then the answer. A card alone used to cost the round the answer needed.
+    const {text} = await callClaudeWithData(msgs, sys, 4000, opts);
     // re-resolve: a sync pull during the await may have replaced S (see note in agRunAll)
-    agState().chats.delta.push({role:'assistant', content:text||'\u2014', at:Date.now()});
+    const reply = {role:'assistant', content:text||(staged.length ? 'Here\u2019s what I\u2019d change \u2014 review and apply below:' : '\u2014'), at:Date.now()};
+    if(staged.length) reply.proposals = staged;
+    if(refused.length) reply.refused = refused;
+    chatSupersede(agState().chats.delta, staged);
+    agState().chats.delta.push(reply);
     save(); renderLive();
   }catch(e){
     if(think) think.textContent = 'DELTA unavailable: '+e.message;
@@ -13402,6 +13600,11 @@ function liveDeltaPanelHTML(){
     msgs.slice(-12).forEach(m=>{
       const body = m.role==='user' ? esc(m.content) : renderMarkdown(m.content);
       h += '<div class="msg '+(m.role==='user'?'me':'ai')+'">'+body+'</div>';
+      // The cards he can tap, drawn by the Hub chat's own renderer so Apply, Dismiss and Undo are the same taps.
+      if(m.proposals && m.proposals.length) h += '<div class="cprop-wrap">'+m.proposals.map(function(p){ return coachProposalHTML(p); }).join('')+'</div>';
+      if(m.refused && m.refused.length) h += '<div class="cprop-refused">'+m.refused.map(function(r){
+        return '<span><b>Not changed:</b> '+esc(r.what)+' — '+esc(r.why)+'</span>';
+      }).join('')+'</div>';
     });
     h += '</div><div id="liveDeltaThinking" class="small" style="color:var(--dim);padding:0 10px"></div>'+
       '<div class="chat-in"><textarea id="liveDeltaIn" placeholder="Ask DELTA\u2026" style="height:38px" '+
@@ -17367,12 +17570,12 @@ const CHAT_LANES = {
          'set_lift_weight','set_sets','adjust_today','set_lift_mode','start_experiment','remember_note','offer_forecast',
          'train_day_today','mark_session_not_counted'],
   echo:['adjust_fuel','set_food_stock','set_food_pref','add_food','set_workout_time','start_experiment','remember_note','offer_forecast'],
-  charlie:['set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','remember_note','offer_forecast',
+  charlie:['set_week_schedule','set_cycle_pattern','set_temp_schedule','cancel_temp_schedule','resize_block_segment','rename_exercise','set_home_today','remember_note','offer_forecast',
            'train_day_today','mark_session_not_counted']
 };
 const CHAT_ALL = ['add_exercise_permanent','remove_exercise_permanent','swap_exercise_permanent','set_block_lift','set_today_workout','adjust_fuel','start_deload',
   'remember_note','end_deload','set_lift_weight','set_sets','set_lift_mode','start_experiment','set_food_stock','set_food_pref','add_food',
-  'set_workout_time','set_week_schedule','set_cycle_pattern','resize_block_segment','rename_exercise','set_home_today','adjust_today','offer_forecast',
+  'set_workout_time','set_week_schedule','set_cycle_pattern','set_temp_schedule','cancel_temp_schedule','resize_block_segment','rename_exercise','set_home_today','adjust_today','offer_forecast',
   'train_day_today','mark_session_not_counted'];
 /* What each action does, in his words, for the "what I can change" line under a chat's head. */
 const CHAT_ACTION_LABEL = {
@@ -17382,7 +17585,7 @@ const CHAT_ACTION_LABEL = {
   remember_note:'remember something about you', set_lift_weight:'a lift’s next weight', set_sets:'a lift’s sets for good',
   set_lift_mode:'strength mode, Form Focus, MAXED', start_experiment:'start an experiment', set_food_stock:'what food is in the house',
   set_food_pref:'liked and disliked foods', add_food:'add a food', set_workout_time:'your workout time', set_week_schedule:'the weekday schedule',
-  set_cycle_pattern:'the cycle order', resize_block_segment:'how long a plan segment runs', rename_exercise:'rename or merge a lift',
+  set_cycle_pattern:'the cycle order', set_temp_schedule:'named days for one week', cancel_temp_schedule:'put a one-week change back', resize_block_segment:'how long a plan segment runs', rename_exercise:'rename or merge a lift',
   set_home_today:'a home workout today', adjust_today:'today’s sets and weights', offer_forecast:'set up a forecast',
   train_day_today:'which day you train today', mark_session_not_counted:'a session that doesn’t count'
 };
@@ -17476,6 +17679,11 @@ function coachToolDefs(agent){
     {name:'set_cycle_pattern', description:'PERMANENT: set the rotating cycle\'s order of days (only while on a rotating cycle); it repeats every cycle from now on. The cycle start date is never changed. Write the order as it should run starting TODAY and set from_today true: the app lines it up with the start date, so you never work out where in the cycle today falls. The tool replies with the dates it produces; check them against what he asked.',
       input_schema:{type:'object', properties:{pattern:{type:'array', items:{type:'string'}},
         from_today:{type:'boolean', description:'true: pattern[0] is today, pattern[1] tomorrow, and so on. false or absent: the pattern as stored, from the cycle start date.'}}, required:['pattern']}},
+    {name:'set_temp_schedule', description:'ONE WEEK ONLY: change what named dates run as (a day of the split, or REST), over the usual order. Use for "this Thursday do legs instead", "swap D5 and D6 this week", "rest on the 18th". At most '+TS_MAX_SPAN+' days from the first date to the last, dates from today to '+TS_MAX_AHEAD+' days ahead, never a date already trained or inside a strength block. The usual order is NOT changed or shifted: it carries on exactly as it was after the last date, so to swap two days name BOTH dates. The tool replies with the dates it produces; check them against what he asked. For a lasting change use set_cycle_pattern; for today alone use train_day_today.',
+      input_schema:{type:'object', properties:{changes:{type:'array', items:{type:'object', properties:{date:{type:'string', description:'YYYY-MM-DD, exactly as listed in Next days'}, day:{type:'string', description:'Day key, one of: '+dayList+', or REST'}}, required:['date','day']}},
+        note:{type:'string', description:'Why, in a few words (optional)'}}, required:['changes']}},
+    {name:'cancel_temp_schedule', description:'Put every one-week change still to come back to the usual order. Use when he says never mind, or the reason for a one-week change is gone.',
+      input_schema:{type:'object', properties:{}}},
     {name:'train_day_today', description:'TODAY ONLY: train a different day of the split today (the "Train anyway" button). Tomorrow the schedule is back exactly as it was; nothing later moves. Use for "make today a D6", "I want to do legs today".',
       input_schema:{type:'object', properties:{day:{type:'string', description:'Day key, one of: '+dayList}}, required:['day']}},
     {name:'mark_session_not_counted', description:'Mark a logged session as "doesn’t count" (the Log row’s tap): it stays a day trained for the streak, volume and fatigue, but no trend, chart, PR, plateau read, prediction or the engine reads it. Use when he says a session should not count (another gym, not full effort, different machines). counted:true puts a marked one back.',
@@ -17502,12 +17710,15 @@ const CHAT_SCHED_DAYS = 8;
 function chatSchedDayWith(k, sch){
   const mr = (typeof mesoRotationDayFor === 'function') ? mesoRotationDayFor(k) : null;
   if(mr) return mr;
+  const tm = tsDayOn(k);   // a one-week change stays over a lasting change to the order, as in scheduledDayFor()
+  if(tm) return tm;
   if(sch.map) return sch.map[new Date(k+'T00:00:00').getDay()] || 'REST';
   scheduleInit();
   const pat = sch.pattern || [], len = pat.length || 1;
   return pat[((daysBetween(S.cycleSchedule.anchor, k) % len) + len) % len] || 'REST';
 }
 function chatSchedPreview(name, inp){
+  if(name === 'set_temp_schedule') return tsPreview(inp);
   const t = todayKey(), out = [], dn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const ov = (S.overrideDay && S.overrideDay.date === t) ? S.overrideDay.day : null;
   const sch = name === 'set_week_schedule' ? {map:(inp && inp.map) || {}} : {pattern:(inp && inp.pattern) || []};
@@ -17518,6 +17729,18 @@ function chatSchedPreview(name, inp){
     if(name === 'train_day_today'){ if(i === 0) now = inp.day; }
     else now = (i === 0 && ov) ? ov : chatSchedDayWith(k, sch);
     out.push({k:k, lbl:i === 0 ? 'Today' : dn[new Date(k+'T00:00:00').getDay()]+' '+homeShortDate(k), was:was, now:now});
+  }
+  return out;
+}
+/* The dates a one-week card produces: from the first named date (or today, when it is within the week) to the day after the last. */
+function tsPreview(inp){
+  const t = todayKey(), dn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], by = {}, out = [];
+  (inp.changes || []).forEach(function(c){ by[c.date] = c; });
+  const ds = Object.keys(by).sort(); if(!ds.length) return out;
+  const start = daysBetween(t, ds[0]) <= 3 ? t : ds[0], end = mesoAddDays(ds[ds.length - 1], 1);
+  for(let k = start, i = 0; k <= end && i < 12; k = mesoAddDays(k, 1), i++){
+    const was = k === t ? currentDayKey() : scheduledDayFor(k);
+    out.push({k:k, lbl:k === t ? 'Today' : dn[new Date(k+'T00:00:00').getDay()]+' '+homeShortDate(k), was:was, now:by[k] ? by[k].day : was});
   }
   return out;
 }
@@ -17559,6 +17782,14 @@ function coachDescribeAction(name, inp){
       // app's words, so this holds whatever the reply above it claims.
       return {verb:'Remember this', scope:'Coach memory \u00b7 '+(inp.tag||'general'), detail:'\u201c'+inp.note+'\u201d \u2014 saved permanently and included in every future coach conversation. '+
         'It is something the coaches read: by itself it changes nothing in the app, no number, trend, plan or session. You can delete it any time from the memory card.'};
+    case 'set_temp_schedule': {
+      const w = function(x){ return x === 'REST' ? 'rest' : x; };
+      return {verb:'Change days for one week', scope:'These dates only', detail:inp.changes.map(function(c){ return fmtDate(c.date)+' is '+w(c.day)+(c.was ? ' (usually '+w(c.was)+')' : ''); }).join('; ')+
+        '. The usual order is not changed and carries on as it was after the last date. Undo or "Back to the usual order" puts it back.'+(inp.note ? ' Why: '+inp.note+'.' : ''),
+        dates:chatSchedPreview('set_temp_schedule', inp)};
+    }
+    case 'cancel_temp_schedule':
+      return {verb:'Back to the usual order', scope:'One-week changes', detail:'Every one-week change still to come is withdrawn: '+tsUpcoming().map(function(u){ return fmtDate(u.date)+' goes back to '+(u.was === 'REST' ? 'rest' : u.was); }).join('; ')+'.'};
     case 'train_day_today':
       return {verb:'Train '+inp.day+' today', scope:'Today only', detail:'Today is '+inp.day+(dayName(inp.day) ? ' ('+dayName(inp.day)+')' : '')+
         (inp.was ? ' instead of '+(inp.was === 'REST' ? 'a rest day' : inp.was) : '')+'. Tomorrow the schedule is back exactly as it was; nothing later moves.',
@@ -17855,6 +18086,12 @@ function coachValidateAction(name, inp, agent){
     if(!r.ok) return r;
     if(JSON.stringify(r.fx.payload.pattern) === JSON.stringify(cyclePattern())) return {ok:false, error:'That is already the cycle order.'};
     return {ok:true, inp:{pattern:r.fx.payload.pattern}};
+  }
+  // One week, named dates (tsCheck() is the one check; the card shows what it produces).
+  if(name==='set_temp_schedule') return tsCheck(inp);
+  if(name==='cancel_temp_schedule'){
+    if(!tsUpcoming().length) return {ok:false, error:'There is no one-week change to put back.'};
+    return {ok:true, inp:{}};
   }
   // Today only, the same write as his "Train anyway" (trainAnyway()): the split in force's own days, never REST.
   if(name==='train_day_today'){
@@ -18154,6 +18391,16 @@ function coachExecuteAction(name, inp, agent){
   if(name==='resize_block_segment'){ mesoSetWeekDays(inp.n, inp.days); return 'Segment is now '+inp.days+' days.'; }
   if(name==='rename_exercise'){ exRenameEverywhere(inp.from, inp.to); save(); try{ refreshSplitEditor(); }catch(e){} return inp.from+' \u2192 '+inp.to+' everywhere.'; }
   if(name==='set_home_today'){ S.homeToday = inp.on ? {date:todayKey()} : null; save(); return inp.on ? 'Home session today.' : 'Gym session today.'; }
+  if(name==='set_temp_schedule'){
+    tsAdd(inp); setAccent(); try{ renderHeader(); }catch(e){}
+    return inp.changes.map(function(c){ return fmtDate(c.date)+' '+(c.day === 'REST' ? 'rest' : c.day); }).join(', ')+'. The usual order carries on after.';
+  }
+  if(name==='cancel_temp_schedule'){
+    const ids = {}; tsUpcoming().forEach(function(u){ ids[u.id] = 1; });
+    Object.keys(ids).forEach(function(id){ tsCancel(id); });
+    setAccent(); try{ renderHeader(); }catch(e){}
+    return 'Back to the usual order.';
+  }
   if(name==='train_day_today'){
     S.overrideDay = {date:todayKey(), day:inp.day};
     save(); setAccent(); try{ renderHeader(); }catch(e){}
@@ -18464,6 +18711,7 @@ function coachStageProposals(actions, agent){
 function chatCardKey(p){
   const i = (p && p.input) || {}, n = p && p.name;
   if(n === 'set_cycle_pattern' || n === 'set_week_schedule') return 'sched';
+  if(n === 'set_temp_schedule' || n === 'cancel_temp_schedule') return 'sched-temp';
   if(n === 'set_lift_weight' || n === 'set_lift_mode') return n+'|'+(i.exercise || '');
   if(n === 'set_sets' || n === 'adjust_today'){
     const l = (Array.isArray(i.changes) ? i.changes : []).map(function(c){ return c && c.exercise; }).filter(Boolean).sort();
@@ -18493,7 +18741,7 @@ function chatSupersede(list, fresh){
    applying both would do both. Apply all is offered only when every waiting card is about something different. */
 function chatCardArea(p){
   const n = p && p.name;
-  if(['set_cycle_pattern', 'set_week_schedule', 'train_day_today', 'set_today_workout'].indexOf(n) >= 0) return 'day';
+  if(['set_cycle_pattern', 'set_week_schedule', 'set_temp_schedule', 'cancel_temp_schedule', 'train_day_today', 'set_today_workout'].indexOf(n) >= 0) return 'day';
   const k = chatCardKey(p);
   if(k) return k.replace(/^set_lift_(weight|mode)\|/, 'lift|');
   return n === 'remember_note' || n === 'add_food' ? null : n+'|'+JSON.stringify((p && p.input) || {});
@@ -18527,6 +18775,10 @@ const CHAT_UNDO_KEYS = {add_exercise_permanent:['split'], remove_exercise_perman
    the next pull. Its Undo is the opposite tap through the same writer, and only while the mark is still as the card left
    it (2026-11-23). */
 const CHAT_UNDO_TOGGLE = {
+  set_temp_schedule:{
+    still:function(inp){ return !!tsRowFor(inp.key); },
+    back:function(inp){ const id = tsRowFor(inp.key); if(id) tsCancel(id); setAccent(); try{ renderHeader(); }catch(e){} }
+  },
   mark_session_not_counted:{
     still:function(inp){ const l = (S.logs || []).find(function(x){ return x && x.id === inp.id; }); return !!l && logOff(l) === !inp.counted; },
     back:function(inp){ logOffToggle(inp.id); }
@@ -26811,7 +27063,10 @@ function chatActionRules(id){
       'something, use the tool that does it'+(has('mark_session_not_counted') ? ' (a session that should not count is mark_session_not_counted)' : '')+
       ', and if no tool of yours does it, say so plainly and say what you can do instead. Never tell him a note keeps anything out of a number, '+
       'sets a weight or moves a day. When he tells you his next weight or target for a lift, '+(has('set_lift_weight') ? 'offer set_lift_weight with it' : 'say DELTA can set it')+'. '+
-    (has('set_cycle_pattern') || has('set_week_schedule') || has('train_day_today') ? 'DATES: the app has no one-off move for a future date. '+
+    (has('set_temp_schedule') ? 'ONE WEEK: a change to named dates for up to a week ("this Thursday legs instead", "swap D5 and D6 this week") is set_temp_schedule, never '+
+      'a lasting change to the cycle: the usual order is untouched and carries on after the last date, so to swap two days name BOTH dates, using the dates exactly as listed in Next days. '+
+      'Longer than a week, or for good, is set_cycle_pattern and must be said to repeat every cycle. cancel_temp_schedule puts it back. ' : '')+
+    (has('set_cycle_pattern') || has('set_week_schedule') || has('train_day_today') ? 'DATES: '+(has('set_temp_schedule') ? 'a change for up to a week is set_temp_schedule; beyond that the app has no one-off move for a future date. ' : 'the app has no one-off move for a future date. ')+
       (has('train_day_today') ? 'For today only, use train_day_today. ' : '')+'For a future date, say he can switch it on the day, or offer a lasting change '+
       'to the order and say it repeats every cycle. Never make a lasting change to get a one-off result unless he says he wants it for good. '+
       (has('set_cycle_pattern') ? 'For the cycle order, write it as it runs from today with from_today true. ' : '')+
@@ -26907,9 +27162,10 @@ function agCalPlanLine(t){
     ', day '+(daysBetween(w.startKey, t) + 1)+' of '+(daysBetween(w.startKey, w.endKey) + 1)+
     ' ('+fmtDate(w.startKey)+' to '+fmtDate(w.endKey)+').';
 }
-function agCalNextDays(t, n){
+function agCalNextDays(t, n, withKeys){
   const out = [];
-  for(let i = 1; i <= n; i++){ const k = mesoAddDays(t, i), d = scheduledDayFor(k); out.push(homeShortDate(k)+' '+(d === 'REST' ? 'rest' : d)); }
+  // withKeys (chat only): the date a schedule tool takes, in brackets. The nightly CALENDAR is unchanged, byte for byte.
+  for(let i = 1; i <= n; i++){ const k = mesoAddDays(t, i), d = scheduledDayFor(k); out.push(homeShortDate(k)+(withKeys ? ' ['+k+']' : '')+' '+(d === 'REST' ? 'rest' : d)); }
   return out.join(', ');
 }
 function agTodayContext(id){
@@ -26975,7 +27231,8 @@ function agTodayContext(id){
       'weight changes on that lift'+(mine.indexOf('adjust_today') >= 0 ? '; a today-only change (adjust_today) is allowed on any lift' : '')+
       '. MAXED means the machine has no heavier setting.';
   });
-  line(function(){ return 'Next days: '+agCalNextDays(t, 5)+'.'; });
+  line(function(){ return 'Next days (the date in brackets is what a schedule tool takes): '+agCalNextDays(t, 8, true)+'.'; });
+  line(tsContextLine);
   if(!L.length) return '';
   return '\nTODAY (the app\u2019s own read, right now; trust it over working it out from the schedule):\n- '+L.join('\n- ')+'\n';
 }
@@ -27000,6 +27257,7 @@ function agCalendarContext(){
     return 'Deload in force through '+fmtDate(dw.until)+' (LIVE gives every lift 2 light sets at about 60%).';
   });
   line(function(){ return 'Next 7 days: '+agCalNextDays(t, 7)+'.'; });
+  line(tsContextLine);
   line(function(){
     const a = mesoActive(); if(!a) return '';
     const up = planBlocks(a).filter(function(b){ return b.start > t; }).slice(0, 2);
@@ -31969,6 +32227,7 @@ function renderHome(){
   }catch(e){ console.warn('debrief card failed', e); }
   try{ h += wpCardHTML(); }catch(e){ console.warn('week plan card failed', e); }
   try{ h += holdCardHTML(); }catch(e){ console.warn('holds card failed', e); }
+  try{ h += tsCardHTML(); }catch(e){ console.warn('one-week change card failed', e); }
   // A pantry update the family submitted, until he applies or ignores it.
   try{ const fin = famInboxCardHTML(); if(fin) h += '<div class="dash-sec">Pantry</div>'+fin; }catch(e){ console.warn('pantry update card failed', e); }
   // The Fuel Planner's Monday stock check, until he confirms it.
@@ -32078,6 +32337,7 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
   }catch(e){ console.warn('debrief card failed', e); }
   try{ d += wpCardHTML(); }catch(e){ console.warn('week plan card failed', e); }
   try{ d += holdCardHTML(); }catch(e){ console.warn('holds card failed', e); }
+  try{ d += tsCardHTML(); }catch(e){ console.warn('one-week change card failed', e); }
   try{ d += waLaunchHTML(); }catch(e){ console.warn('winter arc launch card failed', e); }
   if(!waVisible){ try{ d += waCardHTML(); }catch(e){ console.warn('winter arc card failed', e); } }
   try{ d += homeTilesHTML(rd, t, streak); }catch(e){ console.warn('tiles failed', e); }
@@ -33918,7 +34178,7 @@ function anlSparkSVG(vals, col){
 let _anlStrip = {key:null, days:[]}, _anlStripMs = 0, _anlStripBuilds = 0;
 function anlStripKey(){
   return [todayKey(), (S.meta && S.meta.changedAt) || 0, (S.logs || []).length, (S.weights || []).length, (S.nutrition || []).length, whoopHistRows().length,
-    (S.dayReasons || []).length, (S.holds || []).length, JSON.stringify(S.overhaul || null), ((S.agents && S.agents.proposals) || []).length,
+    (S.dayReasons || []).length, (S.holds || []).length, (S.schedTemp || []).length, JSON.stringify(S.overhaul || null), ((S.agents && S.agents.proposals) || []).length,
     (S.pain || []).length, (S.swapTrials || []).length, ((S.experiments && S.experiments.active) || {}).id || ''].join('|');
 }
 function anlLevelsOn(d){
@@ -34429,7 +34689,11 @@ REVIEW_RENDER.hub_out = renderHubOut;
 REVIEW_RENDER.hub_lib = renderHubLib;
 /* Coach is gone as a tab; anything that still calls renderCoach now repaints OPERATIONS.
    Declared last so hoisting makes this the live definition. */
-function renderCoach(){ renderOps(); }
+/* A card tapped in LIVE's DELTA panel (2026-12-11) repaints LIVE too, or its Apply would look like it did nothing. */
+function renderCoach(){
+  renderOps();
+  if(live && liveDeltaOpen){ try{ renderLive(); }catch(e){} }
+}
 
 
 /* ---- the morning Daily Brief ----

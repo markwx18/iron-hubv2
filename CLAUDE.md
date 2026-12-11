@@ -74,7 +74,7 @@ against on) or `--a old.html --b iron_hub.html` (two builds). It replays every l
 before it, lists each prescription that differs, and exits 1 if B is ever heavier than A. The state file is his
 data: never committed.
 
-**Test suite:** `node test_agents.js`. Currently 5468 assertions, about 2 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5516 assertions, about 2 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -166,7 +166,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | State and sync | `S`, `load()`, `save()`, `DEFAULT_STATE`, `SYNC_HISTORY`, `applyPulled()`, `syncPush()`, `REMOVED_STATE_KEYS` |
 | V5 switches | `OV`, `ovOn()`, `ovDefault()`, `ovSet()`, `ovPaidWait()`, `ovCardHTML()` |
 | Evidence | `EVIDENCE`, `evEntryOk()`, `evBuild()`, `evidenceFor()`, `evTagsFor()`, `agEvidenceBlock()`, `evCiteClean()`, `evCiteHTML()`, `evCheckHTML()` |
-| Schedule | `currentDayKey()`, `scheduledDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()` |
+| Schedule | `currentDayKey()`, `scheduledDayFor()`, `schedPlainDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()`; one-week changes `tsDayOn()`, `tsCheck()`, `tsAdd()`, `tsCancel()`, `tsUpcoming()` |
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
@@ -234,7 +234,8 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
     (`S.overrideDay`, today only), `mark_session_not_counted` is the Log's tap (`logOffToggle()`).
   - **A schedule card carries the dates it produces** (`chatSchedPreview()`), on the card and in the tool result the
     model reads before it replies. `set_cycle_pattern` with `from_today` is turned onto the anchor in the validator; the
-    anchor never moves, and there is still no one-off move for a future date.
+    anchor never moves. A change to named dates for up to a week is `set_temp_schedule` (below); beyond that there is still
+    no one-off move for a future date.
   - **A newer card for the same thing replaces the older one still waiting** (`chatCardKey()`; `chatSupersede()` on the
     list as it is after the await). **Apply all only when every waiting card is about something different**
     (`chatApplyAllOk()`: alternatives are never applied together), each through `coachApplyProposal()`.
@@ -248,6 +249,19 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
     lift it replaces, a lift sits on one day, the sharp-flag and experiment refusals of the permanent add. It writes
     that block's split only (never `S.split`, never a later block), undone through `meso`. A permanent tool never
     reaches S1-S3; a block-day write never goes through `activeSplitObj()`.
+  - **A one-week change is a history row, not a date override** (2026-12-11, "Agents, the third pass"). `S.schedTemp` (key
+    `t|`): immutable rows `{id, from, to, days:{date:day}}`, withdrawn by a `{cancel}` row, worked out when read
+    (`tsActive()`); a row failing `tsRowOk()` is ignored, never repaired. It lies over the cycle or weekday map and under a
+    strength block, inside `scheduledDayFor()`, so every reader agrees. `tsCheck()` is the one check (card and tap): at
+    most `TS_MAX_SPAN` days first to last, `TS_MAX_AHEAD` days ahead, never past, trained, in a block, or today when
+    "Train anyway" is set; refused, never clamped. **The cycle anchor and order never move**, so the order carries on after
+    the last date and a swap names both dates. `set_temp_schedule` / `cancel_temp_schedule` are CHARLIE's and ZULU's; Undo
+    is the opposite tap (`CHAT_UNDO_TOGGLE`). A lasting change keeps the one-week dates (`chatSchedDayWith()`).
+  - **Live DELTA is the Hub's DELTA at the rack** (2026-12-11). `liveDeltaSend()` builds the same prompt as `agSendChat()`
+    (`chatContext('delta')`, `chatActionRules()`) plus `liveDeltaContext()`, whose `liveDeltaPlanBlock()` lists every lift of
+    the session with its prescription and the engine's reason (capped, `LIVE_PLAN_MAX`). It may stage only
+    `LIVE_DELTA_ACTIONS`, enforced in `liveDeltaHandler()` and not only in what the model is shown; cards are the same cards,
+    drawn in the panel, and `renderCoach()` repaints LIVE. It still never writes: his tap does.
 - **A chart or a check from a model is a spec, never numbers.** The app draws and measures from
   his data. A model never defines a measure outside the fixed set.
 - **Schedule fixes are mode-gated in both directions**, and the cycle anchor date is never changed
@@ -298,7 +312,7 @@ Each has an entry in HISTORY.md under the same bold phrase.
   swap trial's view); a writer asks `baseSplitObj()`; per-lift
   flags through `exSlotsFor()` (the split in force, else the permanent split).
 - **Generating a split is not scheduling it.** Blocks reach the calendar only through
-  `mesoRotationDayFor()`. There are no date overrides (removed in V4).
+  `mesoRotationDayFor()`. There are no date overrides (removed in V4); the one bounded exception is a one-week change (below).
 - **The deload in force is not always `S.deload`.** Ask `deloadWindow()` / `deloadActive()`.
 - **A deload he ended early is over everywhere**: ask by date (`mesoDeloadOn()`, `mesoPhaseOn()`).
 - **The fatigue norm is his usual training week**, so a deload week is not part of it.
@@ -479,7 +493,7 @@ motion", and a fast-gain amber.
 
 **Rules every stage follows**
 - New history is a `SYNC_HISTORY` collection with immutable rows and its own key prefix. Taken:
-  `w n r l p x b m q f v k $ g y h s a o j`.
+  `w n r l p x b m q f v k $ g y h s a o j t`.
 - Anything an analyst shows is worked out when read, never stored and never posted to the Desk.
 - A stage ends with: acorn, the suite at 0 failed, a mutant per new rule, `scripts/clock_run.js`,
   the build marker, the copy to `index.html`, this file and `UPDATE_LOG.md`, a commit and a
