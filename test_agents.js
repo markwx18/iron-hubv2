@@ -15791,8 +15791,10 @@ setTimeout(async () => {
        s.dowMiss.length === 1 && s.dowMiss[0].dow === 4 && s.dowMiss[0].missed === 2 && s.dowMiss[0].planned === 4, JSON.stringify(s.dowMiss));
     ok('sheet: this week from Monday: 3 of 3 before today, today D4 not logged, 1 left',
        JSON.stringify(s.week) === JSON.stringify({start:'2026-10-12', planned:3, done:3, today:'D4', todayDone:false, left:1}), JSON.stringify(s.week));
-    ok('sheet: start times against the set workout time (median 7:50 PM, 2 over 45 min late)',
-       s.start && s.start.n === 5 && s.start.median === 19 * 60 + 50 && s.start.set === 19 * 60 + 45 && s.start.late === 2, JSON.stringify(s.start));
+    // V6 (2026-12-13): the start-time read is gone (his call). The fixture still has five timed starts and a set workout
+    // time, two of them over 45 minutes late, so this would be {n:5, median:1190, set:1185, late:2} if it came back.
+    ok('sheet: no start-time read any more (five timed starts and a set workout time in the fixture, and nothing is counted)',
+       s.start === undefined && !('start' in s), JSON.stringify(s.start));
     ok('sheet: length against that day’s own usual (Wed +0, Fri +0, Wed +25, Wed +35 = +15)', s.length && s.length.n === 4 && s.length.pct === 15, JSON.stringify(s.length));
     ok('sheet: the books (weigh-in 5 days ago, intake 5 of 7, check-in missing on 2 of 4, 1 without effort, 1 never ended, WHOOP 5 of 7)',
        s.weighDays === 5 && s.intakeDays === 5 && s.trained7 === 4 && s.noCheckin === 2 && s.noEffort === 1 && s.recovered === 1 && s.whoopDays === 5,
@@ -15807,7 +15809,7 @@ setTimeout(async () => {
     const line = ev("svContextLine('2026-10-15')");
     ok('sheet text: the count, the misses with dates, the pattern, and the week he described',
        /^\nSUPERVISOR’S SHEET/.test(line) && /trained 8 of 10 planned days; missed Oct 1 \(D4\), Oct 8 \(D4\); also trained on rest days Oct 11 \(D1\)\./.test(line) &&
-       /Oct 13 D3 instead of D2/.test(line) && /missed 2 of 4 Thursdays/.test(line) && /median 7:50 PM over the last 5 sessions against a set workout time of 7:45 PM; 2 started more than 45 min late/.test(line) &&
+       /Oct 13 D3 instead of D2/.test(line) && /missed 2 of 4 Thursdays/.test(line) && !/Start time|min late|workout time/.test(line) &&
        /the last 4 timed sessions ran \+15% against each day’s usual\./.test(line) && /last weigh-in 5 days ago; intake logged on 5 of the last 7 days/.test(line) &&
        /Waiting on him: 2 requests, the oldest from Oct 9\./.test(line) && /Oct 15 low energy \(today, not logged yet\), Oct 16 travel \(ahead\)/.test(line) &&
        /WHOOP needs re-authorizing; sync is not connected/.test(line), line);
@@ -15818,6 +15820,7 @@ setTimeout(async () => {
     await ev("agRunSpecialist('echo', true)");
     const cs = ev('window.__svSys.charlie') || '';
     ok('prompt: CHARLIE’s nightly call carries the sheet and the supervisor brief', /SUPERVISOR’S SHEET/.test(cs) && /missed 2 of 4 Thursdays/.test(cs) && /You are CHARLIE, the supervisor/.test(cs), cs.slice(0, 300));
+    ok('prompt: neither the brief nor the sheet asks when he starts any more (V6)', cs.length > 500 && !/start when he said|Start time|min late/.test(cs), cs.slice(0, 300));
     ok('prompt: ECHO’s does not (no one else pays for it)', !/SUPERVISOR’S SHEET/.test(ev('window.__svSys.echo') || 'x'));
     ok('prompt: DELTA’s and ZULU’s base context do not carry it either', !/SUPERVISOR’S SHEET/.test(ev("agBaseContext('delta')")) && !/SUPERVISOR’S SHEET/.test(ev("agBaseContext('zulu')")));
     ok('chat: CHARLIE’s chat carries it, DELTA’s does not', /SUPERVISOR’S SHEET/.test(ev("chatContext('charlie')")) && !/SUPERVISOR’S SHEET/.test(ev("chatContext('delta')")));
@@ -22104,6 +22107,348 @@ setTimeout(async () => {
     ev("try{ var g = window.__srG; todayKey = g.tk; deloadActive = g.da; _slotDayForce = g.sdf; MODE = g.mode; live = g.live; liveActiveIdx = g.idx; stopRest();" +
        " if(g.ui === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, g.ui);" +
        " if(window.__srOvOn){ ovOn = window.__srOvOn; delete window.__srOvOn; } S = JSON.parse(window.__srS); delete window.__srS; delete window.__srG; }catch(e){}");
+  }
+
+  // ============ V6 items 1, 5 and 6 (2026-12-13, build v6b) ============
+  // Self-contained: it saves S and every global it replaces, and names its own day (Monday 2026-12-14) and dates.
+  // None of the three changes a prescription, adds a call, a tool, a fix type or a write path, and none has a switch.
+  console.log('\n=== V6: THE EXPERIMENT CHIP CLEAR OF THE PLATEAU CHIPS; CHARLIE’S REMIT WITHOUT THE START TIME; ONE KEY FOR THE CHEST-FLY MACHINE (2026-12-13) ===');
+  orgBack();
+  try {
+    w.__vbS = ev('JSON.stringify(S)');
+    ev("window.__vbG = {tk: todayKey, pw: plateauWatch, pl: predLifts, sd: scheduledDayFor, save: save, ccwd: callClaudeWithData, mode: MODE, tab: activeMainTab, live: live," +
+       " ui: localStorage.getItem(UI_PREF_KEY), sub: JSON.stringify(subOpen)};");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const q = s => JSON.stringify(s);
+    const tick = () => new Promise(r => setTimeout(r, 0));
+    const FLY = 'Chest Fly Machine';
+    // His own names: he trains Chest Fly Machine (D1), Cable Fly (D5) and Incline Prone Reverse Fly (D2).
+    const SPLIT = {
+      D1: {name: 'Chest + Triceps', exercises: [{name: 'Barbell Bench Press', inc: 5}, {name: FLY, inc: 15}, {name: 'JM Press', inc: 5}]},
+      D2: {name: 'Back + Biceps', exercises: [{name: 'Lat Pulldown', inc: 5}, {name: 'Incline Prone Reverse Fly', inc: 5}, {name: 'Incline Dumbbell Curl', inc: 5}]},
+      D5: {name: 'Chest + Back', exercises: [{name: 'Plate Loaded Chest Press', inc: 10}, {name: 'Cable Fly', inc: 5}, {name: 'Row Machine', inc: 10}]}
+    };
+    let _id = 13130000;
+    // One session: sets are [weight, reps, effort]. Uneven on purpose (a grinder, a rep dropped, one rep found).
+    const L = (date, day, nm, sets, extra) => Object.assign({id: ++_id, date, day, entries: [{exercise: nm, sets: sets.map(([wt, r, e]) => ({w: wt, r, e: e || 'solid'}))}]}, extra || {});
+    const LOGS = [
+      L('2026-11-16', 'D1', FLY, [[150, 12], [150, 10], [150, 9, 'grind']]), L('2026-11-23', 'D1', FLY, [[150, 12], [150, 11], [150, 9, 'grind']]),
+      L('2026-11-30', 'D1', FLY, [[150, 11], [150, 11], [150, 10]]), L('2026-12-07', 'D1', FLY, [[150, 12], [150, 10, 'grind'], [150, 9, 'grind']]),
+      L('2026-11-20', 'D5', 'Cable Fly', [[35, 13], [35, 12], [35, 10]]), L('2026-12-04', 'D5', 'Cable Fly', [[35, 14], [35, 12], [35, 11]]),
+      L('2026-12-01', 'D2', 'Incline Dumbbell Curl', [[30, 9], [30, 8], [30, 7, 'grind']]), L('2026-12-08', 'D2', 'Incline Dumbbell Curl', [[30, 8], [30, 8], [30, 6, 'grind']])
+    ];
+    const EXP = {id: 'xvb1', template: 'repRange', lift: 'Incline Dumbbell Curl', range: 'low', hypothesis: 'A lower range may hold better.', requiredSessions: 4,
+      startedAt: '2026-12-04', startedAtMs: Date.parse('2026-12-04T12:00:00'), status: 'running', baselineIds: []};
+    const reset = () => ev("todayKey = function(){ return '2026-12-14'; }; save = function(){}; live = null;" +
+       'S.split = ' + q(SPLIT) + '; S.logs = ' + q(LOGS) + '; S.deload = null; S.meso = {template:null, active:null}; S.pain = []; S.readiness = []; S.holds = []; S.schedTemp = [];' +
+       "S.overrideDay = null; S.coachDayPlan = null; S.todayAdjust = null; S.overhaul = {}; S.experiments = {active:null, history:[], declined:{}, lastEnded:''};" +
+       "invState().overrides = {}; invState().flags = []; agState().proposals = []; agState().rejected = [];" +
+       "S.scheduleMode = 'dow'; S.schedule = {0:'REST',1:'D1',2:'D2',3:'REST',4:'REST',5:'D5',6:'REST'};");
+    reset();
+
+    // ---------- ITEM 1: the experiment chip on Today ----------
+    // The watch with a "+ N more" chip, as on his screen ("+ 1 falling · 5 holding" sat under the EXPERIMENT card).
+    ev("plateauWatch = function(){ return [{lift:'Barbell Bench Press', lvl:'green', word:'on track', sig:[]}, {lift:'Lat Pulldown', lvl:'red', word:'falling', state:'falling', sig:[]}," +
+       " {lift:'Row Machine', lvl:'amber', word:'holding', state:'holding', sig:[]}, {lift:'JM Press', lvl:'amber', word:'holding', state:'holding', sig:[]}]; };" +
+       "predLifts = function(){ return ['Barbell Bench Press']; };");
+    ok('chip: nothing running, nothing drawn (no wrapper, no heading)', ev('expChipHTML()') === '' && ev('expChipHTML({head:true})') === '');
+    ev('S.experiments.active = ' + q(EXP) + ';');
+    const chip = html => J("(function(){ var d = document.createElement('div'); d.innerHTML = " + html + "; return {kids: Array.prototype.map.call(d.children, function(c){ return c.tagName + '.' + c.className; })," +
+      " btns: d.querySelectorAll('.cc-exps > button.cc-exp').length, loose: d.querySelectorAll('button.cc-exp').length, on: Array.prototype.map.call(d.querySelectorAll('button.cc-exp'), function(b){ return b.getAttribute('onclick'); })," +
+      " txt: d.textContent, k: d.querySelectorAll('.cc-exp-k').length, prog: d.querySelectorAll('.cc-exp .exp-prog').length, glyph: d.querySelectorAll('.cc-exp .cc-glyph').length}; })()");
+    const c1 = chip('expChipHTML()');
+    ok('chip: one wrapper (div.cc-exps) holding one button.cc-exp for the running experiment', q(c1.kids) === q(['DIV.cc-exps']) && c1.btns === 1 && c1.loose === 1, q(c1.kids));
+    ok('chip: the button keeps its class, its label, its glyph and its progress segments', c1.k === 1 && c1.prog === 1 && c1.glyph === 1 && /Experiment/.test(c1.txt) && /A different rep range · Incline Dumbbell Curl/.test(c1.txt) && /0 of 4 sessions/.test(c1.txt), c1.txt);
+    const c2 = chip('expChipHTML({head:true})');
+    ok('chip: in the fold it has its own heading, in the pattern "Plateau watch" uses (div.cc-head > span.dash-sec)', q(c2.kids) === q(['DIV.cc-head cc-exps-h', 'DIV.cc-exps']) &&
+       ev("(function(){ var d = document.createElement('div'); d.innerHTML = expChipHTML({head:true}); var s = d.querySelector('.cc-head.cc-exps-h > span.dash-sec'); return s ? s.textContent : ''; })()") === 'Experiments' &&
+       /<div class="cc-head"><span class="dash-sec">Plateau watch<\/span><\/div>/.test(ev('homePlateauHTML()')), q(c2.kids));
+    const c3 = chip('expChipHTML({head:true, list:[S.experiments.active, Object.assign({}, S.experiments.active, {id:"xvb2", lift:"Cable Fly"}), null, {template:"no such template"}]})');
+    ok('chip: handed a list it draws a button for each one that is real, in the one wrapper (a later stage runs several)', q(c3.kids) === q(['DIV.cc-head cc-exps-h', 'DIV.cc-exps']) && c3.btns === 2 && /Incline Dumbbell Curl/.test(c3.txt) && /Cable Fly/.test(c3.txt), q(c3));
+    ok('chip: with Organization on it opens Outlook, where the experiments card is drawn', ev('orgOn()') === true && q(c1.on) === q(["showReviewTab('hub_out')"]), q(c1.on));
+    // Today, Organization on (the default). jsdom has no layout engine (every box is 0 x 0), so this asserts the BRANCH
+    // that carries the gap: the wrapper is there, it comes after the chips with its own heading between, both are
+    // direct children of the fold's body, and the stylesheet holds the fold-scoped margins. The pixels were measured
+    // in a real browser at 393px and 320px (docs/HISTORY.md, V6 stage B).
+    ev("setMode('review'); showMainTab('home'); renderHome();");
+    await tick();
+    const dom1 = J("(function(){ var x = document.querySelector('#home .cc-exps'); if(!x) return null; var h = x.previousElementSibling, c = h && h.previousElementSibling, b = x.parentElement;" +
+      " return {wraps: document.querySelectorAll('#home .cc-exps').length, btns: x.querySelectorAll('button.cc-exp').length, head: h ? h.className + '|' + h.textContent : ''," +
+      " chips: c ? c.className : '', more: c ? c.querySelectorAll('.pw-more').length : 0, moreTxt: c && c.querySelector('.pw-more') ? c.querySelector('.pw-more').textContent : ''," +
+      " body: b.className, fold: b.parentElement.className, foldKey: (b.parentElement.querySelector('.sub-head') || {getAttribute:function(){ return ''; }}).getAttribute('data-subkey')," +
+      " pwHead: c && c.previousElementSibling ? c.previousElementSibling.className + '|' + c.previousElementSibling.textContent : ''," +
+      " route: x.querySelector('button.cc-exp').getAttribute('onclick')}; })()");
+    ok('today: the watch shows its "+ N more" chip in this fixture, as on his screen', !!dom1 && dom1.more === 1 && /\+ 1 falling · 2 holding/.test(dom1.moreTxt), q(dom1));
+    ok('today: the chip is in the Details fold, a direct child of the fold’s body (which has no column gap of its own)', !!dom1 && dom1.wraps === 1 && dom1.body === 'sub-body' && /\bsub\b/.test(dom1.fold) && /\bgrp\b/.test(dom1.fold) && dom1.foldKey === ev("subKey('Details & raw data')"), q(dom1));
+    ok('today: plateau chips, THEN the Experiments heading, THEN the wrapper with its one button (the chip no longer follows the chips directly)',
+       !!dom1 && dom1.chips === 'cc-chips' && dom1.head === 'cc-head cc-exps-h|Experiments' && dom1.btns === 1 && dom1.pwHead === 'cc-head|Plateau watch', q(dom1));
+    ok('today: the chip opens Outlook from here too', !!dom1 && dom1.route === "showReviewTab('hub_out')");
+    const css = ev("Array.prototype.map.call(document.querySelectorAll('style'), function(s){ return s.textContent; }).join('\\n')");
+    ok('css: the gap is scoped to Today’s fold body: 20px above the Experiments heading, 8px from heading to chip, 8px between chips',
+       /#home \.sub-body > \* \+ \.cc-head\.cc-exps-h, #home \.sub-body > \* \+ \.cc-exps\{margin-top:20px;\}/.test(css) && /#home \.sub-body > \.cc-head \+ \.cc-exps\{margin-top:8px;\}/.test(css) &&
+       /\.cc-exps\{display:flex; flex-direction:column; gap:8px; min-width:0;\}/.test(css));
+    ok('css: no rule gives .cc-exps a margin outside the fold body (the old layout has .cc-main’s gap already)', (css.match(/[^{}]*\.cc-exps[^{}]*\{[^}]*margin[^}]*\}/g) || []).every(r => r.split('{')[0].split(',').every(s => !/\.cc-exps/.test(s) || /#home \.sub-body >/.test(s))));
+    ok('css: the new rules use no hex colour', !/\.cc-exps[^}]*#[0-9a-fA-F]{3,6}/.test(css));
+    const s0 = ev('JSON.stringify(S)');
+    ev('renderHome();'); await tick();
+    ok('today only reads: drawing it with an experiment running leaves S byte-identical', ev('JSON.stringify(S)') === s0 && s0.indexOf('"xvb1"') > 0);
+    ev('S.experiments.active = null; renderHome();'); await tick();
+    ok('today: with nothing running there is no wrapper and no Experiments heading', ev("document.querySelectorAll('#home .cc-exps, #home .cc-exps-h').length") === 0 && !/Experiments/.test(ev("document.getElementById('home').textContent")));
+    ev('S.experiments.active = ' + q(EXP) + ';');
+    orgOff();
+    ev('renderHome();'); await tick();
+    const dom2 = J("(function(){ var x = document.querySelector('#home .cc-exps'); return x ? {parent: x.parentElement.className, heads: document.querySelectorAll('#home .cc-exps-h').length, route: x.querySelector('button.cc-exp').getAttribute('onclick')} : null; })()");
+    ok('old layout (Organization off): the wrapper is a direct child of .cc-main, with no heading added, and it opens the old Hub, where the card is',
+       !!dom2 && /^cc-main\b/.test(dom2.parent) && dom2.heads === 0 && dom2.route === "showReviewTab('ops')", q(dom2));
+    orgBack();
+    ev('S.experiments.active = null;');
+
+    // ---------- ITEM 5: CHARLIE's remit ----------
+    const brief = ev('AG_ROLE_BRIEF.charlie');
+    ok('charlie: the brief still opens "You are CHARLIE, the supervisor." (the stubs route on it) and names no other agent as "You are"', brief.indexOf('You are CHARLIE, the supervisor. ') === 0 && !/You are (DELTA|ECHO|ZULU)/.test(brief));
+    ok('charlie: the start-time clause is gone from the brief', !/start when he said|starts? (on time|late)|start time/i.test(brief));
+    ok('charlie: the new remit is in it: on track, overall recovery as a trend, time in the gym, the schedule and logistics, trips and holds',
+       /honest, organised and on track/.test(brief) && /overall recovery is yours to watch as a trend/.test(brief) && /time in the gym/.test(brief) &&
+       /training SCHEDULE and the logistics around it/.test(brief) && /a trip or a hold he has logged/.test(brief), brief);
+    ok('charlie: time in the gym is worded as the Session length line the sheet already carries, and never as a rest timer (there is no data line for one)',
+       /sessions running long against their usual \(the Session length line/.test(brief) && !/rest timer|past the timer|rest period/i.test(brief));
+    ok('charlie: recovery is words only: the read tools it already has, the app’s own numbers, never a cause, and what he lifts stays DELTA’s',
+       /look it up with the read tools/.test(brief) && /only what the app’s own numbers show, never a cause/.test(brief) && /stays DELTA’s/.test(brief));
+    ok('charlie: every behaviour rule from 2026-10-19 is still there, word for word',
+       /Read the SUPERVISOR’S SHEET first; it is the count\. /.test(brief) && /Call a slip a slip, once, with the dates, and say what to do about it; when the week is clean, say so in one line and give him the credit\./.test(brief) &&
+       /A day he tagged busy, travel or no gym on Sunday is not slacking: judge the week against what he told you\./.test(brief) && /Do not repeat a slip you raised last night unless it got worse\./.test(brief) &&
+       /If the same weekday keeps failing, a schedule fix that moves it is yours to propose; nothing else on the sheet is a reason for one\./.test(brief) &&
+       /Progression, exercise selection and what he eats belong to DELTA and ECHO: whether he LOGGED his food is yours, what is in it is not\.$/.test(brief) &&
+       /are the books kept \(weigh-ins, intake logged, check-ins, effort taps, sessions ended\), is anything waiting on him \(requests, a question, the stock check, the Sunday check-in\), is the week going the way he said it would, and is the plumbing working \(relay, sync, spend\)\./.test(brief));
+    ok('charlie: a hold is named as not a reason for a schedule fix, and the brief still names no fix it cannot raise', /a hold is not a reason for a schedule fix/.test(brief) && !/liftReset|"type":"cal"|deload/i.test(brief));
+    const shared = ev('agSharedBrief()');
+    const cl = shared.split('\n').filter(l => /^- CHARLIE:/.test(l));
+    ok('charlie: the team brief gives it one line, in the new words, with SCHEDULE still in it',
+       cl.length === 1 && cl[0] === '- CHARLIE: the supervisor — consistency and overall recovery, the training SCHEDULE and logistics (gym days, trips and holds), time in the gym, keeping the logs, and what is waiting on him.', cl.join(' | '));
+    ok('charlie: its role (the Hub’s label and the chat prompt’s fence) is the new remit, and keeps the word "schedule"', ev('AGENTS.charlie.role') === 'Consistency, recovery, schedule and logistics' && /schedule/.test(ev('AGENTS.charlie.role')));
+    ok('charlie: nothing anywhere still describes it as data health', !/data health/i.test(shared + brief + ev('AGENTS.charlie.role') + ev('sendChat.toString()')) && /\(consistency, recovery, schedule and logistics\), DELTA \(/.test(ev('sendChat.toString()')));
+    // Its powers do not grow with its remit: the same two fix types, the same chat cards, and the boundary still refuses the rest.
+    ok('charlie: its fix types are still exactly schedule and cycleSchedule', q(J('AG_FIX_ALLOWED.charlie')) === q(['schedule', 'cycleSchedule']));
+    ok('charlie: its chat cards are still exactly the eleven it had', q(J('CHAT_LANES.charlie')) === q(['set_week_schedule', 'set_cycle_pattern', 'set_temp_schedule', 'cancel_temp_schedule', 'resize_block_segment', 'rename_exercise', 'set_home_today', 'remember_note', 'offer_forecast', 'train_day_today', 'mark_session_not_counted']));
+    ok('charlie: "overall recovery" gave it no deload, no reset, no calorie change and no experiment: the validator refuses each from CHARLIE',
+       ['deload', 'liftReset', 'cal', 'pro', 'addEx', 'swapEx', 'setCount', 'experiment', 'fuelFood'].every(t => ev("agFixAllowedFor('charlie', " + q(t) + ")") === false) &&
+       ev("agValidateFix({type:'deload', payload:{}}, 'charlie')") === null && ev("agValidateFix({type:'cal', payload:{delta:-200}}, 'charlie')") === null &&
+       /outside CHARLIE’s area/.test(ev("agRejectReason({type:'deload', payload:{}}, 'charlie')")) &&
+       ['start_deload', 'set_lift_weight', 'adjust_fuel', 'add_exercise_permanent', 'start_experiment'].every(t => (r => r.ok === false && r.error === 'That is outside CHARLIE’s area.')(J('coachValidateAction(' + q(t) + ", {}, 'charlie')"))));
+    ok('charlie: the same deload from DELTA is still a shape the boundary knows (the refusal above is CHARLIE’s lane, not a broken fixture)', !!ev("agValidateFixShape({type:'deload', payload:{}}, 'delta')"));
+    // The sheet: timed starts and a set workout time are in the fixture, and nothing reads them.
+    ev("scheduledDayFor = function(d){ return ['REST','D1','D2','REST','REST','D5','REST'][new Date(d+'T12:00:00').getDay()]; };");
+    ev(`(function(){
+      var mk = function(date, day, mins, hh, mm){
+        var p = date.split('-'), base = new Date(+p[0], +p[1]-1, +p[2], hh, mm).getTime();
+        return {id:'vb'+date, date:date, day:day, startedAt:base, entries:[{exercise:'Zz Vb Lift', sets:[0,1,2,3].map(function(i){ return {w:100, r:8, e:'solid', ef:60, ts:base + Math.round(mins * 60000 * i / 3)}; })}]};
+      };
+      // Mondays (D1): 60, 62, 58 minutes, then two that run long (78, 84). Starts drift from 6:05 PM to 8:10 PM against a 6:00 PM workout time.
+      S.logs = [mk('2026-11-09', 'D1', 60, 18, 5), mk('2026-11-16', 'D1', 62, 18, 20), mk('2026-11-23', 'D1', 58, 19, 10), mk('2026-11-30', 'D1', 78, 19, 55), mk('2026-12-07', 'D1', 84, 20, 10),
+                mk('2026-12-01', 'D2', 45, 18, 0), mk('2026-12-08', 'D2', 47, 18, 30), mk('2026-12-11', 'D5', 50, 21, 0)];
+      S.fuel.workoutTime = '18:00';
+    })()`);
+    const sv = J("svSheet('2026-12-14')");
+    ok('sheet: no start-time read (eight timed starts, four of them over 45 minutes after the set workout time, and nothing is counted)', sv.start === undefined && !('start' in sv) && sv.done >= 3, q(Object.keys(sv)));
+    ok('sheet: the constant behind it is gone with it', ev("typeof SV_LATE_MIN") === 'undefined' && ev("typeof svClock") === 'undefined' && ev('SV_LONG_PCT') === 20 && ev('SV_DAYS') === 14);
+    ok('sheet: time in the gym is still read, against each day’s own usual (the last two Mondays ran +30% and +40%)', !!sv.length && sv.length.n >= 2 && sv.length.pct >= 20, q(sv.length));
+    const svl = ev("svContextLine('2026-12-14')");
+    ok('sheet text: no Start time line, no "min late", no workout time; the Session length line is there and says running long',
+       /^\nSUPERVISOR’S SHEET/.test(svl) && !/Start time|min late|workout time|median \d/.test(svl) && /Session length: the last \d timed sessions ran \+\d+% against each day’s usual \(running long\)\./.test(svl), svl);
+    // WORDS ONLY: the sheet's lines are the ones it had, less one. A new kind of line (a recovery reading, say) is his decision.
+    const SHEET_LINES = /^(Last 14 days \(today not counted\): |Trained a different day than scheduled: |A pattern over 4 weeks: |This week \(from Mon |Streak: |Session length: |The books: |Waiting on him: |Nothing is waiting on him\.|The week he described on Sunday: |The plumbing: |Plumbing: )/;
+    const svLines = svl.split('\n- ').slice(1).map(l => l.replace(/\n$/, ''));
+    ok('sheet text: every line is one the sheet already had; no new data line reached CHARLIE’s prompt', svLines.length >= 5 && svLines.every(l => SHEET_LINES.test(l)), q(svLines.filter(l => !SHEET_LINES.test(l))));
+    ok('sheet text: no recovery reading is on it (only the count of days WHOOP logged, as before)', !/recovery (was|is|of|at|averag|trend)|HRV|% recovery|recovery \d/i.test(svl));
+    // Where the words go: CHARLIE's nightly prompt and its chat. Nobody else's prompt gains the sheet or the brief.
+    ev("S.settings.apiKey = 'sk-test'; window.__vbSys = {}; callClaudeWithData = async function(msgs, sys){ var who = /You are CHARLIE/.test(sys) ? 'charlie' : /You are DELTA/.test(sys) ? 'delta' : /You are ECHO/.test(sys) ? 'echo' : 'zulu';" +
+       " window.__vbSys[who] = sys; return {text:'{\"summary\":\"ok\",\"proposals\":[]}', toolsUsed:0, stop:'end_turn'}; };");
+    await ev("agRunSpecialist('charlie', true)");
+    await ev("agRunSpecialist('delta', true)");
+    const nSys = J('window.__vbSys');
+    ok('nightly: CHARLIE’s prompt carries the new brief and the sheet, with no start-time read anywhere in it',
+       !!nSys.charlie && nSys.charlie.indexOf(brief) > 0 && /SUPERVISOR’S SHEET/.test(nSys.charlie) && !/start when he said|Start time: median|min late/.test(nSys.charlie), (nSys.charlie || '').slice(0, 200));
+    ok('nightly: DELTA’s prompt has the one shared line about CHARLIE and nothing else of it', !!nSys.delta && nSys.delta.indexOf(cl[0]) > 0 && nSys.delta.indexOf(brief) < 0 && !/SUPERVISOR’S SHEET/.test(nSys.delta) && !/You are CHARLIE/.test(nSys.delta));
+    ev("window.__vbSys = {}; callClaudeWithData = async function(msgs, sys){ window.__vbSys.chat = sys; return {text:'ok', toolsUsed:0, stop:'end_turn'}; };" +
+       "agState().chats = agState().chats || {}; agState().chats.charlie = []; setMode('review'); showReviewTab('ops'); renderOps();");
+    const hasIn = ev("!!document.getElementById('agChatIn')");
+    if (hasIn) { ev("document.getElementById('agChatIn').value = 'how is my week going';"); await ev("agSendChat('charlie')"); }
+    const chatSys = ev("window.__vbSys.chat || ''");
+    ok('chat: CHARLIE’s Hub chat is fenced to the new domain, and carries the sheet without a start-time read',
+       hasIn && /You are CHARLIE\. Answer only within your own domain \(Consistency, recovery, schedule and logistics\)\./.test(chatSys) && /SUPERVISOR’S SHEET/.test(chatSys) && !/Start time: median|min late/.test(chatSys), chatSys.slice(0, 300));
+    ok('chat: the tools CHARLIE’s chat is offered are its own lane and nothing more', q(J("coachToolDefs('charlie').map(function(t){ return t.name; }).sort()")) === q(J('CHAT_LANES.charlie.slice().sort()')));
+    ev("callClaudeWithData = window.__vbG.ccwd; scheduledDayFor = window.__vbG.sd; agState().chats.charlie = [];");
+
+    // ---------- ITEM 6: one key for the chest-fly machine ----------
+    reset();
+    ev("plateauWatch = function(){ return []; }; predLifts = function(){ return ['Barbell Bench Press']; };");
+    const fam = n => ev('exFamilyKey(' + q(n) + ')');
+    const KEY = ev('EX_FAM_CHEST_FLY');
+    // Each name its own assertion, so a failure names the spelling.
+    const IN = ['Pec Dec', 'Pec Deck', 'Pec Deck Fly', 'Pec Dec Fly', 'Pec Dec Machine', 'Pec Deck Machine', 'Chest Fly Machine', 'Machine Chest Fly', 'Machine Fly', 'Pec Fly Machine', 'Seated Machine Fly', 'Machine Flyes',
+      'Pec-Deck', 'Pecdeck', 'PecDec', 'Peck Deck', 'Pec Decks', 'pec  dec', 'pec-deck', 'MACHINE FLYES'];
+    IN.forEach(n => ok('family: "' + n + '" is the chest-fly machine', KEY === 'chest-fly-machine' && fam(n) === KEY, fam(n)));
+    const OUT = ['Cable Fly', 'Dumbbell Fly', 'Incline Fly', 'Incline Dumbbell Fly', 'Low-to-High Cable Fly', 'Cable Crossover',
+      'Reverse Pec Deck', 'Reverse Pec Deck Fly', 'Rear Delt Fly', 'Reverse Fly', 'Reverse Fly Machine', 'Rear Delt Fly Machine', 'Rear Delt Machine', 'Incline Prone Reverse Fly', 'Pec Deck Rear Delt',
+      'Machine Chest Press', 'Pec Decline Press', 'Spec Deck', 'Butterfly Machine', 'Butterfly', 'Pec Fly', 'Chest Fly',
+      // these carry the family's own words AND a guard word: only the guard keeps them out
+      'Cable Fly Machine', 'Incline Machine Fly', 'Dumbbell Fly Machine', 'Machine Fly Press', 'Delt Fly Machine',
+      'Barbell Bench Press', 'Machine Leg Curl', ''];
+    OUT.forEach(n => ok('family: "' + n + '" is NOT the chest-fly machine', fam(n) === '', fam(n)));
+    ok('same lift: two names of the family are one lift; a family name and a cable or reverse fly are not; a name is itself',
+       ev("exSameLift('Pec Dec Machine', 'Chest Fly Machine') && exSameLift('Machine Fly', 'Pec Deck') && exSameLift('cable fly', 'Cable Fly') && exSameLift('Zz A', 'Zz A')") === true &&
+       ev("exSameLift('Chest Fly Machine', 'Cable Fly') || exSameLift('Pec Deck', 'Reverse Pec Deck') || exSameLift('Cable Fly', 'Dumbbell Fly') || exSameLift('Machine Leg Curl', 'Leg Curl Machine') || exSameLift('', 'Pec Deck')") === false);
+    // The resolvers the agent layer accepts names through are untouched: an alias is still not "a lift he trains".
+    ok('untouched: invNormName() still keeps two names apart, and agResolveExName() still does not resolve an alias',
+       ev("invNormName('Pec Deck') !== invNormName('Chest Fly Machine') && invNormName('Machine Leg Curl') !== invNormName('Leg Curl Machine')") === true &&
+       ev("agResolveExName('Pec Deck')") === null && ev("agResolveExName('Pec Dec Machine')") === null && ev("agResolveExName('chest fly machine')") === FLY);
+    ok('untouched: a reset aimed at an alias is still refused as not a lift he trains (resolving it would widen the boundary)',
+       ev("agValidateFix({type:'liftReset', payload:{name:'Pec Deck', w:135, days:7}}, 'delta')") === null && /“Pec Deck” is not a lift you train/.test(ev("agRejectReason({type:'liftReset', payload:{name:'Pec Deck', w:135, days:7}}, 'delta')")));
+    const logs0 = ev('JSON.stringify(S.logs)'), split0 = ev('JSON.stringify(S.split)'), hist0 = ev('historyFor(' + q(FLY) + ').length');
+    const V = (fx, who) => J('agValidateFix(' + q(fx) + ', ' + q(who || 'delta') + ')');
+    const VS = (fx, who) => J('agValidateFixShape(' + q(fx) + ', ' + q(who || 'delta') + ')');
+    const WHY = (fx, who) => ev('agRejectReason(' + q(fx) + ', ' + q(who || 'delta') + ')');
+    const add = (name, day) => ({type: 'addEx', payload: {name, day}});
+    const swp = (from, to) => ({type: 'swapEx', payload: {from, to}});
+    const cv = (name, inp, who) => { w.__vbInp = inp; return J('coachValidateAction(' + q(name) + ', window.__vbInp, ' + q(who || 'delta') + ')'); };
+    // --- the nightly queue: addEx ---
+    const ALIASES = ['Pec Dec', 'Pec Deck', 'Pec Deck Fly', 'Pec Dec Fly', 'Pec Dec Machine', 'Machine Chest Fly', 'Machine Fly', 'Pec Fly Machine'];
+    ALIASES.forEach(n => ok('queue: adding "' + n + '" to D1, which holds Chest Fly Machine, is refused, and the reason names both',
+      V(add(n, 'D1')) === null && VS(add(n, 'D1')) === null && WHY(add(n, 'D1')) === 'Chest Fly Machine is already on D1 (“' + n + '” is the same lift under another name)', WHY(add(n, 'D1'))));
+    ok('queue: adding Chest Fly Machine itself to D1 is refused as it always was, with no alias note', V(add(FLY, 'D1')) === null && WHY(add(FLY, 'D1')) === 'Chest Fly Machine is already on D1');
+    ALIASES.forEach(n => ok('queue: adding "' + n + '" to D5 goes through under HIS spelling, so it is one lift with one history',
+      q(V(add(n, 'D5'))) === q({type: 'addEx', payload: {name: FLY, day: 'D5'}}), q(V(add(n, 'D5')))));
+    ok('queue: a cable fly, a reverse pec deck and a dumbbell fly are other lifts: each still goes onto D1 under its own name',
+       q(V(add('Cable Fly', 'D1'))) === q({type: 'addEx', payload: {name: 'Cable Fly', day: 'D1'}}) && q(V(add('Reverse Pec Deck', 'D1'))) === q({type: 'addEx', payload: {name: 'Reverse Pec Deck', day: 'D1'}}) &&
+       q(V(add('Dumbbell Fly', 'D1'))) === q({type: 'addEx', payload: {name: 'Dumbbell Fly', day: 'D1'}}) && q(V(add('Chest Fly', 'D1'))) === q({type: 'addEx', payload: {name: 'Chest Fly', day: 'D1'}}));
+    ok('queue: a name with a coaching note is still cleaned first, then read as the family', q(V(add('Pec Deck (3x12, RPE 8)', 'D5'))) === q({type: 'addEx', payload: {name: FLY, day: 'D5'}}) && V(add('Pec Deck (3x12, RPE 8)', 'D1')) === null);
+    // --- the nightly queue: swapEx (the shape; with the Selector on, a permanent swap also needs grounds, which is agConflict's) ---
+    ok('queue: swapping Chest Fly Machine for an alias of itself is refused as swapping it for itself',
+       ALIASES.every(n => VS(swp(FLY, n)) === null && V(swp(FLY, n)) === null) && WHY(swp(FLY, 'Pec Deck')) === 'it swaps Chest Fly Machine for itself (“Pec Deck” is the same lift under another name)', WHY(swp(FLY, 'Pec Deck')));
+    ok('queue: swapping bench for an alias would put the machine on D1 twice: refused, and the clash is named as his lift',
+       ALIASES.every(n => VS(swp('Barbell Bench Press', n)) === null) && ev("agSwapClashDay('Barbell Bench Press', 'Chest Fly Machine')") === 'D1' && ev("agSwapClashDay('Barbell Bench Press', 'Pec Deck')") === 'D1' &&
+       WHY(swp('Barbell Bench Press', 'Pec Dec Machine')) === 'Chest Fly Machine is already on D1, the same day as Barbell Bench Press (“Pec Dec Machine” is the same lift under another name)', WHY(swp('Barbell Bench Press', 'Pec Dec Machine')));
+    ok('queue: a swap on another day is still a well-formed swap, to his spelling', q(VS(swp('Cable Fly', 'Pec Deck'))) === q({type: 'swapEx', payload: {from: 'Cable Fly', to: FLY}}) &&
+       q(VS(swp('JM Press', 'Cable Fly'))) === q({type: 'swapEx', payload: {from: 'JM Press', to: 'Cable Fly'}}) && ev("agSwapClashDay('JM Press', 'Cable Fly')") === null);
+    ok('queue: the plain reasons read as they did (a lift already on the day, by its own name)', VS(swp('Lat Pulldown', 'Incline Dumbbell Curl')) === null && WHY(swp('Lat Pulldown', 'Incline Dumbbell Curl')) === 'Incline Dumbbell Curl is already on D2, the same day as Lat Pulldown' &&
+       WHY(swp('Lat Pulldown', 'lat pulldown')) === 'it swaps Lat Pulldown for itself');
+    // --- a split that ALREADY holds two names of the family (the rewrite alone would pick the other one) ---
+    ev('S.split.D1.exercises = [{name:"Barbell Bench Press", inc:5}, {name:"Pec Deck", inc:15}, {name:"JM Press", inc:5}]; S.split.D5.exercises.push({name:' + q(FLY) + ', inc:15});');
+    ok('two aliases in the split: his spelling is the one in a split that he logged last (Chest Fly Machine), not the unlogged one', ev("exFamilyTrained('Machine Fly')") === FLY && ev("exAcceptAdd('Machine Fly')") === FLY && ev("exFamilyTrained('Pec Deck')") === '' && ev("exAcceptAdd('Pec Deck')") === 'Pec Deck');
+    ok('two aliases in the split: adding a third spelling to D1 is refused because Pec Deck is there (the same LIFT, not the same string)',
+       V(add('Machine Fly', 'D1')) === null && WHY(add('Machine Fly', 'D1')) === 'Pec Deck is already on D1 (“Machine Fly” is the same lift under another name)', WHY(add('Machine Fly', 'D1')));
+    ok('two aliases in the split: and to D5 because Chest Fly Machine is there', V(add('Machine Fly', 'D5')) === null && V(add('Pec Deck', 'D5')) === null && /Chest Fly Machine is already on D5/.test(WHY(add('Pec Deck', 'D5'))), WHY(add('Pec Deck', 'D5')));
+    ok('two aliases in the split: a swap that would leave both on one day is refused', VS(swp('JM Press', FLY)) === null && ev("agSwapClashDay('JM Press', " + q(FLY) + ")") === 'D1' && /Pec Deck is already on D1, the same day as JM Press/.test(WHY(swp('JM Press', FLY))), WHY(swp('JM Press', FLY)));
+    ok('two aliases in the split: swapping one for the other is not a swap (that is a rename, his own tool): refused as swapping it for itself',
+       VS(swp('Pec Deck', FLY)) === null && V(swp('Pec Deck', FLY)) === null && WHY(swp('Pec Deck', FLY)) === 'it swaps Pec Deck for itself (“Chest Fly Machine” is the same lift under another name)', WHY(swp('Pec Deck', FLY)));
+    ok('two aliases in the split: a chat card adding a third spelling to D1 is refused the same way (the lift, not the string)',
+       (r => r.ok === false && r.error === 'Pec Deck is already on D1 (“Machine Fly” is the same lift under another name).')(cv('add_exercise_permanent', {day: 'D1', exercise: 'Machine Fly'})), q(cv('add_exercise_permanent', {day: 'D1', exercise: 'Machine Fly'})));
+    ok('two aliases in the split: and a chat swap that would leave both on D1', (r => r.ok === false && /^Pec Deck is already on D1/.test(r.error))(cv('swap_exercise_permanent', {day: 'D1', from: 'JM Press', to: FLY})) &&
+       (r => r.ok === false && r.error === 'Chest Fly Machine is the lift being swapped out (“Pec Deck” is the same lift under another name).')(cv('swap_exercise_permanent', {day: 'D1', from: 'Pec Deck', to: FLY})), q(cv('swap_exercise_permanent', {day: 'D1', from: 'JM Press', to: FLY})) + q(cv('swap_exercise_permanent', {day: 'D1', from: 'Pec Deck', to: FLY})));
+    ok('two aliases in the split: the name editor lists them as possible duplicates, to merge by hand', J('exDupeGroups()').some(g => g.map(u => u.name).sort().join('|') === 'Chest Fly Machine|Pec Deck'), q(J('exDupeGroups()').map(g => g.map(u => u.name))));
+    ok('editor: the old key still pairs a reordered name, and a cable fly is in no group with the machine', ev("exDupeKey('Machine Leg Curl') === exDupeKey('Leg Curl Machine') && exDupeKey('Cable Fly') !== exDupeKey('Chest Fly Machine') && exDupeKey('Pec Deck') === exDupeKey('Machine Flyes')") === true);
+    ev('S.split = ' + q(SPLIT) + ';');
+    // --- ingest, and a request that was queued before this build ---
+    ev("agState().proposals = []; agIngest(agState(), 'delta', {proposals:[{title:'Add Chest Fly Machine to D5', reasoning:'r', fix:" + q(add(FLY, 'D5')) + "}]});" +
+       "agIngest(agState(), 'delta', {proposals:[{title:'Add Pec Dec Machine to D5', reasoning:'r', fix:" + q(add('Pec Dec Machine', 'D5')) + "}]});");
+    const pend = J('agPending().map(function(p){ return [p.title, p.fix.payload.name, p.fix.payload.day]; })');
+    ok('ingest: "Add Chest Fly Machine to D5" then "Add Pec Dec Machine to D5" is ONE waiting request, under his spelling', pend.length === 1 && pend[0][1] === FLY && pend[0][2] === 'D5', q(pend));
+    ev("agState().proposals = []; agIngest(agState(), 'delta', {proposals:[{title:'Add Pec Dec Machine to D1', reasoning:'r', fix:" + q(add('Pec Dec Machine', 'D1')) + "}]});");
+    ok('ingest: "Add Pec Dec Machine to D1" never reaches the queue', J('agPending()').length === 0);
+    ev("agState().proposals = [{id:'vbOld', agent:'delta', title:'Add Pec Dec Machine to D1', reasoning:'r', fix:" + q(add('Pec Dec Machine', 'D1')) + ", created:'2026-12-12', expires:'2026-12-19', status:'pending'}]; agApprove('vbOld');");
+    ok('approve: a request queued before this build fails at his tap, says why, and the split is as it was',
+       ev("agState().proposals[0].status") === 'failed' && /no longer valid: Chest Fly Machine is already on D1/.test(ev("agState().proposals[0].error")) && ev('JSON.stringify(S.split)') === split0, ev("agState().proposals[0].error"));
+    ev('agState().proposals = [];');
+    // --- the sharp rule cannot be dodged by the spelling the validator settles on ---
+    ev("S.pain = [{id:'vbp', date:'2026-12-10', exercise:'Peck Deck', level:3, area:'shoulder'}];");
+    ok('sharp: a sharp flag logged under one spelling refuses an add under another (the family is read, not the string)',
+       ev("agSharpNear('Chest Fly Machine')") === '' && ev("agSharpNearAdd('Chest Fly Machine')") === 'Peck Deck' && V(add('Machine Fly', 'D5')) === null && /no added volume for Chest Fly Machine: Peck Deck was flagged sharp/.test(WHY(add('Machine Fly', 'D5'))), WHY(add('Machine Fly', 'D5')));
+    ok('sharp: and a lift outside the family is judged as it always was', ev("agSharpNearAdd('Lat Pulldown')") === ev("agSharpNear('Lat Pulldown')") && q(V(add('Seated Cable Row', 'D5'))) === q({type: 'addEx', payload: {name: 'Seated Cable Row', day: 'D5'}}));
+    ev('S.pain = [];');
+    // --- chat cards (every agent's, and LIVE DELTA's: the one validator) ---
+    ALIASES.forEach(n => ok('chat: a card adding "' + n + '" to D1 is refused, naming his lift', (r => r.ok === false && r.error === 'Chest Fly Machine is already on D1 (“' + n + '” is the same lift under another name).')(cv('add_exercise_permanent', {day: 'D1', exercise: n})),
+      q(cv('add_exercise_permanent', {day: 'D1', exercise: n}))));
+    ok('chat: on D5 the card is for his spelling', (r => r.ok === true && r.inp.exercise === FLY)(cv('add_exercise_permanent', {day: 'D5', exercise: 'Pec Dec Machine'})) && (r => r.ok === true && r.inp.exercise === 'Cable Fly')(cv('add_exercise_permanent', {day: 'D1', exercise: 'Cable Fly'})));
+    ok('chat: adding a lift already on the day reads as it did', cv('add_exercise_permanent', {day: 'D1', exercise: 'JM Press'}).error === 'JM Press is already on D1.');
+    ok('chat: a swap to an alias on a day that holds the machine is refused', (r => r.ok === false && r.error === 'Chest Fly Machine is already on D1 (“Pec Deck” is the same lift under another name).')(cv('swap_exercise_permanent', {day: 'D1', from: 'Barbell Bench Press', to: 'Pec Deck'})),
+       q(cv('swap_exercise_permanent', {day: 'D1', from: 'Barbell Bench Press', to: 'Pec Deck'})));
+    ok('chat: swapping the machine for an alias of itself is refused, and the card says a rename is not a swap',
+       (r => r.ok === false && r.error === 'Chest Fly Machine is the lift being swapped out (“Pec Deck” is the same lift under another name).')(cv('swap_exercise_permanent', {day: 'D1', from: FLY, to: 'Pec Deck'})), q(cv('swap_exercise_permanent', {day: 'D1', from: FLY, to: 'Pec Deck'})));
+    ok('chat: an ordinary swap still goes through, and one to an alias on another day is for his spelling',
+       cv('swap_exercise_permanent', {day: 'D1', from: 'JM Press', to: 'Cable Fly'}).ok === true && (r => r.ok === true && r.inp.to === FLY)(cv('swap_exercise_permanent', {day: 'D5', from: 'Cable Fly', to: 'Pec Deck'})));
+    ok('chat: a today-only plan logs under his spelling, and two names of the machine are one lift in it',
+       q(cv('set_today_workout', {day: 'D1', exercises: ['Barbell Bench Press', 'Pec Deck', 'Machine Fly (3x12, RPE 8)', 'Cable Fly', 'Reverse Pec Deck']}).inp.exercises) === q(['Barbell Bench Press', FLY, 'Cable Fly', 'Reverse Pec Deck']),
+       q(cv('set_today_workout', {day: 'D1', exercises: ['Barbell Bench Press', 'Pec Deck', 'Machine Fly (3x12, RPE 8)', 'Cable Fly', 'Reverse Pec Deck']})));
+    ok('chat: a rename is the merge tool and is NOT remapped: "rename Chest Fly Machine to Pec Deck" is still a rename',
+       (r => r.ok === true && r.inp.from === FLY && r.inp.to === 'Pec Deck')(cv('rename_exercise', {from: FLY, to: 'Pec Deck'}, 'charlie')), q(cv('rename_exercise', {from: FLY, to: 'Pec Deck'}, 'charlie')));
+    // A strength block ahead (Dec 21 to 23), its own split; the permanent split is still what he trains today.
+    const BL = names => names.map(n => ({name: n, inc: 5}));
+    ev("mesoState().active = " + q({startedAt: '2026-10-05', startKey: '2026-10-05',
+      weeks: [{type: 'hyp', name: 'hyp', blockId: 'bh', startKey: '2026-12-14', endKey: '2026-12-20', days: 7, n: 1, repLo: 0, repHi: 0, rpeLo: 0, rpeHi: 0, cycle: 1},
+              {type: 'str', name: 'str', blockId: 'bs', startKey: '2026-12-21', endKey: '2026-12-23', days: 3, n: 2, repLo: 0, repHi: 0, rpeLo: 0, rpeHi: 0, cycle: 1}],
+      splits: {bs: {status: 'approved', rotation: ['S1', 'S2', 'REST'], rationale: [],
+        split: {S1: {name: 'Squat', exercises: BL(['Barbell Back Squat', 'Romanian Deadlift'])}, S2: {name: 'Press', exercises: BL(['Barbell Bench Press', 'Pec Deck Machine'])}}}}}) + ";");
+    ok('chat: the fixture has a strength block ahead with its own split, not in force', !!J('mesoEditBlock()') && ev('baseSplitObj() === S.split') === true);
+    ok('chat: a block-day card for an alias of a lift already on that day is refused', (r => r.ok === false && r.error === 'Pec Deck Machine is already on S2 of the strength block (“Machine Fly” is the same lift under another name).')(cv('set_block_lift', {day: 'S2', exercise: 'Machine Fly'})),
+       q(cv('set_block_lift', {day: 'S2', exercise: 'Machine Fly'})));
+    ok('chat: and on another day of the block, because a lift sits on one day of a block', (r => r.ok === false && /Pec Deck Machine is already on S2 of the strength block; a lift sits on one day of a block\./.test(r.error))(cv('set_block_lift', {day: 'S1', exercise: 'Pec Fly Machine'})),
+       q(cv('set_block_lift', {day: 'S1', exercise: 'Pec Fly Machine'})));
+    ev("mesoState().active.splits.bs.split.S2.exercises = " + q(BL(['Barbell Bench Press'])) + ";");
+    ok('chat: with no machine in the block, the card puts it there under his spelling', (r => r.ok === true && r.inp.exercise === FLY && r.inp.day === 'S2')(cv('set_block_lift', {day: 'S2', exercise: 'Pec Dec'})), q(cv('set_block_lift', {day: 'S2', exercise: 'Pec Dec'})));
+    ev("mesoState().active = null;");
+    // --- the candidate lists the app hands out (where the alias came from) ---
+    const cand = (from, ex) => J('swapCandidates(' + q(from) + ', {exclude:' + q(ex || []) + '}).map(function(r){ return r.name; })');
+    const PROG = J('selProgrammed()');
+    ok('candidates: the pool knows "Pec Deck Fly" (it is a built-in name), so this is a live case', J('allKnownExerciseNames()').indexOf('Pec Deck Fly') >= 0 && ev("swapScore('Chest Fly Machine', 'Pec Deck Fly')") >= 80);
+    ok('candidates: no alias is offered as a replacement for the machine itself', cand(FLY, PROG).length > 0 && cand(FLY, PROG).every(n => fam(n) === '') && cand(FLY, []).every(n => fam(n) === ''), q(cand(FLY, PROG)));
+    ok('candidates: nor for another lift while the machine is programmed (it is excluded, so its aliases are)', cand('Cable Fly', PROG).every(n => fam(n) === '') && cand('Barbell Bench Press', PROG).every(n => fam(n) === ''), q(cand('Cable Fly', PROG)));
+    ev('S.logs.push(' + q(L('2026-09-01', 'D1', 'Pec Deck', [[120, 12], [120, 10]])) + ');');
+    const open = cand('Barbell Bench Press', []);
+    ok('candidates: with nothing excluded the family is ONE row, under the name he trains most (not two rows for one machine)', open.filter(n => fam(n) !== '').length === 1 && open.filter(n => fam(n) !== '')[0] === FLY, q(open));
+    // A leftover logged more recently than his lift, but in no split: the spelling in his split still wins.
+    ev('S.logs.push(' + q(L('2026-12-10', 'D5', 'Machine Fly', [[140, 12], [140, 11]])) + ');');
+    ok('his spelling: the name in his split wins over a leftover logged more recently under another name', ev("exFamilyTrained('Pec Dec')") === FLY && ev("exAcceptAdd('Machine Fly')") === FLY &&
+       q(V(add('Pec Dec', 'D5'))) === q({type: 'addEx', payload: {name: FLY, day: 'D5'}}), ev("exFamilyTrained('Pec Dec')"));
+    ev("S.logs = S.logs.filter(function(l){ return !l.entries.some(function(e){ return e.exercise === 'Machine Fly'; }); });");
+    ok('history: a log under "Pec Deck" is not merged into Chest Fly Machine (two names stay two histories until he merges them)', ev('historyFor(' + q(FLY) + ').length') === hist0 && ev("historyFor('Pec Deck').length") === 1);
+    ev("S.logs = S.logs.filter(function(l){ return !l.entries.some(function(e){ return e.exercise === 'Pec Deck'; }); });");
+    ok('selector: its candidates for the machine carry no alias, so no trial can start with one', J('selCandidates(' + q(FLY) + ')').every(c => fam(c.name) === '') && J('selCandidates(' + q(FLY) + ')').length > 0, q(J('selCandidates(' + q(FLY) + ')').map(c => c.name)));
+    ok('swap trial: starting one with an alias as the stand-in is refused (his own tap and an agent’s request share the check)',
+       /“Pec Deck Fly” is not one of the app’s candidates for Chest Fly Machine/.test(J('swtCheck(' + q(FLY) + ", 'Pec Deck Fly', false)").why || '') && /not one of the app’s candidates/.test(J('swtCheck(' + q(FLY) + ", 'Pec Dec Machine', false)").why || '') &&
+       V({type: 'experiment', payload: {template: 'swapTrial', lift: FLY, to: 'Pec Deck Fly', sessions: 3, hypothesis: 'The pec deck may move better than the fly machine.'}}) === null, q(J('swtCheck(' + q(FLY) + ", 'Pec Deck Fly', false)")));
+    // The agents' summary: the stall line for the machine lists candidates, and none is the machine under another name.
+    ev("plateauWatch = function(){ return [{lift:" + q(FLY) + ", lvl:'amber', word:'holding', state:'holding', sig:[], flatRun:4, pctPerWeek:0}]; };");
+    const intel = ev('intelSummary()');
+    const stall = (intel.split('\n').find(l => l.indexOf('  ' + FLY + ': ') === 0 && /Levers, in this order/.test(l)) || '');
+    ok('summary: the stall line for Chest Fly Machine offers swap candidates, and none of them is the same machine', /\(3\) a swap \((candidates not already in his split: [^)]+|no candidate outside his current split)\)/.test(stall) && !/Pec Dec|Pec Deck|Pec Fly|Machine Fly/i.test(stall), stall || intel.slice(0, 400));
+    ev("plateauWatch = function(){ return []; };");
+    // Investigation's accessory pool holds "Pec Fly Machine": never suggested beside the machine he trains.
+    ok('investigation: the pool still holds the alias (so the check is what keeps it out)', J('INV_ACC_POOL.Chest').indexOf('Pec Fly Machine') === 1 && J('INV_ACC_POOL.Chest')[0] === 'Cable Fly');
+    ok('investigation: with Cable Fly and Chest Fly Machine in the split, the Chest suggestion skips "Pec Fly Machine"', ev("invSuggestAccessory('Chest')") === 'Incline Dumbbell Press' && ev('invSuggestSwap(' + q(FLY) + ')') === 'Incline Dumbbell Press' && ev("invSuggestSwap('Cable Fly')") === 'Incline Dumbbell Press');
+    ev("S.split.D1.exercises = S.split.D1.exercises.filter(function(x){ return exName(x) !== " + q(FLY) + "; });");
+    ok('investigation: once he no longer trains the machine, the pool’s name is offered again', ev("invSuggestAccessory('Chest')") === 'Pec Fly Machine');
+    ev('S.split = ' + q(SPLIT) + ';');
+    ev("invState().flags = [{id:'vbf', cat:'split', key:'split', severity:'yellow', title:'Chest volume light', findings:['Chest: 8 sets last week (guide: 10–20).'], status:'active', source:'auto', created:'2026-12-08', updated:'2026-12-08'," +
+       " fix:{label:'Add Pec Fly Machine to your split', desc:'d', type:'addEx', payload:{name:'Pec Fly Machine', group:'Chest'}}}]; invApplyFix('vbf');");
+    const fl = J('invState().flags[0]');
+    ok('investigation: a flag raised before this build ("Add Pec Fly Machine") does not add a second lift at his tap; the fix is withdrawn and the flag says why',
+       ev('JSON.stringify(S.split)') === split0 && fl.status === 'active' && fl.fix === null && /Not applied: Pec Fly Machine is the same lift as Chest Fly Machine, which is already in your split\./.test(fl.findings[fl.findings.length - 1]), q(fl));
+    ev("invState().flags = [{id:'vbg', cat:'split', key:'split', severity:'yellow', title:'Back volume light', findings:['x'], status:'active', source:'auto', created:'2026-12-08', updated:'2026-12-08'," +
+       " fix:{label:'Add Seated Cable Row to your split', desc:'d', type:'addEx', payload:{name:'Seated Cable Row', group:'Back'}}}]; invApplyFix('vbg');");
+    ok('investigation: an ordinary add is applied at his tap as it always was', J('invState().flags[0]').status === 'applied' && J("Object.keys(S.split).map(function(d){ return S.split[d].exercises.map(exName); })").some(a => a.indexOf('Seated Cable Row') >= 0));
+    ev('S.split = ' + q(SPLIT) + '; invState().flags = [];');
+    ok('nothing here wrote history or the split: the logs and the split are byte-identical to before the first validator call', ev('JSON.stringify(S.logs)') === logs0 && ev('JSON.stringify(S.split)') === split0 && ev('historyFor(' + q(FLY) + ').length') === hist0 && hist0 === 4);
+    ok('no switch: none of the three items registered a V5/V6 switch', ['expChip', 'charlie', 'chestFly', 'family', 'exFamily'].every(k => ev('ovHas(' + q(k) + ')') === false));
+    await tick();
+  } catch (e) {
+    ok('V6 stage B section (chip, CHARLIE, chest-fly key)', false, e.stack);
+  } finally {
+    orgBack();
+    ev("try{ var g = window.__vbG; todayKey = g.tk; plateauWatch = g.pw; predLifts = g.pl; scheduledDayFor = g.sd; save = g.save; callClaudeWithData = g.ccwd; live = g.live; subOpen = JSON.parse(g.sub);" +
+       " if(g.ui === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, g.ui);" +
+       // The repaint first (so no screen keeps this section's fixture), then S once more: a render may lazily create a key.
+       " S = JSON.parse(window.__vbS); try{ setMode(g.mode); showMainTab(g.tab); }catch(e2){} S = JSON.parse(window.__vbS);" +
+       " delete window.__vbS; delete window.__vbG; delete window.__vbSys; delete window.__vbInp; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

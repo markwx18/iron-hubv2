@@ -362,14 +362,19 @@ prompt and its chat only ("SUPERVISOR'S SHEET"), so no other agent pays for it:
 - the last `SV_DAYS` (14) against the plan, today never a miss; a day he trained is judged by its log's `scheduled`
   (what was planned then), a missed day by the schedule as it stands now; rest-day sessions; a day trained as another;
 - a weekday missed at least twice and half the time over 4 weeks, the one finding a schedule fix answers;
-- this week from Monday, the streak, start times against `S.fuel.workoutTime` (`SV_LATE_MIN`), and length against
-  each day's own usual (the density rule);
+- this week from Monday, the streak, and length against each day's own usual (the density rule). Until 2026-12-13 it
+  also read start times against `S.fuel.workoutTime` (`SV_LATE_MIN`, "Start time: median ... N started more than 45
+  min late"); he asked for that to go (V6, "CHARLIE's remit"), and the computation, the constant and the line went
+  with it;
 - the books: last weigh-in, intake days, check-ins and effort taps on sessions, sessions never ended, WHOOP days;
 - what waits on him (requests and the oldest, the question, the stock check, the Sunday check-in), the week he
   described against what happened, and the plumbing (the relay's note, this device's sync, the month's spend).
 
 It changes no fix shape: CHARLIE still proposes only `schedule` / `cycleSchedule`. The brief says a day he tagged on
 Sunday is not slacking, and a slip is raised once.
+
+Since 2026-12-13 (V6, `v6b`) its remit reads: consistency and overall recovery, the schedule and logistics (gym days,
+trips and holds), time in the gym, and staying on track. Words only; the story is under V6, "CHARLIE's remit".
 
 Nightly at 9 PM, CHARLIE/DELTA/ECHO run **in parallel**, each with its own prompt and its
 own allowed fix shapes (`AG_ROLE_BRIEF`, `AG_FIX_MENU`), then ZULU runs on their output and
@@ -3976,3 +3981,175 @@ labels in every phase (the six above and the calendar); the generator following 
 (in the helper, in the hint, in each tree); the block ahead with today's ranges, reworded with the switch off, reading
 strength mode by name, forgetting Form Focus, forgetting an experiment; and no rule while `engine2` is on (each tree) or
 `engine2`'s stall branch first (both).
+
+### V6 stage B: the experiment chip, CHARLIE's remit, one key for the chest-fly machine (2026-12-13, `v6b`)
+
+Three small items from his V6 list (1, 5 and 6), one build. None changes a prescription, adds a model call, a tool, a fix
+type or a write path, so none has a switch in `OV`.
+
+**Item 1, the experiment chip sat on the plateau chips.** His screenshot of Today showed the EXPERIMENT card touching the
+"+ 1 falling · 5 holding" chip above it. With Organization on, both live in the "Details & raw data" fold, and a fold's body
+(`.sub.grp > .sub-body`) is a plain block: the 14px column gap that `.cc-main` gives the old layout never reaches inside
+it, so the chip stood flush on the chips above it (and the "Plateau watch" heading flush on the block above that).
+`expChipHTML()` returned a bare `button.cc-exp` with no margin of its own.
+
+Now `expChipHTML(opts)` returns ONE wrapper, `div.cc-exps`, holding a `button.cc-exp` for each running experiment (today
+that is at most one, `expActive()`; `opts.list` lets a later stage hand it several), and `''` when none run. The button is
+unchanged: its class, its glyph, its lines, its progress segments. In the fold (`homeZonesHTML()`, `opts.head`) it gets its
+own heading, "Experiments", in the pattern "Plateau watch" uses (`div.cc-head > span.dash-sec`). The gap is CSS scoped to
+`#home .sub-body`: 20px above the Experiments heading, 8px between a heading and what follows it, 8px between chips. Nothing
+puts a margin on `.cc-exps` itself, because the old layout (Organization off) draws the wrapper straight into `.cc-main`,
+whose gap is already there. The same three rules give every heading in that fold 16px above and 8px below (they were 0 and
+0), which is the map's recommended CSS and is why "Plateau watch" no longer sits on the deload line either.
+
+The chip also opened the wrong screen. It called `showReviewTab('ops')` always; with Organization on the experiments card is
+drawn on Outlook (`hub_out`), so the tap landed on a view without it. It now opens `orgOn() ? 'hub_out' : 'ops'`.
+
+**Checked in a real browser** (headless Chrome over CDP, a fresh local state with one running experiment and a watch
+showing "+ 1 falling · 5 holding", every outside request blocked, nothing saved; the before build is `a68c465`'s
+`index.html`). `getBoundingClientRect()`, bottom of `#home .cc-chips` to the top of what follows:
+
+| | 393px | 320px |
+|---|---|---|
+| before: chips to the experiment chip | 0 | 0 |
+| after: chips to the "Experiments" heading | 20 | 20 |
+| after: heading to the chip | 8 | 8 |
+| after: chips to the chip itself (20 + the 19.38px heading + 8) | 47.38 | 47.38 |
+| old layout (Organization off), block above to the chip, before and after | 26 and 26 | 26 and 26 |
+
+No horizontal overflow at either width, and the chip is inside the viewport. The web font's request is blocked in that
+run, so the heading's 19.38px may differ on his phone; the gaps are margins and do not depend on it. Not changed: the
+fold's first heading still starts flush under the fold's own bar (there is no rule for a first child). Not measured: the
+second look (Gunmetal, off), whose own rules name `.cc-main > .cc-head` and so do not reach into the fold.
+
+**Item 5, CHARLIE's remit.** His words: consistency and overall recovery; scheduling and logistics (gym planning, trips and
+holds); time in the gym; staying on track; and stop reading when he starts. Four texts changed and nothing else:
+`AG_ROLE_BRIEF.charlie` (still opening "You are CHARLIE, the supervisor.", which the suite's stubs route on; every
+behaviour sentence from 2026-10-19 kept word for word), CHARLIE's one line in `agSharedBrief()`, `AGENTS.charlie.role`
+("Consistency, recovery, schedule and logistics": it is the fence in the chat prompt, so it keeps the word "schedule"),
+and the parenthesis in ZULU's chat prompt.
+
+The start-time read is gone entirely: the brief's "does he start when he said he would", the sheet's "Start time: median
+… against a set workout time of …; N started more than 45 min late" line, the `o.start` computation in `svSheet()`, the
+constant `SV_LATE_MIN` and the helper `svClock()` (nothing else used either). The fixture in the 2026-10-19 section still
+has timed starts and a set workout time, and its two assertions are now the opposite: nothing is counted, no line is
+written.
+
+It is WORDS ONLY, and three choices keep it that way:
+- **No new data reaches any prompt.** The sheet's lines are the ones it had, less one; the suite checks every line of
+  `svContextLine()` against the list. In particular there is no recovery reading on the sheet. The brief says overall
+  recovery is CHARLIE's to watch as a trend, that it may look it up with the read tools it already had when a Standard or
+  the sheet points at it, that it says only what the app's numbers show and never a cause, and that what he lifts on a low
+  day stays DELTA's. Whether CHARLIE should get a recovery line of its own is his decision (a new line is new data in a
+  paid prompt).
+- **Time in the gym is the Session length line.** The sheet already compares each timed session with that day's own usual;
+  the brief names that line as CHARLIE's one read. Nothing says "past the rest timer": there is no data line for rests.
+- **Its powers did not grow.** `AG_FIX_ALLOWED.charlie` is still `schedule` and `cycleSchedule`, `CHAT_LANES.charlie` the
+  same eleven cards; the suite pins both lists and checks the boundary still refuses a deload, a reset, a calorie change,
+  an add, a swap, a set count and an experiment from CHARLIE. The brief adds that a hold is not a reason for a schedule fix.
+
+Left as they are, for him to decide: `HUB_ROLE.charlie` still reads "Logistics" on the Hub's lane; HOTEL's tile still has
+its "Usual start, last 28 days" row (it computes its own and never reached a prompt); `EVD_ROLE.charlie` is still
+`['sleep']`.
+
+**Measured on his Dec 5 state** (every prompt the build sends, both builds, the clock at 9 PM that day; messages and tool
+definitions identical in all eight):
+
+| Prompt (system, characters) | before | after | |
+|---|---|---|---|
+| CHARLIE, nightly | 27,780 | 28,180 | +400: the brief +485, the shared line +42, the Start time line −127 |
+| CHARLIE, chat | 20,258 | 20,171 | −87: the shared line +42, the role −2, the Start time line −127 |
+| DELTA, nightly / chat | 48,240 / 34,711 | 48,282 / 34,753 | +42 each, the shared line |
+| ECHO, nightly / chat | 35,902 / 28,371 | 35,944 / 28,413 | +42 each, the shared line |
+| ZULU, nightly | 39,731 | 39,773 | +42, the shared line |
+| ZULU, chat | 39,055 | 39,055 | one parenthesis reworded, the same length |
+
+A line diff of each pair shows only those lines. The line that went read "Start time: median 4:18 PM over the last 19
+sessions against a set workout time of 4:30 PM; 4 started more than 45 min late." One cost to know: the new sentence lets
+CHARLIE look recovery up with a read tool on a night the sheet or a Standard points at it, which can add a tool round to
+that night's call.
+
+**Item 6, one key for the chest-fly machine.** He trains "Chest Fly Machine". The app also knows "Pec Deck Fly" (a built-in
+name in `EX_MUSCLES`, so it is always in `allKnownExerciseNames()`), and Investigation's accessory pool holds "Pec Fly
+Machine". Every "is it already there?" check compared strings (`invNormName()`), so the same machine under another name
+passed as a different lift: the stall line could offer "Pec Deck Fly" as a swap for a stalled Chest Fly Machine, the
+Selector listed it as a candidate for a trial, an agent could add "Pec Dec Machine" to the day that already holds the
+machine, and Investigation suggested "Add Pec Fly Machine to your split" beside it (on his Dec 5 state
+`invSuggestAccessory('Chest')` still answered "Pec Fly Machine").
+
+`exFamilyKey(name)` answers `'chest-fly-machine'` for a pec dec / pec deck in any spelling ("Pec Dec", "Pec-Deck", "Pecdeck",
+"Peck Deck", "Pec Decks", with or without "Fly" or "Machine") and for a fly ON a machine ("Chest Fly Machine", "Machine
+Chest Fly", "Machine Fly", "Pec Fly Machine", "Seated Machine Fly", "Machine Flyes"), and `''` for everything else. Two
+guards run first, each token anchored with `\b`: a reverse, rear or delt name (the same machine turned round is a different
+lift: "Reverse Pec Deck", "Rear Delt Fly Machine", his own "Incline Prone Reverse Fly"), and a cable, dumbbell, kettlebell,
+band, incline, decline, crossover or press name. Bare "Chest Fly", "Pec Fly" and "Butterfly" are OUT on purpose: without a
+machine or a deck in the name the app cannot tell which lift is meant. `exSameLift(a, b)` is the same name or the same
+family. The suite has one assertion per name, 20 in and 30 out, including names that carry the family's own words and a
+guard word ("Cable Fly Machine", "Incline Machine Fly", "Machine Fly Press", "Delt Fly Machine") and "Spec Deck" for the
+anchors. `delts?` in the first guard is an addition to the map's table, for "Delt Fly Machine".
+
+Where it is used, each one a tightening:
+- **The queue** (`agValidateFixShape()`, and `agRejectReason()` with the same calls). A name an agent may ADD goes through
+  `exAcceptAdd()`: `exAcceptName()`, then the spelling of that family he already trains (`exFamilyTrained()`: a name in a
+  split first, then the most recently logged, then the most sessions; a leftover with a coaching note is never taken). So
+  `addEx "Pec Dec Machine"` on a day that holds the machine is refused ("Chest Fly Machine is already on D1 (“Pec Dec
+  Machine” is the same lift under another name)"), and on another day it is a request for Chest Fly Machine: one lift, one
+  history. `swapEx` to an alias of the lift itself is "it swaps X for itself"; to an alias of a lift on the same day,
+  the clash (`agSwapClash()`, which names the lift there; `agSwapClashDay()` is its day). Two requests for the same add
+  under two names are one request in the queue. A request queued before this build fails at his tap with the reason.
+- **Nothing that was refused before now passes.** `agResolveExName()`, `invNormName()` and `historyFor()` are untouched:
+  a `liftReset` or a set count aimed at "Pec Deck" is still refused as not a lift he trains, and a log under another
+  name is still another history until he merges the names. One corner follows from mapping the name: a permanent swap's
+  grounds (`agSwapNeeds()`) are asked of his spelling, so a finished trial that favoured Chest Fly Machine also covers a
+  swap proposed under an alias of it. It is the same lift and still his tap.
+- **The sharp rule follows the lift** (`agSharpNearAdd()`, used where the queue and chat ask it for an add): a sharp flag
+  under any name of the family, or near the family's reference lift (`EX_FAM_REF`), refuses the add whichever spelling
+  the validator settled on. Without it, mapping "Peck Deck" (which has no muscle read) onto his spelling could have
+  dodged a flag logged under the other name.
+- **Chat cards** (`coachValidateAction()`, so every coach and LIVE DELTA): add, swap, the strength block's lift and a
+  today-only plan take `exAcceptAdd()` and `exSameLift()`. A swap of a lift for an alias of itself is refused ("… is the
+  lift being swapped out"); a today-only list with two names of the machine keeps one. **`rename_exercise` is not
+  touched**: it is the tool that merges two names, and "rename Chest Fly Machine to Pec Deck" must stay a rename.
+- **Candidates** (`swapCandidates()`): an alias of the lift being replaced, or of anything excluded, is skipped, and two
+  names of one family share a row (the one he logs most). That one function feeds the stall line in `intelSummary()`,
+  `selCandidates()`, `swtCheck()`, LIVE's swap list and the Settings picker, so none of them offers the machine as a
+  replacement for itself and a swap trial cannot start with an alias as the stand-in.
+- **Investigation**: `invSuggestAccessory()` and `invSuggestSwap()` ask `invInSplitAs()`; `invApplyFix()` checks an add
+  or a swap at his tap, and a flag raised before this build that names an alias is not applied: its fix is withdrawn and
+  the flag gains a line saying which lift it is. A fix that names a lift exactly as the split spells it applies as before.
+- **The name editor** (`exDupeKey()`) lists two names of the family as possible duplicates, to merge by hand.
+
+**Measured on his Dec 5 state:** no prompt changes at all from this item (the agents' summary is byte-identical, 8,238
+characters; DELTA's nightly and chat contexts are identical; the Selector's line is empty on both builds). His names in the
+family: "Chest Fly Machine" only (24 sessions); "Cable Fly" (16) and "Incline Prone Reverse Fly" (23) are out, as they must
+be; no "Pec Dec" spelling is in his logs or splits, and none of his five Investigation flags carries an alias. What does
+change is what the app itself offers: "Pec Deck Fly" leaves the swap lists of six chest lifts (Bench, Incline Dumbbell
+Press, Chest Fly Machine, Cable Fly, Plate Loaded Chest Press, Plate Loaded Incline Press) and the Selector's candidates
+for four of them, and Investigation's Chest suggestion becomes "Machine Chest Press"; the other 25 lifts' lists are
+identical. The prompt that WOULD change is DELTA's and ZULU's summary on a night the watch calls Chest Fly Machine
+holding: its swap candidates would have opened with "Pec Deck Fly".
+
+Not done, on purpose (the map's T6, each his to decide because it changes a number he sees): the classifier fixes for
+these spellings. `musclesFor()` gives "Peck Deck" no muscles; `swapPattern()` is null for "Pec Dec", "Pec Dec Machine",
+"Peck Deck", "Machine Flyes" and "Butterfly Machine", so they score as unknown movements; `LIFT_FACTS`, `swapEquip()`,
+`warmIsBarbell()` and `mesoIsCompound()` have the same gaps; and `selDup()` (the Selector's same-day duplicate penalty)
+still compares movement patterns, not families. Also open: whether the pec deck and the fly machine are one unit at his
+gym (the key assumes so), and whether a bare "Chest Fly" should join.
+
+Tests: "V6: THE EXPERIMENT CHIP CLEAR OF THE PLATEAU CHIPS; CHARLIE'S REMIT WITHOUT THE START TIME; ONE KEY FOR THE
+CHEST-FLY MACHINE" (165 assertions: it pins the clock to 2026-12-14, names every day key and date, and leaves `S`
+byte-identical), plus the 2026-10-19 section's two start-time assertions inverted and one added. jsdom has no layout, so
+item 1's assertions are the branch (the wrapper, the sibling order, the fold's body as parent, the scoped CSS rules, the
+route) and say so; the pixels are the table above. The suite: 5854 passed, 0 failed, and green on all 7 moved-clock
+instants. Mutants, each red on the trimmed section with its anchor landing exactly once (48): the wrapper without its
+class; no heading in the fold; the route fixed to `ops`, and fixed to `hub_out`; the 20px rule gone; a margin on `.cc-exps`
+outside the fold; a list ignored; the start-time read back whole, and only its computation; the brief asking when he
+starts; "never a cause" dropped; time in the gym worded as the rest timer; the old role, and a role without "schedule";
+the old shared line; ZULU's old parenthesis; CHARLIE allowed a deload fix; `start_deload` in its chat lane; a recovery
+line added to the sheet; the reverse guard gone, and without `delt`; the pec deck pattern as "pec deck" only, and
+unanchored; the cable and press guard gone, and without `press`; a fly needing no "machine"; `addEx` comparing strings,
+and not mapping the name; `swapEx` not mapping, and "itself" by string; the clash by string; the sharp rule by spelling
+(in `agConflict()`, and inside `agSharpNearAdd()`); candidates offering an alias, and two rows for one family; a rename
+remapped; Investigation's two suggestions by string, and a stale alias fix applied; chat's add by string, cards not
+mapped, the self-swap allowed, the swap clash by string, a today-only list keeping both names, the block card not mapped
+and comparing strings; the editor's key without the family; and his spelling picked by date alone.

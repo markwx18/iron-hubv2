@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 5688 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5854 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -195,12 +195,14 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Screens | `renderHome()`, `renderOps()` (the Hub), `renderDesk()`, `renderSettings()`, `NAV_MODEL`, `NAV_LEGACY`, `showMainTab()` |
 | Video letter | `VL_SCENES`, `vlNums()`, `vlLineOk()`, `vlSayClean()`, `vlScript()`, `vlPromptPart()`, `vlIngest()`, `vlLetters()`, `vlOpen()` / `vlPlayTap()` / `vlSpeak()`, `vlInboxItem()`, `vlLibHTML()` |
 | Organization | `orgOn()`, `inboxItems()` / `inboxRaw()`, `inboxRowHTML()`, `inboxDo()`, `homeZonesHTML()`, `renderHubNow()` / `renderHubOut()` / `renderHubLib()`, `orgHubRepaint()`, `cbApply()`, `cbWatch()`, `uiDepth()` |
+| One lift, several names (V6) | `exFamilyKey()`, `exSameLift()`, `exFamilyTrained()`, `exAcceptAdd()`, `exAliasNote()`, `agSharpNearAdd()`, `agSwapClash()`, `invInSplitAs()`, `EX_FAM_CHEST_FLY`, `EX_FAM_REF`; the editor's `exDupeKey()` |
 | Folds and prefs | `subSection()`, `rawFold()`, `uiPref()`, `notifItems()` |
 | The look and depth | `uiLook()`, `lookOn()`, `lookApply()`, `lookSet()`, `stdWordFor()`, `stdLightsTick()`, `stdCellsHTML()`, `alertRowsFor()`, `alertBandTick()`, `lookChromeTick()`, `sqLaneOrder()`, `lookGaugesHTML()`, `DEPTH_TAGS`, `depthTagApply()`, `techEvidenceHTML()` |
 | Charts | the chart kit: `ckText()`, `ckPath()`, `ckMarks()`, `ckW()`; `anFanChartSVG()`, `lineChart()` |
 
-**Agent system:** four agents: ZULU (lead), CHARLIE (the supervisor: showing up, logging,
-logistics, schedule), DELTA (training), ECHO (nutrition and bodyweight). Model `claude-sonnet-5`,
+**Agent system:** four agents: ZULU (lead), CHARLIE (the supervisor: consistency and overall
+recovery, the schedule and logistics, time in the gym, staying on track), DELTA (training), ECHO
+(nutrition and bodyweight). Model `claude-sonnet-5`,
 declared once as `AI_MODEL`. Nightly at 9 PM the three specialists run **in parallel**, each with
 its own prompt and fix shapes, then ZULU runs on their output and writes the Daily Brief. Do not
 add `cache_control` there: nothing could read the cache.
@@ -228,6 +230,8 @@ sharp pain, **volume last** on a stalled grinding lift); a refusal names its rea
 - **Prompt instructions are not enforcement.** Anything that must be true is validated in code.
 - **Model-supplied exercise names must be resolved, never trusted** (`agResolveExName()`), and
   **a coaching note is not part of a name** (`exSplitNote()`).
+- **One machine under two names is one lift** (V6, `exFamilyKey()`, `exSameLift()`): a name an agent may ADD goes
+  through `exAcceptAdd()`, which takes his spelling of a family he trains. It only ever refuses more; see V6 below.
 - **Read-only agent output still needs a validator** (`olValidateReport()`, `agValidateDesk()`,
   `agValidateDiagnosis()`, `fcValidate()`, `planValidate()`, `ordValidate()`): a bad night costs commentary, never content.
 - **There is no write tool and there must never be one.** Data tools only read. A chat call only
@@ -928,6 +932,42 @@ moved-clock run, the story in HISTORY.md under "V6"). The Settings card is still
   for again as "build to 3"). With the switch off `mesoUpcomingBlockLine()` still lists a coming block's lifts with
   today's ranges (off must stay byte-identical).
 
+**The experiment chip, CHARLIE's remit, one key for the chest-fly machine** (built 2026-12-13, `v6b`; **no `OV` switch**:
+none of the three changes a prescription or adds a call, a tool, a fix type or a write path)
+- **Today's experiment chip is one wrapper** (`expChipHTML()`: `div.cc-exps` holding a `button.cc-exp` per running
+  experiment, `''` when none; `opts.list` for a caller with several, `opts.head` for the fold's "Experiments" heading).
+  **A fold body is a plain block, so a card in it brings its own gap**: the margins are scoped to `#home .sub-body`
+  (20px above the heading, 8px under a heading), never on `.cc-exps` itself, because the old layout's `.cc-main` already
+  has a column gap. The chip opens the screen the card is on (`orgOn() ? 'hub_out' : 'ops'`). It only reads.
+- **CHARLIE's remit is consistency and overall recovery, the schedule and logistics (gym days, trips and holds), time
+  in the gym, and staying on track.** That is WORDS: `AG_ROLE_BRIEF.charlie`, the one line in `agSharedBrief()`,
+  `AGENTS.charlie.role` (which keeps the word "schedule": it is the chat prompt's fence) and ZULU's chat line. Its
+  powers did not grow: `AG_FIX_ALLOWED.charlie` and `CHAT_LANES.charlie` are pinned by the suite.
+- **CHARLIE does not read when he starts** (his call). `svSheet()` has no `start`, `svContextLine()` no "Start time"
+  line, and `SV_LATE_MIN` and `svClock()` are gone. Do not bring it back as a "consistency" read.
+- **Time in the gym is the sheet's Session length line and nothing else.** There is no rest-timer data line, so no
+  prompt says "past the rest timer". **No recovery reading is on the sheet**: recovery is CHARLIE's to look up with
+  the read tools it already had. A new line on the sheet is new data in a prompt: ask first.
+- **One machine under two names is one lift** (`exFamilyKey()`: a pec dec / pec deck in any spelling, or a fly ON a
+  machine; never a reverse, rear-delt, cable, dumbbell, incline or press name, and never a bare "Chest Fly", "Pec Fly"
+  or "Butterfly"). Every token is anchored with `\b`. A new family is a new key and a new row in `EX_FAM_REF`, with
+  its own in and out lists in the suite.
+- **`exSameLift()` is "the same lift"; `exAcceptAdd()` is "a name an agent may add"** (`exAcceptName()`, then his
+  spelling of the family if he trains one: in a split first, then last logged). Used by the queue's `addEx` and
+  `swapEx`, by chat's add, swap, block-lift and today-only cards, and by `agRejectReason()` (the same calls, so the
+  reason names the rule). **It only refuses more or maps onto a lift he already trains; nothing refused before passes.**
+- **Never for `rename_exercise`** (the merge tool: "rename Chest Fly Machine to Pec Deck" stays a rename), and
+  **never inside `invNormName()`, `agResolveExName()` or `historyFor()`**: an alias is still not "a lift he trains"
+  for a reset or a set count, and two names stay two histories until he merges them.
+- **The sharp rule follows the lift, not the spelling** (`agSharpNearAdd()`): mapping a name must never dodge a flag.
+- **An alias is never a candidate** (`swapCandidates()`: skipped when its family is the lift replaced or anything
+  excluded, one row per family otherwise), so the stall line, `selCandidates()`, `swtCheck()` and both pickers agree;
+  Investigation asks `invInSplitAs()`, and `invApplyFix()` withdraws a stale alias fix at his tap and says why.
+- Not done, his to decide: the muscle-map and classifier corrections for these spellings (`musclesFor()`,
+  `LIFT_FACTS`, `swapPattern()`, `swapEquip()`), `selDup()`, `HUB_ROLE.charlie` ("Logistics"), HOTEL's "Usual start"
+  row, `EVD_ROLE.charlie`.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
+| V6 items 1, 5, 6 The experiment chip clear of the plateau chips; CHARLIE's remit without the start-time read; one key for the chest-fly machine | built 2026-12-13 (`v6b`), no switch |

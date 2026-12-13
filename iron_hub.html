@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6a">
+<meta name="ironhub-build" content="2026-12-13-v6b">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2205,6 +2205,13 @@
   .cc-exp-t{font-weight:600; font-size:15px;}
   .cc-exp-s{font-size:12.5px; color:var(--muted); line-height:1.35;}
   .cc-exp .exp-prog{margin:0; width:64px; flex:none;}
+  /* The chip's wrapper (V6). Inside Today's fold nothing spaced the chip: a fold body is a plain block, so .cc-main's
+     14px column gap does not reach in, and the chip sat flush on the plateau chips. Scoped to the fold body, so the
+     old layout (a direct child of .cc-main, which has the gap) does not get it twice. */
+  .cc-exps{display:flex; flex-direction:column; gap:8px; min-width:0;}
+  #home .sub-body > * + .cc-head{margin-top:16px;}
+  #home .sub-body > * + .cc-head.cc-exps-h, #home .sub-body > * + .cc-exps{margin-top:20px;}
+  #home .sub-body > .cc-head + .cc-chips, #home .sub-body > .cc-head + .cc-expect, #home .sub-body > .cc-head + .cc-exps{margin-top:8px;}
 
   /* The Sunday check-in's week strip. */
   .wp-head b{font-family:var(--disp); font-weight:700; font-size:20px; letter-spacing:.04em; text-transform:uppercase;}
@@ -7805,7 +7812,7 @@ async function sendChat(){
     // reps, set counts, and food amounts" invited numbers with nothing behind them (2026-10-14).
     const system = 'You are ZULU, the lead agent in Mark\u2019s Iron Hub app and the strength coach '+
       'for a motivated 18-year-old natural lifter on a bulk. You oversee three specialist agents \u2014 CHARLIE '+
-      '(app logistics, data health, training schedule), DELTA (workouts, splits, progressive overload) and '+
+      '(consistency, recovery, schedule and logistics), DELTA (workouts, splits, progressive overload) and '+
       'ECHO (bulk, fuel, bodyweight trend). Speak as ZULU. '+AG_VOICE.zulu+stdStrictLine()+' If a question sits squarely in one of their domains '+
       'you can note that, but still answer it yourself \u2014 don\u2019t deflect. '+
       'Be direct and concrete. No fluff, no over-hedging. If he asks for a whole new program, explain the principles '+
@@ -15702,7 +15709,62 @@ function splitEditorHTML(){
    through, and loosening it there would widen what the agent layer accepts. This is only ever used
    to SUGGEST pairs \u2014 every merge is confirmed by hand. */
 function exDupeKey(nm){
-  return invNormName(nm).replace(/s\b/g,'').split(' ').filter(Boolean).sort().join(' ');
+  // A family (below) is one key whatever the words, so the editor lists "Pec Deck" beside "Chest Fly Machine" (V6).
+  return exFamilyKey(nm) || invNormName(nm).replace(/s\b/g,'').split(' ').filter(Boolean).sort().join(' ');
+}
+/* One machine, several names (V6, 2026-12-13). "Chest Fly Machine", "Pec Deck", "Pec Dec Fly" and "Machine Fly" are
+   the same seated chest-fly machine, and nothing compared them: every duplicate check was on the exact name, so DELTA
+   could raise one as a second lift beside the other, and the app's own candidate lists handed it the alias.
+   '' means no family, which every caller treats as "use the check you already had".
+   Used ONLY to refuse a duplicate, to keep an alias out of a candidate list, and to suggest a merge. NEVER by
+   invNormName(), agResolveExName() or historyFor(): two names stay two histories until he merges them by hand.
+   Every token is anchored: "dec" must not match "decline", "fly" must not match "butterfly", "pec" not "spec".
+   A bare "Chest Fly" or "Pec Fly" (no machine) stays out: it can be dumbbells. So does "Butterfly". */
+const EX_FAM_CHEST_FLY = 'chest-fly-machine';
+// The name each family is read as where a muscle is needed (an EX_MUSCLES key, so musclesFor() is exact).
+const EX_FAM_REF = {'chest-fly-machine':'Pec Deck Fly'};
+function exFamilyKey(nm){
+  const n = invNormName(nm);
+  if(!n) return '';
+  // A reverse pec deck and a rear-delt fly are the same machine turned round, and a different lift.
+  if(/\b(reverse|rear|delts?)\b/.test(n)) return '';
+  // Cables, dumbbells, an angle or a press are different lifts that share a word.
+  if(/\b(cable|dumbbells?|db|kettlebells?|kb|bands?|incline|decline|crossover|press)\b/.test(n)) return '';
+  if(/\bpeck? ?deck?s?\b/.test(n)) return EX_FAM_CHEST_FLY;                                  // pec dec, pec deck, pecdeck, peck deck
+  if(/\b(fly|flye|flyes|flies)\b/.test(n) && /\bmachine\b/.test(n)) return EX_FAM_CHEST_FLY;   // a fly ON a machine
+  return '';
+}
+/* Are these two names one lift: the same name (as invNormName() reads it), or two names of one family. */
+function exSameLift(a, b){
+  if(a === b || invNormName(a) === invNormName(b)) return true;
+  const k = exFamilyKey(a);
+  return !!k && k === exFamilyKey(b);
+}
+/* The spelling of this name's family that he already trains, or '' (no family, none trained, or this very name is in a
+   split already). In a split first, then the most recently logged, then the most sessions, then by name: never by
+   today's date, so the answer is the same on any day. Reads exNameUsage() (the permanent split, every block's split,
+   the logs); writes nothing. */
+function exFamilyTrained(nm){
+  const k = exFamilyKey(nm);
+  if(!k) return '';
+  // A leftover in the logs with a coaching note stuck to it is never the spelling to take (as in exResolveKnown()).
+  const rows = exNameUsage().filter(function(u){ return exFamilyKey(u.name) === k && (u.inSplit || u.sessions > 0) && !EX_NOTE_RE.test(u.name); });
+  if(!rows.length || rows.some(function(u){ return u.name === nm && u.inSplit; })) return '';
+  rows.sort(function(a, b){ return ((b.inSplit ? 1 : 0) - (a.inSplit ? 1 : 0)) || String(b.last).localeCompare(String(a.last)) || (b.sessions - a.sessions) || a.name.localeCompare(b.name); });
+  return rows[0].name;
+}
+/* A name an agent may ADD (a nightly addEx or swapEx, a chat add / swap / block-lift / today-only card):
+   exAcceptName(), and a name in a family he already trains takes HIS spelling, so "Pec Dec Machine" is "Chest Fly
+   Machine": the same slot check, the same history. NOT for rename_exercise (the merge tool: "rename Chest Fly Machine
+   to Pec Deck" must stay a rename) and not for selCandidates() (which compares a name with itself). */
+function exAcceptAdd(raw){
+  const nm = exAcceptName(raw);
+  return nm ? (exFamilyTrained(nm) || nm) : nm;
+}
+/* "(“Pec Deck” is the same lift under another name)" for a refusal, or '' when the model wrote the name as it stands. */
+function exAliasNote(raw, nm){
+  const r = exSplitNote(raw).name;
+  return (r && invNormName(r) !== invNormName(nm)) ? ' (“'+r.slice(0, 40)+'” is the same lift under another name)' : '';
 }
 /* Every split object that could hold this name: the permanent split, plus every meso block split
    (not just the one in force \u2014 an approved block for next month holds names too). */
@@ -16867,13 +16929,18 @@ function swapDedupeKey(nm){ return invNormName(nm).replace(/s\b/g,''); }
 function swapCandidates(from, opts){
   opts = opts || {};
   const skip = new Set([from].concat(opts.exclude||[]).map(invNormName));
+  // One machine under another name is not a replacement (V6): an alias of the lift being replaced, or of anything
+  // excluded, is skipped, and two names of one family share a row. The stall line, the Selector and both pickers read this.
+  const famSkip = new Set([from].concat(opts.exclude||[]).map(exFamilyKey).filter(Boolean));
   const best = {};
   allKnownExerciseNames().forEach(nm=>{
     if(skip.has(invNormName(nm))) return;
+    const fk = exFamilyKey(nm);
+    if(fk && famSkip.has(fk)) return;
     const score = swapScore(from, nm);
     if(score == null) return;
     const logged = historyFor(nm).length;
-    const k = swapDedupeKey(nm);
+    const k = fk || swapDedupeKey(nm);
     // keep the spelling he actually trains under, then the better-scoring one
     if(!best[k] || logged > best[k].logged || (logged === best[k].logged && score > best[k].score)){
       best[k] = {name:nm, score, logged, tier:swapTierFor(score)};
@@ -17243,17 +17310,20 @@ const INV_ACC_POOL = {
   Abs:['Cable Crunch','Hanging Leg Raise','Abdominal Machine']
 };
 function invAllSplitNames(){ return new Set(Object.values(S.split).flatMap(d=>(d.exercises||[]).map(exName))); }
+/* Is this name, or the same lift under another name (exSameLift(), V6), already in the permanent split? The name there, or ''.
+   On 2026-09 Investigation raised "Add Pec Fly Machine to your split" beside the Chest Fly Machine he trains. */
+function invInSplitAs(n){
+  return [...invAllSplitNames()].find(s=>exSameLift(s, n)) || '';
+}
 function invSuggestAccessory(group){
-  const inSplit = invAllSplitNames();
   const pool = INV_ACC_POOL[group]||[];
-  return pool.find(n=>!inSplit.has(n)) || null;
+  return pool.find(n=>!invInSplitAs(n)) || null;
 }
 function invSuggestSwap(fromName){
   const m = musclesFor(fromName);
   const g = (m.p && m.p[0]) || null; if(!g) return null;
-  const inSplit = invAllSplitNames();
   const pool = INV_ACC_POOL[g]||[];
-  return pool.find(n=>!inSplit.has(n) && n!==fromName) || null;
+  return pool.find(n=>!invInSplitAs(n) && !exSameLift(n, fromName)) || null;
 }
 
 /* -------------------- FLAG LIFECYCLE -------------------- */
@@ -17300,6 +17370,19 @@ function invDeleteHistory(id){
 function invApplyFix(id){
   const f = invActiveFlags().find(x=>x.id===id); if(!f || !f.fix) return;
   const fx = f.fix;
+  // A flag raised before the family key (V6) can still carry a lift he already trains under another name. The tap must
+  // not add it as a second lift: the fix is withdrawn and the flag says why. Nothing else about the flag changes, and
+  // a fix naming a lift exactly as the split spells it is applied as it always was.
+  if(fx.type==='addEx' || fx.type==='swapEx'){
+    const nw = fx.type==='addEx' ? fx.payload.name : fx.payload.to, has = invInSplitAs(nw);
+    if(has && has !== nw){
+      f.fix = null;
+      f.findings = (f.findings||[]).concat(['Not applied: '+nw+' is the same lift as '+has+', which is already in your split.']);
+      f.updated = todayKey(); save();
+      renderInvestigation(); invUpdateBadge();
+      return;
+    }
+  }
   if(fx.type==='cal'){
     S.fuel = S.fuel||{}; fuelTargetSet('cal', (S.fuel.calTarget||3000) + fx.payload.delta, 'investigation');
   } else if(fx.type==='pro'){
@@ -18303,13 +18386,16 @@ function coachValidateAction(name, inp, agent){
     const split = b.rec.split, days = Object.keys(split);
     const day = String(inp.day || '').trim().toUpperCase();
     if(days.indexOf(day) < 0) return {ok:false, error:'The strength block’s days are '+days.join(', ')+'; there is no "'+String(inp.day || '').slice(0, 12)+'" in it.'};
-    const nm = exAcceptName(inp.exercise);
+    // V6: his spelling of a family he trains (exAcceptAdd()), and "the same lift" is exSameLift(), so an alias of a
+    // lift already in the block is that lift.
+    const nm = exAcceptAdd(inp.exercise);
     if(!nm) return {ok:false, error:'No usable exercise name given.'};
-    const same = function(x){ return invNormName(exName(x)) === invNormName(nm); };
+    const same = function(x){ return exSameLift(exName(x), nm); };
     const list = split[day].exercises || [];
-    if(list.some(same)) return {ok:false, error:nm+' is already on '+day+' of the strength block.'};
+    const here = list.find(same);
+    if(here) return {ok:false, error:exName(here)+' is already on '+day+' of the strength block'+exAliasNote(inp.exercise, exName(here))+'.'};
     const other = days.find(function(d){ return d !== day && (split[d].exercises || []).some(same); });
-    if(other) return {ok:false, error:nm+' is already on '+other+' of the strength block; a lift sits on one day of a block.'};
+    if(other) return {ok:false, error:exName((split[other].exercises || []).find(same))+' is already on '+other+' of the strength block; a lift sits on one day of a block.'};
     let from = '', old = null;
     if(inp.replace != null && String(inp.replace).trim()){
       const i = list.findIndex(function(x){ return invNormName(exName(x)) === invNormName(String(inp.replace)); });
@@ -18319,7 +18405,7 @@ function coachValidateAction(name, inp, agent){
     } else if(list.length >= MESO_STR_PER_DAY){
       return {ok:false, error:day+' already has '+list.length+' lifts, the most a strength block keeps ('+list.map(exName).join(', ')+'); say which one '+nm+' replaces.'};
     }
-    const sh = agSharpNear(nm);
+    const sh = agSharpNearAdd(nm);
     if(sh) return {ok:false, error:'No added volume for '+nm+' while '+sh+' has a sharp flag from the last 14 days.'};
     const mode = inp.mode === 'str' ? 'str' : inp.mode === 'hyp' ? 'hyp' : ((old && typeof old === 'object' && old.repMode === 'str') ? 'str' : 'hyp');
     const out = {day:day, dayName:split[day].name || '', exercise:nm, mode:mode,
@@ -18339,27 +18425,40 @@ function coachValidateAction(name, inp, agent){
   if(name==='start_deload'){ const why = agDeloadBlock(); if(why) return {ok:false, error:'Not now: '+why+'.'}; }
   // Known names take their canonical spelling; a name the app has never seen is allowed here,
   // because he may be asking for a new exercise, but never with a coaching note stuck to it.
-  const clean = exAcceptName;
+  // V6: and a name in a family he already trains takes HIS spelling (exAcceptAdd()), so a card can never add "Pec Deck"
+  // as a second lift beside "Chest Fly Machine", or log today's session under it. Not rename_exercise, above.
+  const clean = exAcceptAdd;
   if(name==='add_exercise_permanent'){
+    const raw = inp.exercise;
     inp.exercise = clean(inp.exercise);
     if(!inp.exercise) return {ok:false, error:'No exercise name given.'};
-    if((S.split[inp.day].exercises||[]).some(x=>exName(x)===inp.exercise)) return {ok:false, error:inp.exercise+' is already on '+inp.day+'.'};
-    const sh = agSharpNear(inp.exercise);
+    const there = (S.split[inp.day].exercises||[]).map(exName).find(n=>exSameLift(n, inp.exercise));
+    if(there) return {ok:false, error:there+' is already on '+inp.day+exAliasNote(raw, there)+'.'};
+    const sh = agSharpNearAdd(inp.exercise);
     if(sh) return {ok:false, error:'No added volume for '+inp.exercise+' while '+sh+' has a sharp flag from the last 14 days.'};
   }
   if(name==='swap_exercise_permanent'){
+    const raw = inp.to;
     inp.to = clean(inp.to);
     if(!inp.to) return {ok:false, error:'No exercise to swap in.'};
     // Same rule as the queue's swapEx (agSwapClashDay): a swap must not leave one lift on a day twice.
-    const nt = invNormName(inp.to);
-    if(invNormName(inp.from||'') !== nt && (S.split[inp.day].exercises||[]).some(x=>invNormName(exName(x))===nt))
-      return {ok:false, error:inp.to+' is already on '+inp.day+'.'};
+    const nt = invNormName(inp.to), sameName = invNormName(inp.from||'') === nt;
+    // V6: one machine under another name is not a swap. Either the names are one family, or the name the model wrote
+    // was an alias of the lift it is swapping out (exAcceptAdd() turned it into that lift). A rename merges two names.
+    if((!sameName && exSameLift(inp.from||'', inp.to)) || (sameName && exAliasNote(raw, inp.to)))
+      return {ok:false, error:inp.to+' is the lift being swapped out'+(exAliasNote(raw, inp.to) || exAliasNote(inp.from, inp.to))+'.'};
+    const there = sameName ? '' : (S.split[inp.day].exercises||[]).map(exName).find(n=>exSameLift(n, inp.to));
+    if(there) return {ok:false, error:there+' is already on '+inp.day+exAliasNote(raw, there)+'.'};
     if(agExpOn(inp.from)) return {ok:false, error:'An experiment is running on '+inp.from+'; swapping it out would end the test early.'};
   }
   if(name==='set_today_workout' && Array.isArray(inp.exercises)){
-    const notes = {};
+    const notes = {}, fams = {};
     inp.exercises = inp.exercises.map(function(raw){
       const nm = clean(raw), note = exSplitNote(raw).note;
+      // Two names of one family in one list are one lift, once (V6): the second would log a second entry under the
+      // same name, and history reads only the first.
+      const fk = nm ? exFamilyKey(nm) : '';
+      if(fk){ if(fams[fk]) return null; fams[fk] = true; }
       if(nm && note) notes[nm] = note;
       return nm;
     }).filter(Boolean);
@@ -21783,7 +21882,7 @@ function ckEventMarks(from, kinds){
    has not computed, so this computes the ones worth asking about rather than leaving the model to estimate them.
    Pure reads: nothing here writes, so it is safe in every prompt and behind a tool. */
 const EV_DAYS = 70, EV_MAX_CHARS = 1500, EV_LIFTS = 4;
-// Which events each agent is shown. CHARLIE's remit is the schedule and data health, so none; ZULU sees all.
+// Which events each agent is shown. CHARLIE's remit is consistency, the schedule and logistics, so none; ZULU sees all.
 const EV_FOR = {delta:['deload','load','rec','dip','pr','exp'], echo:['cal','deload','exp'], charlie:[], zulu:null};
 function evMed(pts){ return pxMedian(pts.map(function(p){ return p.v; })); }
 function evPct(a, b){ return (a > 0 && b > 0) ? Math.round((b - a) / a * 1000) / 10 : null; }
@@ -25227,19 +25326,31 @@ function expSummaryHTML(logId){
   const a = expAdherence(x, l);
   return h+'<p class="small" style="color:var(--dim)">'+(a === true ? 'Counted automatically \u2014 you followed it.' : a === false ? 'Counted automatically \u2014 this one didn\u2019t follow it, so it is left out.' : 'The app couldn\u2019t measure this one, so it is left out.')+'</p></div>';
 }
-function expChipHTML(){
-  const x = expActive(), T = expT(x);
-  if(!x || !T) return '';
-  const ses = expSessions(x), clean = ses.filter(function(z){ return z.state === 'clean'; }).length;
-  const ask = ses.filter(function(z){ return z.state === 'unanswered'; }).length;
-  return '<button class="cc-exp" onclick="showReviewTab(\'ops\')">'+
-    '<span class="cc-glyph" style="color:'+AGENTS[T.owner].col+'">'+AGENTS[T.owner].name.charAt(0)+'</span>'+
-    '<span class="cc-exp-b"><span class="cc-exp-k">Experiment</span>'+
-      '<span class="cc-exp-t">'+esc(T.label)+(x.lift ? ' \u00b7 '+esc(x.lift) : '')+'</span>'+
-      '<span class="cc-exp-s">'+clean+' of '+x.requiredSessions+' sessions'+
-        (ask ? ' \u00b7 <span style="color:var(--warn)">'+ask+' to answer</span>' : '')+'</span>'+
-      '<span class="cc-exp-s">'+esc(T.change(x))+'</span></span>'+
-    expProgHTML(clean, x.requiredSessions, '')+'</button>';
+/* Today's chip for what is running (V6, 2026-12-13). ONE wrapper, a button per running experiment, '' when none run.
+   It sat flush on the plateau chips inside Today's fold: a fold body is a plain block, so .cc-main's column gap never
+   reached in. The wrapper carries the gap (the CSS beside .cc-exp), and opts.head gives it its own heading there.
+   opts.list is for a caller that has more than one to show; today there is at most one (expActive()).
+   The chip opens the screen the experiments card is actually on: Outlook with Organization on, the old Hub off
+   (it used to open 'ops' either way, where the card is not drawn with Organization on). It only reads. */
+function expChipHTML(opts){
+  opts = opts || {};
+  const xs = (opts.list || [expActive()]).filter(function(x){ return x && expT(x); });
+  if(!xs.length) return '';
+  const tab = orgOn() ? 'hub_out' : 'ops';
+  return (opts.head ? '<div class="cc-head cc-exps-h"><span class="dash-sec">Experiments</span></div>' : '')+
+    '<div class="cc-exps">'+xs.map(function(x){
+      const T = expT(x);
+      const ses = expSessions(x), clean = ses.filter(function(z){ return z.state === 'clean'; }).length;
+      const ask = ses.filter(function(z){ return z.state === 'unanswered'; }).length;
+      return '<button class="cc-exp" onclick="showReviewTab(\''+tab+'\')">'+
+        '<span class="cc-glyph" style="color:'+AGENTS[T.owner].col+'">'+AGENTS[T.owner].name.charAt(0)+'</span>'+
+        '<span class="cc-exp-b"><span class="cc-exp-k">Experiment</span>'+
+          '<span class="cc-exp-t">'+esc(T.label)+(x.lift ? ' \u00b7 '+esc(x.lift) : '')+'</span>'+
+          '<span class="cc-exp-s">'+clean+' of '+x.requiredSessions+' sessions'+
+            (ask ? ' \u00b7 <span style="color:var(--warn)">'+ask+' to answer</span>' : '')+'</span>'+
+          '<span class="cc-exp-s">'+esc(T.change(x))+'</span></span>'+
+        expProgHTML(clean, x.requiredSessions, '')+'</button>';
+    }).join('')+'</div>';
 }
 /* One segment per required session, filled for each clean one, with the running effect beside it. */
 function expProgHTML(done, need, eff){
@@ -26256,7 +26367,9 @@ const AGENTS = {
   zulu:    {name:'ZULU',    lead:true, col:'#dfae36',
             role:'Lead \u2014 oversight, coaching and cross-domain synthesis'},
   charlie: {name:'CHARLIE', col:'#54C2A4',
-            role:'App logistics, data health and workout schedule'},
+            // V6 (2026-12-13): his remit in his words. Also the domain fence in the Hub chat prompt, so "schedule" stays in it:
+            // every card CHARLIE can stage is a schedule card.
+            role:'Consistency, recovery, schedule and logistics'},
   delta:   {name:'DELTA',   col:'#F28A3A',
             role:'Workouts, splits and progressive overload'},
   echo:    {name:'ECHO',    col:'#B79BFF',
@@ -26533,6 +26646,16 @@ function agSharpNear(name){
   }
   return '';
 }
+/* The sharp rule for a name an agent may ADD (V6). exAcceptAdd() can change which spelling of a family the validator
+   holds, and agSharpNear() reads the spelling (its muscles, its exact name), so a family name is also read as its
+   family: a sharp flag under ANY of the family's names, or near the family's reference lift. It can only refuse more
+   than agSharpNear() does, whichever spelling arrived. */
+function agSharpNearAdd(name){
+  const sh = agSharpNear(name), k = exFamilyKey(name);
+  if(sh || !k) return sh;
+  const fl = painRecent(14).find(function(p){ return p.level >= 3 && exFamilyKey(p.exercise) === k; });
+  return fl ? fl.exercise : agSharpNear(EX_FAM_REF[k]);
+}
 /* Grind/fail share of a lift's tagged sets over its last n sessions (gym, non-deload: historyFor()). The one
    measure investigateLift(), olSignals(), the stall line and the volume rule below all read. */
 function liftHardShare(nm, n){
@@ -26593,7 +26716,7 @@ function agConflict(fx){
     return up ? agVolumeLastBlock(nm) : '';
   }
   if(fx.type === 'addEx'){
-    const sh = agSharpNear(p.name);
+    const sh = agSharpNearAdd(p.name);
     return sh ? 'no added volume for '+p.name+': '+sh+' was flagged sharp in the last 14 days' : '';
   }
   if(fx.type === 'liftReset'){
@@ -26673,9 +26796,11 @@ function agValidateFixShape(fx, who){
     if(!p.name || !p.day || !S.split[p.day]) return null;
     // Resolved like every other model-supplied name: an unknown one is refused, and a known one is
     // stored in its canonical spelling so it shares that lift's history.
-    const nm = exAcceptName(p.name);
+    // V6: and a name in a family he already trains takes HIS spelling (exAcceptAdd()), and "already there" is
+    // asked of the lift, not the string (exSameLift()): "Pec Dec Machine" beside "Chest Fly Machine" is one machine.
+    const nm = exAcceptAdd(p.name);
     if(!nm) return null;
-    if((S.split[p.day].exercises||[]).some(function(x){ return exName(x) === nm; })) return null;   // already there
+    if((S.split[p.day].exercises||[]).some(function(x){ return exSameLift(exName(x), nm); })) return null;   // already there
     return {type:'addEx', payload:{name:nm, day:String(p.day)}};
   }
   if(fx.type==='swapEx'){
@@ -26683,8 +26808,8 @@ function agValidateFixShape(fx, who){
     // "from" must be in the permanent split, which is all agApplyFix() swaps in; "to" must be a
     // real exercise. Both are resolved, so the apply's exact match cannot silently miss.
     const from = agSwapFrom(p.from);
-    const to = exAcceptName(p.to);
-    if(!from || !to || to === from) return null;
+    const to = exAcceptAdd(p.to);   // V6: his spelling of the family, as for addEx
+    if(!from || !to || exSameLift(from, to)) return null;   // itself, or itself under another name
     if(agSwapClashDay(from, to)) return null;   // would put the same lift on one day twice
     return {type:'swapEx', payload:{from:from, to:to}};
   }
@@ -26787,10 +26912,18 @@ function agSwapFrom(raw){
    for Rope Cable Curl, which is the next lift on the same D2. Only the same day: one lift on two
    different days is an ordinary split. */
 function agSwapClashDay(from, to){
+  return (agSwapClash(from, to) || {}).day || null;
+}
+/* {day, name}: the day, and the lift already on it that `to` would double. "The same lift" is exSameLift() (V6), so an
+   alias of a lift on the day clashes too. The slot being swapped out is not a clash with itself when it is `to`'s
+   family (the validator refuses that swap first, as itself under another name); the same NAME still is, as before. */
+function agSwapClash(from, to){
   const nt = invNormName(to);
   for(const dk in S.split){
     const names = (S.split[dk].exercises||[]).map(exName);
-    if(names.indexOf(from) >= 0 && names.some(function(n){ return invNormName(n) === nt; })) return dk;
+    if(names.indexOf(from) < 0) continue;
+    const hit = names.find(function(n){ return invNormName(n) === nt || (n !== from && exSameLift(n, to)); });
+    if(hit) return {day:dk, name:hit};
   }
   return null;
 }
@@ -26834,8 +26967,11 @@ function agRejectReason(fx, who){
   if(fx.type==='cycleSchedule') return scheduleMode()!=='cycle' ? 'cycle pattern sent while on a weekday schedule' : 'invalid cycle pattern';
   if(fx.type==='addEx'){
     if(!p.day || !S.split[p.day]) return 'target day does not exist';
-    if(!exAcceptName(p.name)) return '\u201c'+String(p.name||'').slice(0,40)+'\u201d does not read as an exercise name';
-    return 'it is already on '+p.day;
+    // The same calls as the shape check (exAcceptAdd(), exSameLift()), so the reason names the rule that decided.
+    const nm = exAcceptAdd(p.name);
+    if(!nm) return '\u201c'+String(p.name||'').slice(0,40)+'\u201d does not read as an exercise name';
+    const there = (S.split[p.day].exercises||[]).map(exName).find(function(n){ return exSameLift(n, nm); });
+    return there ? there+' is already on '+p.day+exAliasNote(p.name, there) : 'it is already on '+p.day;
   }
   if(fx.type==='setCount') return 'needs a real day, an exercise on it, and 2\u20135 sets that differ from now';
   if(fx.type==='experiment') return expValidate(p, who).why || 'not a usable experiment';
@@ -26847,13 +26983,13 @@ function agRejectReason(fx, who){
       const got = Object.keys(p).slice(0, 6).map(function(k){ return String(k).slice(0, 20); });
       return 'missing from/to exercise (got '+(got.length ? got.join(', ') : 'an empty payload')+')';
     }
-    const to = exAcceptName(p.to);
+    const to = exAcceptAdd(p.to);
     if(!to) return '\u201c'+String(p.to).slice(0,40)+'\u201d does not read as an exercise name';
     const from = agSwapFrom(p.from);
     if(!from) return '\u201c'+String(p.from).slice(0,40)+'\u201d is not in your split';
-    if(to === from) return 'it swaps '+from+' for itself';
-    const dk = agSwapClashDay(from, to);
-    if(dk) return to+' is already on '+dk+', the same day as '+from;
+    if(exSameLift(from, to)) return 'it swaps '+from+' for itself'+exAliasNote(p.to, from);
+    const cl = agSwapClash(from, to);
+    if(cl) return cl.name+' is already on '+cl.day+', the same day as '+from+exAliasNote(p.to, cl.name);
     return 'malformed';
   }
   return 'value out of the allowed range';
@@ -27741,7 +27877,8 @@ function agCalendarContext(){
    call had the schedule to look at and one kind of fix, a schedule rewrite he almost never wants, so most nights it said
    the schedule was fine. svSheet() works out what a supervisor checks, from what the app already holds:
    - showing up: the last SV_DAYS against the plan, this week so far, the streak, and a weekday he keeps missing;
-   - timing: when he starts against his set workout time, and sessions running long against that day's own usual;
+   - time in the gym: sessions running long against that day's own usual. (When he starts is no longer read, V6
+     2026-12-13: his call. It was judged against S.fuel.workoutTime, which is ECHO's fuel-timing setting, not a promise.)
    - the books: weigh-ins, intake days, check-ins and effort taps on sessions, sessions never ended, WHOOP days;
    - what is waiting on him: requests, the agents' question, the stock check, the Sunday check-in, and how the week he
      described on Sunday is going;
@@ -27749,7 +27886,7 @@ function agCalendarContext(){
    Pure: it reads and returns facts, so the suite checks each one. Today is never a miss (he may still be about to
    train). A past day he trained is judged by what was scheduled when he trained it (`scheduled`, since 2026-09-28); a
    day with no log can only be judged by the schedule as it stands now. */
-const SV_DAYS = 14, SV_LATE_MIN = 45, SV_LONG_PCT = 20;
+const SV_DAYS = 14, SV_LONG_PCT = 20;
 function svSheet(t){
   t = t || todayKey();
   const logs = (S.logs || []).filter(function(l){ return l && l.date; });
@@ -27793,14 +27930,6 @@ function svSheet(t){
   }
   try{ o.streak = streakStats(); }catch(e){ o.streak = null; }
   const since28 = mesoAddDays(t, -28);
-  const wm = /^(\d{1,2}):(\d{2})$/.exec((S.fuel && S.fuel.workoutTime) || '');
-  const timed = logs.filter(function(l){ return l.date >= since28 && l.date <= t && +l.startedAt > 0 && !l.recovered; });
-  if(timed.length >= 3){
-    const mins = timed.map(function(l){ const d = new Date(+l.startedAt); return d.getHours() * 60 + d.getMinutes(); });
-    const set = wm ? (+wm[1]) * 60 + (+wm[2]) : null;
-    o.start = {n:mins.length, median:pxMedian(mins), set:set,
-      late:set == null ? 0 : mins.filter(function(m){ return m - set > SV_LATE_MIN; }).length};
-  }
   // Length against that day's own usual, the density card's rule: a leg day is not compared with an arm day.
   const dens = logs.slice().sort(function(a, b){ return a.date.localeCompare(b.date); })
     .map(function(l){ return sessionDensity(l); }).filter(Boolean);
@@ -27845,7 +27974,6 @@ function svSheet(t){
   try{ o.spend = {usd:Math.round(spendMonth(t.slice(0, 7)) * 100) / 100, cap:spendCap()}; }catch(e){}
   return o;
 }
-function svClock(m){ const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return (h % 12 || 12)+':'+String(mm).padStart(2, '0')+(h >= 12 ? ' PM' : ' AM'); }
 /* The sheet in CHARLIE's prompt, nightly and in its chat. Each line guarded on its own, like the calendar. */
 function svContextLine(t){
   let s; try{ s = svSheet(t); }catch(e){ return ''; }
@@ -27871,12 +27999,6 @@ function svContextLine(t){
       (w.today === 'REST' ? 'a rest day' : w.today+', '+(w.todayDone ? 'logged' : 'not logged yet'))+'; '+pl(w.left, 'training day')+' left after today.';
   });
   line(function(){ return s.streak ? 'Streak: '+s.streak.current+' scheduled sessions in a row (longest '+s.streak.longest+').' : ''; });
-  line(function(){
-    if(!s.start) return '';
-    return 'Start time: median '+svClock(s.start.median)+' over the last '+s.start.n+' sessions'+
-      (s.start.set == null ? ' (no workout time set)' : ' against a set workout time of '+svClock(s.start.set)+
-        (s.start.late ? '; '+s.start.late+' started more than '+SV_LATE_MIN+' min late' : '; none more than '+SV_LATE_MIN+' min late'))+'.';
-  });
   line(function(){
     if(!s.length) return '';
     const p = s.length.pct;
@@ -28828,7 +28950,7 @@ function stdMarkTick(given){
 function agSharedBrief(){
   return 'You are the agent team inside Iron Hub, a training app built by and for Mark (18, lean bulking, '+
     'trains 5\u20136x/week, interested in a federal law-enforcement career). Four agents:\n'+
-    '- CHARLIE: the supervisor — showing up against the plan, keeping the logs, what is waiting on him, app logistics, and the weekly training SCHEDULE.\n'+
+    '- CHARLIE: the supervisor — consistency and overall recovery, the training SCHEDULE and logistics (gym days, trips and holds), time in the gym, keeping the logs, and what is waiting on him.\n'+
     '- DELTA: exercise selection, volume, rep ranges and progressive overload.\n'+
     '- ECHO: bodyweight trend, rate of gain, calorie and protein targets.\n'+
     '- ZULU: lead \u2014 oversight, coaching, and cross-domain synthesis.\n\n'+
@@ -28881,11 +29003,21 @@ function chatVoiceRules(){
 const AG_ROLE_BRIEF = {
   charlie:
     // The supervisor (his ask, 2026-10-19). It used to have the schedule alone, and most nights said it was fine.
-    'You are CHARLIE, the supervisor. Your job is to keep him honest and organised: did he show up for the days on the '+
-    'plan, does he start when he said he would, are the books kept (weigh-ins, intake logged, check-ins, effort taps, '+
+    // V6 (2026-12-13), his remit restated: consistency and overall recovery, scheduling and logistics (gym planning, trips
+    // and holds), time in the gym, staying on track. WORDS ONLY: no new line reaches the sheet, so the brief names only
+    // what the sheet carries (Session length) or what the read tools already give (recovery). "Does he start when he
+    // said he would" is gone, with the Start-time line and its count in svSheet(). It does not say "rest timer":
+    // there is no data line for that, and a model told to watch one would invent it.
+    'You are CHARLIE, the supervisor. Your job is to keep him honest, organised and on track: did he show up for the days '+
+    'on the plan, are his sessions running long against their usual (the Session length line is your one read of his time '+
+    'in the gym), are the books kept (weigh-ins, intake logged, check-ins, effort taps, '+
     'sessions ended), is anything waiting on him (requests, a question, the stock check, the Sunday check-in), is the '+
-    'week going the way he said it would, and is the plumbing working (relay, sync, spend). You also own the training '+
-    'SCHEDULE: which day falls where and rest-day placement. Read the SUPERVISOR’S SHEET first; it is the count. '+
+    'week going the way he said it would, and is the plumbing working (relay, sync, spend). His overall recovery is yours '+
+    'to watch as a trend: when a Standard or the sheet points at it you may look it up with the read tools, and you say '+
+    'only what the app’s own numbers show, never a cause; what he lifts on a low day stays DELTA’s. You also own the '+
+    'training SCHEDULE and the logistics around it: which day falls where, rest-day placement, and what a trip or a hold '+
+    'he has logged means for the days it covers (say it plainly; a hold is not a reason for a schedule fix). '+
+    'Read the SUPERVISOR’S SHEET first; it is the count. '+
     'Call a slip a slip, once, with the dates, and say what to do about it; when the week is clean, say so in one line '+
     'and give him the credit. A day he tagged busy, travel or no gym on Sunday is not slacking: judge the week against '+
     'what he told you. Do not repeat a slip you raised last night unless it got worse. If the same weekday keeps '+
@@ -29006,8 +29138,9 @@ function agJsonSpec(id){
 /* Everything an agent is handed before it starts asking questions. Deliberately still a
    summary rather than a dump -- the data tools exist so it can go and get the detail. */
 function agBaseContext(id){
-  // The computed summary goes to the agents whose calls it informs. CHARLIE's remit (schedule,
-  // data health) does not need it, and every agent that gets it pays for it on every round.
+  // The computed summary goes to the agents whose calls it informs. CHARLIE's remit (consistency, the schedule,
+  // logistics) does not need it, and every agent that gets it pays for it on every round. V6 gave CHARLIE "overall
+  // recovery" in WORDS only: it still gets no recovery line here (new agent data on a paid prompt is his decision).
   let intel = '';
   if(id==='delta' || id==='echo' || id==='zulu'){ try{ intel = intelSummary(); }catch(e){ intel = ''; } }
   // The CALENDAR goes to all four (CHARLIE's whole remit is the schedule); his own reads after recent sessions to the
@@ -32799,12 +32932,13 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
   let d = '';
   try{ d += homeExpectHTML(); }catch(e){ console.warn('expect tiles failed', e); }
   try{ d += homePlateauHTML(); }catch(e){ console.warn('plateau chips failed', e); }
-  try{ d += expChipHTML(); }catch(e){ console.warn('experiment chip failed', e); }
+  // Its own heading in the fold, and a clear gap under the plateau chips (V6): see expChipHTML().
+  try{ d += expChipHTML({head:true}); }catch(e){ console.warn('experiment chip failed', e); }
   try{
     const db = agDebriefRecent();
     if(db){
       const row = function(k, v){ return v ? '<div class="db-row"><span class="db-k">'+k+'</span><span class="small">'+esc(v)+'</span></div>' : ''; };
-      d += '<div class="dash-sec">Last session</div><div class="card">'+row('Went well', db.well)+row('Change', db.change)+row('Next time', db.next)+
+      d +='<div class="dash-sec">Last session</div><div class="card">'+row('Went well', db.well)+row('Change', db.change)+row('Next time', db.next)+
         '<p class="small" style="color:var(--dim);margin-top:8px">DELTA · '+esc(fmtDate(db.date))+' · '+esc(db.day||'')+'</p></div>';
     }
   }catch(e){ console.warn('debrief card failed', e); }

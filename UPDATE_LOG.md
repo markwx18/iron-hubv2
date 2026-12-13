@@ -576,3 +576,36 @@ With it on they stay at the weight you last used and work in 6 to 8.
 
 Not changed: the rep ranges of your normal weeks, experiments, the back-off after a failed set in the middle of a
 session, and nothing is switched on without your tap.
+
+## The experiment card has room, CHARLIE has a new job, and the pec deck is one lift (Dec 13)
+
+Three small fixes from your list. None of them changes a weight, a rep range or what the app spends, so there's no
+switch: they're on.
+
+- **The experiment card no longer sits on the plateau chips.** On Today, in "Details & raw data", it was touching the
+  "+ 1 falling · 5 holding" chip above it. It now has its own "Experiments" heading with space above it (measured on
+  a phone-width screen: 0 px before, 20 px to the heading now, at both 393 and 320 wide). The other headings in that
+  fold got the same breathing room. Tapping the card now opens Outlook, where the experiment actually is; it used to
+  open a Hub view that doesn't show it.
+- **CHARLIE's job is what you said it is.** Consistency and overall recovery, your schedule and logistics (gym days,
+  trips and holds), time in the gym, and keeping you on track. It no longer checks what time you start: that line is
+  gone from its notes and from its instructions.
+- **What CHARLIE can do hasn't grown.** It can still only propose schedule changes, and its chat cards are the same
+  ones. "Recovery" is something it watches and talks about; a deload or a lighter day is still DELTA's.
+- **A pec deck and a chest fly machine are one lift.** "Pec Dec", "Pec Deck", "Pec Deck Fly", "Machine Fly", "Pec Fly
+  Machine" and the like are now read as the machine you already train ("Chest Fly Machine"). A coach can't add one
+  as a second lift on the same day or offer one as a "swap" for the machine itself. If one is proposed for another
+  day and you approve it, it goes in under your name for it, so it shares one history.
+- **The app stops suggesting it too.** The swap lists and the Selector no longer show "Pec Deck Fly" as an alternative
+  to your fly machine, and Investigation no longer suggests "Add Pec Fly Machine" while you train it.
+- **Cable flies, dumbbell flies and reverse or rear-delt flies are still their own lifts.** So is anything with
+  "press" or "incline" in the name. A bare "Chest Fly" or "Pec Fly" is left alone too, because the name doesn't say
+  which lift it is.
+
+Three things I left for you to decide: CHARLIE's lane in the Hub still says "Logistics"; HOTEL's tile still shows your
+usual start time (the coaches never saw that one); and CHARLIE has no recovery number of its own in its notes, it looks
+recovery up when it needs it. Say the word on any of them.
+
+Not changed: your logs and your split (nothing was renamed or merged; the name editor in Settings will show two names
+of the machine as possible duplicates if you ever have both), what any coach is allowed to change, and nothing is
+applied without your tap.
