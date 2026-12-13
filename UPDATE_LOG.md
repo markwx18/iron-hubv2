@@ -522,7 +522,8 @@ accessories 6–8")
 - **A strength lift drops only after two misses.** A miss is a session where a set at that day's top weight came in
   under 3 reps. One miss: the same weight next time. Two sessions in a row at the same weight: down one step, once. A
   session back in range at that weight starts the count again, and so does a different top weight. A 1RM test single is
-  never a miss. A deload session doesn't count and doesn't clear the count.
+  never a miss, and neither is a warm-up single on the way up. A session where two sets reached 6 isn't a miss even if
+  a third set fell short: that session earned the jump. A deload session doesn't count and doesn't clear the count.
 - **It no longer steps back after one failed session.** Before, a strength lift that failed at a lighter weight than
   the session before went down a step straight away. Now it holds. That's the one case where this is heavier than
   before, and it's the point of the rule.
@@ -533,7 +534,8 @@ accessories 6–8")
   second step on top of it.
 - **The labels say what the block trains.** The Plan page reads "STR 3–6 · accessories 6–8" where it said "3–5 reps",
   with one line under it: "Strength block: heavy STR lifts, accessories 6–8 reps." LIVE's chip reads "Accessory · 6–8".
-  The coaches are told the same.
+  The coaches are told the same, including on the nights before the block, when they are shown the block's lifts with
+  the ranges the block will train (before, they saw today's 8–12).
 
 **The three days, switch off against on** (from your Dec 5 data, so the weights will have moved; 3 sets unless it says)
 

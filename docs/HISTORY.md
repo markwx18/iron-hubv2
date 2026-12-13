@@ -3801,7 +3801,7 @@ lift's `exRepMode()`, `classifyDecision()` and `recommend()` at three tiers, LIV
 All 168 are byte-identical (Today once the Investigation flags' ids are masked: they are random at boot, and `v5u` differs
 from itself there). Forced on, 131 of the 168 differ, so the check can see a difference.
 
-**The two-miss rule.** `strMissRun(hist, lo)` walks `historyFor(nm, {slot:true})` newest first. The load is `engTop()` of the
+**The two-miss rule.** `strMissRun(hist, lo, hi)` (the `hi` came with the review fixes below) walks `historyFor(nm, {slot:true})` newest first. The load is `engTop()` of the
 newest session; a session counts while its top weight is that load and a non-test set at it is under `lo`; the first session
 that does not count ends the run. `lo` is `STR_LO`, not the lift's range, so the rule means "under 3" whatever else is set.
 In both trees the check sits after the ceiling block and before the stall branch:
@@ -3825,8 +3825,9 @@ The last two returns of `exRepMode()`, the hypertrophy bands, belong to a later 
 **Labels.** `strRangeTxt()` ("STR 3–6 · accessories 6–8") replaces "3–5 reps" on the Plan hero's chip and its Rep range box,
 the segment card, the calendar and the week overlay. LIVE's mode chip reads "Accessory · lo–hi" for every lift that is not a
 strength lift while a strength phase is on (a Form Focus lift reads "Accessory · 12–20" beside its Form focus chip). The
-generator writes "accessory work at 6–8 reps"; a stored "your normal rep range" line is reworded when shown and never rewritten
-(`STR_RAT_OLD`). A chat card adding an accessory names "the block's accessory range, 6–8 reps". In the prompts: the
+generator stores "accessory work at your normal rep range" as it always did, and the block card rewords that line to "6–8 reps"
+when it is shown with the switch on; the stored text is never rewritten (`STR_RAT_OLD`; see the review fixes below for why the
+generator does not follow the switch). A chat card adding an accessory names "the block's accessory range, 6–8 reps". In the prompts: the
 `set_block_lift` description ("hyp (an accessory: 6-8 reps inside the block…)"), `mesoCoachContext()`'s phase line, the
 week-plan calendar line, and one sentence on `strTxt`: "The app itself drops one of these by one step only after 2 sessions in
 a row under 3 reps at the same weight." All of it only with the switch on. No per-lift "6–8" badge was added to the block
@@ -3894,7 +3895,8 @@ What the preview showed that the rules do not fix:
 - A lift arriving from 8 to 12 can already sit above 8, so it earns a jump on its first block day (Lying Leg Curl 70 to 75,
   Cable Row, Single Arm 75 to 80), on or off.
 - After the block an accessory is back on the plan's range; one that worked at 6 to 8 reads under range, holds and builds.
-- `mesoUpcomingBlockLine()` still lists a coming block's lifts with today's ranges and by-name strength mode. Not touched.
+- `mesoUpcomingBlockLine()` listed a coming block's lifts with today's ranges and by-name strength mode. Fixed in the review
+  pass below, with the switch on only.
 
 **Checked in a real browser** (working copy on port 8747, an empty local state with a three-day strength phase starting that
 day, the switch on, a squat with one miss): the Plan screen and LIVE at 393px and 320px. No horizontal overflow at either
@@ -3915,3 +3917,62 @@ the switch off, in any phase, still reading Hypertrophy; the purpose line shown 
 missing (hero, block card); each label with the switch off (hero, calendar, week overlay, builder, stored rationale, generator,
 chat card); each prompt text with the switch off (the two-miss sentence, the tool description, the phase line, the week-plan
 line); and deload sessions let into the engine's history (the existing filter the "neither counts nor clears" cases rest on).
+
+### The strength rules, the review pass (2026-12-13, still `v6a`: the stage had not been pushed)
+
+Two reviews of the stage came back with nine findings. Three changed the app; six were rules the code had right and no
+test pinned. The switch is still held, and off the build is still `v5u`.
+
+**A session that reached the ceiling is not a miss.** The brief's definition ("a session in which a set at its top weight
+came in under 3") counted 275x6, 275x6, 275x2 as a first miss, although both trees read the ceiling first and call that
+session an earned jump. On grinders the jump waits one session (`grind-hold`), so the next card was at 275 again and read
+"the jump to 285 lb comes next time" with the chip "1 more miss before the weight drops" beside it; one short session
+later (275x2, 275x3) the engine dropped to 265 "2 sessions in a row under 3 reps", a week after two sets of six. Off, the
+same history holds 275. Now `strMissRun(hist, lo, hi)` ends the run at a session where `atCeiling(sets, w, hi, true)` is
+true, each tree hands it its own `hi`, and `strMissLeft()` hands it `exRepMode(nm).hi`. The short session after an earned
+jump is a first miss and holds. This narrows the definition he was given, so it is his to confirm; undoing it is the one
+`atCeiling` line in `strMissRun()`. It can only make the rules-on engine hold where it dropped, never the reverse, and it
+changes nothing on his history (the replay below is byte for byte the stage's).
+
+**The generator no longer writes the switch into the plan.** `mesoGenerateStrengthSplit()` stored "accessory work at 6–8
+reps" in `S.meso.active.splits[id].rationale` when the switch was on. That is synced plan state: turned off afterwards, the
+block card went on saying 6–8 while accessories trained the phase's 3 to 5, the same false sentence the purpose line is
+hidden for. The generator now always stores `STR_RAT_OLD`, and only `mesoProposalsHTML()` rewords it, when shown, with the
+switch on. Nothing stored depends on the switch.
+
+**A block that is ahead is listed with the ranges the block trains** (switch on). `mesoUpcomingBlockLine()` built each
+lift with `agSplitLiftText()`, which answers by name from the split and the phase in force today. On his state on Dec 13
+that read "Barbell Overhead Press 3x8-12, Dumbbell Lateral Raises 3x8-12 … Hip Thrust Machine 3x8-12, Barbell Row 3x8-12"
+on the one night the agents brief him before the block, where the block trains those STR lifts 3-6 and the accessories 6-8.
+`strAheadLiftText(x, split)` reads the block's own slots, the way `exSlotsFor()` will once it is in force: Form Focus, a
+running rep-range experiment, `repMode:'str'` 3-6, else 6-8. On his state the Dec 13 lines now equal, lift for lift, what
+`agContext()` says on Dec 14, and the section is 9 characters shorter than before. Off it is `agSplitLiftText()` as it was.
+
+**Rules that were right and unpinned** (tests added; the reviewers undid each of the first six and no test went red):
+- the rule on a lift that is NOT a strength lift (`str &&` dropped from either tree, or both): a row at 8 to 12 that failed
+  at 140x2 after 150x9 must still step back to 130, on as off, with no count and no hint;
+- a miss judged on any set of the session and not only the sets at its top weight: he logs ramps (225x1, 255x1, then
+  275x4, 275x3), and a ramp single is not a miss;
+- a third miss in a row (he does not take the drop and misses again): still `str-drop`, "3 sessions in a row", and no
+  reason anywhere counts down to "0 more" or "-1 more misses" (`>=` turned into `===` in both trees agreed with itself);
+- the recover-day bound reading the lift's whole history where it must read the slot's (a heavy day at 275 and D1 at 225);
+- the bodyweight guard in `strMissLeft()`; a deload lift's chip in a strength phase (not "Accessory");
+- each label's "only in a strength phase" half: the Plan hero, the segment card, the week overlay, the builder note,
+  `mesoCoachContext()`'s phase line and `wpSystem()`'s calendar line, all read on a hypertrophy day with the switch on;
+- `engine2`: every assertion ran with it off, and his own state has it on. The agreement grid now runs both switches on
+  and off (8,960 cases), and the stall-order and one-miss cases are repeated with both on.
+
+**Measured again on the fixed build** (his Dec 5 state): the replay with the switch on (`--allow-heavier`) and the replay
+with it off against `v5u` print exactly what they printed for the stage (1 heavier row, 5 code-only rows, no `str-drop`; 0
+differences in 633 prescriptions), the three-day preview table above is unchanged, and the 168 cards, prompts and engine
+reads with the switch off are still byte-identical to `v5u`.
+
+Tests: the V6 section is 135 assertions (was 100); the suite, 5688 passed, 0 failed, and green on all 7 moved-clock
+instants. Mutants, each red on the trimmed
+section with its anchor landing exactly once: the 47 of the stage's own that live in this section and still have an anchor
+(the generator one is now its opposite), and 30 new: the rule on a non-strength lift (each tree, both); any set a miss; only exactly two misses drop
+(each tree, both); the bound from the whole history; no bodyweight guard; a deload lift called an accessory; each of seven
+labels in every phase (the six above and the calendar); the generator following the switch; a ceiling session counted
+(in the helper, in the hint, in each tree); the block ahead with today's ranges, reworded with the switch off, reading
+strength mode by name, forgetting Form Focus, forgetting an experiment; and no rule while `engine2` is on (each tree) or
+`engine2`'s stall branch first (both).

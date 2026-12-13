@@ -4064,19 +4064,26 @@ function strAccOn(){
 function strRangeTxt(){ return 'STR '+STR_LO+'–'+STR_HI+' · accessories '+STR_ACC_LO+'–'+STR_ACC_HI; }
 function strPurposeLine(){ return 'Strength block: heavy STR lifts, accessories '+STR_ACC_LO+'–'+STR_ACC_HI+' reps.'; }
 /* The generator's rationale and the chat card used to say an accessory trains "at your normal rep range". The old
-   words are kept as a constant: off they are still what is written, and a split generated before V6 has them stored. */
+   words are kept as a constant, and they are ALWAYS what the generator stores, switch on or off: the stored text is
+   plan state and must not carry the switch. Only the display rewords it (mesoProposalsHTML(), with the rules on). */
 const STR_RAT_OLD = 'accessory work at your normal rep range';
 function strRatTxt(){ return 'accessory work at '+STR_ACC_LO+'–'+STR_ACC_HI+' reps'; }
 /* How many sessions in a row, newest first, were a MISS at the newest session's top weight. A miss is a session with a
    set at its own top weight under `lo` reps. hist is historyFor(nm, {slot:true}) order, so a deload session is not in
    it (it neither counts nor clears the run) and a lift on two days counts each slot's own. A session in range at that
-   weight, or at a different top weight, ends the run. A 1RM-test set (s.rm) is never a miss. */
-function strMissRun(hist, lo){
+   weight, or at a different top weight, ends the run. A 1RM-test set (s.rm) is never a miss.
+   A session that reached the CEILING at that weight (atCeiling(): two sets at `hi`) is not a miss either, whatever a
+   later set did, and it ends the run (review, 2026-12-13). The trees read the ceiling first and call such a session an
+   earned jump; counted as a miss as well, 275x6, 275x6, 275x2 followed by one short session read "2 sessions in a row
+   under 3 reps" and dropped the weight a week after it said the jump was earned, with the miss chip beside that line.
+   Only sets AT the session's top weight are judged: ramp singles under it (225x1, 255x1, then 275x4, 275x3) are not. */
+function strMissRun(hist, lo, hi){
   if(!hist || !hist.length) return {w:0, run:0};
   const w = engTop(hist[0].sets);
   let run = 0;
   for(let i = 0; i < hist.length; i++){
     if(engTop(hist[i].sets) !== w) break;
+    if(hi > 0 && atCeiling(hist[i].sets, w, hi, true)) break;
     const top = (hist[i].sets||[]).filter(function(s){ return (+s.w||0) === w && !s.rm; });
     if(!top.some(function(s){ return (+s.r||0) < lo; })) break;
     run++;
@@ -4087,7 +4094,7 @@ function strMissRun(hist, lo){
 function strMissLeft(nm){
   try{
     if(!strRulesOn() || !nm || isFormFocus(nm) || !isStrMode(nm) || isBodyweight(nm)) return null;
-    const r = strMissRun(historyFor(nm, {slot:true}), STR_LO);
+    const r = strMissRun(historyFor(nm, {slot:true}), STR_LO, exRepMode(nm).hi);   // the trees' own ceiling
     return r.run ? {w:r.w, run:r.run, left:Math.max(0, STR_MISS_RUN - r.run)} : null;
   }catch(e){ return null; }
 }
@@ -4338,10 +4345,11 @@ function recommend(ex, ready){
      weight after one such session and drops ONE increment only after STR_MISS_RUN in a row at the same load. It sits
      here, after the ceiling and BEFORE the stall branch, on purpose: three sessions at one weight with two misses are
      a "stall" by the test above, and the stall branch only ever holds, so placed lower this would never run for them.
-     Two sets at the ceiling with a third under the floor have already earned their jump above. With the switch on a
+     Two sets at the ceiling with a third under the floor have already earned their jump above, and strMissRun() never
+     counts such a session as a miss afterwards (it is handed this tree's own `hi`). With the switch on a
      strength lift never takes the single-failure step-back further down. classifyDecision() carries the same branch
      ('str-drop', 'str-miss'). Off: _sr is null and everything below is as it was. */
-  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO) : null;
+  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO, hi) : null;
   if(_sr && _sr.run >= STR_MISS_RUN){
     const dw = Math.max(topW - inc, inc);
     return {target:dw+' lb \u00d7 '+lo+'+', detail:'Under '+STR_LO+' reps at '+topW+' lb '+_sr.run+' sessions in a row (last: '+summ(last.sets)+'). The weight drops one step, to '+dw+' lb: own '+lo+' reps there, then climb back.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
@@ -16373,7 +16381,7 @@ function classifyDecision(ex, ready){
       reason:'Hit the '+hi+'-rep ceiling ('+(str?STR_CEIL_SETS+' top sets':'every top set')+') \u2014 weight up '+topW+'\u2192'+nw+' lb, reps reset to '+lo+'.'+(hadGrind?' (last was a grind \u2014 expect heavy.)':'')};
   }
   // Mirrors recommend()'s two-miss rule (V6), in the same place: after the ceiling, before the stall branch.
-  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO) : null;
+  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO, hi) : null;
   if(_sr && _sr.run >= STR_MISS_RUN){ const dw=Math.max(topW-inc,inc); return {code:'str-drop', from:topW, to:dw, moved:true,
     reason:_sr.run+' sessions in a row under '+STR_LO+' reps at '+topW+' lb: dropped '+topW+'\u2192'+dw+' lb to own '+lo+' reps, then climb back.'}; }
   if(_sr && _sr.run >= 1){ const _left = STR_MISS_RUN - _sr.run; return {code:'str-miss', from:topW, to:topW, moved:false,
@@ -19771,8 +19779,10 @@ function mesoGenerateStrengthSplit(){
       return o;
     })};
     const heavy = picks[d.key].slice(0, 2).filter(s=>s.comp).map(s=>s.nm);
-    // V6: with the strength rules on the accessories train 6-8, and the line says so (off: the words it always had).
-    if(heavy.length>1) rationale.push(d.key+': '+heavy.join(' + ')+' run heavy; the rest is '+(strRulesOn() ? strRatTxt() : STR_RAT_OLD)+'.');
+    // V6: the STORED words never follow the switch (review, 2026-12-13). A rationale is synced plan state: written as
+    // "6-8 reps" while the rules were on, it went on saying so after he turned them off, when accessories train the
+    // phase's own range again. mesoProposalsHTML() rewords this line when it is shown with the rules on.
+    if(heavy.length>1) rationale.push(d.key+': '+heavy.join(' + ')+' run heavy; the rest is '+STR_RAT_OLD+'.');
   });
   const cut = pool.filter(s=>!used[s.nm]).map(s=>s.nm);
   if(cut.length) rationale.push('Cut for the block: '+cut.join(', ')+' \u2014 six days of accessories don\u2019t fit in three, and intensity is the point here.');
@@ -19857,11 +19867,32 @@ function mesoEditBlock(){
 /* One prompt section for a strength block that is not in force yet (an in-force one has agContext()'s own). Absent when
    there is none, so a night without one is byte-identical. Capped: it rides every chat and every nightly prompt. */
 const MESO_AHEAD_MAX = 1500;
+/* V6 (review, 2026-12-13): one lift of a strength block that is NOT in force yet, as it will read on the block's own
+   days. agSplitLiftText() answers by name from the split and the phase in force TODAY, so on the eve of a block it
+   listed the block's STR lifts and accessories at 8-12 where the block trains them 3-6 and 6-8. Here the block's own
+   slots decide, the way exSlotsFor() will once it is in force: Form Focus, then a running rep-range experiment, then
+   strength mode, then the accessory range. Only called with the strength rules on (off, an accessory in the block
+   trains the phase's own range and the section keeps its old text, byte for byte). */
+function strAheadLiftText(x, split){
+  const nm = exName(x);
+  const sets = (x && typeof x === 'object' && x.sets) ? x.sets : 3;
+  const slots = [];
+  Object.keys(split||{}).forEach(function(k){ ((split[k]||{}).exercises||[]).forEach(function(y){ if(y && typeof y === 'object' && exName(y) === nm) slots.push(y); }); });
+  const ff = slots.some(function(y){ return !!y.formFocus; });
+  let rr = null;
+  try{
+    const xr = expRepRangeFor(nm);
+    rr = ff ? {lo:FORM_LO, hi:FORM_HI} : xr ? {lo:xr.lo, hi:xr.hi}
+       : slots.some(function(y){ return y.repMode === 'str'; }) ? {lo:STR_LO, hi:STR_HI} : {lo:STR_ACC_LO, hi:STR_ACC_HI};
+  }catch(e){ rr = null; }
+  return nm+' '+sets+'x'+(rr ? rr.lo+'-'+rr.hi : '?')+(ff ? ' form focus' : '');
+}
 function mesoUpcomingBlockLine(){
   const b = mesoEditBlock(); if(!b || b.inForce) return '';
   const rec = b.rec, t = todayKey();
+  const _sx = strRulesOn();   // V6: the ranges the block will train, not today's (strAheadLiftText())
   const lines = Object.keys(rec.split).map(function(k){
-    return k+' ('+rec.split[k].name+'): '+(rec.split[k].exercises||[]).map(agSplitLiftText).join(', ');
+    return k+' ('+rec.split[k].name+'): '+(rec.split[k].exercises||[]).map(function(x){ return _sx ? strAheadLiftText(x, rec.split) : agSplitLiftText(x); }).join(', ');
   }).join('\n');
   const s = '\n\nSTRENGTH BLOCK AHEAD, NOT IN FORCE YET ('+(b.start<=t ? 'dated '+fmtDate(b.start) : 'starts '+fmtDate(b.start))+' to '+fmtDate(b.end)+'; '+
     (b.status==='approved' ? 'approved' : 'only proposed, so it does nothing until he approves it in Plan')+'). Until then the permanent split above is what he trains. '+
@@ -20147,8 +20178,8 @@ function mesoProposalsHTML(){
     });
     h += '</div>';
     if(rec.rationale && rec.rationale.length){
-      // A split generated before V6 stored "accessory work at your normal rep range". With the rules on that line is
-      // read as what is true now; the stored text is never rewritten.
+      // Every generated split stores "accessory work at your normal rep range" (the generator never writes the switch
+      // into plan state). With the rules on that line is read as what is true now; the stored text is never rewritten.
       h += '<div class="meso-why">'+rec.rationale.map(r=>'<div>\u25b8 '+esc(_sx ? String(r).replace(STR_RAT_OLD, strRatTxt()) : r)+'</div>').join('')+'</div>';
     }
     if(rec.dropped && rec.dropped.length){

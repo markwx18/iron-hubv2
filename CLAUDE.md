@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 5653 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5688 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -172,7 +172,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Schedule | `currentDayKey()`, `scheduledDayFor()`, `schedPlainDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()`; one-week changes `tsDayOn()`, `tsCheck()`, `tsAdd()`, `tsCancel()`, `tsUpcoming()` |
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
-| The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
+| The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
@@ -883,10 +883,13 @@ moved-clock run, the story in HISTORY.md under "V6"). The Settings card is still
   differences in 633 prescriptions; 168 cards, prompts and engine reads compared across builds on his state).
 - **A strength lift drops only after `STR_MISS_RUN` (2) misses in a row at one load** (`strMissRun()`, both trees,
   between the ceiling block and the stall branch). A miss is a SESSION in which a set at that session's top weight
-  came in under `STR_LO`; a 1RM-test set (`s.rm`) is never a miss. The run is counted newest first over
-  `historyFor(nm, {slot:true})`: a session in range at that weight, or a different top weight, ends it; a deload
-  session neither counts nor clears (it is not in that history). One miss holds (`str-miss`); two drop exactly one
-  increment (`str-drop`).
+  came in under `STR_LO`; a 1RM-test set (`s.rm`) is never a miss, and neither is a ramp set under the top weight. The
+  run is counted newest first over `historyFor(nm, {slot:true})`: a session in range at that weight, or a different top
+  weight, ends it; a deload session neither counts nor clears (it is not in that history). One miss holds
+  (`str-miss`); two or more drop exactly one increment (`str-drop`). Only a strength lift is ever counted (`str` in
+  both trees): any other lift under 3 reps keeps the old tree.
+- **A session that reached the ceiling is never a miss** (`atCeiling()` inside `strMissRun()`, handed each tree's own
+  `hi`): two sets at 6 with a third under 3 earned the jump, so it ends the run and shows no hint.
 - **A strength lift never takes the single-failure step-back with the switch on** (`deload-back`, both trees). That
   is the one place this stage is heavier than the old engine, by his choice, so its replay runs with `--allow-heavier`.
 - **The rule runs before the stall branch.** Two misses at one weight are usually also three flat sessions, and the
@@ -898,8 +901,14 @@ moved-clock run, the story in HISTORY.md under "V6"). The Settings card is still
   The last two returns of `exRepMode()` (the hypertrophy bands) are not this stage's.
 - **With the switch on every label says what the block trains** (`strRangeTxt()`: the Plan hero, the segment card, the
   calendar, the week overlay, the builder, LIVE's chip "Accessory · 6–8", a chat card, `set_block_lift`'s description,
-  the phase line and the week-plan line in the prompts). A stored rationale is reworded when shown, never rewritten.
-  A new label for a strength phase asks `strRulesOn()` and uses `strRangeTxt()`.
+  the phase line and the week-plan line in the prompts). Each is the strength phase's only: any other phase reads its
+  own range, switch on or off. A new label for a strength phase asks `strRulesOn()` and uses `strRangeTxt()`.
+- **The switch is never written into the plan.** The generator always stores "accessory work at your normal rep
+  range" (`STR_RAT_OLD`); the block card rewords that line when it is shown with the switch on, and never rewrites it.
+- **A block that is ahead is listed with the ranges the block trains, only with the switch on**
+  (`mesoUpcomingBlockLine()` → `strAheadLiftText()`): the block's own slots decide (Form Focus, a rep-range experiment,
+  STR 3-6, else 6-8), line for line what `agContext()` says once the block is in force. Off, it is `agSplitLiftText()`
+  by name, byte for byte as before.
 - **The purpose line is one sentence, only with the switch on** (`strPurposeLine()`): on the Plan hero and once per
   strength block on the block card, outside every fold. Off it would be false, so it is absent.
 - **The miss hint is worked out when read and shown only when it is true for the weight on the card**
@@ -907,14 +916,17 @@ moved-clock run, the story in HISTORY.md under "V6"). The Settings card is still
   test, no reset in force, no today-only change. Drawn by `renderLive()` only (a chip with words on the active card, a
   line on the up-next row). Never stored, and it does not change during a session.
 - **A recover day never goes under his last top weight less one increment** (`buildOneLiveExerciseBase()`, switch on,
-  every compound): after a step-back the normal plan is already there, so a recover day takes no second step.
+  every compound): after a step-back the normal plan is already there, so a recover day takes no second step. "Last top
+  weight" is the slot's own (`historyFor(nm, {slot:true})`), never the other day's.
 - **The agents get one sentence on the two-miss rule, only with the switch on** (`strTxt` in `agContext()`). With no
-  strength lift and no strength phase a prompt is byte-identical on and off; the block tool's description is the one
-  text that follows the switch alone.
+  strength lift, no strength phase and no strength block ahead a prompt is byte-identical on and off; the block tool's
+  description is the one text that follows the switch alone.
+- The suite runs the rule with `engine2` off and on (his own state has it on): the agreement grid and the stall order.
 - The replay cannot see a strength block (it rewinds logs, and the plan's dates are today's), so a change to the
   accessory range is checked with a forward preview of the block's days, switch off against on.
 - Known and left alone: a 1RM-test session is still read as the last top set by both trees (a tested single is asked
-  for again as "build to 3"), and `mesoUpcomingBlockLine()` lists a coming block's lifts with today's ranges.
+  for again as "build to 3"). With the switch off `mesoUpcomingBlockLine()` still lists a coming block's lifts with
+  today's ranges (off must stay byte-identical).
 
 | Stage | Status |
 |---|---|

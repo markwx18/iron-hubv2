@@ -21652,6 +21652,7 @@ setTimeout(async () => {
     const both = (nm, tier) => ({c: J('classifyDecision(' + q(nm) + ', ' + q(tier || 'ok') + ')'), r: J('recommend(' + q(nm) + ', ' + q(tier || 'ok') + ')')});
     const wOf = b => (b.r.sets && b.r.sets[0]) ? b.r.sets[0].w : null;
     const left = nm => J('strMissLeft(' + q(nm) + ')');
+    const live1 = (nm, call) => J('buildOneLiveExercise(' + q(nm) + ', null, {call:' + q(call) + '})');
     let _id = 13120000;
     // one session of one lift: [weight, reps, effort, rm]
     const L = (date, nm, sets, day) => ({id: ++_id, date, day: day || 'D1', entries: [{exercise: nm, sets: sets.map(([wt, r, e, rm]) => Object.assign({w: wt, r, e: e || 'solid'}, rm ? {rm: 1} : {}))}]});
@@ -21701,6 +21702,12 @@ setTimeout(async () => {
     ok('on: the drop says why, as a count of sessions', /Under 3 reps at 275 lb 2 sessions in a row/.test(b1.r.detail) && /2 sessions in a row under 3 reps at 275 lb/.test(b1.c.reason), b1.r.detail + ' | ' + b1.c.reason);
     ok('on: after the second miss there is nothing left to warn about', left(SQ).run === 2 && left(SQ).left === 0, q(left(SQ)));
     ok('on: a low day drops the same (a drop is not a jump: it does not wait)', (() => { const b = both(SQ, 'low'); return b.c.code === 'str-drop' && wOf(b) === 265; })());
+    // He does not take the drop, loads 275 again and misses a third time: it is still a drop, never a hold that counts backwards.
+    setLogs(miss2.concat([L('2026-12-11', SQ, [[275, 2, 'grind'], [275, 2], [225, 8]])]));
+    const b3 = both(SQ);
+    ok('on: a THIRD miss in a row at the same load still drops one increment, in both trees, and says "3 sessions in a row"',
+       b3.c.code === 'str-drop' && b3.c.to === 265 && wOf(b3) === 265 && /3 sessions in a row/.test(b3.r.detail) && /3 sessions in a row/.test(b3.c.reason) && left(SQ).run === 3 && left(SQ).left === 0, q(b3.c) + ' ' + wOf(b3) + ' ' + b3.r.detail);
+    ok('on: and neither tree ever counts down past the drop (no "0 more" or "-1 more misses")', !/(-\d+|\b0) more miss/.test(b3.r.detail + ' ' + b3.c.reason) && !/more miss/.test(b3.r.detail + b3.c.reason), b3.r.detail + ' | ' + b3.c.reason);
 
     // --- a miss at another load does not count; and the old single-failure step-back is gone for a strength lift ---
     // The older session even has a short set AT 275, but its top weight that day was 285, so it is not a miss at 275.
@@ -21712,6 +21719,15 @@ setTimeout(async () => {
     const c1 = both(SQ);
     ok('on: a miss at a different load does not count, so this is a first miss at 275 and the weight holds', c1.c.code === 'str-miss' && c1.c.to === 275 && wOf(c1) === 275 && left(SQ).run === 1, q(c1.c) + ' ' + q(left(SQ)));
     ok('on: so a strength lift never takes the single-failure step-back: the one case that is heavier than before', wOf(c1) === 275 && wOf(c0) === 265);
+    // A miss is judged on the sets AT the session's top weight. He logs ramps (225x1, 255x1, then the work sets): a ramp
+    // single under 3 reps is not a miss, in the session being read or in the one before it.
+    const ramp = (date, a, b, e) => L(date, SQ, [[225, 1], [255, 1], [275, a, e], [275, b]]);
+    setLogs(base.concat([ramp('2026-11-27', 4, 3), ramp('2026-12-04', 2, 3, 'grind')]));
+    const rp = both(SQ);
+    ok('on: ramp singles under the top weight are not misses: an in-range session with a ramp, then a real miss, is ONE miss (hold, in both trees)',
+       rp.c.code === 'str-miss' && rp.c.to === 275 && wOf(rp) === 275 && left(SQ).run === 1 && left(SQ).left === 1, q(rp.c) + ' ' + wOf(rp) + ' ' + q(left(SQ)));
+    setLogs(base.concat([ramp('2026-11-27', 4, 3)]));
+    ok('on: a session in range at its top weight is no miss, whatever its ramp sets read: no hint, and not a str-miss', left(SQ) === null && both(SQ).c.code !== 'str-miss' && both(SQ).c.code !== 'str-drop' && wOf(both(SQ)) === 275, q(left(SQ)) + ' ' + q(both(SQ).c));
 
     // --- a session in range between two misses breaks the run ---
     const between = [L('2026-11-13', SQ, [[275, 2, 'grind'], [275, 2, 'grind']]), L('2026-11-20', SQ, [[275, 3], [275, 4]]), L('2026-11-27', SQ, [[275, 2, 'grind'], [275, 3]])];
@@ -21741,6 +21757,22 @@ setTimeout(async () => {
     setLogs([L('2026-11-20', SQ, [[275, 5], [275, 5]]), L('2026-11-27', SQ, [[275, 6], [275, 6], [275, 2]])]);
     const f1 = both(SQ); sw(false); const f0 = both(SQ); sw(true);
     ok('on: two sets at 6 plus a third under 3 still earn the jump (the ceiling is read first), as with it off', f1.c.code === 'increase' && wOf(f1) === 285 && f0.c.code === 'increase' && wOf(f0) === 285, q(f1.c));
+    // ...and a session that earned the jump is never ALSO the first miss. On grinders the jump waits one session, so the
+    // card is at 275 again: it must not carry "1 more miss", and one short session after it is a first miss, not a drop.
+    const earned = [L('2026-11-20', SQ, [[275, 5], [275, 5]]), L('2026-11-27', SQ, [[275, 6, 'grind'], [275, 6, 'grind'], [275, 2, 'grind']])];
+    setLogs(earned);
+    const k1 = both(SQ), kx = J('buildOneLiveExercise(' + q(SQ) + ", null, {call:'normal'})");
+    ok('on: an earned jump that repeats once on grinders is no miss: the card at 275 says the jump comes next time and carries no miss hint',
+       k1.c.code === 'grind-hold' && wOf(k1) === 275 && kx.targetW === 275 && left(SQ) === null && ev('strMissHint(buildOneLiveExercise(' + q(SQ) + ", null, {call:'normal'}))") === '' && !/more miss/.test(k1.r.detail + k1.c.reason), q(k1.c) + ' ' + q(left(SQ)));
+    setLogs(earned.concat([L('2026-12-04', SQ, [[275, 2], [275, 3]])]));
+    const k2 = both(SQ); sw(false); const k0 = both(SQ); sw(true);
+    ok('on: one short session after it is the FIRST miss (hold 275, 1 more), not "2 sessions in a row" and a drop, in both trees',
+       k2.c.code === 'str-miss' && k2.c.to === 275 && wOf(k2) === 275 && left(SQ).run === 1 && left(SQ).left === 1 && /1 more miss at 275 lb/.test(k2.r.detail) && wOf(k0) === 275, q(k2.c) + ' ' + wOf(k2) + ' ' + q(left(SQ)));
+    setLogs(earned.concat([L('2026-12-04', SQ, [[275, 2], [275, 3]]), L('2026-12-11', SQ, [[275, 2, 'grind'], [275, 2]])]));
+    ok('on: and a second short session in a row after that drops as usual', both(SQ).c.code === 'str-drop' && wOf(both(SQ)) === 265 && left(SQ).run === 2);
+    ok('on: the helper’s own reading: two sets at the ceiling end the run, one set there beside a short one does not',
+       J('strMissRun([{sets:[{w:275,r:2},{w:275,r:2}]},{sets:[{w:275,r:6},{w:275,r:6},{w:275,r:2}]}], 3, 6)').run === 1 &&
+       J('strMissRun([{sets:[{w:275,r:2},{w:275,r:2}]},{sets:[{w:275,r:6},{w:275,r:2}]}], 3, 6)').run === 2 && J('strMissRun([{sets:[{w:275,r:6},{w:275,r:6},{w:275,r:2}]}], 3, 6)').run === 0);
 
     // --- a 1RM-test set is never a miss ---
     setLogs([L('2026-11-20', SQ, [[275, 2, 'grind'], [275, 2, 'grind']]), L('2026-11-27', SQ, [[275, 1, 'solid', 1], [275, 3], [275, 4]])]);
@@ -21763,11 +21795,18 @@ setTimeout(async () => {
     setLogs(slotLogs.concat([L('2026-12-04', SQ, [[275, 2], [275, 1, 'grind']], 'D1')]));
     ok('slots: a second miss on D1 drops D1 and leaves the heavy day holding', onDay('D1', () => q([both(SQ).c.code, wOf(both(SQ))])) === q(['str-drop', 265]) &&
        onDay('D5', () => q([both(SQ).c.code, wOf(both(SQ))])) === q(['str-miss', 275]) && onDay('D5', () => left(SQ).left) === 1 && onDay('D1', () => left(SQ).left) === 0);
+    // The recover-day bound is each slot's own too: "his last top weight" is the last top weight ON THAT DAY. Here the
+    // heavy day sits at 275 (two misses, so its plan is already a step down) and D1 at 225, and the newest session of all
+    // is the heavy day's. Read from the lift's whole history, D1's recover day would be bounded at 265 and take no step.
+    setLogs([L('2026-10-20', SQ, [[265, 4], [265, 4]], 'D1'), L('2026-11-20', SQ, [[275, 2, 'grind'], [275, 2]], 'D5'), L('2026-11-24', SQ, [[225, 4], [225, 4, 'grind']], 'D1'), L('2026-11-27', SQ, [[275, 2, 'grind'], [275, 1]], 'D5')]);
+    const sl = dk => onDay(dk, () => [live1(SQ, 'normal').targetW, live1(SQ, 'recover').targetW, live1(SQ, 'normal')._decision.code]);
+    ok('slots: on, a recover day on D1 is one step under D1’s own plan (225 to 215), whatever the heavy day last lifted', q(sl('D1').slice(0, 2)) === q([225, 215]), q(sl('D1')));
+    ok('slots: on, the heavy day’s plan already dropped (275 to 265), and its recover day takes no second step', q(sl('D5')) === q([265, 265, 'str-drop']), q(sl('D5')));
     ev('S.split = ' + q(PERM) + ';');
 
     // --- the two trees agree across a grid, with the switch on and off ---
     const grid = J(`(function(){
-      var nm = ${q(SQ)}, bad = [], n = 0, on = {}, off = {};
+      var nm = ${q(SQ)}, bad = [], n = 0, on = {}, off = {}, on2 = {}, off2 = {}, neg = [];
       var reps = [[6,6,2],[2,2,2],[2,3,4],[1,2,2],[3,4,5],[6,2,2],[2,2,6]];
       var effs = [['solid','solid','solid'],['grind','fail','solid'],['fail','fail','fail'],['easy','easy','easy']];
       var tops = [[275,275,275,275],[275,285,275,275],[285,275,285,275],[275,265,275,275],[275,275,265,275]];   // newest first
@@ -21779,20 +21818,34 @@ setTimeout(async () => {
             var s = {w: tw[k], r: r, e: ef[(x + k) % 3]}; if(k === 1 && x === 0 && (i + j) % 5 === 0) s.rm = 1; return s; })}]});
         }
         S.logs = logs;
-        ['low','ok','high', undefined].forEach(function(tier){ [true, false].forEach(function(sw){
-          S.overhaul = sw ? {strRules:true} : {};
+        // engine2 is the other held engine switch, and his own state has it on: the grid runs with it off and on, since
+        // its branches sit on both sides of the two-miss rule (the ceiling block above, the stall branch below).
+        ['low','ok','high', undefined].forEach(function(tier){ [true, false].forEach(function(sw){ [false, true].forEach(function(e2){
+          S.overhaul = {}; if(sw) S.overhaul.strRules = true; if(e2) S.overhaul.engine2 = true;
           n++;
           var c = classifyDecision(nm, tier), rc = recommend(nm, tier), w = rc.sets && rc.sets[0] ? rc.sets[0].w : '';
-          (sw ? on : off)[c.code] = 1;
-          if(+w !== c.to && bad.length < 5) bad.push([i, j, t, depth, tier, sw, c.code, c.to, w].join('|'));
-        }); });
+          (e2 ? (sw ? on2 : off2) : (sw ? on : off))[c.code] = 1;
+          if(+w !== c.to && bad.length < 5) bad.push([i, j, t, depth, tier, sw, e2, c.code, c.to, w].join('|'));
+          if(/(-\\d+|\\b0) more miss/.test(c.reason + ' ' + rc.detail) && neg.length < 5) neg.push([i, j, t, depth, tier, sw, e2, c.code].join('|'));
+        }); }); });
       }); }); }); });
       S.logs = []; S.overhaul = {};
-      return {n: n, bad: bad, on: Object.keys(on).sort(), off: Object.keys(off).sort()};
+      return {n: n, bad: bad, neg: neg, on: Object.keys(on).sort(), off: Object.keys(off).sort(), on2: Object.keys(on2).sort(), off2: Object.keys(off2).sort()};
     })()`);
-    ok('agreement: classifyDecision() and recommend() give the same weight across the whole grid, switch on and off', grid.bad.length === 0 && grid.n > 2000, q(grid.bad) + ' n=' + grid.n);
+    ok('agreement: classifyDecision() and recommend() give the same weight across the whole grid, switch on and off, engine2 on and off', grid.bad.length === 0 && grid.n > 8000, q(grid.bad) + ' n=' + grid.n);
     ok('agreement: on, the grid reaches both new decisions and never the old step-back', grid.on.indexOf('str-miss') >= 0 && grid.on.indexOf('str-drop') >= 0 && grid.on.indexOf('deload-back') < 0, grid.on.join(','));
     ok('agreement: off, the grid is the old engine: str-top and the step-back, and neither new decision', grid.off.indexOf('str-top') >= 0 && grid.off.indexOf('deload-back') >= 0 && grid.off.indexOf('str-miss') < 0 && grid.off.indexOf('str-drop') < 0, grid.off.join(','));
+    ok('agreement: with engine2 on as well (his own configuration) the same holds: both new decisions and no step-back on; str-top, the step-back and neither new decision off',
+       grid.on2.indexOf('str-miss') >= 0 && grid.on2.indexOf('str-drop') >= 0 && grid.on2.indexOf('deload-back') < 0 &&
+       grid.off2.indexOf('str-top') >= 0 && grid.off2.indexOf('deload-back') >= 0 && grid.off2.indexOf('str-miss') < 0 && grid.off2.indexOf('str-drop') < 0, grid.on2.join(',') + ' / ' + grid.off2.join(','));
+    ok('agreement: nowhere in the grid does a reason count down to "0 more" or a negative number of misses', grid.neg.length === 0, q(grid.neg));
+    // The order with engine2 on: its stall branch (engStuck) sits just under the rule and only ever holds.
+    const e2 = f => { ev('S.overhaul = {strRules:true, engine2:true};'); try { return f(); } finally { sw(true); } };
+    setLogs(flat);
+    ok('engine2 on: three sessions at one weight with two misses still drop, in both trees (the rule runs before engine2’s stall branch too)',
+       e2(() => { const b = both(SQ); return b.c.code === 'str-drop' && b.c.to === 265 && wOf(b) === 265; }), e2(() => q(both(SQ).c)));
+    setLogs(miss1);
+    ok('engine2 on: one miss holds and says "1 more miss", in both trees', e2(() => { const b = both(SQ); return b.c.code === 'str-miss' && wOf(b) === 275 && /1 more miss at 275 lb/.test(b.r.detail) && /1 more miss at 275 lb/.test(b.c.reason); }));
 
     // --- the rule is the strength lifts' only: every other lift reads the same with the switch on ---
     const others = [L('2026-11-20', ROW, [[150, 9], [150, 8]]), L('2026-11-27', ROW, [[140, 6, 'fail'], [140, 7]]), L('2026-11-27', CURL, [[40, 9], [40, 7, 'fail'], [40, 6]]),
@@ -21802,10 +21855,27 @@ setTimeout(async () => {
     const o1 = [ROW, CURL, FFS, FF].map(nm => q(both(nm)));
     ok('scope: a lift that is not in strength mode still steps back after one failed session, on as off', both(ROW).c.code === 'deload-back' && wOf(both(ROW)) === 130 && o0.join() === o1.join(), o1[0]);
     ok('scope: Form Focus wins over strength mode, so a Form Focus lift marked STR is never counted (no hint, the Form Focus hold)', left(FFS) === null && both(FFS).c.code === 'form-build' && both(FF).c.code === 'form-back');
+    // The fixtures above never put a lift that is NOT a strength lift under 3 reps, which is the only place the rule
+    // could reach it. A row at 8 to 12 that failed at 140x2 after 150x9: the old step-back, in each tree, on as off.
+    setLogs([L('2026-11-20', ROW, [[150, 9], [150, 8]]), L('2026-11-27', ROW, [[140, 2, 'fail'], [140, 2]])]);
+    const s1 = both(ROW); sw(false); const s0 = both(ROW); sw(true);
+    ok('scope: a lift NOT in strength mode that falls under 3 reps is not held by this rule: classifyDecision() still steps it back (deload-back to 130), on as off',
+       s1.c.code === 'deload-back' && s1.c.to === 130 && q(s1.c) === q(s0.c) && !/more miss/.test(s1.c.reason), q(s1.c));
+    ok('scope: and recommend() gives the same 130, on as off, with no word about misses', wOf(s1) === 130 && q(s1.r) === q(s0.r) && !/more miss/.test(s1.r.detail), q(s1.r));
+    ok('scope: and it has no miss count and no hint', left(ROW) === null && ev('strMissHint(buildOneLiveExercise(' + q(ROW) + ", null, {call:'normal'}))") === '');
+    setLogs([L('2026-11-13', ROW, [[150, 9], [150, 8]]), L('2026-11-20', ROW, [[140, 2], [140, 2]]), L('2026-11-27', ROW, [[140, 2, 'grind'], [140, 2]])]);
+    const s2 = both(ROW); sw(false); const s20 = both(ROW); sw(true);
+    ok('scope: two sessions in a row under 3 on such a lift are not a "str-drop" either: the ordinary tree, on as off', s2.c.code !== 'str-drop' && s2.c.code !== 'str-miss' && q(s2) === q(s20), q(s2.c));
+    // A bodyweight lift marked STR: there is no weight to drop, so there is no count and no hint.
+    const BW = 'Zz Hanging Leg Raise';
+    ev('S.split.D1.exercises.push(' + q({name: BW, repMode: 'str'}) + ');');
+    setLogs([L('2026-11-20', BW, [[0, 2], [0, 2]]), L('2026-11-27', BW, [[0, 2], [0, 1]])]);
+    ok('scope: a bodyweight lift marked STR has no miss count and no hint (there is no weight to drop)', ev('isStrMode(' + q(BW) + ')') === true && ev('isBodyweight(' + q(BW) + ')') === true && left(BW) === null && both(BW).c.code === 'bw' &&
+       ev('strMissHint(buildOneLiveExercise(' + q(BW) + ", null, {call:'normal'}))") === '', q(left(BW)) + ' ' + q(both(BW).c));
+    ev('S.split = ' + q(PERM) + ';');
 
     // --- the recover-day bound: never lighter than the last top weight minus one increment ---
     setLogs(miss2.concat(others, [L('2026-11-27', BP, [[185, 4], [185, 3, 'grind'], [165, 6]])]));
-    const live1 = (nm, call) => J('buildOneLiveExercise(' + q(nm) + ', null, {call:' + q(call) + '})');
     sw(true);
     const rn = live1(SQ, 'normal'), rr = live1(SQ, 'recover');
     ok('bound: after a two-miss drop the normal plan is already one step down (265)', rn.targetW === 265 && rn._decision.code === 'str-drop', q([rn.targetW, rn._decision]));
@@ -21896,7 +21966,14 @@ setTimeout(async () => {
        /the rest is accessory work at 6–8 reps\./.test(propOn.why) && !/normal rep range/.test(propOn.why) && /accessory work at your normal rep range\./.test(propOff.why) && ev('S.meso.active.splits.sB.rationale[0]') === RAT, propOn.why);
     ok('labels: the heavy lifts keep their 3–6 mark', propOn.heavy.length >= 3 && propOn.heavy.every(t => t === '3–6'));
     const gen = on => { sw(on); const r = J('mesoGenerateStrengthSplit().rationale').filter(s => /run heavy/.test(s)); sw(true); return r; };
-    ok('labels: a newly generated split says "6–8 reps" on, and "your normal rep range" off', gen(true).length > 0 && gen(true).every(s => /accessory work at 6–8 reps\.$/.test(s)) && gen(false).length > 0 && gen(false).every(s => /accessory work at your normal rep range\.$/.test(s)), q(gen(true)));
+    // The rationale is synced plan state, so what the generator STORES never follows the switch; only the card rewords it.
+    ok('labels: the generator stores the same words whatever the switch says ("your normal rep range"): the plan never carries the switch', gen(true).length > 0 && q(gen(true)) === q(gen(false)) && gen(true).every(s => /accessory work at your normal rep range\.$/.test(s)), q(gen(true)));
+    const rt = (() => { const keep = ev('JSON.stringify(S.meso.active.splits.sB.rationale)'); sw(true); ev('S.meso.active.splits.sB.rationale = mesoGenerateStrengthSplit().rationale;');
+      const on = T('mesoProposalsHTML()', '.meso-why').join(' | '); sw(false);
+      const off = T('mesoProposalsHTML()', '.meso-why').join(' | '), r = rm(CURL), p = T('mesoProposalsHTML()', '.meso-purpose').length; sw(true);
+      ev('S.meso.active.splits.sB.rationale = ' + keep + ';'); return {on, off, r, p}; })();
+    ok('labels: a split generated with the rules ON reads "6–8 reps" on the card; after he turns them off the same split says "your normal rep range" and nothing of 6–8 (accessories are on the phase’s 3 to 5 again)',
+       /run heavy; the rest is accessory work at 6–8 reps\./.test(rt.on) && !/normal rep range/.test(rt.on) && /run heavy; the rest is accessory work at your normal rep range\./.test(rt.off) && !/6–8/.test(rt.off) && rt.r === q({lo: 3, hi: 5}) && rt.p === 0, q(rt));
     const rowTxt = on => { sw(on); const t = T("mesoPhaseRowHTML({id:'zz', type:'str', name:'Strength', weeks:1, repLo:3, repHi:5, rpeLo:8, rpeHi:9}, 0)", 'p.small').join(' | '); sw(true); return t; };
     ok('labels: on, the builder says a strength phase’s Reps boxes set nothing; off, it says nothing', /STR lifts train 3–6 and every other lift 6–8, whatever Reps says here/.test(rowTxt(true)) && !/whatever Reps says/.test(rowTxt(false)), rowTxt(true));
     const ovTxt = on => { sw(on); ev('mesoOpenWeek(2);'); const t = ev("document.getElementById('mesoOvBody').textContent"); ev('closeMesoOv();'); sw(true); return t; };
@@ -21905,6 +21982,19 @@ setTimeout(async () => {
     ok('labels: a chat card that adds an accessory to the block names 6–8 on, "your normal rep range" off; a strength lift reads 3–6 either way',
        /at the block’s accessory range, 6–8 reps\./.test(card(true)) && /at your normal rep range\./.test(card(false)) && !/6–8/.test(card(false)) &&
        /strength mode, 3–6 reps/.test(J("coachDescribeAction('set_block_lift', {day:'S1', exercise:'Zz Leg Extension', mode:'str', block:{}})").detail), card(true));
+    // Each of those labels is the STRENGTH phase's only. Dec 10 is in the fixture's hypertrophy phase: with the switch on
+    // every one of them reads that phase's own 8–12, and nothing says "accessories".
+    setDay('2026-12-10');
+    const hypHero = {p: T('planHeroHTML()', '.plan-purpose'), chip: T('planHeroHTML()', '.plan-day .str-chip'), rr: T('planHeroHTML()', '.plan-rr')};
+    const hypNow = T('mesoCurrentCardHTML()', '.meso-now-meta').join(' | ');
+    ev('mesoOpenWeek(1);'); const hypOv = ev("document.getElementById('mesoOvBody').textContent"); ev('closeMesoOv();');
+    const hypRow = T("mesoPhaseRowHTML({id:'zz', type:'hyp', name:'Hypertrophy', weeks:1, repLo:8, repHi:12, rpeLo:7, rpeHi:8}, 0)", 'p.small').join(' | ');
+    ok('labels: the fixture is a hypertrophy day with the switch on', ev('mesoCurrentWeek().type') === 'hyp' && ev('strRulesOn()') === true);
+    ok('labels: on, in a hypertrophy phase the hero’s chip and Rep range are that phase’s own (8–12), with no purpose line', hypHero.chip.join() === '8–12 reps' && hypHero.rr.join() === '8–12' && hypHero.p.length === 0, q(hypHero));
+    ok('labels: on, the segment card of a hypertrophy phase reads 8–12 reps, with no "accessories" and no purpose line', /· 8–12 reps · RPE 7–8/.test(hypNow) && !/accessories/.test(hypNow) && hypNow.indexOf(PURPOSE) < 0, hypNow);
+    ok('labels: on, the week overlay of a hypertrophy week reads 8–12 reps', hypOv.indexOf('· 8–12 reps · RPE 7–8') >= 0 && hypOv.indexOf('accessories') < 0, hypOv.slice(0, 160));
+    ok('labels: on, the builder’s note is on a strength phase only: a hypertrophy phase says nothing about its Reps boxes', !/whatever Reps says/.test(hypRow), hypRow);
+    setDay('2026-12-14');
     // The Plan screen itself, with Organization on at Basic depth: neither line is inside a fold. jsdom has no layout, so
     // this asserts where the nodes sit after the card budget ran, not what is visible; the widths are a browser check.
     ev("uiPrefSet('depth', 'basic'); renderMeso(); cbApply(document.getElementById('meso'));");
@@ -21932,6 +22022,32 @@ setTimeout(async () => {
     const qn = quiet();
     ok('prompts: a quiet night (no strength phase, no strength lift) is byte-identical with the switch on and off, the tool text aside',
        qn.a.every((s, i) => i === 7 || s === qn.b[i]) && qn.a[0].length > 50 && qn.b[5].indexOf(MISS_LINE) < 0);
+    ok('prompts: on, the week-plan prompt names both ranges on the three strength days and on no other day (the deload days keep their own)', p1[8].split('other lifts 6-8').length === 4 && /meso deload 8-12/.test(p1[8]) && !/meso deload 3-6/.test(p1[8]), p1[8].split('\n').filter(l => /meso /.test(l)).join(' / '));
+    // The same texts four days earlier, in the hypertrophy phase, with the strength block AHEAD and not in force.
+    setDay('2026-12-10');
+    const hypCtx = ev('mesoCoachContext()'), hypWp = ev("wpSystem({week:'2026-12-07', input:{days:{}}})");
+    ok('prompts: on, a hypertrophy phase’s rep target is its own (8–12), never the strength line', /- Phase rep target: 8–12, RPE 7–8\.\n/.test(hypCtx) && !/every other lift/.test(hypCtx) && !/strength lifts 3/.test(hypCtx), hypCtx);
+    ok('prompts: on, a hypertrophy week’s plan prompt reads "meso hyp 8-12" on all seven days and names no "other lifts"', hypWp.split('meso hyp 8-12').length === 8 && !/other lifts/.test(hypWp), hypWp.split('\n').filter(l => /meso /.test(l)).join(' / '));
+    // The STRENGTH BLOCK AHEAD section. It listed the coming block's lifts by NAME, from the split and the phase in force
+    // today: a block accessory at today's 8-12, and a lift the block left out of strength mode at 3-6 because the
+    // permanent split marks it STR. With the switch on it reads the block's own slots, as the block will once in force.
+    const sLines = s => String(s).split('\n').filter(l => /^S[123] \(/.test(l));
+    sw(false); const ahOff = ev('mesoUpcomingBlockLine()'), pa0 = P(); ev('S.overhaul = {strRules:false};'); const ahOff2 = ev('mesoUpcomingBlockLine()'), pa0b = P(); sw(true); const ahOn = ev('mesoUpcomingBlockLine()'), pa1 = P();
+    const ahOld = J("(function(){ var rec = S.meso.active.splits.sB; return Object.keys(rec.split).map(function(k){ return k+' ('+rec.split[k].name+'): '+(rec.split[k].exercises||[]).map(function(x){ return agSplitLiftText(x); }).join(', '); }); })()");
+    ok('ahead: the fixture is an approved block that is not in force yet, and the section is in the agents’ context', ev('mesoEditBlock().blockId') === 'sB' && ev('mesoEditBlock().inForce') === false &&
+       /STRENGTH BLOCK AHEAD, NOT IN FORCE YET \(starts Mon, Dec 14 to Wed, Dec 16; approved\)/.test(ahOn) && pa1[5].indexOf(ahOn) >= 0 && pa0[5].indexOf(ahOff) >= 0, ahOn.slice(0, 120));
+    ok('ahead: off, the section is byte for byte what it was: every lift by name from today’s split and phase, however the switch came to be off',
+       ahOff === ahOff2 && pa0.every((s, i) => s === pa0b[i]) && q(sLines(ahOff)) === q(ahOld) && /Zz Barbell Overhead Press 3x3-6/.test(ahOff) && /Zz Cable Curl 3x8-12/.test(ahOff) && /Zz Trap Bar Deadlift 3x8-12/.test(ahOff), q(sLines(ahOff)));
+    ok('ahead: on, the block’s lifts carry the ranges the BLOCK trains: its own STR lifts 3-6, every other lift 6-8 (even one the permanent split marks STR), Form Focus its own',
+       q(sLines(ahOn)) === q(['S1 (Squat): Zz Barbell Squat 3x3-6, Zz Barbell Overhead Press 3x6-8, Zz Cable Curl 3x6-8, Zz Form Raise 3x12-20 form focus, Zz Form Press 3x12-20 form focus',
+         'S2 (Press): Zz Barbell Bench Press 3x3-6, Zz Barbell Row 3x6-8', 'S3 (Hinge + Pull): Zz Trap Bar Deadlift 3x3-6']), q(sLines(ahOn)));
+    ok('ahead: on, only the lift ranges changed: the rest of the section is the same text, and it is still capped', ahOn.length <= ev('MESO_AHEAD_MAX') &&
+       ahOn.split('\n').filter(l => !/^S[123] \(/.test(l)).join('\n') === ahOff.split('\n').filter(l => !/^S[123] \(/.test(l)).join('\n'));
+    ok('ahead: on, a lift in a rep-range experiment keeps the experiment’s range there too', (() => { ev('S.experiments.active = ' + q({id: 'zzx', template: 'repRange', lift: CURL, range: 'high', status: 'running'}) + ';');
+      const v = ev('mesoUpcomingBlockLine()'); ev('S.experiments.active = null;'); return /Zz Cable Curl 3x12-15,/.test(v) && /Zz Barbell Overhead Press 3x6-8/.test(v); })());
+    setDay('2026-12-14');
+    const actLines = sLines((ev('agContext()').split('ACTIVE MESO STRENGTH BLOCK')[1] || ''));
+    ok('ahead: on, that is line for line what the agents read on the block’s first day, when it is in force', actLines.length === 3 && q(actLines) === q(sLines(ahOn)) && !/STRENGTH BLOCK AHEAD/.test(ev('agContext()')), q(actLines));
 
     // --- LIVE: the accessory chip and the miss chip, drawn by renderLive() and by nothing else ---
     // S1 of the block: the squat has one miss at 275 (miss1), the curl is an accessory, the raise is in Form Focus.
@@ -21949,6 +22065,10 @@ setTimeout(async () => {
     ok('LIVE: an accessory in a strength phase says so: "Accessory · 6–8", and carries no miss chip', q(txt('#liveex-1 .lv4-chip.mode')) === q(['Accessory · 6–8']) && txt('#liveex-1 .lv4-chip.miss').length === 0, q(txt('#liveex-1 .lv4-chip')));
     at(2);
     ok('LIVE: a Form Focus lift there is an accessory on its own range', q(txt('#liveex-2 .lv4-chip.mode')) === q(['Accessory · 12–20']) && q(txt('#liveex-2 .lv4-chip.ff')) === q(['Form focus']));
+    // A lift under a deload is not an accessory of the block: its chip keeps the word it always had.
+    ev('live.exercises[1]._deload = true;'); at(1);
+    ok('LIVE: a deload lift in a strength phase is not called an accessory', q(txt('#liveex-1 .lv4-chip.mode')) === q(['Hypertrophy · 6–8']) && ev('strAccOn()') === true, q(txt('#liveex-1 .lv4-chip')));
+    ev('delete live.exercises[1]._deload;'); at(2);
     const liveS = ev('JSON.stringify(S)'); at(0);
     ok('LIVE: drawing it writes nothing', ev('JSON.stringify(S)') === liveS);
     sw(false); ev(mk); at(1);
