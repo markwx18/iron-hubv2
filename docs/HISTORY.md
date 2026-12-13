@@ -3776,3 +3776,142 @@ the next eight days, and his profile. Mutants, each red: cancel rows ignored, a 
 marks missing from the prompt, the meter's week window removed, LIVE given the web, the switch ignored, no pause resume, any URL
 drawn, searches not billed, reasons for every coach, reasons uncapped, code-run filtering, no source dedupe, the web always in the
 loop, the ALL MEANS THE LIST rule removed, a mark's ref not checked.
+
+## V6
+
+### The strength rules: two misses before a drop, accessories 6 to 8 in a strength block (2026-12-13, `v6a`)
+
+His first strength block runs 2026-12-14 to 2026-12-16 (S1 Squat, S2 Press, S3 Hinge + Pull), then a four-day deload. His
+decisions of 2026-12-13, built as given: one held switch; a strength lift drops only after two misses in a row at one load and
+never after one failed session; accessories train 6 to 8 inside a strength phase; every label says so; a purpose line; a hint
+when he is one miss from a drop; a recover day takes one step, never two.
+
+**What was wrong before.** `exRepMode()` returned the phase's stored range (3 to 5) for EVERY lift in a strength phase that was
+not in strength mode, so a curl in the block was asked for 3 to 5 reps while the block's own rationale said "accessory work at
+your normal rep range" and the chat tool said a new lift comes in at "his normal rep range". Neither was true. And a strength
+lift's weight could go down after a single failed session (rule A, `deload-back`) whenever the failed session was at a weight
+no heavier than the one before.
+
+**The switch.** `OV.strRules`, `paid:false, hold:true`, read through `strRulesOn()` (false if the registry throws). Off, the
+build is `v5u`: the engine replay across builds gives 0 differences in 633 prescriptions over 118 sessions, and a second check
+(`off_identical.js`, scratchpad: both builds loaded with his Dec 5 state at noon on seven dates from Dec 6 to Dec 21) compared
+168 outputs: `agBaseContext()` and `chatContext()` for the four agents, `coachToolDefs()`, `agContext()`,
+`mesoCoachContext()`, `wpSystem()`, the Plan hero, the block card, the segment card, the calendar, the builder, Today, every
+lift's `exRepMode()`, `classifyDecision()` and `recommend()` at three tiers, LIVE's build at four calls, and LIVE's cards.
+All 168 are byte-identical (Today once the Investigation flags' ids are masked: they are random at boot, and `v5u` differs
+from itself there). Forced on, 131 of the 168 differ, so the check can see a difference.
+
+**The two-miss rule.** `strMissRun(hist, lo)` walks `historyFor(nm, {slot:true})` newest first. The load is `engTop()` of the
+newest session; a session counts while its top weight is that load and a non-test set at it is under `lo`; the first session
+that does not count ends the run. `lo` is `STR_LO`, not the lift's range, so the rule means "under 3" whatever else is set.
+In both trees the check sits after the ceiling block and before the stall branch:
+- run of 2 or more: `str-drop`, exactly one increment (`Math.max(topW - inc, inc)`), `moved:true`.
+- run of 1: `str-miss`, the weight holds, and the reason names "1 more miss at W lb before the weight drops".
+- with the switch on the old rule A is skipped for a strength lift in both trees (`!(str && strRulesOn())`).
+The order matters in three ways the suite pins: two sets at the ceiling with a third under the floor still earn the jump (the
+ceiling is read first, as before); three flat sessions holding two misses drop (the stall branch would only hold); and a tested
+single (`s.rm`) under the floor is not a miss, while an ordinary set beside it is. A session whose only short set was at a
+lighter weight than its top is not a miss at the lighter weight. A deload session is not in that history, so it neither counts
+nor clears. Form Focus returns before any of this. A lift on two days counts each slot's own sessions (heavy slots).
+`intraAdviceCalc()` was not touched: a failed set in the middle of a session still backs the next set off.
+
+**Accessories 6 to 8.** One line in `exRepMode()`, after the rep-range experiment and strength mode and before the phase's own
+range: a strength phase with the switch on returns `{lo:STR_ACC_LO, hi:STR_ACC_HI}`. It keys on the phase's dates
+(`mesoPhaseOn(mesoCurrentWeek(), todayKey())`), not on the block's split being approved, exactly as the 3 to 5 did. Nothing is
+written to `S.meso`; the phase still stores 3 to 5 and the builder says the boxes set nothing for a strength phase. A lift the
+block left out of strength mode is an accessory there even if his permanent split marks it STR (a block sets its own modes).
+The last two returns of `exRepMode()`, the hypertrophy bands, belong to a later stage and were not touched.
+
+**Labels.** `strRangeTxt()` ("STR 3–6 · accessories 6–8") replaces "3–5 reps" on the Plan hero's chip and its Rep range box,
+the segment card, the calendar and the week overlay. LIVE's mode chip reads "Accessory · lo–hi" for every lift that is not a
+strength lift while a strength phase is on (a Form Focus lift reads "Accessory · 12–20" beside its Form focus chip). The
+generator writes "accessory work at 6–8 reps"; a stored "your normal rep range" line is reworded when shown and never rewritten
+(`STR_RAT_OLD`). A chat card adding an accessory names "the block's accessory range, 6–8 reps". In the prompts: the
+`set_block_lift` description ("hyp (an accessory: 6-8 reps inside the block…)"), `mesoCoachContext()`'s phase line, the
+week-plan calendar line, and one sentence on `strTxt`: "The app itself drops one of these by one step only after 2 sessions in
+a row under 3 reps at the same weight." All of it only with the switch on. No per-lift "6–8" badge was added to the block
+card: it would be wrong for a Form Focus lift or a lift in an experiment; the purpose line says it once.
+
+**The purpose line.** "Strength block: heavy STR lifts, accessories 6–8 reps." (`strPurposeLine()`), on the Plan hero under
+the phase bar, on the segment card, and once per strength block on the block card. The Plan screen holds four cards, under the
+budget of five, and no `DEPTH_TAGS` rule names it, so neither line can be folded; the suite checks where the nodes sit after
+`cbApply()`.
+
+**The hint.** `strMissLeft(nm)` returns `{w, run, left}` or null (switch off, Form Focus, not strength mode, bodyweight, no
+miss). `strMissHint(ex)` gives LIVE its words only when `left >= 1`, the card's weight equals the missed weight, and the card
+is not a deload lift, a deload day, a 1RM test, a today-only change or under a reset. A chip on the active card
+(`.lv4-chip.miss`, `--warn`, words) and a small line on the up-next row (`.lv-miss`). `renderLive()` draws both; nothing new
+repaints and no id or handler moved. It is computed from logged history, so it does not change during a session.
+
+**The recover-day bound.** `buildOneLiveExerciseBase()` took one increment off the normal plan on a recover day. After a
+step-back the normal plan is already one increment under his last top weight, so the call went two under, outside the bound
+this file has always stated. With the switch on: `min(normal, max(normal - inc, lastTop - inc))`, for every compound. Off,
+unchanged.
+
+**Replay, switch on against off** (`--on strRules --allow-heavier`, his Dec 5 state, 118 sessions, 633 prescriptions): 1 weight
+differs and it is heavier; 5 differ in code only. Without the flag the same run exits 1.
+- Heavier: 2026-09-27, Plate Loaded Incline Press, a recover day: 165 lb (`deload-back`) where the old build gave 150
+  (`call-recover`). The recover-day bound, on a lift that is not a strength lift. He did 110 x 12, 110 x 12.
+- Code only, weight unchanged: Barbell Back Squat on 2026-07-05 (285), 2026-09-04 (330), 2026-11-22 (315) and 2026-12-04
+  (315), Barbell Bench Press on 2026-07-06 (165): `str-top` or `build` becomes `str-miss`.
+- No `str-drop` anywhere, and the old build never gave a strength lift `deload-back` in his history: the one case where the
+  new rule is heavier did not occur in five months.
+- Codes: `build` 13 to 11, `str-top` 3 to 0, `str-miss` 0 to 5, `deload-back` 2 to 3, `call-recover` 10 to 9.
+The replay cannot show the accessory range: it rewinds logs and moves the clock, the plan's dates are today's, and no past
+session falls inside the strength segment.
+
+**`--allow-heavier`.** `scripts/engine_replay.js` still exits 1 on any heavier prescription. With the flag it prints the
+heavier rows first as their own complete table, says in the summary line and again at the end that the flag was used, and
+exits 0 unless an engine threw. It exists for this stage's one deliberate case.
+
+**The three days, forward** (`preview_block.js`, scratchpad: the app loaded with his Dec 5 state, the clock at noon on each
+day, his own switches including `engine2` on, call "normal", every lift built the way LIVE builds it, `strRules` off then on).
+The state is eight days old, so the weights are indicative. Off, then on:
+
+| Day | Lift | Off | On |
+|---|---|---|---|
+| Dec 14 S1 Squat | Barbell Back Squat (STR) | 315 x 3–6, 3 sets, `grind-hold`, back-off 280 | the same |
+| | Romanian Deadlift (STR) | 245 x 3–6, 3 sets, `str-top`, back-off 220 | 245 x 3–6, 3 sets, `str-miss`, back-off 220, hint shown (last: 185x6, 225x4, 245x2) |
+| | Plate Loaded Leg Extension | 110 x 3–5, 3 sets, `hold` | 110 x 6–8, 3 sets, `hold` |
+| | Lying Leg Curl | 75 x 3–5, 3 sets, `increase` | 75 x 6–8, 3 sets, `increase` |
+| | Calve Raises (Form Focus) | 235 x 12–20, 3 sets, `form-build` | the same |
+| Dec 15 S2 Press | Barbell Bench Press (STR) | 185 x 3–6, 3 sets, `str-top`, back-off 165 | the same |
+| | Barbell Overhead Press (STR) | 95 x 3–6, 3 sets, `hold`, back-off 85 | the same |
+| | Dumbbell Lateral Raises | 30 x 3–5, 3 sets, `increase` | 25 x 6–8, 3 sets, `hold` |
+| | Incline Dumbbell Curl (experiment, 6–8) | 30 x 6–8, 3 sets, `grind-hold` | the same |
+| | V-Cable Tricep Pushdown | 175 x 3–5, 3 sets, `increase` | 170 x 6–8, 3 sets, `build` |
+| Dec 16 S3 Hinge + Pull | Hip Thrust Machine (STR) | 115 x 3–6, 3 sets, `increase`, back-off 105 | the same |
+| | Barbell Row (STR) | 185 x 3–6, 3 sets, `hold`, back-off 165 | the same |
+| | Hammer Curl | 45 x 3–5, 3 sets, `increase` | 40 x 6–8, 3 sets, `hold` |
+| | Hanging Leg Raise (Form Focus) | bodyweight x 12–20, 2 sets, `bw` | the same |
+| | Cable Row, Single Arm | 80 x 3–5, 3 sets, `increase` | 80 x 6–8, 3 sets, `increase` |
+
+What the preview showed that the rules do not fix:
+- **Bench reads the 1RM test as its last top set.** His newest bench session in that state is the 2026-12-02 test (every set
+  `rm`, top 185 x 1). Both trees read 185 as the last top weight and ask for 185 x 3 sets, "build to 3", switch on or off. The
+  miss rule ignores `rm` sets, so it adds no count, but the weight itself comes from the test. Left alone here (it is the old
+  engine's behaviour, not this stage's); whether a test session should be read at all is his call.
+- A lift arriving from 8 to 12 can already sit above 8, so it earns a jump on its first block day (Lying Leg Curl 70 to 75,
+  Cable Row, Single Arm 75 to 80), on or off.
+- After the block an accessory is back on the plan's range; one that worked at 6 to 8 reads under range, holds and builds.
+- `mesoUpcomingBlockLine()` still lists a coming block's lifts with today's ranges and by-name strength mode. Not touched.
+
+**Checked in a real browser** (working copy on port 8747, an empty local state with a three-day strength phase starting that
+day, the switch on, a squat with one miss): the Plan screen and LIVE at 393px and 320px. No horizontal overflow at either
+width. At 393 the hero's chip sits on the day line and the purpose line is one line; at 320 the chip drops under "of 3 days"
+and the purpose line wraps to two. The Rep range box wraps to two lines at both. LIVE's chip row wraps (the miss chip is
+222px in a 256px row at 320); the up-next line wraps to two lines at 320.
+
+Tests: "V6: A STRENGTH LIFT DROPS ONLY AFTER TWO MISSES AT ONE LOAD…" (100 assertions) and one more case in the prescription
+audit's bounds. The suite: 5653 passed, 0 failed. The section pins the clock to 2026-12-14 and names every day key; its
+agreement grid runs 4,480 (fixture, tier, switch) cases through both trees. Mutants, each red (50, trimmed-section method; the
+anchor of each landed exactly once): one miss drops; a miss at another load counts; the stall branch first, in each tree; a
+tested set counts; exactly 3 reps is a miss; either tree without the rule; a two-increment drop; the single-failure step-back
+kept, in each tree; the switch not held; no accessory range; the range in every phase; the range with the switch off; the
+range over strength mode; the range over an experiment; no recover-day bound (this section and the audit's case); the bound
+with the switch off; the hint at any weight, with no miss left, on a deload lift, in a deload, on a 1RM test, under a
+today-only change, under a reset, with the switch off, on a Form Focus lift; no up-next line; no chip; the Accessory chip with
+the switch off, in any phase, still reading Hypertrophy; the purpose line shown with the switch off (hero, block card) and
+missing (hero, block card); each label with the switch off (hero, calendar, week overlay, builder, stored rationale, generator,
+chat card); each prompt text with the switch off (the two-miss sentence, the tool description, the phase line, the week-plan
+line); and deload sessions let into the engine's history (the existing filter the "neither counts nor clears" cases rest on).

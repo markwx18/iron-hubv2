@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-11-v5u">
+<meta name="ironhub-build" content="2026-12-13-v6a">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1680,6 +1680,9 @@
   .plan-tl-key.deload i{background:color-mix(in srgb, var(--violet) 45%, transparent);}
   .plan-tl-key.now{color:var(--text);}
   .plan-warn{margin:0; font-size:13px; color:var(--amber);}
+  /* V6: what a strength block is for, in one line on the Plan hero and on the block's own split. */
+  .plan-purpose{margin:0; font-size:13px; color:var(--text);}
+  .meso-purpose{font-size:12.5px; color:var(--text); margin:0 0 9px; line-height:1.5;}
   .plan-tiles{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px;}
   .plan-tile{display:flex; flex-direction:column; gap:3px; padding:10px 6px; border-radius:12px; background:var(--panel); min-width:0;}
   .plan-tile.today{box-shadow:inset 0 0 0 1.5px var(--amber); background:color-mix(in srgb, var(--amber) 12%, var(--panel));}
@@ -2391,6 +2394,8 @@
   .lv4-chip.mode{box-shadow:none; background:color-mix(in srgb, var(--amber) 16%, transparent); color:var(--amber);}
   .lv4-chip.mode.str{background:color-mix(in srgb, var(--violet) 16%, transparent); color:var(--violet);}
   .lv4-chip.ff{color:var(--cyan);}
+  /* V6: "1 more miss before the weight drops". A caution, and it always carries those words. */
+  .lv4-chip.miss, .lv-miss{color:var(--warn);}
   .lv4-call{display:flex; gap:10px; align-items:flex-start; margin:12px 16px 8px;}
   .lv4-call-i{flex:none; width:4px; align-self:stretch; border-radius:2px; background:var(--amber);}
   .lv4-call p{margin:0; font-size:14.5px; line-height:1.45; color:var(--text); min-width:0;}
@@ -3330,6 +3335,13 @@ function dayName(dk){ const d = dayMeta(dk); return (d && d.name) || ''; }
    four bits of markup; the agent prompts need the same numbers, and a target that disagrees
    with itself across surfaces is the exact failure this file keeps writing comments about. */
 const STR_LO = 3, STR_HI = 6;
+/* V6 (2026-12-13), behind `strRules` (strRulesOn(), registered beside the engine's switches). In a strength PHASE the
+   lifts that are not in strength mode are accessories, and they train STR_ACC_LO to STR_ACC_HI. Before this they took
+   the phase's own range (3 to 5 by default), which nobody intended: the generator, the chat tool and the block card
+   all said "your normal rep range". A strength lift's weight drops only after STR_MISS_RUN sessions in a row under
+   its floor at one load (strMissRun()). */
+const STR_ACC_LO = 6, STR_ACC_HI = 8;
+const STR_MISS_RUN = 2;
 function exRepMode(ex){
   // A running repRange experiment changes this ONE lift's range for its duration. Here, not in
   // the engine, so recommend() and classifyDecision() both see it and stay in step.
@@ -3337,6 +3349,9 @@ function exRepMode(ex){
   if(_xr) return {lo:_xr.lo, hi:_xr.hi};
   if(isStrMode(ex)) return {lo:STR_LO, hi:STR_HI};   // explicit per-exercise strength mode always wins
   const mw = (typeof mesoCurrentWeek==='function') ? mesoPhaseOn(mesoCurrentWeek(), todayKey()) : null;
+  // V6: an accessory in a strength phase. Read here and never written into S.meso, so both engine trees, LIVE and the
+  // agents' split text agree, and the switch going off puts the phase's own range straight back.
+  if(mw && mw.type === 'str' && strRulesOn()) return {lo:STR_ACC_LO, hi:STR_ACC_HI};
   if(mw && mw.repLo>0 && mw.repHi>0) return {lo:mw.repLo, hi:mw.repHi};  // then the active phase (not a deload he ended)
   return {lo:S.settings.repLow, hi:S.settings.repHigh};
 }
@@ -4025,6 +4040,69 @@ const ENG_DOUBLE_MAX_PCT = 10;   // no double jump when two steps are more than 
 const ENG_AIM_MARGIN = 1;        // the first set after a jump aims this many reps under what his e1RM predicts
 function engOn(){ try{ return ovOn('engine2'); }catch(e){ return false; } }
 function engTop(sets){ return Math.max.apply(null, [0].concat((sets||[]).map(function(s){ return +s.w||0; }))); }
+/* ================= V6: THE STRENGTH RULES (2026-12-13) =================
+   His decisions on 2026-12-13, all behind `strRules`, a free switch that is HELD: it changes what he lifts, so it is
+   off until he has read the replay. Off, recommend(), classifyDecision(), exRepMode(), every card and every prompt are
+   byte-identical to build 2026-12-11-v5u.
+   - A strength lift's weight drops only after STR_MISS_RUN sessions in a row under its floor at ONE load. The first
+     miss holds and says so ('str-miss'); the second drops exactly one increment ('str-drop'). The old single-failure
+     step-back ('deload-back') is never taken by a strength lift. That makes this rule HEAVIER than the old engine in
+     one case (a failed session at an already-lowered weight now repeats the weight), which is why the replay needs
+     --allow-heavier for it and lists those rows.
+   - In a strength phase every lift that is not in strength mode trains STR_ACC_LO to STR_ACC_HI (exRepMode()).
+   - Stateless: read from the logs, so a pull cannot un-count a miss. One helper for both trees. */
+OV.strRules = {label:'Strength block: two misses before a strength lift drops; accessories 6–8', paid:false, hold:true, note:'Changes what the app prescribes. A strength lift (3–6) that falls under 3 reps holds its weight the first time and drops one step only after two sessions in a row under 3 at the same load; it no longer steps back after one failed session, so in that one case it is heavier than before. In a strength block every other lift trains 6–8 reps, not the block’s 3–5. Read the replay and the three-day preview in the update notes first.'};
+function strRulesOn(){ try{ return ovOn('strRules'); }catch(e){ return false; } }
+/* Today is inside a strength phase and the rules are on: the lifts not in strength mode are its accessories. */
+function strAccOn(){
+  try{
+    if(!strRulesOn()) return false;
+    const w = mesoPhaseOn(mesoCurrentWeek(), todayKey());
+    return !!(w && w.type === 'str');
+  }catch(e){ return false; }
+}
+function strRangeTxt(){ return 'STR '+STR_LO+'–'+STR_HI+' · accessories '+STR_ACC_LO+'–'+STR_ACC_HI; }
+function strPurposeLine(){ return 'Strength block: heavy STR lifts, accessories '+STR_ACC_LO+'–'+STR_ACC_HI+' reps.'; }
+/* The generator's rationale and the chat card used to say an accessory trains "at your normal rep range". The old
+   words are kept as a constant: off they are still what is written, and a split generated before V6 has them stored. */
+const STR_RAT_OLD = 'accessory work at your normal rep range';
+function strRatTxt(){ return 'accessory work at '+STR_ACC_LO+'–'+STR_ACC_HI+' reps'; }
+/* How many sessions in a row, newest first, were a MISS at the newest session's top weight. A miss is a session with a
+   set at its own top weight under `lo` reps. hist is historyFor(nm, {slot:true}) order, so a deload session is not in
+   it (it neither counts nor clears the run) and a lift on two days counts each slot's own. A session in range at that
+   weight, or at a different top weight, ends the run. A 1RM-test set (s.rm) is never a miss. */
+function strMissRun(hist, lo){
+  if(!hist || !hist.length) return {w:0, run:0};
+  const w = engTop(hist[0].sets);
+  let run = 0;
+  for(let i = 0; i < hist.length; i++){
+    if(engTop(hist[i].sets) !== w) break;
+    const top = (hist[i].sets||[]).filter(function(s){ return (+s.w||0) === w && !s.rm; });
+    if(!top.some(function(s){ return (+s.r||0) < lo; })) break;
+    run++;
+  }
+  return {w:w, run:run};
+}
+/* The hint behind "1 more miss before the weight drops": null, or {w, run, left}. Worked out when read, never stored. */
+function strMissLeft(nm){
+  try{
+    if(!strRulesOn() || !nm || isFormFocus(nm) || !isStrMode(nm) || isBodyweight(nm)) return null;
+    const r = strMissRun(historyFor(nm, {slot:true}), STR_LO);
+    return r.run ? {w:r.w, run:r.run, left:Math.max(0, STR_MISS_RUN - r.run)} : null;
+  }catch(e){ return null; }
+}
+/* The words for a LIVE card, or ''. Only when it is true for the weight ON the card: a deload, a 1RM test, a reset in
+   force, a today-only change or a recover-day step put a different weight there, and then the hint would be about a
+   weight he is not lifting. A lift with no miss says nothing. */
+function strMissHint(ex){
+  try{
+    if(!ex || ex.repMode !== 'str' || ex._deload || ex._1rm || ex._todayAdj || deloadActive()) return '';
+    const m = strMissLeft(ex.name);
+    if(!m || m.left < 1 || +ex.targetW !== m.w) return '';
+    if(invOverrideFor(ex.name)) return '';
+    return m.left+' more miss'+(m.left === 1 ? '' : 'es')+' before the weight drops';
+  }catch(e){ return ''; }
+}
 /* What he did with the engine's last calls on this lift, read from the decision each session stored when it was built
    (log.decisions) against the top weight he then loaded. hist is historyFor() order, newest first.
      passed: jumps asked and not taken, back to the last one he DID take (that one starts a new chapter)
@@ -4256,6 +4334,22 @@ function recommend(ex, ready){
     const hitTxt = str ? STR_CEIL_SETS+' sets at '+topW+' lb hit '+hi+' reps ('+summ(last.sets)+').' : 'You hit '+hi+'+ on every top set ('+summ(last.sets)+').';
     return {target:nw+' lb \u00d7 '+lo+'+', detail:hitTxt+(_dbl?' All tagged easy \u2014 taking a double jump of '+inc+' lb.':' Load goes up '+inc+' lb \u2014 reps reset to the bottom of the range.')+(hadGrind?' Last bump was a grind, so expect this to feel heavy \u2014 that\u2019s normal.':'')+pushNote, sets:[{w:nw,r:''},{w:nw,r:''},{w:nw,r:''}]};
   }
+  /* The two-miss rule (V6, 2026-12-13, his decision; see strMissRun()). A strength lift under its floor holds its
+     weight after one such session and drops ONE increment only after STR_MISS_RUN in a row at the same load. It sits
+     here, after the ceiling and BEFORE the stall branch, on purpose: three sessions at one weight with two misses are
+     a "stall" by the test above, and the stall branch only ever holds, so placed lower this would never run for them.
+     Two sets at the ceiling with a third under the floor have already earned their jump above. With the switch on a
+     strength lift never takes the single-failure step-back further down. classifyDecision() carries the same branch
+     ('str-drop', 'str-miss'). Off: _sr is null and everything below is as it was. */
+  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO) : null;
+  if(_sr && _sr.run >= STR_MISS_RUN){
+    const dw = Math.max(topW - inc, inc);
+    return {target:dw+' lb \u00d7 '+lo+'+', detail:'Under '+STR_LO+' reps at '+topW+' lb '+_sr.run+' sessions in a row (last: '+summ(last.sets)+'). The weight drops one step, to '+dw+' lb: own '+lo+' reps there, then climb back.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
+  }
+  if(_sr && _sr.run >= 1){
+    const _left = STR_MISS_RUN - _sr.run;
+    return {target:topW+' lb \u00d7 build to '+lo, detail:'Under '+STR_LO+' reps at '+topW+' lb last session ('+summ(last.sets)+'). One miss holds the weight on a strength lift: '+topW+' lb again, and build to '+lo+'. '+_left+' more miss'+(_left === 1 ? '' : 'es')+' at '+topW+' lb before the weight drops.'+(ready==='low'?' Low readiness: no heroics today.':''), sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
+  }
   if(stall && isMaxed(ex)){
     // A flat load on a maxed machine is the equipment ceiling, not a stall. Mirrors
     // classifyDecision()'s 'maxed-hold'.
@@ -4288,7 +4382,8 @@ function recommend(ex, ready){
     if(ready==='low') d += ' Low readiness: matching last session counts as a win today.';
     return {target:topW+' lb \u00d7 '+((_one || _oneH) ? hi+' on '+(_oneH ? ENG_HYP_CEIL_SETS : STR_CEIL_SETS)+' sets' : 'beat '+maxReps), detail:d+pushNote, sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
   }
-  if(hadFail && !strHeavyAttempt){
+  // V6: with the strength rules on, a strength lift's weight drops only through the two-miss rule above.
+  if(hadFail && !strHeavyAttempt && !(str && strRulesOn())){
     const dw = Math.max(topW - inc, inc);
     return {target:dw+' lb \u00d7 '+lo+'+', detail:'Below range with failure tags ('+summ(last.sets)+'). Step back '+inc+' lb, own the rep range, then climb \u2014 backing up to speed up.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
   }
@@ -12520,7 +12615,14 @@ function buildOneLiveExerciseBase(nm, homeEquipList, opts){
       // holding it is itself a step down, and a second on top would break the bound.
       const _inc = incForExercise(nm), _nr = recommend(nm, 'ok');
       const _nw = +(((_nr.sets||[])[0]||{}).w) || +firstW;
-      const _lw = Math.max(_inc, _nw - _inc);
+      let _lw = Math.max(_inc, _nw - _inc);
+      /* V6 (strength rules on): when the normal plan is itself a step down (a two-miss drop), a second step on top
+         would put a recover day two increments under his last top weight, outside the bound above. So the step is
+         never taken below last top weight minus one increment, and never above the normal plan. Off: as it was. */
+      if(strRulesOn()){
+        const _lh = historyFor(nm, {slot:true}), _lt = _lh.length ? engTop(_lh[0].sets) : 0;
+        if(_lt > 0) _lw = Math.min(_nw, Math.max(_lw, _lt - _inc));
+      }
       if(planned > 2){ planned -= 1; _callTrim = true; }
       if(_lw < +firstW){
         firstW = _lw; rec.target = _lw+' lb \u00d7 '+lo+'\u2013'+hi+' (recover day)';
@@ -13696,6 +13798,7 @@ function liveExHTML(ex,i){
   /* The lift he is on (A × C): where he is, the name, the call as one big number pair (weight × the
      reps to aim for), and chips for the range and how to load it. */
   const _gl = adv.w ? gearLine(ex.name, +adv.w) : '';
+  const _acc = ex.repMode !== 'str' && !ex._deload && strAccOn(), _miss = strMissHint(ex);
   h += '<div class="lv4-top">'+
        '<span class="lv4-eye">Exercise '+(i+1)+' of '+live.exercises.length+' \u00b7 '+(extraSet ? 'extra set '+(ex.sets.length+1) : 'set '+setN+' of '+planned)+'</span>'+
        '<div class="lv4-name">'+esc(ex.name)+'</div>'+
@@ -13704,7 +13807,10 @@ function liveExHTML(ex,i){
          '<button class="ex-info-btn" onclick="activate1RM('+i+')" title="1RM test mode" style="color:var(--violet);font-size:11px">1RM</button>'+
          '<button class="ex-info-btn" onclick="openLiveExEdit('+i+')" title="Swap or remove (today only)" style="color:var(--muted);font-size:12px">\u270e</button></div>'+
        '<div class="lv4-big"><span class="lv4-w">'+(adv.w||'\u2014')+'</span><span class="lv4-r">\u00d7 '+adv.aim+'</span></div>'+
-       '<div class="lv4-chips"><span class="lv4-chip mode'+(ex.repMode==='str'?' str':'')+'">'+(ex.repMode==='str'?'Strength \u00b7 3\u20136':'Hypertrophy \u00b7 '+ex.lo+'\u2013'+ex.hi)+'</span>'+
+       // V6: in a strength phase a lift that is not a strength lift is an accessory, and the chip says so (strAccOn()).
+       // The miss chip carries its own words, so its colour is never the only signal (strMissHint(); '' when quiet).
+       '<div class="lv4-chips"><span class="lv4-chip mode'+(ex.repMode==='str'?' str':'')+'">'+(ex.repMode==='str'?'Strength \u00b7 3\u20136':(_acc?'Accessory':'Hypertrophy')+' \u00b7 '+ex.lo+'\u2013'+ex.hi)+'</span>'+
+         (_miss?'<span class="lv4-chip miss">'+esc(_miss)+'</span>':'')+
          (ex.formFocus?'<span class="lv4-chip ff">Form focus</span>':'')+
          (_gl?'<span class="lv4-chip lv-gear">'+esc(_gl)+'</span>':'')+'</div>'+
        '</div>';
@@ -13873,12 +13979,14 @@ function liveSetEditHTML(i,j,s){
 }
 function liveUpcomingRowHTML(ex,i){
   const planned = ex.planned||3;
+  const _miss = strMissHint(ex);   // V6: '' unless one more miss at this weight drops it
   // Under the "Up next" heading (V4 stage 4), so the row says only what it is: name, then
   // "160 \u00b7 3 \u00d7 3-6", with the back-off weight when there is one. Tap to make it the current lift.
   return '<div class="liveex lv3-row lv4-up" id="liveex-'+i+'" onclick="focusLiveEx('+i+')">'+
     '<div class="lv3-row-in"><span class="lv3-row-n">'+(i+1)+'</span>'+
     '<div class="lv3-row-mid"><b>'+esc(ex.name)+'</b>'+
-    (ex.backoffW ? '<span class="small" style="color:var(--dim)">'+STR_CEIL_SETS+' top sets, then '+ex.backoffW+' lb back-off</span>' : '')+'</div>'+
+    (ex.backoffW ? '<span class="small" style="color:var(--dim)">'+STR_CEIL_SETS+' top sets, then '+ex.backoffW+' lb back-off</span>' : '')+
+    (_miss ? '<span class="small lv-miss">'+esc(_miss)+'</span>' : '')+'</div>'+
     '<span class="lv4-up-v">'+(ex.targetW ? ex.targetW+' \u00b7 ' : '')+planned+' \u00d7 '+(ex.repMode==='str'?'3\u20136':ex.lo+'\u2013'+ex.hi)+'</span></div></div>';
 }
 function liveDoneRowHTML(ex,i){
@@ -16264,6 +16372,12 @@ function classifyDecision(ex, ready){
     const nw=topW+inc; return {code:'increase', from:topW, to:nw, moved:true,
       reason:'Hit the '+hi+'-rep ceiling ('+(str?STR_CEIL_SETS+' top sets':'every top set')+') \u2014 weight up '+topW+'\u2192'+nw+' lb, reps reset to '+lo+'.'+(hadGrind?' (last was a grind \u2014 expect heavy.)':'')};
   }
+  // Mirrors recommend()'s two-miss rule (V6), in the same place: after the ceiling, before the stall branch.
+  const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO) : null;
+  if(_sr && _sr.run >= STR_MISS_RUN){ const dw=Math.max(topW-inc,inc); return {code:'str-drop', from:topW, to:dw, moved:true,
+    reason:_sr.run+' sessions in a row under '+STR_LO+' reps at '+topW+' lb: dropped '+topW+'\u2192'+dw+' lb to own '+lo+' reps, then climb back.'}; }
+  if(_sr && _sr.run >= 1){ const _left = STR_MISS_RUN - _sr.run; return {code:'str-miss', from:topW, to:topW, moved:false,
+    reason:'Under '+STR_LO+' reps at '+topW+' lb ('+summ(last.sets)+'): one miss, so the load holds. '+_left+' more miss'+(_left === 1 ? '' : 'es')+' at '+topW+' lb before the weight drops.'}; }
   if(stall && isMaxed(nm)) return {code:'maxed-hold', from:topW, to:topW, moved:false,
     reason:'Holding at '+topW+' lb \u2014 this machine is MAXED, so a flat weight here is the ceiling, not a stall. Chase reps or an extra set.'};
   if(stall){
@@ -16289,7 +16403,8 @@ function classifyDecision(ex, ready){
   if(strHeavyAttempt) return {code:'str-top', from:topW, to:topW, moved:false,
     reason:'Top set '+summ(last.sets)+' at '+topW+' lb'+((prevTopW && topW>prevTopW)?' (up from '+prevTopW+')':'')+
            '. Strength lift \u2014 low reps at a top weight are intentional, so the load holds and the reps build toward '+lo+'.'};
-  if(hadFail){ const dw=Math.max(topW-inc,inc); return {code:'deload-back', from:topW, to:dw, moved:true,
+  // Mirrors recommend(): with the strength rules on, a strength lift never takes the single-failure step-back.
+  if(hadFail && !(str && strRulesOn())){ const dw=Math.max(topW-inc,inc); return {code:'deload-back', from:topW, to:dw, moved:true,
     reason:'Below range with failure tags \u2014 stepped back '+topW+'\u2192'+dw+' lb to own the range, then climb.'}; }
   return {code:'build', from:topW, to:topW, moved:false,
     reason:'Below range \u2014 held at '+topW+' lb to climb back to '+lo+' reps per set before adding load.'};
@@ -17630,7 +17745,7 @@ function coachToolDefs(agent){
   let blkDays = 'S1, S2, S3';
   try{ const eb = mesoEditBlock(); if(eb) blkDays = Object.keys(eb.rec.split).join(', '); }catch(e){}
   const all = [
-    {name:'set_block_lift', description:'Add a lift to a day of the STRENGTH BLOCK’s own split (S1, S2, S3), or swap one there, for that block only: his permanent split is not touched. Use this, never add_exercise_permanent, when he says "for strength week" or "in the strength block". A block day keeps at most '+MESO_STR_PER_DAY+' lifts, so when the day is full say which lift it replaces. mode: hyp (his normal rep range, the default for a new lift) or str (3-6 reps).',
+    {name:'set_block_lift', description:'Add a lift to a day of the STRENGTH BLOCK’s own split (S1, S2, S3), or swap one there, for that block only: his permanent split is not touched. Use this, never add_exercise_permanent, when he says "for strength week" or "in the strength block". A block day keeps at most '+MESO_STR_PER_DAY+' lifts, so when the day is full say which lift it replaces. mode: hyp ('+(strRulesOn() ? 'an accessory: '+STR_ACC_LO+'-'+STR_ACC_HI+' reps inside the block' : 'his normal rep range')+', the default for a new lift) or str (3-6 reps).',
       input_schema:{type:'object', properties:{
         day:{type:'string', description:'Block day key, one of: '+blkDays},
         exercise:{type:'string', description:'Exercise name to put on that day'},
@@ -17793,7 +17908,7 @@ function coachDescribeAction(name, inp){
       return {verb:inp.replace ? 'Swap a strength-block lift' : 'Add a strength-block lift', scope:'Strength block \u00b7 '+inp.day,
         detail:(inp.replace ? 'Replace '+inp.replace+' with '+inp.exercise : 'Add '+inp.exercise)+' on '+inp.day+(inp.dayName ? ' ('+inp.dayName+')' : '')+
           ' in the strength block '+(b.start ? fmtDate(b.start)+' to '+fmtDate(b.end) : '')+(b.status && b.status !== 'approved' ? ' (proposed, not yet approved)' : '')+
-          ', at '+(inp.mode === 'str' ? 'strength mode, 3\u20136 reps' : 'your normal rep range')+'. That block only: your permanent split is untouched'+
+          ', at '+(inp.mode === 'str' ? 'strength mode, 3\u20136 reps' : strRulesOn() ? 'the block\u2019s accessory range, '+STR_ACC_LO+'\u2013'+STR_ACC_HI+' reps' : 'your normal rep range')+'. That block only: your permanent split is untouched'+
           (b.later ? ', and the '+b.later+' later strength block'+(b.later === 1 ? '' : 's')+' keep their own lifts' : '')+'.'+
           (inp.replace ? ' '+inp.replace+'\u2019s history stays saved.' : '')};
     }
@@ -19656,7 +19771,8 @@ function mesoGenerateStrengthSplit(){
       return o;
     })};
     const heavy = picks[d.key].slice(0, 2).filter(s=>s.comp).map(s=>s.nm);
-    if(heavy.length>1) rationale.push(d.key+': '+heavy.join(' + ')+' run heavy; the rest is accessory work at your normal rep range.');
+    // V6: with the strength rules on the accessories train 6-8, and the line says so (off: the words it always had).
+    if(heavy.length>1) rationale.push(d.key+': '+heavy.join(' + ')+' run heavy; the rest is '+(strRulesOn() ? strRatTxt() : STR_RAT_OLD)+'.');
   });
   const cut = pool.filter(s=>!used[s.nm]).map(s=>s.nm);
   if(cut.length) rationale.push('Cut for the block: '+cut.join(', ')+' \u2014 six days of accessories don\u2019t fit in three, and intensity is the point here.');
@@ -19766,7 +19882,9 @@ function mesoCoachContext(){
   if(ended) s += '- He ended this deload early, on '+fmtDate(ended)+'. It is NOT a deload now: normal training since, '+
     'with the normal effort target (RPE 7\u20138), and LIVE gives the normal plan.\n';
   else {
-    if(w.repLo>0) s += '- Phase rep target: '+w.repLo+'\u2013'+w.repHi+(w.rpeLo>0?', RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')+'.\n';
+    // V6: under the strength rules a strength phase's own range trains nothing, so the line states what does.
+    if(w.type==='str' && strRulesOn()) s += '- Phase rep target: strength lifts '+STR_LO+'\u2013'+STR_HI+', every other lift '+STR_ACC_LO+'\u2013'+STR_ACC_HI+(w.rpeLo>0?', RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')+'.\n';
+    else if(w.repLo>0) s += '- Phase rep target: '+w.repLo+'\u2013'+w.repHi+(w.rpeLo>0?', RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')+'.\n';
     if(w.type==='hyp')    s += '- Goal this block is volume and size. e1RM holding flat here is normal and NOT a problem.\n';
     if(w.type==='str')    s += '- Goal this block is absolute strength. e1RM should climb; accessories are intentionally trimmed.\n';
     if(w.type==='deload') s += '- Deload week: loads ~60%, well shy of failure. Do not push intensity.\n';
@@ -19852,6 +19970,8 @@ function mesoPhaseRowHTML(p,i){
        '<div class="field"><label>RPE</label><div class="meso-pair"><input type="number" min="0" max="10" step="0.5" value="'+p.rpeLo+'" onchange="mesoSetPhaseNum('+i+',\'rpeLo\',this.value,0,10)"><span>\u2013</span><input type="number" min="0" max="10" step="0.5" value="'+p.rpeHi+'" onchange="mesoSetPhaseNum('+i+',\'rpeHi\',this.value,0,10)"></div></div>'+
        '</div>';
   if(mesoPhaseUnit(p)==='days') h += '<p class="small" style="margin-top:6px;color:var(--dim)">Measured in days, so this block runs '+mesoPhaseLen(p)+' day'+(mesoPhaseLen(p)===1?'':'s')+' and then hands over \u2014 it does not get rounded up to a whole week.</p>';
+  // V6: under the strength rules a strength phase's Reps boxes no longer set anything, and the builder says so.
+  if(p.type==='str' && strRulesOn()) h += '<p class="small" style="margin-top:6px;color:var(--dim)">In a strength block the STR lifts train '+STR_LO+'–'+STR_HI+' and every other lift '+STR_ACC_LO+'–'+STR_ACC_HI+', whatever Reps says here.</p>';
   if(p.type==='rest') h += '<p class="small" style="margin-top:6px;color:var(--dim)">Rest carries no rep target \u2014 nothing is scheduled and nothing counts toward progression.</p>';
   if(p.type==='deload') h += '<p class="small" style="margin-top:6px;color:var(--violet)">Deload weeks auto-lighten loads to ~60% and are excluded from progression and trend charts.</p>';
   h += '</div>';
@@ -19933,13 +20053,15 @@ function mesoCurrentCardHTML(){
   const pct = Math.round(100*w.blockWeek/w.blockLen);
   const nd = mesoNextDeload(); const ndIn = mesoWeeksUntil(nd);
   const ended = mesoDeloadEndedOn(w);
+  // V6: with the strength rules on, a strength segment's "3–5 reps" is no longer what anything trains at.
+  const _sx = w.type === 'str' && strRulesOn();
   let h = '<div class="card meso-now" style="border-left:3px solid '+ty.accent+'">';
   h += '<div class="meso-now-top"><span class="pill" style="border-color:'+ty.accent+';color:'+ty.accent+'">Week '+w.n+' \u00b7 Now</span>'+
        '<span class="meso-now-name" style="color:'+ty.accent+'">'+esc(w.name)+'</span></div>';
   h += '<div class="meso-now-sub">'+fmtDate(w.startKey)+' \u2013 '+fmtDate(w.endKey)+'</div>';
   h += '<div class="meso-bar"><div class="meso-bar-fill" style="width:'+pct+'%;background:'+ty.accent+'"></div></div>';
   h += '<div class="meso-now-meta">Week '+w.blockWeek+' of '+w.blockLen+' in this block'+
-       (ended ? ' \u00b7 normal training' : (w.repLo>0 ? ' \u00b7 '+w.repLo+'\u2013'+w.repHi+' reps' : ' \u00b7 no rep target')+
+       (ended ? ' \u00b7 normal training' : (_sx ? ' \u00b7 '+strRangeTxt()+' reps' : w.repLo>0 ? ' \u00b7 '+w.repLo+'\u2013'+w.repHi+' reps' : ' \u00b7 no rep target')+
        (w.rpeLo>0 ? ' \u00b7 RPE '+w.rpeLo+'\u2013'+w.rpeHi : ''))+'</div>';
   // Read off this segment, not mesoNextDeload(), which skips a deload he ended.
   if(ended) h += '<div class="meso-now-meta" style="color:var(--violet)">Deload ended early. Normal training since '+fmtDate(ended)+'.</div>';
@@ -19949,6 +20071,7 @@ function mesoCurrentCardHTML(){
        : ndIn===0 ? 'Deload is this week.' : 'Next deload in '+ndIn+' week'+(ndIn===1?'':'s')+' ('+fmtDate(nd.startKey)+').')+'</div>';
   }
   if(w.type==='str'){
+    if(_sx) h += '<div class="meso-now-meta" style="color:var(--text)">'+esc(strPurposeLine())+'</div>';
     const rec = (a.splits||{})[w.blockId];
     if(rec && rec.status==='approved'){
       h += '<div class="meso-now-meta" style="color:var(--cyan)">\u2713 Strength split active for this block.</div>';
@@ -19979,6 +20102,7 @@ function mesoCalendarHTML(){
         '<span class="meso-wk-name" style="color:'+ty.accent+'">'+esc(w.name)+'</span></div>'+
       '<div class="meso-wk-date">'+fmtDate(w.startKey)+' \u2013 '+fmtDate(w.endKey)+'</div>'+
       '<div class="meso-wk-meta">'+(mesoDeloadEndedOn(w) ? 'ended early '+fmtDate(mesoDeloadEndedOn(w))
+        : (w.type === 'str' && strRulesOn()) ? strRangeTxt()+(w.rpeLo>0?' \u00b7 RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')   // V6: what the block really trains
         : w.repLo>0 ? w.repLo+'\u2013'+w.repHi+' reps'+(w.rpeLo>0?' \u00b7 RPE '+w.rpeLo+'\u2013'+w.rpeHi:'') : 'no training target')+'</div>'+
       '<div class="meso-wk-bar"><div style="width:'+Math.round(100*w.blockWeek/w.blockLen)+'%;background:'+ty.accent+'"></div></div>'+
       '<div class="meso-wk-blk">wk '+w.blockWeek+' of '+w.blockLen+'</div>'+
@@ -19994,6 +20118,7 @@ function mesoProposalsHTML(){
   const blocks = []; const seen = {};
   a.weeks.forEach(w=>{ if(w.type==='str' && !seen[w.blockId]){ seen[w.blockId]=true; blocks.push(w); } });
   if(!blocks.length) return '';
+  const _sx = strRulesOn();
   let h = '<div class="card"><div class="k">Strength block splits</div>'+
     '<p class="small" style="margin-bottom:12px">Six days collapse to three, each anchored on a different movement pattern so no two training days in a row load the same pattern heavy. Auto-built from your e1RM trends. Nothing applies \u2014 split or schedule \u2014 until you approve it.</p>';
   blocks.forEach(w=>{
@@ -20003,6 +20128,9 @@ function mesoProposalsHTML(){
     h += '<div class="meso-prop'+(approved?' ok':'')+'">';
     h += '<div class="meso-prop-top"><span class="meso-prop-t">Weeks '+w.n+'\u2013'+(w.n+w.blockLen-1)+' \u00b7 '+esc(w.name)+'</span>'+
          '<span class="pill" style="'+(approved?'border-color:var(--cyan);color:var(--cyan)':'border-color:var(--amber);color:var(--amber)')+'">'+(approved?'Approved':'Proposed')+'</span></div>';
+    // V6: what the block is for, once per block, above its lifts. Only with the strength rules on: off, accessories
+    // train the phase's own range and the sentence would be false.
+    if(_sx) h += '<p class="meso-purpose">'+esc(strPurposeLine())+'</p>';
     const rot = (rec.rotation && rec.rotation.length) ? rec.rotation : MESO_DEFAULT_ROTATION;
     const onCount = rot.filter(x=>x!=='REST').length;
     h += '<div class="meso-rot">'+rot.map(x=>'<span class="meso-rot-d'+(x==='REST'?' off':'')+'">'+esc(x==='REST'?'rest':x)+'</span>').join('')+
@@ -20019,7 +20147,9 @@ function mesoProposalsHTML(){
     });
     h += '</div>';
     if(rec.rationale && rec.rationale.length){
-      h += '<div class="meso-why">'+rec.rationale.map(r=>'<div>\u25b8 '+esc(r)+'</div>').join('')+'</div>';
+      // A split generated before V6 stored "accessory work at your normal rep range". With the rules on that line is
+      // read as what is true now; the stored text is never rewritten.
+      h += '<div class="meso-why">'+rec.rationale.map(r=>'<div>\u25b8 '+esc(_sx ? String(r).replace(STR_RAT_OLD, strRatTxt()) : r)+'</div>').join('')+'</div>';
     }
     if(rec.dropped && rec.dropped.length){
       h += '<div class="meso-warn">\u26a0 This drops all direct work for: '+rec.dropped.join(', ')+'. Fine for a short block, worth adding back if it runs long.</div>';
@@ -20091,6 +20221,7 @@ function planHeroHTML(){
   const t = todayKey(), ty = MESO_TYPES[w.type] || MESO_TYPES.custom;
   // A deload he ended early reads as ended, not in violet with a rep range it no longer sets.
   const ended = mesoDeloadEndedOn(w);
+  const _sx = w.type === 'str' && strRulesOn();   // V6: a strength segment under the strength rules
   const len = Math.max(1, daysBetween(w.startKey, w.endKey) + 1), day = Math.max(1, Math.min(len, daysBetween(w.startKey, t) + 1));
   const blocks = planBlocks(a), cur = blocks.findIndex(function(b){ return t >= b.start && t <= b.end; });
   const shown = blocks.slice(Math.max(0, cur - 1), Math.max(0, cur) + 3);
@@ -20099,6 +20230,7 @@ function planHeroHTML(){
     '<span class="plan-name" style="color:'+(ended ? 'var(--muted)' : ty.accent)+'">'+esc(w.name)+'</span>'+
     '<div class="plan-day"><b>'+day+'</b><span>of '+len+' days</span>'+
       (ended ? '<span class="str-chip plan-ended" style="color:var(--muted)">Ended early \u00b7 '+esc(homeShortDate(ended))+'</span>'
+       : _sx ? '<span class="str-chip" style="color:'+ty.accent+'">'+esc(strRangeTxt())+'</span>'   // V6: what the block really trains
        : w.repLo > 0 ? '<span class="str-chip" style="color:'+ty.accent+'">'+w.repLo+'\u2013'+w.repHi+' reps</span>' : '')+'</div></div>';
   // the timeline: blocks around this one, sized by their days
   h += '<div class="plan-tl" aria-label="Block timeline"><div class="plan-tl-bar">'+shown.map(function(b){
@@ -20114,6 +20246,8 @@ function planHeroHTML(){
     }).join('')+'</div></div>';
   // a strength split waiting for approval is a warning; it is not left in a fold
   if(w.type === 'str'){
+    // V6: the block's purpose, in the hero so no fold and no card budget can hide it (the hero is the section's first card).
+    if(_sx) h += '<p class="plan-purpose">'+esc(strPurposeLine())+'</p>';
     const rec = (a.splits || {})[w.blockId];
     if(!(rec && rec.status === 'approved')) h += '<p class="plan-warn">\u26a0 The strength split is proposed but not approved, so your normal split is running. Review it below.</p>';
   }
@@ -20150,7 +20284,7 @@ function planHeroHTML(){
     '<div class="plan-edit"><div class="field"><label for="planLen">Length (days)</label><div class="lv-stepper"><button type="button" class="lv-step" aria-label="One day fewer" onclick="planLenStep(-1)">\u2212</button>'+
       '<input id="planLen" type="number" inputmode="numeric" min="1" max="60" value="'+(w.days || len)+'" onchange="mesoSetWeekDays('+w.n+',this.value)">'+
       '<button type="button" class="lv-step" aria-label="One day more" onclick="planLenStep(1)">+</button></div></div>'+
-    '<div class="field"><label>Rep range</label><div class="plan-rr">'+(ended ? 'yours (deload ended)' : w.repLo > 0 ? w.repLo+'\u2013'+w.repHi : 'none')+'</div></div></div>'+
+    '<div class="field"><label>Rep range</label><div class="plan-rr">'+(ended ? 'yours (deload ended)' : _sx ? esc(strRangeTxt()) : w.repLo > 0 ? w.repLo+'\u2013'+w.repHi : 'none')+'</div></div></div>'+
     '<div class="plan-types">'+MESO_TYPE_ORDER.map(function(k){
       return '<button type="button" class="lv-chip'+(k === w.type ? ' on' : '')+'" onclick="planSetType(\''+k+'\')">'+esc(MESO_TYPES[k].label)+'</button>';
     }).join('')+'</div>'+
@@ -20184,7 +20318,7 @@ function mesoOpenWeek(n){
   document.getElementById('mesoOvTitle').textContent = 'Week '+w.n;
   let h = '<p class="small" style="margin-bottom:4px">'+fmtDate(w.startKey)+' \u2013 '+fmtDate(w.endKey)+'</p>';
   h += '<p class="small" style="margin-bottom:12px;color:'+ty.accent+'"><b>'+esc(w.name)+'</b> \u00b7 week '+w.blockWeek+' of '+w.blockLen+
-       (w.repLo>0 ? ' \u00b7 '+w.repLo+'\u2013'+w.repHi+' reps' : '')+(w.rpeLo>0?' \u00b7 RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')+
+       ((w.type === 'str' && strRulesOn()) ? ' \u00b7 '+esc(strRangeTxt())+' reps' : w.repLo>0 ? ' \u00b7 '+w.repLo+'\u2013'+w.repHi+' reps' : '')+(w.rpeLo>0?' \u00b7 RPE '+w.rpeLo+'\u2013'+w.rpeHi:'')+
        (mesoDeloadEndedOn(w) ? ' \u00b7 ended early '+fmtDate(mesoDeloadEndedOn(w)) : '')+'</p>';
   h += '<div class="field" style="margin-bottom:12px"><label>Change this week\u2019s phase</label>'+
        '<select onchange="mesoSetWeekType('+n+',this.value)">'+
@@ -25260,7 +25394,9 @@ function wpInputLine(wp){
 function wpSystem(wp){
   const lines = wpDates(wp.week).map(function(d){
     const k = scheduledDayFor(d), mw = (typeof mesoWeekAt === 'function') ? mesoPhaseOn(mesoWeekAt(d), d) : null;
-    return '  '+fmtDate(d)+' ('+d+'): '+(k === 'REST' ? 'REST' : k+' '+dayName(k))+(mw ? ' \u00b7 meso '+mw.type+(mw.repLo ? ' '+mw.repLo+'-'+mw.repHi : '') : '');
+    return '  '+fmtDate(d)+' ('+d+'): '+(k === 'REST' ? 'REST' : k+' '+dayName(k))+(mw ? ' \u00b7 meso '+mw.type+
+      // V6: under the strength rules a strength day's range is the lifts' own, not the phase's.
+      ((mw.type === 'str' && strRulesOn()) ? ' '+STR_LO+'-'+STR_HI+' (other lifts '+STR_ACC_LO+'-'+STR_ACC_HI+')' : mw.repLo ? ' '+mw.repLo+'-'+mw.repHi : '') : '');
   });
   let dl = '';
   try{ const dw = deloadWindow(); if(dw) dl = 'A deload is on through '+dw.until+'. '; const fc = deloadForecast(); if(fc && fc.quiet) dl += deloadQuietAgentLine(fc.until)+' '; else if(fc && fc.text) dl += 'Deload forecast: '+fc.text; }catch(e){}
@@ -27266,7 +27402,9 @@ function agContext(){
     ? strl.join('; ')+' \u2014 these are STRENGTH lifts on a '+STR_LO+'-'+STR_HI+' rep target. Low-rep top sets '+
       'are INTENTIONAL, not a failure: judge them on the weight on the bar, not on rep count or on '+
       'estimated 1RM (a shift from high reps to a heavy double LOWERS an Epley estimate while the '+
-      'lifter gets stronger). Never propose reducing load on one of these because reps fell.'
+      'lifter gets stronger). Never propose reducing load on one of these because reps fell.'+
+      // V6: one sentence on the two-miss rule, only with the strength rules on (off, the text is as it was).
+      (strRulesOn() ? ' The app itself drops one of these by one step only after '+STR_MISS_RUN+' sessions in a row under '+STR_LO+' reps at the same weight.' : '')
     : 'none';
   // The queue is kept newest-first (unshift, and a pull re-sorts it descending), so the six most
   // RECENT rejections are the first six. slice(-6) handed the agents the six oldest.

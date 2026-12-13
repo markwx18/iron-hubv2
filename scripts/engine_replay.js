@@ -12,12 +12,17 @@
  *       two builds, switches as the state stores them
  *   --list N     how many differing prescriptions to print (default 60)
  *   --json FILE  every row, for a closer look
+ *   --allow-heavier   for a rule Mark decided that is heavier by design (V6: a strength lift drops only after two
+ *                misses, so a failed session at an already-lowered weight repeats the weight). The heavier rows are
+ *                still counted and printed as their own list, in full, and that list is reported to him. The exit
+ *                code is then 0 unless an engine threw. Never the default, and never a way to wave a list through.
  *
  * IRONHUB_STATE and IRONHUB_HTML stand in for --state and --a. The state file is his data: it is read, never
  * written and never committed (see .gitignore). Only logs are rewound; the split, flags and settings are today's
  * in both configurations, so a difference is the engine's and nothing else's.
  *
- * Exits 1 if configuration B ever prescribes a heavier weight than A, or if either engine throws. Dev-time only.
+ * Exits 1 if configuration B ever prescribes a heavier weight than A (unless --allow-heavier), or if either engine
+ * throws. Dev-time only.
  */
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
@@ -31,6 +36,7 @@ const B_HTML = arg('b') || A_HTML;
 const ON = (arg('on') || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
 const LIST = arg('list') === null ? 60 : Math.max(0, +arg('list') || 0);
 const JSON_OUT = arg('json');
+const ALLOW_HEAVIER = argv.indexOf('--allow-heavier') >= 0;
 if(!STATE || !fs.existsSync(STATE)){
   console.error('Give a state file: --state path.json (a backup export, or the raw ironhub:v1 value).');
   process.exit(1);
@@ -152,23 +158,27 @@ setTimeout(function(){
   console.log('  A: ' + path.relative(ROOT, A_HTML) + (ON.length ? '  [' + ON.join(', ') + ' off]' : ''));
   console.log('  B: ' + path.relative(ROOT, B_HTML) + (ON.length ? '  [' + ON.join(', ') + ' on]' : ''));
   console.log('Differences: weight ' + dW.length + ', range only ' + dRange.length + ', first-set aim only ' + dAim.length + ', wording or code only ' + dCode.length);
-  console.log('B heavier than A: ' + heavier.length + (heavier.length ? '   <-- must be 0' : ''));
+  console.log('B heavier than A: ' + heavier.length + (!heavier.length ? '' : ALLOW_HEAVIER ? '   <-- allowed by --allow-heavier: every row is listed below, for his sign-off' : '   <-- must be 0'));
   const ja = jumps('a'), jb = jumps('b');
   console.log('Prescribed weight was the weight he loaded: A ' + agree('a') + '/' + withW.length + ' (' + pct(agree('a'), withW.length) + '), B ' + agree('b') + '/' + withW.length + ' (' + pct(agree('b'), withW.length) + ')');
   console.log('Jumps asked and taken: A ' + ja.taken + '/' + ja.asked + ' (' + pct(ja.taken, ja.asked) + '), B ' + jb.taken + '/' + jb.asked + ' (' + pct(jb.taken, jb.asked) + ')');
   console.log('Codes A: ' + JSON.stringify(codes('a')));
   console.log('Codes B: ' + JSON.stringify(codes('b')));
-  const show = function(title, list){
-    if(!list.length || !LIST) return;
+  const show = function(title, list, all){
+    if(!list.length || (!LIST && !all)) return;
+    const n = all ? list.length : LIST;
     console.log('\n' + title + ' (' + list.length + ')');
-    list.slice(0, LIST).forEach(function(r){
+    list.slice(0, n).forEach(function(r){
       const f = function(x){ return (x.lw == null ? '-' : x.lw) + ' lb ' + x.lo + '-' + x.hi + ' aim ' + x.aim + ' [' + (x.lcode || x.code) + ']'; };
       console.log('  ' + r.date + '  ' + r.lift + ':  A ' + f(r.a) + '  ->  B ' + f(r.b) + '   did ' + r.did);
     });
-    if(list.length > LIST) console.log('  ... and ' + (list.length - LIST) + ' more');
+    if(list.length > n) console.log('  ... and ' + (list.length - n) + ' more');
   };
+  // The heavier rows are their own list and are never cut short by --list: with --allow-heavier they are what he signs off.
+  show('B HEAVIER than A', heavier, true);
   show('Weight differs', dW); show('Range differs', dRange); show('First-set aim differs', dAim); show('Wording or code differs', dCode);
   if(errs.length){ console.log('\nERRORS (' + errs.length + ')'); errs.slice(0, 20).forEach(function(e){ console.log('  ' + e); }); }
   if(JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify(rows));
-  process.exit((heavier.length || errs.length) ? 1 : 0);
+  if(ALLOW_HEAVIER) console.log('\n--allow-heavier was used: ' + heavier.length + ' heavier prescription' + (heavier.length === 1 ? '' : 's') + ' did not fail this run. Report the list.');
+  process.exit(((heavier.length && !ALLOW_HEAVIER) || errs.length) ? 1 : 0);
 }, 400);

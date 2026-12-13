@@ -504,3 +504,73 @@ to see whether they are.
   used it lists its links. Your numbers never go into a search, and the app's own numbers outrank anything it reads.
 
 Not changed: nothing is applied without your tap, a web page can't change a card, and the nightly agents can't search.
+
+# V6 (December 2026)
+
+## Strength block: two misses before a drop, accessories at 6 to 8 (Dec 13): built, and off until you turn it on
+
+Your strength block runs Dec 14 to 16. Two things about it weren't what you decided: the block's "3–5 reps" applied to
+every lift in it, accessories included, and a strength lift could step back after one failed session. Both are fixed
+behind one switch. It is **off**. Until you turn it on the app prescribes exactly what it did yesterday (replayed on your
+sessions: 0 differences in 633 prescriptions).
+
+**What changes when you turn it on** (Settings, V5 switches, "Strength block: two misses before a strength lift drops;
+accessories 6–8")
+
+- **Accessories train 6 to 8 in a strength block.** The STR lifts stay 3 to 6. A Form Focus lift keeps 12 to 20, and a
+  lift in a rep-range experiment keeps the experiment's range. Outside a strength block nothing changes.
+- **A strength lift drops only after two misses.** A miss is a session where a set at that day's top weight came in
+  under 3 reps. One miss: the same weight next time. Two sessions in a row at the same weight: down one step, once. A
+  session back in range at that weight starts the count again, and so does a different top weight. A 1RM test single is
+  never a miss. A deload session doesn't count and doesn't clear the count.
+- **It no longer steps back after one failed session.** Before, a strength lift that failed at a lighter weight than
+  the session before went down a step straight away. Now it holds. That's the one case where this is heavier than
+  before, and it's the point of the rule.
+- **LIVE tells you when you're one miss away.** A chip on the lift you're on and a line on the Up next row: "1 more
+  miss before the weight drops". Only when the weight on the card is the weight you missed at, and never on a deload,
+  a 1RM test, a reset or a day you changed by hand.
+- **A recover day takes one step, never two.** If the plan already stepped a lift back, a low day no longer takes a
+  second step on top of it.
+- **The labels say what the block trains.** The Plan page reads "STR 3–6 · accessories 6–8" where it said "3–5 reps",
+  with one line under it: "Strength block: heavy STR lifts, accessories 6–8 reps." LIVE's chip reads "Accessory · 6–8".
+  The coaches are told the same.
+
+**The three days, switch off against on** (from your Dec 5 data, so the weights will have moved; 3 sets unless it says)
+
+- **Dec 14, S1 Squat.** Barbell Back Squat 315 × 3–6 either way. Romanian Deadlift 245 × 3–6 either way; on, it shows
+  "1 more miss before the weight drops" (last time: 245 × 2). Plate Loaded Leg Extension 110 × 3–5 becomes 110 × 6–8.
+  Lying Leg Curl 75 × 3–5 becomes 75 × 6–8. Calve Raises 235 × 12–20 either way.
+- **Dec 15, S2 Press.** Barbell Bench Press 185 × 3–6 either way (see below). Barbell Overhead Press 95 × 3–6 either
+  way. Dumbbell Lateral Raises 30 × 3–5 becomes 25 × 6–8. Incline Dumbbell Curl 30 × 6–8 either way (its experiment).
+  V-Cable Tricep Pushdown 175 × 3–5 becomes 170 × 6–8.
+- **Dec 16, S3 Hinge + Pull.** Hip Thrust Machine 115 × 3–6 either way. Barbell Row 185 × 3–6 either way. Hammer Curl
+  45 × 3–5 becomes 40 × 6–8. Hanging Leg Raise 2 sets of 12–20 either way. Cable Row, Single Arm 80 × 3–5 becomes
+  80 × 6–8.
+
+With it off, lateral raises, the pushdown and the hammer curl each get a jump (to 30, 175 and 45) and 3 to 5 reps.
+With it on they stay at the weight you last used and work in 6 to 8.
+
+**The replay on your sessions** (each one replayed with only the history before it, 633 prescriptions)
+
+- Switch off: identical to the build you were running. 0 differences.
+- Switch on: 1 weight differs, and it is heavier. Sep 27, Plate Loaded Incline Press on a recover day: 165 instead of
+  150. That's the recover-day rule (the plan had already stepped it back once), not the two-miss rule. You did
+  110 × 12 that day.
+- Five other calls keep their weight and get the new wording: squat on Jul 5, Sep 4, Nov 22 and Dec 4, bench on Jul 6.
+  Each was one miss, so each holds.
+- Nothing in your history reaches a second miss in a row, so no past session would have dropped.
+- The replay can't show the accessory change (none of your past sessions fall inside this block), which is why the
+  three days above are a preview and not a replay.
+
+**Before you turn it on**
+
+- **Bench on S2.** In the Dec 5 data your last bench session is the 1RM test (185 × 1). The app reads that single as
+  your last top set and asks for 185 for 3 sets, building to 3 reps, with the switch on or off. If you've benched
+  since, that's gone. If not, check the card before you load it.
+- **A lift coming from 8–12 can sit above 8 already.** Lying Leg Curl and the single-arm cable row get a jump on day
+  one for that reason, on or off.
+- **After the block** accessories go back to the plan's range. A lift that worked at 6 to 8 holds its weight and
+  builds its reps back up.
+
+Not changed: the rep ranges of your normal weeks, experiments, the back-off after a failed set in the middle of a
+session, and nothing is switched on without your tap.
