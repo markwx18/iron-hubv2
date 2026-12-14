@@ -10659,9 +10659,9 @@ setTimeout(async () => {
     ok('flow: the nightly proposal lands in the normal queue, validated', xp && xp.status === 'pending' && xp.fix.payload.lift === 'Zz Exp Bench' && /start an experiment/.test(ev('agFixSummary(' + JSON.stringify(xp.fix) + ')')), JSON.stringify(xp));
     ev('agApprove(' + JSON.stringify(xp.id) + ')');
     const act = ev('S.experiments.active');
-    ok('flow: approving starts it, one at a time', act && act.template === 'restMain' && act.requiredSessions === 4 && ev("agState().proposals.find(function(p){ return p.id === " + JSON.stringify(xp.id) + "; }).status") === 'approved', JSON.stringify(act));
+    ok('flow: approving starts it', act && act.template === 'restMain' && act.requiredSessions === 4 && ev("agState().proposals.find(function(p){ return p.id === " + JSON.stringify(xp.id) + "; }).status") === 'approved', JSON.stringify(act));
     ok('baseline: the last six comparable sessions, never the deload or HOME one', act.baselineIds.length === 6 && act.baselineIds.indexOf(996050) < 0 && act.baselineIds.indexOf(996051) < 0 && act.baselineIds.indexOf(996007) < 0, JSON.stringify(act.baselineIds));
-    ok('one at a time: a second is refused while one runs, and the prompt stops offering them', vfix({template: 'sleep', hypothesis: hyp}) === 'null' && /already running/.test(why({template: 'sleep', hypothesis: hyp})) && !/"type":"experiment"/.test(ev("agJsonSpec('delta')")));
+    ok('never two on one lift: a second on the bench is refused while one runs there, and a whole-session test is not (V6)', vfix({template: 'restMain', lift: 'Zz Exp Bench', hypothesis: hyp}) === 'null' && /already running on Zz Exp Bench/.test(why({template: 'restMain', lift: 'Zz Exp Bench', hypothesis: hyp})) && vfix({template: 'sleep', hypothesis: hyp}) !== 'null' && /Already under test, never a second one: Zz Exp Bench\./.test(ev("agJsonSpec('delta')")));
     ok('agents: they are told what is running, so nothing confounds it', /EXPERIMENT RUNNING: Longer rest on a main lift on Zz Exp Bench/.test(ev('agContext()')));
 
     // --- LIVE: only the advice line and the rest timer's default change ---
@@ -10695,8 +10695,8 @@ setTimeout(async () => {
     ok('evaluate: his normal progress is not the effect (baseline sits on his trend)', Math.abs(r.baseMean - 1) < 0.02, String(r.baseMean));
 
     // --- cool-down, decline memory ---
-    ok('cool-down: nothing new for ' + ev('EXP_COOLDOWN_DAYS') + ' days after one ends', vfix({template: 'sleep', hypothesis: hyp}) === 'null' && /cool-down/.test(why({template: 'sleep', hypothesis: hyp})));
-    ev("S.experiments.lastEnded = mesoAddDays(todayKey(), -8);");
+    ok('cool-down: nothing new for ' + ev('EXP_COOLDOWN_DAYS') + ' days after one ends', vfix({template: 'restMain', lift: 'Zz Exp Bench', hypothesis: hyp}) === 'null' && /cool-down/.test(why({template: 'restMain', lift: 'Zz Exp Bench', hypothesis: hyp})));
+    ev("S.experiments.lastEnded = mesoAddDays(todayKey(), -8); S.experiments.history.forEach(function(r){ r.endedAt = mesoAddDays(todayKey(), -8); });");
     ev("agState().proposals.push({id:'xp-decl', agent:'delta', title:'Try sleep', status:'pending', created:todayKey(), fix:{type:'experiment', payload:{template:'sleep', lift:null, range:null, sessions:4, hypothesis:" + JSON.stringify(hyp) + "}}});");
     ev("agReject('xp-decl')");
     ok('decline: turning one down remembers the template', ev("S.experiments.declined.sleep") === ev('todayKey()'));
@@ -18596,9 +18596,9 @@ setTimeout(async () => {
       ctx.length <= ev('SEL_PROMPT_MAX') + 160, String(ctx.length));
     ok('the template line names the trial and the rule on permanent swaps', /"template":"swapTrial"/.test(menu) && /"sessions":4\.\.6/.test(menu) && /permanent swapEx is refused/.test(menu));
     ok('other agents get neither', ev("selContextLine('zulu')") === '' && ev("selMenuLine('echo')") === '' && ev("selContextLine('charlie')") === '');
-    ev("S.experiments.lastEnded = todayKey();");
+    ev("S.experiments.history = [{id:'xcd', template:'restMain', lift:'Cable Row', startedAt:todayKey(), endedAt:todayKey(), status:'stopped'}];");
     ok('a trial that could not start tonight is not offered (the cool-down)', ev("selContextLine('delta')") === '' && ev("selMenuLine('delta')") === '');
-    ev("S.experiments.lastEnded = ''; S.pain.push({id:'sp12', date:todayKey(), exercise:'Cable Row', level:3});");
+    ev("S.experiments.history = []; S.pain.push({id:'sp12', date:todayKey(), exercise:'Cable Row', level:3});");
     ok('a lift flagged sharp is offered no trial: the pain rules lead', ev("selContextLine('delta')") === '');
     ev("S.pain = [];");
 
@@ -22675,6 +22675,148 @@ setTimeout(async () => {
   } finally {
     ev("try{ var g = window.__rbG; todayKey = g.tk; deloadActive = g.da; _slotDayForce = g.sdf; celebrate = g.cel; save = g.save; plateauWatch = g.pw; live = g.live; liveActiveIdx = g.idx; stopRest();" +
        " S = JSON.parse(window.__rbS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__rbS); delete window.__rbS; delete window.__rbG; }catch(e){}");
+  }
+
+  console.log('\n=== V6: SEVERAL EXPERIMENTS AT ONCE: THREE AT MOST, NEVER TWO ON ONE LIFT, EACH ON ITS OWN COUNT (2026-12-13) ===');
+  // His plan, item 7. No switch: with one running everything is as it was. The clock is pinned to 2026-12-14.
+  try {
+    w.__mxS = ev('JSON.stringify(S)');
+    ev("window.__mxG = {tk: todayKey, da: deloadActive, sdf: _slotDayForce, save: save, pw: plateauWatch, conf: window.confirm, mode: MODE, live: live, tab: (document.querySelector('section.on') || {}).id || 'home'};");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const q = s => JSON.stringify(s);
+    const BEN = 'Zz Barbell Bench Press', CURL = 'Zz Cable Curl', HAM = 'Zz Hammer Curl', PUSH = 'Zz Tricep Pushdown', LEG = 'Zz Leg Curl', FLY = 'Chest Fly Machine';
+    const LIFTS = [BEN, CURL, HAM, PUSH, LEG, FLY];
+    const hyp = 'His sessions say this may help, so test it for a few sessions.';
+    ev("todayKey = function(){ return '2026-12-14'; }; deloadActive = function(){ return false; }; _slotDayForce = 'D1'; window.__mxSv = 0; save = function(){ window.__mxSv++; }; plateauWatch = function(){ return []; }; window.confirm = function(m){ window.__mxC = m; return true; };" +
+       'S.split = ' + q({D1: {name: 'Zz All', exercises: LIFTS.map(name => ({name, inc: 5}))}, D2: {name: 'Zz B', exercises: [{name: 'Zz Lat Pulldown', inc: 5}]}}) + ';' +
+       "S.deload = null; S.meso = {template:null, active:null}; S.settings.repLow = 8; S.settings.repHigh = 12; S.readiness = []; S.pain = []; S.practice = []; S.sessionMeta = []; S.swapTrials = []; S.schedTemp = []; S.holds = []; S.coachDayPlan = null; S.todayAdjust = null; S.overrideDay = null;" +
+       "S.overhaul = {}; invState().overrides = {}; S.scheduleMode = 'dow'; S.schedule = {0:'D1',1:'D1',2:'D1',3:'D1',4:'D1',5:'D1',6:'D1'}; agState().proposals = []; agState().log = [];");
+    // Eight weekly sessions of every lift before today, not a straight line (fixed offsets).
+    const wob = [0, 2.5, -2.5, 0, 5, -2.5, 2.5, 0];
+    const base = wob.map((o, i) => ({id: 1760000000000 + i * 1e6, date: ev("mesoAddDays('2026-12-14', " + (-7 * (8 - i) - 1) + ')'), day: 'D1', entries: LIFTS.map((nm, k) => ({exercise: nm, sets: [8, 8, 7].map((r, x) => ({w: 100 + k * 10 + i * 2.5 + o, r, e: 'solid', ts: 1760000000000 + i * 1e6 + x * 150000}))}))}));
+    const fresh = () => ev('S.experiments = {active:null, history:[], declined:{}, lastEnded:\'\'}; S.sessionMeta = []; S.swapTrials = []; agState().log = []; window.__mxSv = 0; S.logs = ' + q(base) + ';');
+    const start = (template, lift, more) => ev('expStart(' + q(Object.assign({template, lift: lift || null, range: null, sessions: 3, hypothesis: hyp}, more || {})) + ')');
+    const run = () => J('expRunning()').map(x => x.template + ':' + (x.lift || ''));
+    const why = p => ev("(expValidate(" + q(Object.assign({hypothesis: hyp, sessions: 3}, p)) + ", '') || {}).why || ''");
+    const fix = p => J("agValidateFix({type:'experiment', payload:" + q(Object.assign({hypothesis: hyp, sessions: 3}, p)) + "}, 'delta')");
+
+    // --- the reader, on every shape a stored state can have ---
+    fresh();
+    ok('reader: nothing running reads as nothing, on a fresh state and on a missing one', q(run()) === '[]' && (() => { ev('window.__mxE = S.experiments; S.experiments = null;'); const v = ev('expRunning().length'); ev('S.experiments = window.__mxE; delete window.__mxE;'); return v === 0; })());
+    const shape = e => { ev('S.experiments = ' + q(Object.assign({history: [], declined: {}, lastEnded: ''}, e)) + ';'); return J('expRunning()').map(x => x.id); };
+    ok('reader: a state stored before this build (one, and no "more") reads as that one', q(shape({active: {id: 'a'}})) === '["a"]');
+    ok('reader: a state an older build left (the first ended, "more" untouched) still shows the others', q(shape({active: null, more: [{id: 'b'}, {id: 'c'}]})) === '["b","c"]');
+    ok('reader: a duplicate is one, and a "more" that is not a list is ignored', q(shape({active: {id: 'a'}, more: [{id: 'a'}, {id: 'b'}, null]})) === '["a","b"]' && q(shape({active: {id: 'a'}, more: 'x'})) === '["a"]' && q(shape({active: {id: 'a'}, more: {id: 'z'}})) === '["a"]');
+
+    // --- starting: three at most, each in its own slot ---
+    fresh();
+    ok('start: the first goes where it always did, and the stored shape has no new key', start('restMain', BEN) === true && q(Object.keys(J('S.experiments')).sort()) === q(['active', 'declined', 'history', 'lastEnded']) && ev('S.experiments.active.lift') === BEN);
+    ok('start: a second and a third run beside it, oldest first, the first untouched', start('repRange', CURL, {range: 'high'}) === true && start('sleep') === true && q(run()) === q(['restMain:' + BEN, 'repRange:' + CURL, 'sleep:']) && ev('S.experiments.active.lift') === BEN, q(run()));
+    ok('start: each has its own id, its own baseline and its own count', new Set(J('expRunning()').map(x => x.id)).size === 3 && J('expRunning()').every(x => x.baselineIds.length === 6 && x.requiredSessions === 3));
+    ok('cap: a fourth is refused, by the writer and by the validator, with its reason', start('repRange', PUSH, {range: 'high'}) === false && fix({template: 'repRange', lift: PUSH, range: 'high'}) === null && /3 experiments are already running, the most at once/.test(why({template: 'repRange', lift: PUSH, range: 'high'})) && ev('EXP_MAX_RUNNING') === 3, why({template: 'repRange', lift: PUSH, range: 'high'}));
+    ok('cap: with every slot full the coaches are not offered the menu', ev("expMenuLine('delta')") === '' && ev("expMenuLine('echo')") === '');
+    fresh(); start('restMain', BEN);
+    ok('same lift: a second on it is refused, by the writer and the validator', start('restMain', BEN) === false && /already running on Zz Barbell Bench Press/.test(why({template: 'restMain', lift: BEN})) && run().length === 1, why({template: 'restMain', lift: BEN}));
+    ok('same lift: another lift is fine', fix({template: 'repRange', lift: CURL, range: 'high'}) !== null, why({template: 'repRange', lift: CURL, range: 'high'}));
+    fresh(); start('swapTrial', FLY, {to: 'Zz Cable Fly'});
+    ok('same lift: a swap trial holds both its lifts, and one machine under two names is one lift', /already running on/.test(ev("expClash({template:'repRange', lift:'Zz Cable Fly'})")) && /already running on/.test(ev("expClash({template:'repRange', lift:'Pec Deck'})")) && ev("expClash({template:'repRange', lift:" + q(CURL) + '})') === '');
+    ok('swap trials: one at a time (there is one third split)', /swap trial is already running/.test(ev("expClash({template:'swapTrial', lift:" + q(CURL) + ", to:'Zz Rope Curl'})")) && /swap trial is already running/.test(ev('swtBlocked(' + q(CURL) + ')')));
+    fresh(); start('sleep');
+    ok('whole-session tests: one at a time, since two could not be told apart', start('mealTiming') === false && /could not be told apart/.test(ev("expClash({template:'preCarbs'})")) && fix({template: 'restMain', lift: BEN}) !== null);
+
+    // --- the engine and LIVE see one that is not the first ---
+    fresh(); start('sleep'); start('repRange', CURL, {range: 'high'}); start('restMain', BEN);
+    ok('engine: a rep-range test in the second slot changes that lift’s range in both trees, and no other lift’s', q(J('exRepMode(' + q(CURL) + ')')) === q({lo: 12, hi: 15}) && J('exRepMode(' + q(HAM) + ')').hi === 12 &&
+       ev('classifyDecision(' + q(CURL) + ",'ok').to") === ev('recommend(' + q(CURL) + ",'ok').sets[0].w"), q(J('exRepMode(' + q(CURL) + ')')));
+    ok('LIVE: each lift carries its own test’s line and rest, and a lift under no test none', /12–15 reps for this test/.test(ev('expLiveNote(' + q(CURL) + ')')) && /rest at least 3 minutes/.test(ev('expLiveNote(' + q(BEN) + ')')) && ev('expLiveNote(' + q(HAM) + ')') === '' && ev('expRestFloor(' + q(BEN) + ')') === 180 && ev('expRestFloor(' + q(CURL) + ')') === 0);
+    ok('queue: no set change, reset or swap on a lift under any running test', ev('agExpOn(' + q(CURL) + ')') === true && ev('agExpOn(' + q(BEN) + ')') === true && ev('agExpOn(' + q(HAM) + ')') === false);
+    ok('Standards: the test on a lift is "plan in motion" whichever slot it is in', /Longer rest/.test((J('stdMotion(' + q(BEN) + ", '2026-12-14')") || {}).what || '') && J('stdMotion(' + q(HAM) + ", '2026-12-14')") === null);
+    const k3 = ev('anlStripKey()'); ev('S.experiments.more.pop();');
+    ok('analysts: the strip memo moves when any of them changes', ev('anlStripKey()') !== k3);
+
+    // --- one ends, the others do not notice ---
+    fresh(); start('restMain', BEN); start('repRange', CURL, {range: 'high'}); start('sleep');
+    const ids = J('expRunning()').map(x => x.id), t0 = ev('Date.now()');
+    const before = J('expRunning()').slice(1);
+    const sess = (k, nm, reps, gap) => ({id: t0 + 1000 + k, date: '2026-12-14', day: 'D1', entries: [{exercise: nm, sets: reps.map((r, x) => ({w: nm === BEN ? 122.5 : 130, r, e: 'solid', ts: t0 + k * 1e6 + x * gap * 1000}))}]});
+    ev('S.logs = S.logs.concat(' + q([1, 2, 3].map(k => sess(k, BEN, [8, 8, 7], 230))) + '); window.__mxSv = 0;');
+    const rec = J('expTick()');
+    ok('end: the bench test closes on its own third session', rec && rec.status === 'done' && rec.lift === BEN && rec.id === ids[0], q(rec && [rec.status, rec.lift]));
+    ok('end: the other two keep their id, start, baseline and count, and move up so an older build still sees one', q(J('expRunning()')) === q(before) && ev('S.experiments.active.id') === ids[1] && ev('S.experiments.more.length') === 1);
+    ok('end: one save, one history row, one log line', ev('window.__mxSv') === 1 && ev('S.experiments.history.length') === 1 && ev('agState().log.length') === 1 && ev('expTick()') === null && ev('window.__mxSv') === 1);
+    ok('cool-down: it is for that lift, not for every test', /cool-down/.test(why({template: 'restMain', lift: BEN})) && why({template: 'repRange', lift: PUSH, range: 'high'}) === '', why({template: 'repRange', lift: PUSH, range: 'high'}));
+    ev("S.experiments.active.startedAt = '2026-11-01'; S.experiments.more[0].startedAt = '2026-11-01'; window.__mxSv = 0;");
+    ev('expTick()');
+    ok('end: two due in one pass both close, with one save, and the stored shape is the plain one again', ev('expRunning().length') === 0 && ev('S.experiments.history.length') === 3 && ev('window.__mxSv') === 1 && q(Object.keys(J('S.experiments')).sort()) === q(['active', 'declined', 'history', 'lastEnded']) && ev('S.experiments.active') === null);
+    ok('cool-down: a whole-session test that ended holds the next whole-session test', /of this kind ended/.test(why({template: 'sleep'})) && (() => { ev("S.experiments.history.forEach(function(r){ r.endedAt = '2026-12-06'; });"); return why({template: 'sleep'}) === ''; })(), why({template: 'sleep'}));
+
+    // --- his stop, his answer ---
+    fresh(); start('restMain', BEN); start('repRange', CURL, {range: 'low'}); start('mealTiming');
+    const two = J('expRunning()')[1].id;
+    ev('expStop();');
+    ok('stop: without saying which, nothing is stopped while several run', ev('expRunning().length') === 3);
+    ev('expStop(' + q(two) + ');');
+    ok('stop: it stops the one he tapped, and the question names it', q(run()) === q(['restMain:' + BEN, 'mealTiming:']) && /rep range, Zz Cable Curl/.test(ev('window.__mxC')) && ev('S.experiments.history[0].lift') === CURL && ev('S.experiments.history[0].status') === 'stopped', q(run()) + ' ' + ev('window.__mxC'));
+    const ml = {id: ev('Date.now()') + 5000, date: '2026-12-14', day: 'D1', entries: [{exercise: BEN, sets: [{w: 122.5, r: 8, e: 'solid', ts: 1}, {w: 122.5, r: 8, e: 'solid', ts: 230001}]}, {exercise: HAM, sets: [{w: 140, r: 8, e: 'solid', ts: 2}]}]};
+    ev('S.logs.push(' + q(ml) + '); window.__mxL = ' + ml.id + ';');
+    const sm = ev('expSummaryHTML(' + ml.id + ')');
+    ok('summary: the session shows a block for each test it belongs to', sm.split('data-exp-log=').length === 3 && /Longer rest/.test(sm) && /real meal/.test(sm), sm.slice(0, 200));
+    ok('inbox: the one waiting on his answer asks, under its own id', (() => { const it = J('inboxRaw()').filter(i => String(i.id).indexOf('exp:') === 0); return it.length === 1 && it[0].id === 'exp:' + J('expRunning()')[1].id + ':1'; })());
+    ev('expAnswer(' + ml.id + ', true);');
+    ok('answer: his tap goes to the test that asked, though it is not the first', ev('sessionMetaFor(' + ml.id + ').exp.id') === J('expRunning()')[1].id && J('expSessions(expRunning()[1])').find(z => z.id === ml.id).state === 'clean');
+
+    // --- a whole-session score leaves out a lift another test is changing ---
+    const sx = J('expRunning()')[1], both = ev('expScore(expRunning()[1], S.logs[S.logs.length - 1])');
+    const alone = (() => { ev('window.__mxM = S.experiments; S.experiments = {active:S.experiments.more[0], history:[], declined:{}, lastEnded:""};'); const a = ev('expScore(expRunning()[0], S.logs[S.logs.length - 1])'), h = ev('(function(){ var x = expRunning()[0], l = S.logs[S.logs.length - 1]; return expValueFor(x, l, ' + q(HAM) + ') / expTrend(x, ' + q(HAM) + ')(l.date); })()'); ev('S.experiments = window.__mxM; delete window.__mxM;'); return {a, h}; })();
+    ok('score: beside a bench test, the whole-session score reads the other lifts only; alone, it reads them all', Math.abs(both - alone.h) < 1e-9 && Math.abs(alone.a - both) > 1e-4, q([both, alone, sx.template]));
+
+    // --- the warning ---
+    fresh(); start('repRange', CURL, {range: 'high'});
+    const note = p => ev('expOverlapNote(' + q(p) + ')');
+    ok('overlap: another test on the same muscle is named with the muscle, and it is a warning, not a refusal', /^Runs beside .*Zz Cable Curl \(same muscle: Biceps\)/.test(note({template: 'repRange', lift: HAM})) && fix({template: 'repRange', lift: HAM, range: 'high'}) !== null, note({template: 'repRange', lift: HAM}));
+    ok('overlap: a test on another muscle says nothing; a whole-session test always says so', note({template: 'repRange', lift: LEG}) === '' && /a whole-session test reads every lift/.test(note({template: 'sleep'})));
+    ok('overlap: one running alone has no note, and never one about itself', note(J('expRunning()')[0]) === '');
+    const prop = p => ev("agPropHTML({id:'zp', agent:'delta', title:'t', expires:'2026-12-20', fix:" + q(p) + '})');
+    ok('overlap: the note is on the request card, only for an experiment that overlaps', /exp-ovl/.test(prop({type: 'experiment', payload: {template: 'repRange', lift: HAM, range: 'high', sessions: 3}})) && !/exp-ovl/.test(prop({type: 'experiment', payload: {template: 'repRange', lift: LEG, range: 'high', sessions: 3}})));
+    start('repRange', HAM, {range: 'low'});
+
+    // --- the screens ---
+    ev("setMode('review'); showMainTab('home'); renderHome();");
+    const s0 = ev('JSON.stringify(S)'); ev('renderHome();');
+    ok('Today: a chip for each, and drawing it writes nothing', ev("document.querySelectorAll('#home .cc-exp').length") === 2 && ev("document.querySelectorAll('#home .cc-exps').length") === 1 && ev('JSON.stringify(S)') === s0, ev("document.querySelectorAll('#home .cc-exp').length") + '');
+    const ch = ev('expCardHTML()'), xi = J('expRunning()').map(x => x.id);
+    ok('Hub: a card each, with its own Stop, and the overlap said on both', ch.split('Experiment running').length === 3 && xi.every(i => ch.indexOf('data-id="' + i + '"') > 0) && ch.split('exp-ovl').length === 3, ch.slice(0, 300));
+
+    // --- the agents ---
+    const ctx = ev('expContextLine()');
+    ok('agents: several read as one list, with the confound rule once', /^\n\nEXPERIMENTS RUNNING \(2\):\n- .*Zz Cable Curl.*\n- .*Zz Hammer Curl.*\nDo not propose anything that would confound one/.test(ctx) && ctx.length <= ev('EXP_PROMPT_MAX') + 140, ctx);
+    ok('agents: the menu is still offered with a slot free, and names the lifts already taken', /"type":"experiment"/.test(ev("expMenuLine('delta')")) && /Already under test, never a second one: Zz Cable Curl, Zz Hammer Curl\./.test(ev("expMenuLine('delta')")));
+    ev("expStop(expRunning()[1].id);"); const one = ev('expContextLine()');
+    ok('agents: one running reads exactly as it always did', /^\n\nEXPERIMENT RUNNING: .* on Zz Cable Curl — .* 0 of 3 clean sessions so far\. Do not propose anything that would confound it \(for example a set count or reset on that lift\) until it ends\.$/.test(one), one);
+    start('sleep');
+    ok('agents: a second whole-session test is not on the menu while one runs', /repRange = /.test(ev("expMenuLine('delta')")) && !/sleep = /.test(ev("expMenuLine('delta')")) && ev("expMenuLine('echo')") === '');
+    fresh();
+    ok('agents: with none running the menu has no "already under test" line', ev("expMenuLine('delta')").length > 0 && !/Already under test/.test(ev("expMenuLine('delta')")) && ev('expContextLine()') === '');
+    const ft = p => ev("agFixTarget({type:'experiment', payload:" + q(p) + '})');
+    ok('queue: a request for one lift does not retire a waiting one for another; the same lift does', ft({template: 'repRange', lift: CURL}) !== ft({template: 'repRange', lift: HAM}) && ft({template: 'repRange', lift: CURL}) === ft({template: 'repRange', lift: CURL.toUpperCase()}) && ft({template: 'sleep'}) !== ft({template: 'mealTiming'}));
+    ev("S.experiments.history = [{template:'repRange', lift:" + q(HAM) + ", startedAt:'2026-12-01', status:'done', result:{direction:'better'}}, {template:'repRange', lift:" + q(CURL) + ", startedAt:'2026-12-01', status:'done', result:{direction:'worse'}}];");
+    const oc = nm => J("agOutcome({status:'approved', decidedAt:new Date('2026-12-01T12:00:00').getTime(), created:'2026-12-01', decided:'2026-12-01', approvedOn:'2026-12-01', fix:{type:'experiment', payload:{template:'repRange', lift:" + q(nm) + ", range:'high', sessions:3}}})");
+    ok('track record: two tests of one kind started on one day are read by lift', (() => { const a = oc(CURL), b = oc(HAM); return a && b && a.state !== b.state && a.state === 'worse' && b.state === 'better'; })(), q([oc(CURL), oc(HAM)]));
+
+    // --- a swap trial that is not the first is still the third split in force ---
+    fresh(); start('restMain', BEN); start('swapTrial', CURL, {to: 'Zz Rope Curl'});
+    ok('swap trial: from the second slot it still stands in on its day, and S.split is untouched', ev('swapTrialOn().to') === 'Zz Rope Curl' && J("dayExNames('D1')").indexOf('Zz Rope Curl') >= 0 && J("dayExNames('D1')").indexOf(CURL) < 0 && ev("S.split.D1.exercises.some(function(x){ return exName(x) === " + q(CURL) + '; })') === true && J('selProgrammed()').indexOf('Zz Rope Curl') >= 0);
+    ok('swap trial: with the Selector switch off the stand-in still counts as programmed, so it is never offered as a candidate', (() => { ev('S.overhaul = {selector:false};'); const v = ev('swapTrialOn()') === null && J('selProgrammed()').indexOf('Zz Rope Curl') >= 0; ev('S.overhaul = {};'); return v; })());
+    ok('swap trial: the Selector reads the window from any slot', ev('swtDuring(' + q(CURL) + ', {id: Date.now() + 99999})') === true && ev('swtDuring(' + q(BEN) + ', {id: Date.now() + 99999})') === false);
+    // --- a pull from an older device replaces the object whole: nothing may throw ---
+    ok('sync: an older snapshot with one experiment, or none of the fields, is readable everywhere', (() => { for (const e of ["{active:{id:'q', template:'repRange', lift:" + q(CURL) + ", range:'high', requiredSessions:3, startedAt:'2026-12-10', startedAtMs:1, status:'running', baselineIds:[]}}", '{}', 'undefined']) {
+      ev('S.experiments = ' + e + ';'); ev('expCardHTML(); expChipHTML(); expContextLine(); expMenuLine("delta"); expTick(); exRepMode(' + q(CURL) + '); anlStripKey();'); } return true; })());
+    await new Promise(r => setTimeout(r, 0));
+  } catch (e) {
+    ok('V6 several experiments section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__mxG; todayKey = g.tk; deloadActive = g.da; _slotDayForce = g.sdf; save = g.save; plateauWatch = g.pw; window.confirm = g.conf; live = g.live;" +
+       " S = JSON.parse(window.__mxS); try{ setMode(g.mode); showMainTab(g.tab); }catch(e2){} S = JSON.parse(window.__mxS); delete window.__mxS; delete window.__mxG; delete window.__mxC; delete window.__mxSv; delete window.__mxL; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

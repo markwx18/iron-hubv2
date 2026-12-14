@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6c">
+<meta name="ironhub-build" content="2026-12-13-v6d">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18254,7 +18254,7 @@ function coachDescribeAction(name, inp){
     }
     case 'start_experiment':{
       const T = EXP_TEMPLATES[inp.template] || {};
-      return {verb:'Start an experiment', scope:'Experiment', detail:(T.label||inp.template)+(inp.lift ? ' on '+inp.lift : '')+' for '+inp.sessions+' sessions. '+(inp.hypothesis||'')};
+      return {verb:'Start an experiment', scope:'Experiment', detail:(T.label||inp.template)+(inp.lift ? ' on '+inp.lift : '')+' for '+inp.sessions+' sessions. '+(inp.hypothesis||'')+(function(o){ return o ? ' '+o : ''; })(expOverlapNote(inp))};
     }
     case 'set_food_stock':
       return {verb:inp.in_stock ? 'In the house' : 'Run out', scope:'Fuel \u00b7 stock', detail:(inp.names||[]).join(', ')+(inp.in_stock ? ' marked in stock.' : ' marked as run out.')};
@@ -19807,7 +19807,7 @@ function activeSplitObj(){
 }
 function swapTrialOn(){
   if(!ovOn('selector')) return null;
-  const x = (S && S.experiments && S.experiments.active) || null;
+  const x = expRunning().find(function(z){ return z.template === 'swapTrial'; }) || null;   // at most one (expClash())
   if(!x || x.template !== 'swapTrial' || typeof x.lift !== 'string' || typeof x.to !== 'string' || !x.lift || !x.to || x.lift === x.to) return null;
   return x;
 }
@@ -25110,7 +25110,7 @@ function fcNotifItems(){
      proposed  an 'experiment' fix in the normal queue (agValidateFix, per-agent template
                whitelist); approving it starts it. Declining records the template in
                expState().declined, which keeps it out for EXP_DECLINE_DAYS.
-     running   ONE at a time. Only fixed templates exist, because the app -- not a model -- has
+     running   Up to EXP_MAX_RUNNING at once, never two on one lift (expClash(), V6). Only fixed templates exist, because the app -- not a model -- has
                to be able to measure every one of them. LIVE changes only its advice text and
                the rest timer's default; repRange goes through exRepMode(), so both engine trees
                stay in step.
@@ -25121,7 +25121,7 @@ function fcNotifItems(){
    swap on the lift, and any session he did not follow the change in (or has not answered for).
    ============================================================ */
 const EXP_COOLDOWN_DAYS = 7, EXP_DECLINE_DAYS = 7, EXP_MAX_DAYS = 28, EXP_BASE_MIN = 3, EXP_BASE_N = 6;
-const EXP_HIST_MAX = 20, EXP_REST_SECS = 180, EXP_REST_GAP = 200, EXP_SLEEP_H = 7.5;
+const EXP_HIST_MAX = 40, EXP_REST_SECS = 180, EXP_REST_GAP = 200, EXP_SLEEP_H = 7.5;
 const EXP_REP_ALTS = {high:{lo:12, hi:15}, low:{lo:6, hi:8}};
 const EXP_TEMPLATES = {
   restMain: {owner:'delta', scope:'lift', adherence:'auto', label:'Longer rest on a main lift',
@@ -25160,7 +25160,70 @@ function expState(){
   if(typeof x.lastEnded !== 'string') x.lastEnded = '';
   return x;
 }
-function expActive(){ return (S.experiments && S.experiments.active) || null; }
+/* ---- V6 (2026-12-13): several experiments at once ----
+   `active` keeps its shape and holds the first one; the others are in `more`, written only when a second starts while one
+   runs. So a state with one experiment is exactly what it was, a state stored before this build needs no migration (load()
+   does not fill a nested field: `more` is read only when it is genuinely an array), and an older build open on the other
+   device carries `more` through untouched. expRunning() is the ONE reader: oldest first, pure, because Today only reads. */
+const EXP_MAX_RUNNING = 3;      // his plan, item 7
+const EXP_PROMPT_MAX = 900;     // the agents' lines on what is running, in characters
+function expRunning(){
+  const e = S && S.experiments, out = [];
+  if(!e || typeof e !== 'object') return out;
+  [e.active].concat(Array.isArray(e.more) ? e.more : []).forEach(function(x){
+    if(x && typeof x === 'object' && !out.some(function(y){ return y === x || (x.id && y.id === x.id); })) out.push(x);
+  });
+  return out;
+}
+function expActive(){ return expRunning()[0] || null; }
+/* The lifts an experiment is about (a swap trial is about two). "The same lift" is exSameLift(), so one machine under two names is one. */
+function expLifts(x){ return [x && x.lift, x && x.to].filter(Boolean); }
+function expOnLift(x, nm){ return !!nm && expLifts(x).some(function(a){ return exSameLift(a, nm); }); }
+/* May this one run beside what is running? '' or the reason. Enforced here, for every way a test can start (the queue, a
+   chat card, the Selector's button, expStart() itself), never in a prompt:
+   - at most EXP_MAX_RUNNING;
+   - never two on one lift;
+   - one whole-session test at a time: they all read every loaded lift against its trend, so two could not be told apart;
+   - one swap trial at a time: a trial is a third split in force, and there is only one of those. */
+function expClash(p){
+  const run = expRunning(), T = EXP_TEMPLATES[p && p.template];
+  if(run.length >= EXP_MAX_RUNNING) return run.length+' experiments are already running, the most at once';
+  if(!T) return '';
+  const nm = expLifts(p).find(function(a){ return run.some(function(x){ return expOnLift(x, a); }); });
+  if(nm) return 'an experiment is already running on '+nm;
+  if(T.scope === 'session' && run.some(function(x){ return (expT(x)||{}).scope === 'session'; })) return 'a whole-session experiment is already running, and two at once could not be told apart';
+  if(T.sel && run.some(function(x){ return (expT(x)||{}).sel; })) return 'a swap trial is already running';
+  return '';
+}
+/* The cool-down, per subject: the same lift, or any whole-session test after a whole-session test. It used to be one date
+   for everything, which with three slots would leave two of them empty for a week each time one finished. Read from the
+   history; `lastEnded` is still written, for an older build. */
+function expCooling(p){
+  const T = EXP_TEMPLATES[p && p.template], today = todayKey();
+  if(!T) return '';
+  const r = expState().history.find(function(h){
+    if(!h || !h.endedAt || !(mesoAddDays(h.endedAt, EXP_COOLDOWN_DAYS) > today)) return false;
+    return T.scope === 'session' ? (expT(h)||{}).scope === 'session' : expLifts(p).some(function(a){ return expOnLift(h, a); });
+  });
+  return r ? 'the last one '+(T.scope === 'session' ? 'of this kind' : 'on this lift')+' ended '+fmtDate(r.endedAt)+' — a '+EXP_COOLDOWN_DAYS+'-day cool-down runs until '+fmtDate(mesoAddDays(r.endedAt, EXP_COOLDOWN_DAYS)) : '';
+}
+/* What else running could show up in this one's result: a WARNING in words, on the request, the chat card, the Selector's
+   question and the running card. It refuses nothing (two tests on one lift are refused above, by expClash()). */
+function expOverlapNote(p){
+  const T = expT(p); if(!T) return '';
+  const prim = function(x){ return expLifts(x).reduce(function(a, nm){ return a.concat(musclesFor(nm).p || []); }, []); };
+  const mine = prim(p), hits = [];
+  expRunning().forEach(function(x){
+    const O = expT(x); if(!O || (p.id && x.id === p.id)) return;
+    const what = O.label+(x.lift ? ' on '+x.lift : '');
+    if(T.scope === 'session' || O.scope === 'session') hits.push(what+' (a whole-session test reads every lift)');
+    else {
+      const m = prim(x).filter(function(a, i, all){ return mine.indexOf(a) >= 0 && all.indexOf(a) === i; });
+      if(m.length) hits.push(what+' (same muscle: '+m.join(', ')+')');
+    }
+  });
+  return hits.length ? 'Runs beside '+hits.join(' and ')+': one can show up in the other’s result.' : '';
+}
 function expT(x){ return EXP_TEMPLATES[x && x.template] || null; }
 /* ---- meal timing: what the taps say (2026-10-05). On the device, nothing stored. ----
    A session is scored the way experiments score one: each loaded lift's best e1RM that day over where
@@ -25275,7 +25338,10 @@ function expScore(x, l, cache){
   const T = expT(x);
   if(T && T.sel) return swtScore(x, l, cache);
   if(T && T.scope === 'lift') return one(x.lift);
-  const v = expLoadedLifts(l).map(one).filter(function(z){ return z !== null; });
+  // V6: a lift another running test is changing on purpose (its rep range, its rest) is left out of a whole-session score,
+  // baseline and test sessions alike. Each lift is a ratio to its own trend, so both sides stay comparable.
+  const others = expRunning().filter(function(z){ return z !== x && z.id !== x.id; });
+  const v = expLoadedLifts(l).filter(function(nm){ return !others.some(function(z){ return expOnLift(z, nm); }); }).map(one).filter(function(z){ return z !== null; });
   return v.length ? v.reduce(function(a, b){ return a + b; }, 0) / v.length : null;
 }
 function expApplies(x, l){
@@ -25370,9 +25436,9 @@ function expEvaluate(x){
 }
 /* Why a new experiment cannot start now ('' = it can). t = a template, for the decline memory. */
 function expBlockReason(t){
-  const xs = expState(), today = todayKey();
-  if(xs.active) return 'an experiment is already running';
-  if(xs.lastEnded && mesoAddDays(xs.lastEnded, EXP_COOLDOWN_DAYS) > today) return 'the last one ended '+fmtDate(xs.lastEnded)+' \u2014 a '+EXP_COOLDOWN_DAYS+'-day cool-down runs until '+fmtDate(mesoAddDays(xs.lastEnded, EXP_COOLDOWN_DAYS));
+  // What needs no subject: the slots, his "no" to a template, a deload. The rest is expClash() and expCooling().
+  const xs = expState(), today = todayKey(), full = expClash(null);
+  if(full) return full;
   if(t && xs.declined[t] && mesoAddDays(xs.declined[t], EXP_DECLINE_DAYS) > today) return 'he turned this one down on '+fmtDate(xs.declined[t]);
   try{ if(deloadActive()) return 'a deload is on'; }catch(e){}
   return '';
@@ -25387,7 +25453,8 @@ function expValidate(p, who){
     // Only a model's proposal reaches expValidate(); his own start from the Selector card is swtStartMine().
     const c = swtCheck(p.lift, p.to, true);
     if(c.why) return c;
-    const bl = expBlockReason(t);
+    const sub = {template:t, lift:c.from, to:c.to};
+    const bl = expBlockReason(t) || expClash(sub) || expCooling(sub);
     if(bl) return {why:bl};
     if(expBaselineFor({template:t, lift:c.from, to:c.to}, Date.now()).length < EXP_BASE_MIN)
       return {why:'fewer than '+EXP_BASE_MIN+' clean recent sessions of '+c.from+' to measure against'};
@@ -25408,7 +25475,7 @@ function expValidate(p, who){
       if(cur.lo === alt.lo && cur.hi === alt.hi) return {why:lift+' already trains '+alt.lo+'\u2013'+alt.hi};
     }
   }
-  const block = expBlockReason(t);
+  const block = expBlockReason(t) || expClash({template:t, lift:lift}) || expCooling({template:t, lift:lift});
   if(block) return {why:block};
   if(expBaselineFor({template:t, lift:lift, range:range}, Date.now()).length < EXP_BASE_MIN)
     return {why:'fewer than '+EXP_BASE_MIN+' clean recent sessions to measure against'};
@@ -25417,15 +25484,31 @@ function expValidate(p, who){
 /* Approve -> start. Called only from agApplyFix(), after agApprove() re-validated the proposal. */
 function expStart(p){
   const xs = expState();
-  if(xs.active) return false;
-  const now = Date.now();
+  if(expClash(p)) return false;
+  // Two started in one millisecond would share an id, and expRunning() would read them as one.
+  let now = Date.now(); while(expRunning().concat(xs.history).some(function(z){ return z && z.id === 'x'+now.toString(36); })) now++;
   const x = {id:'x'+now.toString(36), template:p.template, lift:p.lift||null, range:p.range||null, hypothesis:p.hypothesis,
              requiredSessions:p.sessions, startedAt:todayKey(), startedAtMs:now, status:'running'};
   if(p.template === 'swapTrial'){ x.to = p.to; if(p.by === 'you') x.by = 'you'; }
   x.baselineIds = expBaselineFor(x, now);
   if(x.baselineIds.length < EXP_BASE_MIN) return false;
-  xs.active = x;
+  if(!xs.active) xs.active = x;
+  else { if(!Array.isArray(xs.more)) xs.more = []; xs.more.push(x); }
   return true;
+}
+/* End one: archive it, free its slot, leave the others exactly as they are. The next one moves up into `active` so an
+   older build still sees one. The caller saves. */
+function expEnd(x, status, result){
+  const xs = expState();
+  const rec = Object.assign({}, x, {status:status, endedAt:todayKey(), result:result});
+  try{ swtRecord(rec); }catch(e){}
+  xs.history.unshift(rec);
+  xs.history = xs.history.slice(0, EXP_HIST_MAX);
+  const rest = expRunning().filter(function(z){ return z !== x && !(x.id && z.id === x.id); });
+  xs.active = rest.shift() || null;
+  if(rest.length) xs.more = rest; else delete xs.more;
+  xs.lastEnded = todayKey();
+  return rec;
 }
 function expResultLine(rec){
   const r = rec && rec.result;
@@ -25434,39 +25517,32 @@ function expResultLine(rec){
   if(r.direction === 'unclear') return 'no clear difference ('+(r.deltaPct >= 0 ? '+' : '')+r.deltaPct+'%, '+sz+', low confidence)';
   return (r.deltaPct >= 0 ? '+' : '')+r.deltaPct+'% ('+r.direction+', '+sz+', '+r.confidence+' confidence \u2014 a small sample, not proof)';
 }
-/* Advance the running experiment: evaluate once enough clean sessions are in, or close it as
-   inconclusive after EXP_MAX_DAYS. save() only when it actually ends. */
+/* Advance every running experiment: evaluate one once enough clean sessions are in, or close it as
+   inconclusive after EXP_MAX_DAYS. Each on its own count and its own start. One save(), and only when something ended.
+   All are judged and measured before any is closed: a whole-session score depends on what else is running. */
 function expTick(){
-  const xs = expState(), x = xs.active;
-  if(!x) return null;
-  const clean = expSessions(x).filter(function(z){ return z.state === 'clean'; }).length;
-  let end = null;
-  if(clean >= x.requiredSessions) end = 'done';
-  else if(todayKey() > mesoAddDays(x.startedAt, EXP_MAX_DAYS)) end = 'inconclusive';
-  if(!end) return null;
-  const rec = Object.assign({}, x, {status:end, endedAt:todayKey(), result:expEvaluate(x)});
-  try{ swtRecord(rec); }catch(e){}
-  xs.history.unshift(rec);
-  xs.history = xs.history.slice(0, EXP_HIST_MAX);
-  xs.active = null; xs.lastEnded = todayKey();
-  try{ agLog(expT(x).owner, 'Experiment finished \u2014 '+expT(x).label+(x.lift ? ' ('+x.lift+')' : '')+': '+expResultLine(rec)+'.'); }catch(e){}
+  const due = expRunning().map(function(x){
+    const clean = expSessions(x).filter(function(z){ return z.state === 'clean'; }).length;
+    return {x:x, end: clean >= x.requiredSessions ? 'done' : todayKey() > mesoAddDays(x.startedAt, EXP_MAX_DAYS) ? 'inconclusive' : null};
+  }).filter(function(z){ return z.end; });
+  if(!due.length) return null;
+  due.forEach(function(z){ z.res = expEvaluate(z.x); });
+  const recs = due.map(function(z){ return expEnd(z.x, z.end, z.res); });
+  recs.forEach(function(rec){ try{ agLog(expT(rec).owner, 'Experiment finished \u2014 '+expT(rec).label+(rec.lift ? ' ('+rec.lift+')' : '')+': '+expResultLine(rec)+'.'); }catch(e){} });
   save();
-  return rec;
+  return recs[0];
 }
 /* His call: stop it now. Counts as ended (the cool-down applies), keeps whatever it had measured. */
-function expStop(){
-  const xs = expState(), x = xs.active;
-  if(!x || !confirm('Stop this experiment? What it has measured so far is kept.')) return;
-  const rec = Object.assign({}, x, {status:'stopped', endedAt:todayKey(), result:expEvaluate(x)});
-  try{ swtRecord(rec); }catch(e){}
-  xs.history.unshift(rec);
-  xs.history = xs.history.slice(0, EXP_HIST_MAX);
-  xs.active = null; xs.lastEnded = todayKey();
+function expStop(id){
+  const run = expRunning(), x = id ? run.find(function(z){ return z.id === id; }) : (run.length === 1 ? run[0] : null);
+  if(!x || !confirm('Stop this experiment'+(run.length > 1 ? ' ('+(expT(x)||{}).label+(x.lift ? ', '+x.lift : '')+')' : '')+'? What it has measured so far is kept.')) return;
+  expEnd(x, 'stopped', expEvaluate(x));
   save(); try{ renderOps(); }catch(e){} try{ renderHome(); }catch(e){}
 }
 /* His one-tap answer for a behaviour template, for any session of the running experiment. */
 function expAnswer(logId, followed){
-  const x = expActive();
+  // One answer a session: only whole-session tests ask, and only one of those can run (expClash()).
+  const x = expRunning().find(function(z){ return (expT(z)||{}).adherence === 'tap'; });
   if(!x) return;
   sessionMetaSet(logId, {exp:{id:x.id, followed:!!followed}});
   document.querySelectorAll('[data-exp-log="'+logId+'"] .rd3-pill').forEach(function(b){ b.classList.toggle('on', (b.getAttribute('data-v') === 'y') === !!followed); });
@@ -25475,7 +25551,7 @@ function expAnswer(logId, followed){
 }
 /* ---- where the running test shows ---- */
 function expLiveNote(nm){
-  const x = expActive();
+  const x = expRunning().find(function(z){ return z.template === 'swapTrial' ? z.to === nm : z.lift === nm; });
   if(!x) return '';
   if(x.template === 'swapTrial') return (x.to === nm && swapTrialOn()) ? 'Swap trial: standing in for '+x.lift+'.' : '';
   if(x.lift !== nm) return '';
@@ -25483,13 +25559,14 @@ function expLiveNote(nm){
   if(x.template === 'repRange'){ const r = EXP_REP_ALTS[x.range] || EXP_REP_ALTS.high; return 'Experiment: '+r.lo+'\u2013'+r.hi+' reps for this test.'; }
   return '';
 }
-function expRestFloor(nm){ const x = expActive(); return (x && x.template === 'restMain' && x.lift === nm) ? EXP_REST_SECS : 0; }
+function expRestFloor(nm){ return expRunning().some(function(x){ return x.template === 'restMain' && x.lift === nm; }) ? EXP_REST_SECS : 0; }
 function expRepRangeFor(nm){
-  const x = (S && S.experiments && S.experiments.active) || null;
-  return (x && x.template === 'repRange' && x.lift === nm) ? (EXP_REP_ALTS[x.range] || null) : null;
+  const x = expRunning().find(function(z){ return z.template === 'repRange' && z.lift === nm; });
+  return x ? (EXP_REP_ALTS[x.range] || null) : null;
 }
-function expSummaryHTML(logId){
-  const x = expActive(), T = expT(x);
+function expSummaryHTML(logId){ return expRunning().map(function(x){ return expSummaryOne(x, logId); }).join(''); }
+function expSummaryOne(x, logId){
+  const T = expT(x);
   if(!x || !T) return '';
   const l = (S.logs||[]).find(function(z){ return z && z.id === logId; });
   if(!l || !expApplies(x, l)) return '';
@@ -25507,12 +25584,12 @@ function expSummaryHTML(logId){
 /* Today's chip for what is running (V6, 2026-12-13). ONE wrapper, a button per running experiment, '' when none run.
    It sat flush on the plateau chips inside Today's fold: a fold body is a plain block, so .cc-main's column gap never
    reached in. The wrapper carries the gap (the CSS beside .cc-exp), and opts.head gives it its own heading there.
-   opts.list is for a caller that has more than one to show; today there is at most one (expActive()).
+   opts.list is for a caller that shows other than what is running (expRunning()).
    The chip opens the screen the experiments card is actually on: Outlook with Organization on, the old Hub off
    (it used to open 'ops' either way, where the card is not drawn with Organization on). It only reads. */
 function expChipHTML(opts){
   opts = opts || {};
-  const xs = (opts.list || [expActive()]).filter(function(x){ return x && expT(x); });
+  const xs = (opts.list || expRunning()).filter(function(x){ return x && expT(x); });
   if(!xs.length) return '';
   const tab = orgOn() ? 'hub_out' : 'ops';
   return (opts.head ? '<div class="cc-head cc-exps-h"><span class="dash-sec">Experiments</span></div>' : '')+
@@ -25536,11 +25613,17 @@ function expProgHTML(done, need, eff){
   for(let i = 0; i < need; i++) h += '<i'+(i < done ? ' class="on"' : '')+'></i>';
   return h+(eff ? '<b class="exp-eff">'+esc(eff)+'</b>' : '')+'</span>';
 }
+function expOverlapHTML(p){
+  let s = ''; try{ s = expOverlapNote(p); }catch(e){ s = ''; }
+  return s ? '<p class="small exp-ovl" style="margin-top:6px;color:var(--muted)"><b style="color:var(--warn)">⚠ Overlap.</b> '+esc(s)+'</p>' : '';
+}
 const EXP_STATE_TXT = {clean:'counted', excluded:'left out (reshaped)', skipped:'left out (not followed)', unanswered:'needs your answer', unknown:'left out (couldn\u2019t measure)'};
 function expCardHTML(){
-  const xs = expState(), x = xs.active, T = expT(x);
+  const xs = expState();
   let h = '';
-  if(x && T){
+  expRunning().forEach(function(x){
+    const T = expT(x);
+    if(!T) return;
     const ses = expSessions(x), clean = ses.filter(function(z){ return z.state === 'clean'; }).length;
     /* The running read so far. It is printed with its sample size and, until the required sessions
        are in, as "too early to call": a mid-test number is a progress report, not a result. */
@@ -25557,6 +25640,7 @@ function expCardHTML(){
       (x.by === 'you' ? '<p class="small" style="margin-top:6px;color:var(--muted)">Started by you, from the Selector.</p>'
         : '<p class="small" style="margin-top:6px;color:var(--muted)">'+esc(AGENTS[T.owner].name)+'\u2019s hypothesis: '+esc(x.hypothesis||'')+'</p>')+
       (T.sel ? '<p class="small" style="margin-top:6px;color:var(--muted)">'+esc(SWT_LEAN)+'</p>' : '')+
+      expOverlapHTML(x)+
       '<p class="small" style="margin-top:10px"><b>'+clean+' of '+x.requiredSessions+'</b> clean sessions \u00b7 started '+esc(fmtDate(x.startedAt))+'</p>';
     ses.slice(-8).forEach(function(z){
       h += '<div class="db-row" data-exp-log="'+z.id+'" style="flex-wrap:wrap;align-items:center"><span class="db-k">'+esc(fmtDate(z.date))+'</span><span class="small" style="flex:1;min-width:130px">'+esc(z.day||'')+' \u00b7 '+(z.anchor ? 'the starting point' : EXP_STATE_TXT[z.state])+'</span>'+
@@ -25565,8 +25649,8 @@ function expCardHTML(){
         '</div>';
     });
     h += '<p class="small" style="color:var(--dim);margin-top:10px">3\u20134 sessions is a small sample: the result will say how big the difference was and how sure it is, never that it is proven.</p>'+
-      '<button class="btn ghost sm" style="margin-top:8px" onclick="expStop()">Stop experiment</button></div>';
-  }
+      '<button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(x.id||'')+'" onclick="expStop(this.getAttribute(\'data-id\'))">Stop experiment</button></div>';
+  });
   const last = xs.history[0];
   if(last && expT(last)){
     h += '<div class="card"><div class="k">Last experiment</div><p style="margin-top:6px"><b>'+esc(expT(last).label)+(last.lift ? ' \u2014 '+esc(last.lift) : '')+'</b> \u00b7 '+esc(last.status)+' '+esc(fmtDate(last.endedAt||''))+'</p>'+
@@ -25583,21 +25667,28 @@ function expCardHTML(){
    on every other night it costs nothing. */
 function expMenuLine(id){
   if(expBlockReason('')) return '';
-  const xs = expState(), today = todayKey();
-  const ts = Object.keys(EXP_TEMPLATES).filter(function(t){ return EXP_TEMPLATES[t].owner === id && !EXP_TEMPLATES[t].sel && !(xs.declined[t] && mesoAddDays(xs.declined[t], EXP_DECLINE_DAYS) > today); });
+  const xs = expState(), today = todayKey(), run = expRunning();
+  // V6: with one running the menu is still offered, less a second whole-session test, and it names the lifts already taken.
+  const taken = run.reduce(function(a, x){ return a.concat(expLifts(x)); }, []);
+  const ts = Object.keys(EXP_TEMPLATES).filter(function(t){ return EXP_TEMPLATES[t].owner === id && !EXP_TEMPLATES[t].sel && !(EXP_TEMPLATES[t].scope === 'session' && expClash({template:t})) && !(xs.declined[t] && mesoAddDays(xs.declined[t], EXP_DECLINE_DAYS) > today); });
   if(!ts.length) return '';
   return '\n'+'  {"type":"experiment","payload":{"template":"'+ts.join('|')+'","lift":"<exact name; only for a lift template>","range":"high|low (repRange only)",'+
     '"sessions":3..4,"hypothesis":"<=200 chars: what you expect and why, with his numbers"}}  -- ONE small test he runs for 3-4 sessions; '+
     'the app measures it on-device and reports back. Only when his data raises a real question this would answer; most nights, none. '+
-    'Templates: '+ts.map(function(t){ return t+' = '+EXP_TEMPLATES[t].desc; }).join('; ')+'.';
+    'Templates: '+ts.map(function(t){ return t+' = '+EXP_TEMPLATES[t].desc; }).join('; ')+'.'+
+    (taken.length ? ' Already under test, never a second one: '+taken.join(', ')+'.' : '');
 }
 /* The running test, for the agents: so nothing they propose confounds it. */
 function expContextLine(){
-  const x = expActive(), T = expT(x);
-  if(!x || !T) return '';
-  const clean = expSessions(x).filter(function(z){ return z.state === 'clean'; }).length;
-  return '\n\nEXPERIMENT RUNNING: '+T.label+(x.lift ? ' on '+x.lift : '')+' \u2014 '+T.change(x)+' '+clean+' of '+x.requiredSessions+
-    ' clean sessions so far. Do not propose anything that would confound it (for example a set count or reset on that lift) until it ends.';
+  const line = function(x){
+    const T = expT(x), clean = expSessions(x).filter(function(z){ return z.state === 'clean'; }).length;
+    return T.label+(x.lift ? ' on '+x.lift : '')+' \u2014 '+T.change(x)+' '+clean+' of '+x.requiredSessions+' clean sessions so far.';
+  };
+  const run = expRunning().filter(function(x){ return expT(x); });
+  if(!run.length) return '';
+  if(run.length > 1) return ('\n\nEXPERIMENTS RUNNING ('+run.length+'):\n'+run.map(function(x){ return '- '+line(x); }).join('\n')).slice(0, EXP_PROMPT_MAX)+
+    '\nDo not propose anything that would confound one (for example a set count or reset on its lift) until it ends.';
+  return '\n\nEXPERIMENT RUNNING: '+line(run[0])+' Do not propose anything that would confound it (for example a set count or reset on that lift) until it ends.';
 }
 
 /* ============================================================
@@ -26870,10 +26961,8 @@ function agVolumeLastBlock(nm){
     'the rep range or a variation come before more sets of the same lift';
 }
 function agExpOn(name){
-  const x = expActive();
-  if(!x || !name) return false;
   // The stand-in of a swap trial is under test as much as the lift it replaced.
-  return !!((x.lift && invNormName(x.lift) === invNormName(name)) || (x.template === 'swapTrial' && x.to && invNormName(x.to) === invNormName(name)));
+  return !!name && expRunning().some(function(x){ return expOnLift(x, name); });
 }
 function agConflict(fx){
   if(!fx) return '';
@@ -27205,6 +27294,9 @@ function agFixTarget(fx){
   // One lift on one day (2026-10-18). It used to fall through to plain 'setCount', so a set change for one lift
   // retired a waiting one for another as "same call, updated numbers".
   if(fx.type==='setCount')  return 'setCount:'+String(p.exercise||'').toLowerCase()+'|'+p.day;
+  // V6: one test per subject. It used to fall through to plain 'experiment', so a test for one lift retired a waiting one
+  // for another, which was the point while only one could run.
+  if(fx.type==='experiment') return 'experiment:'+String(p.template||'')+'|'+String(p.lift||'').toLowerCase();
   return fx.type;   // cal, pro, deload, schedule, cycleSchedule -- one setting apiece
 }
 /* Identity including the numbers: same target AND same payload is the very same proposal.
@@ -27366,8 +27458,9 @@ function agOutcome(p){
     return {state: ok * 2 >= n ? 'back' : 'notyet'};
   }
   if(fx.type === 'experiment'){
-    const xs = expState(), all = [xs.active].concat(xs.history).filter(Boolean);
-    const x = all.find(function(r){ return r.template === q.template && r.startedAt === at; });
+    const all = expRunning().concat(expState().history).filter(Boolean);
+    // V6: two of one template can start on one day, on two lifts. A record with no lift (a whole-session test) matches as before.
+    const x = all.find(function(r){ return r.template === q.template && r.startedAt === at && (!r.lift || !q.lift || r.lift === q.lift); });
     if(!x) return {state:'nodata'};
     if(x.status === 'running') return {state:'pending'};
     const r = x.result;
@@ -28809,8 +28902,8 @@ function pwMainRows(rows){
 /* What is already being tried on a lift: an approved request that targets it (or an approved deload), until its
    read date, or the running experiment on it. null when nothing is, and then a red Lifts row escalates. */
 function stdMotion(lift, endKey){
-  const x = expActive();
-  if(x && x.lift === lift && x.status === 'running'){
+  const x = expRunning().find(function(z){ return z.lift === lift && z.status === 'running'; });
+  if(x){
     const T = expT(x);
     let clean = 0;
     try{ clean = expSessions(x).filter(function(z){ return z.state === 'clean'; }).length; }catch(e){}
@@ -33370,12 +33463,12 @@ function inboxRaw(){
       when:null, go:"showReviewTab('hub_now')"});
   }catch(e){}
   try{
-    const x = expActive(), T = expT(x);
-    if(x && T){
+    expRunning().forEach(function(x){
+      const T = expT(x); if(!T) return;
       const ask = expSessions(x).filter(function(z){ return z.state === 'unanswered'; }).length;
       if(ask) out.push({id:'exp:'+x.id+':'+ask, tone:AGENTS[T.owner].col, title:'Experiment: '+ask+' session'+(ask === 1 ? '' : 's')+' to answer',
         body:T.label+(x.lift ? ' · '+x.lift : '')+'. Your answer decides whether a session counts.', when:null, go:"showReviewTab('hub_out')"});
-    }
+    });
   }catch(e){}
   try{
     if(fpStockCardHTML('home')) out.push({id:'stock:'+mesoMondayOf(todayKey()), tone:'var(--amber)', title:'New week: still have these?',
@@ -33982,6 +34075,7 @@ function agPropHTML(p){
     '<span class="ag-st" style="margin-left:auto">expires '+fmtDate(p.expires)+'</span></div>'+
     (p.reasoning?'<p class="ag-prop-r">'+esc(p.reasoning)+'</p>':'')+
     '<div class="ag-prop-fx">\u25b8 '+esc(agFixSummary(p.fix))+'</div>'+
+    (p.fix && p.fix.type === 'experiment' ? expOverlapHTML(p.fix.payload) : '')+
     evCiteHTML(p.cite, 'prop:'+p.id)+
     '<div class="ag-acts">'+
       '<button class="btn sm" onclick="agApprove(\''+p.id+'\')">Approve</button>'+
@@ -34228,7 +34322,7 @@ function anlFoxtrot(endKey){
      row he can read. Never stored, never model-written, never posted to the Desk.
    - The verdict is keep, watch, try a swap, or swap allowed. The cut-offs (SEL_*) came from a replay over his real
      sessions; HISTORY.md has the numbers. Bench and squat are never marked past watch.
-   - A swap trial is the experiment template `swapTrial`, so every experiment rule holds: one at a time, the cool-down,
+   - A swap trial is the experiment template `swapTrial`, so every experiment rule holds: one trial at a time, the cool-down,
      no start inside a deload, 28 days at most, excluded sessions. While it runs the stand-in takes the slot through
      activeSplitObj()'s view; S.split is never edited, so ending a trial is the view no longer being built.
    - It starts only by his tap: the Selector card (swtStartMine()), or approving DELTA's request. DELTA is offered the
@@ -34295,8 +34389,7 @@ function selDaysOf(nm){
 /* A session that fell inside a swap trial of this lift: the lift was off its day on purpose, so it was not left out. */
 function swtDuring(nm, l){
   const inWin = function(a, b){ return +l.id > +a && (!b || +l.id <= +b); };
-  const x = (S.experiments && S.experiments.active) || null;
-  if(x && x.template === 'swapTrial' && x.lift === nm && inWin(x.startedAtMs, 0)) return true;
+  if(expRunning().some(function(x){ return x.template === 'swapTrial' && x.lift === nm && inWin(x.startedAtMs, 0); })) return true;
   return swtRows().some(function(r){ return swtRowOk(r) && r.from === nm && inWin(r.startedAtMs, r.endedAtMs); });
 }
 /* The lift's last n sessions on its own day(s): left out, swapped out at the gym, or done with fewer sets than
@@ -34352,8 +34445,8 @@ function selProgrammed(){
   [S.split, activeSplitObj()].forEach(function(o){
     Object.keys(o || {}).forEach(function(dk){ ((o[dk] || {}).exercises || []).forEach(function(x){ const n = exName(x); if(n && out.indexOf(n) < 0) out.push(n); }); });
   });
-  const x = (S.experiments && S.experiments.active) || null;
-  if(x && x.template === 'swapTrial'){ [x.lift, x.to].forEach(function(n){ if(n && out.indexOf(n) < 0) out.push(n); }); }
+  const x = expRunning().find(function(z){ return z.template === 'swapTrial'; });
+  if(x){ [x.lift, x.to].forEach(function(n){ if(n && out.indexOf(n) < 0) out.push(n); }); }
   return out;
 }
 /* The replacements a trial may use: swapCandidates()'s own ranking (muscles, pattern, equipment class, what he has
@@ -34505,10 +34598,15 @@ function swtCheck(fromRaw, toRaw, byAgent){
   return {from:from, to:to};
 }
 /* His own start, from the Selector card. The same checks, the same experiment rules, and a save(). */
+/* Why no trial of this lift can start now, or ''. The Selector's row asks it before it offers a button, and his tap asks again. */
+function swtBlocked(from, to){
+  const p = {template:'swapTrial', lift:from, to:to};
+  return expBlockReason('') || expClash(p) || expCooling(p);
+}
 function swtStartMine(fromRaw, toRaw){
   const c = swtCheck(fromRaw, toRaw, false);
   if(c.why) return {ok:false, error:c.why};
-  const bl = expBlockReason('');
+  const bl = swtBlocked(c.from, c.to);
   if(bl) return {ok:false, error:'A trial cannot start now: '+bl+'.'};
   const p = {template:'swapTrial', lift:c.from, to:c.to, sessions:SWT_MIN, by:'you', hypothesis:'Started from the Selector: '+c.to+' in place of '+c.from+'.'};
   if(expBaselineFor(p, Date.now()).length < EXP_BASE_MIN) return {ok:false, error:'Fewer than '+EXP_BASE_MIN+' clean recent sessions of '+c.from+' to measure against.'};
@@ -34638,10 +34736,10 @@ function agSwapNeeds(from, to){
    that has candidates, so on every other night the prompt is byte-identical. ---- */
 function selDue(){
   if(!selKeyOn()) return [];
-  try{ if(expBlockReason('swapTrial')) return []; }catch(e){ return []; }
+  try{ if(expBlockReason('swapTrial') || expClash({template:'swapTrial'})) return []; }catch(e){ return []; }
   let st;
   try{ st = selState(); }catch(e){ return []; }
-  return selMarked(st).filter(function(s){ return s.verdict === 'trial' && s.cands.length; }).slice(0, SEL_PROMPT_LIFTS);
+  return selMarked(st).filter(function(s){ return s.verdict === 'trial' && s.cands.length && !swtBlocked(s.lift); }).slice(0, SEL_PROMPT_LIFTS);
 }
 function selContextLine(id){
   if(id !== 'delta') return '';
@@ -34687,7 +34785,7 @@ function swtPickTap(el){
   const from = el && el.getAttribute && el.getAttribute('data-from'), to = el && el.getAttribute && el.getAttribute('data-to');
   if(!from || !to) return;
   if(!confirm('Try '+to+' in place of '+from+' for '+SWT_MIN+' sessions?\n\nYour split is not changed. '+to+' stands in on that day until the trial ends, then '+from+
-    ' is back and you choose which to keep.')) return;
+    ' is back and you choose which to keep.'+(function(o){ return o ? '\n\n'+o : ''; })(expOverlapNote({template:'swapTrial', lift:from, to:to})))) return;
   const r = swtStartMine(from, to);
   if(!r.ok){ alert(r.error); return; }
   selPickFor = ''; selOpenLift = '';
@@ -34737,7 +34835,7 @@ function selRowHTML(s){
   if(can){
     // Never offer a button swtCheck() would then refuse: say why instead.
     let no = '';
-    try{ no = expBlockReason(''); }catch(e){ no = ''; }
+    try{ no = swtBlocked(s.lift); }catch(e){ no = ''; }
     if(no) no = 'A trial cannot start now: '+no+'.';
     else if(pwBwLift(s.lift)) no = 'A bodyweight lift cannot be measured by a trial.';
     else if(baseSplitObj() !== S.split) no = 'A trial cannot start while a strength block runs its own split.';
@@ -34970,7 +35068,7 @@ let _anlStrip = {key:null, days:[]}, _anlStripMs = 0, _anlStripBuilds = 0;
 function anlStripKey(){
   return [todayKey(), (S.meta && S.meta.changedAt) || 0, (S.logs || []).length, (S.weights || []).length, (S.nutrition || []).length, whoopHistRows().length,
     (S.dayReasons || []).length, (S.holds || []).length, (S.schedTemp || []).length, JSON.stringify(S.overhaul || null), ((S.agents && S.agents.proposals) || []).length,
-    (S.pain || []).length, (S.swapTrials || []).length, ((S.experiments && S.experiments.active) || {}).id || ''].join('|');
+    (S.pain || []).length, (S.swapTrials || []).length, expRunning().map(function(x){ return x.id; }).join(',')].join('|');
 }
 function anlLevelsOn(d){
   const lv = {}, by = {};

@@ -677,3 +677,15 @@ The lighter ones are jumps you had already passed up twice (it holds instead), o
 This one is a fix, so there's no switch. After your Dec 2 bench test the app was reading the 185 single as your working
 weight. Test sets are now skipped when it works out your next session, a recover day and a deload. The test still counts
 in your records and charts.
+
+## Up to three experiments at once (Dec 13)
+
+- **Three can run side by side**, each with its own sessions, its own baseline and its own end. One finishing doesn't touch the others.
+- **Never two on the same lift**, and only one whole-session test (sleep, meals, carbs) or swap trial at a time, because two of
+  those couldn't be told apart.
+- **A warning when two overlap**: same muscle, or a whole-session test beside a lift test. It shows on the request, the chat card and
+  the running card. It's only a warning; you decide.
+- **Stop** now stops the one you tapped, and the question names it.
+- **The 7-day break after a test is for that lift**, not for everything.
+
+Nothing to turn on. With one experiment running, everything looks and works as it did.

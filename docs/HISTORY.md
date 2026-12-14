@@ -4185,3 +4185,24 @@ Tests: "V6: REP BANDS" (73 assertions, the clock pinned to 2026-12-14), includin
 stored decision, depth and tier with both switches on and off, where the two trees must agree and no target may name a rep past the band. 46 mutants,
 each landing exactly once and red. Layout checked in headless Chrome at 393 and 320: no overflow, the marker 36 px tall
 beside its words and 72 px when it wraps.
+
+### V6 stage D: several experiments at once (2026-12-13, `v6d`)
+
+His plan, item 7. The shape kept `active` and added `more` instead of turning `active` into a list, for three reasons: `load()`
+does not fill a nested field, so a list would have needed a migration; an older build open on the other device would have
+read a list as one running experiment for ever; and about 40 places in the suite set `active`. With one running the stored
+object is exactly what it was.
+
+Two rules are tighter than the plan asked, because two tests of the same thing cannot be told apart: one whole-session
+test (sleep, meal timing, carbs) and one swap trial at a time. One is looser than before: the 7-day cool-down used to be one
+date for every experiment, which would have left two slots empty for a week each time one finished, so it now follows the
+lift (or the kind, for a whole-session test). The queue used to keep "one at a time" by giving every experiment request the
+same target, so a newer one retired a waiting one; the target is now the template and the lift.
+
+`EXP_HIST_MAX` went from 20 to 40: three at a time fill it faster, and a row that falls off reads "no data" in a coach's record.
+
+Cost: no call, tool or fix type. On nights with one or two running, DELTA's and ECHO's prompts now also carry the menu (about 600 and
+400 characters), and several running adds a line each.
+
+Tests: "V6: SEVERAL EXPERIMENTS AT ONCE" (48 assertions, the clock pinned), and three older assertions moved from "one at a
+time" to the new rules. 46 mutants, all red. Layout at 393 and 320 with three running: no overflow.

@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 5927 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5975 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -173,6 +173,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
+| Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
@@ -994,8 +995,23 @@ none of the three changes a prescription or adds a call, a tool, a fix type or a
 marked `rm`, and a session that was only the test. A lift with nothing but tests keeps them. A new engine read asks
 `engHist()`, never `historyFor()`. Records, charts and "Last time" still show the test.
 
+**Several experiments at once** (built 2026-12-13, `v6d`; no switch: with one running everything is as it was)
+- **`expRunning()` is the one reader of what is running**, and it is pure (Today only reads). `S.experiments.active` holds the
+  first and `more` the others; `more` exists only while two or more run, so no migration is needed and an older build still
+  reads a valid state. Never read `.active` directly.
+- **`expClash()` is the one check on running side by side**, asked by every way a test can start: at most
+  `EXP_MAX_RUNNING` (3), never two on one lift (`exSameLift()`; a swap trial holds both its lifts), one whole-session test,
+  one swap trial.
+- **The cool-down is per subject** (`expCooling()`, from the history): the same lift, or any whole-session test after one.
+  `lastEnded` is still written for an older build and no longer read.
+- **Each keeps its own baseline, count and end** (`expEnd()`); `expTick()` measures all that are due before it closes any, with one `save()`.
+- **A whole-session score leaves out a lift another running test is changing** (`expScore()`).
+- **An overlap (same muscle, or a whole-session test beside another) is a warning, never a refusal** (`expOverlapNote()`).
+- With one running the agents read the same line as before; the menu is now offered while a slot is free.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
 | V6 items 1, 5, 6 The experiment chip clear of the plateau chips; CHARLIE's remit without the start-time read; one key for the chest-fly machine | built 2026-12-13 (`v6b`), no switch |
 | V6 item 3 Rep bands, the band marker and the next weight on LIVE; a 1RM test no longer read as a working set | built 2026-12-13 (`v6c`), the bands off until he turns them on; the test fix has no switch |
+| V6 item 7 Several experiments at once: three at most, never two on one lift, a warning when two touch the same muscle | built 2026-12-13 (`v6d`), no switch |
