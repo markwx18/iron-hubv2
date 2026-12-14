@@ -721,3 +721,11 @@ This costs less: about half the nightly calls, and fewer briefs.
   any deload or hold, and the last few calls.
 - **What the app asked for**: in the Library, each lift lists every change of weight or range, and why.
 - **Warm-up**: steps your gear can actually load, with plates a side. No more 40 lb on a 45 lb bar.
+
+## Short sessions, trips, and a training calendar (Dec 13)
+
+- **Short on time**: say how long you have (20, 30, 45 or 60 minutes) and the app fits the session. Accessories go first. Strength
+  lifts and lifts on the plateau watch are never cut. One tap puts it all back.
+- **Trips**: for a trip with no gym, CHARLIE suggests a session on a rest day just before or just after it. Tap Use it, or ignore it.
+- **Training calendar** (Settings): your gym days in Google Calendar, 1, 3 or 6 months ahead. Download a file, or connect it once
+  and it follows every schedule change. It only ever touches its own "Iron Hub" calendar.

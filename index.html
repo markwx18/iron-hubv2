@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6g">
+<meta name="ironhub-build" content="2026-12-13-v6h">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2254,6 +2254,8 @@
   .hold-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;}
   .hold-head b{font-family:var(--disp); font-weight:700; font-size:17px; letter-spacing:.04em; text-transform:uppercase;}
   .hold-row{padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--line);}
+  .hold-sug{margin-top:8px; padding:10px 12px; border-left:3px solid var(--cyan); background:var(--base); border-radius:0 8px 8px 0;}
+  .hold-sug .btn{margin-top:8px;}
   .hold-plan{margin-top:8px; padding:8px 10px; background:var(--panel2); border-radius:var(--r-ctl);}
   .hold-plan p + p{margin-top:4px;}
   .hold-dates{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
@@ -2341,6 +2343,9 @@
   .rt-next{margin-top:12px; font-size:13.5px; color:var(--text); line-height:1.45;}
   .rt-over{margin-top:8px; font-size:13px; line-height:1.4; color:var(--muted); text-align:center;}
   .lv-quick{display:flex; flex-wrap:wrap; gap:7px; margin:12px 16px 4px;}
+  .lv-fit{margin:4px 16px 14px; line-height:1.45;}
+  .lv-fit-c{align-items:center; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--line);}
+  .lv-fit-c>.small{flex:1 0 100%;}
   .lv-chip{min-height:40px; padding:8px 13px; border:none; border-radius:12px; background:var(--panel2); color:var(--text);
     font-size:13px; font-weight:600; cursor:pointer;}
   .lv-chip.on{background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn);}
@@ -8249,6 +8254,7 @@ function syncPayload(){
   // The schedule doc's web-app URL and shared secret are a credential pair for a live endpoint
   // that can edit a document. They stay on the device that set them, alongside the tokens above.
   delete d.settings.gdocUrl; delete d.settings.gdocSecret;
+  delete d.settings.gcalUrl; delete d.settings.gcalSecret;   // V6: the training calendar's pair, for the same reason
   // WHOOP is cached locally so it survives an offline launch, but the Action owns that file
   // and this app is not a writer of it. Pushing our copy back would duplicate it in the sync
   // payload and let a stale local read outlive the fresh remote one.
@@ -8560,6 +8566,137 @@ async function gdocPush(opts){
   _gdocWarned = '';
   gdocNoteSet({ok:true, sig:sig, msg:'', weeks:(j.weeks||[]).join(' · ')});
   return true;
+}
+/* ===================== TRAINING CALENDAR (V6, his yes 2026-12-13) =====================
+   His gym days, weeks or months ahead, in Google Calendar. calDays() is the one list, worked out from scheduledDayFor(),
+   so a strength block, a one-week change and a hold are all in it. Two ways out, both a window and not a door:
+   - a file he imports (calICS()), which writes nowhere by itself;
+   - the live one, the schedule doc's pattern: a script he deploys in his own account
+     (scripts/gcal/training-calendar.gs), which makes its own "Iron Hub" calendar and touches no other.
+   CHARLIE runs it by running the schedule: a change he applies from a card reaches the calendar by itself. There is no
+   tool that writes to the calendar, nothing reads it, and an event carries a day's name and a time, nothing about him.
+   The URL and secret are per device and never synced. Nothing is sent until his first "Write now" has gone through. */
+const GCAL_NOTE_KEY = 'ironhub:gcalpush', GCAL_RANGES = [30, 90, 180], GCAL_MINS = 75, GCAL_ROUNDS = 8, GCAL_EVERY_MS = 5 * 60000;
+function calRange(){ const v = +uiPref()['cal.days']; return GCAL_RANGES.indexOf(v) >= 0 ? v : 90; }
+function calDayName(d, k){
+  try{
+    const w = mesoWeekAt(d), rec = w && mesoRotationDayFor(d) && ((mesoState().active || {}).splits || {})[w.blockId];
+    if(rec && rec.split && rec.split[k]) return rec.split[k].name || '';
+  }catch(e){}
+  return ((S.split || {})[k] || {}).name || '';
+}
+function calDays(n){
+  const out = [], t = todayKey(), tm = /^([01]\d|2[0-3]):[0-5]\d$/.test(String((S.fuel || {}).workoutTime || '')) ? S.fuel.workoutTime : '';
+  const by = densityByDay(), len = {};
+  for(let i = 0; i < n; i++){
+    const d = mesoAddDays(t, i), k = scheduledDayFor(d), h = holdOn(d);
+    if(!k || k === 'REST' || (h && !(h.kind === 'trip' && h.gym !== 'none'))) continue;
+    if(len[k] === undefined){
+      const m = (by[k] || []).map(function(x){ return x.mins; }).sort(function(a, b){ return a - b; });
+      len[k] = m.length >= DENSITY_MIN ? Math.max(30, Math.min(180, Math.round(m[Math.floor(m.length / 2)] / 5) * 5)) : GCAL_MINS;
+    }
+    const nm = calDayName(d, k);
+    out.push({date:d, title:('Gym: '+k+(nm ? ' · '+nm : '')).slice(0, 80)+(spreadDeload(d) ? ' (deload)' : ''), start:tm, mins:tm ? len[k] : 0});
+  }
+  return out;
+}
+/* Times are floating: the calendar he imports into reads them as its own. The id is the date's, so a second import
+   updates an event where the calendar app supports that. */
+function calICS(days){
+  const z = function(s){ return String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, ' '); }, p2 = function(x){ return String(x).padStart(2, '0'); };
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Iron Hub//Training calendar//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Iron Hub'];
+  days.forEach(function(d){
+    const k = d.date.replace(/-/g, '');
+    L.push('BEGIN:VEVENT', 'UID:ironhub-'+k+'@ironhub', 'DTSTAMP:'+stamp);
+    if(d.start){
+      const e = +d.start.slice(0, 2) * 60 + +d.start.slice(3) + d.mins, dk = e >= 1440 ? mesoAddDays(d.date, 1).replace(/-/g, '') : k;
+      L.push('DTSTART:'+k+'T'+d.start.replace(':', '')+'00', 'DTEND:'+dk+'T'+p2(Math.floor(e / 60) % 24)+p2(e % 60)+'00');
+    } else L.push('DTSTART;VALUE=DATE:'+k, 'DTEND;VALUE=DATE:'+mesoAddDays(d.date, 1).replace(/-/g, ''));
+    L.push('SUMMARY:'+z(d.title), 'END:VEVENT');
+  });
+  return L.concat(['END:VCALENDAR', '']).join('\r\n');
+}
+function calDownload(){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([calICS(calDays(calRange()))], {type:'text/calendar'}));
+  a.download = 'ironhub_training_'+todayKey()+'.ics'; a.click();
+}
+function gcalCfg(){
+  const st = S.settings || {}, url = String(st.gcalUrl || '').trim(), secret = String(st.gcalSecret || '').trim();
+  // Only ever a Google Apps Script address: a mistyped one must not send his schedule somewhere else.
+  return (/^https:\/\/script\.google\.com\//.test(url) && secret) ? {url:url, secret:secret} : null;
+}
+function gcalNote(){ try{ return JSON.parse(localStorage.getItem(GCAL_NOTE_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function gcalNoteSet(o){ try{ localStorage.setItem(GCAL_NOTE_KEY, JSON.stringify(Object.assign(gcalNote(), o, {at:Date.now()}))); }catch(e){} }
+let _gcalAt = 0, _gcalWarned = '', _gcalBusy = false;
+async function gcalPush(opts){
+  opts = opts || {};
+  const cfg = gcalCfg(), prev = gcalNote();
+  if(!cfg || _gcalBusy || (!opts.manual && !prev.first)) return false;
+  if(!opts.manual && Date.now() - _gcalAt < GDOC_GAP) return false;
+  const n = calRange(), days = calDays(n), sig = JSON.stringify([todayKey(), n, days]);
+  if(!opts.manual && prev.ok && prev.sig === sig) return false;
+  _gcalAt = Date.now(); _gcalBusy = true;
+  let msg = '', j = null, added = 0, removed = 0;
+  const body = JSON.stringify({secret:cfg.secret, from:todayKey(), to:mesoAddDays(todayKey(), n - 1), days:days});
+  try{ for(let round = 0; round < GCAL_ROUNDS; round++){   // the script adds a batch at a time and says how many are left
+    j = null;
+    const res = await fetch(cfg.url, {method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body});
+    try{ j = JSON.parse(await res.text()); }catch(e){ j = null; }
+    // Only the script's own yes counts. An HTML page with a 200 is the sign-in page: the deployment is not set to "Anyone".
+    if(!res.ok || !j || !j.ok){ msg = j && j.error ? String(j.error).slice(0, 160) : res.ok ? 'the script did not answer; check that it is deployed with access set to Anyone' : 'HTTP '+res.status; break; }
+    added += +j.added || 0; removed += +j.removed || 0;
+    if(!(+j.left > 0)) break;
+    if(round === GCAL_ROUNDS - 1) msg = j.left+' sessions are still to be written; it tries again by itself';
+  } }catch(e){ msg = 'could not reach the script ('+((e && e.message) || 'network error')+')'; }
+  finally{ _gcalBusy = false; }
+  if(msg){
+    gcalNoteSet({ok:false, sig:'', msg:msg});
+    if(_gcalWarned !== msg){ _gcalWarned = msg; agLog('charlie', 'Could not update the training calendar: '+msg+'. Settings › Training calendar has the connection.'); save(false); }
+    return false;
+  }
+  _gcalWarned = '';
+  gcalNoteSet({ok:true, first:true, sig:sig, msg:'', n:days.length, added:added, removed:removed});
+  return true;
+}
+async function gcalWriteNow(){ const el = document.getElementById('gcalMsg'); if(el) el.textContent = 'Writing…'; await gcalPush({manual:true}); if(document.getElementById('gcalCard')) renderSettings(); }
+function gcalSave(){
+  const g = function(i){ const e = document.getElementById(i); return e ? e.value.trim() : ''; }, url = g('gcalUrl'), sec = g('gcalSecret');
+  if(url !== S.settings.gcalUrl || sec !== S.settings.gcalSecret){ try{ localStorage.removeItem(GCAL_NOTE_KEY); }catch(e){} }   // a new connection starts with his first tap again
+  S.settings.gcalUrl = url; S.settings.gcalSecret = sec; save(false);
+  gcalOpen = !gcalCfg() && !!(url || sec); renderSettings();
+}
+/* CHARLIE's chat, only on a device that writes the calendar. */
+function gcalContextLine(){
+  return gcalCfg() && gcalNote().first ? '\nHis gym days are in a Google Calendar the app keeps, '+calRange()+' days ahead, copied from the schedule: a schedule change he applies from your card shows there within minutes while the app is open. '+
+    'So to change the calendar, change the schedule with your tools. You cannot write to it directly, and you cannot see his other events.' : '';
+}
+let gcalOpen = false;
+function gcalCardHTML(){
+  const cfg = gcalCfg(), nt = gcalNote(), n = calRange(), days = calDays(n), st = S.settings || {}, bad = !!(cfg && nt.ok === false);
+  const last = days[days.length - 1];
+  let h = '<h2>Training calendar</h2><div class="card" id="gcalCard"'+(bad ? ' data-fail' : '')+'>'+
+    '<p class="small">Your gym days in Google Calendar, as far ahead as you choose. Rest days and days away are left out. '+
+      (days.length ? 'Next: '+esc(fmtDate(days[0].date))+', '+esc(days[0].title.replace(/^Gym: /, ''))+'. <b>'+stdPl(days.length, 'session')+'</b> through '+esc(fmtDate(last.date))+'.' : 'No gym days in that range.')+
+      ((S.fuel || {}).workoutTime ? '' : ' Set your workout time in the Fuel Planner and the events get a time; until then they are all-day.')+'</p>'+
+    '<div class="lg-chips" role="group" aria-label="How far ahead" style="margin-top:8px">'+GCAL_RANGES.map(function(r){
+      return '<button type="button" class="lv-chip'+(r === n ? ' on' : '')+'" onclick="uiPrefSet(\'cal.days\','+r+');renderSettings()">'+(r === 30 ? '1 month' : r === 90 ? '3 months' : '6 months')+'</button>'; }).join('')+'</div>';
+  if(cfg){
+    h += '<p class="small" style="margin-top:10px">'+(bad ? '<span class="err">✖ Not updating: '+esc(nt.msg || '')+'</span>' : nt.first ? '<span class="ok">● Kept up to date</span> · last written '+syncAgo(nt.at)+', '+stdPl(nt.n || 0, 'session') : 'Connected. Nothing is written until you tap Write now.')+'</p>'+
+      '<p class="small">When CHARLIE changes your schedule and you tap Apply, the calendar follows within a few minutes while the app is open. It only touches its own “Iron Hub” calendar.</p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" onclick="gcalWriteNow()">Write now</button><button class="btn ghost sm" onclick="gcalOpen=!gcalOpen;renderSettings()">'+(gcalOpen ? 'Close' : 'Edit connection')+'</button></div>'+
+      '<p class="small" id="gcalMsg"></p>';
+  } else if(!gcalOpen){
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="gcalOpen=true;renderSettings()">Keep it up to date</button><button class="btn ghost sm" onclick="calDownload()">Download a file</button></div>'+
+      '<p class="small" style="margin-top:8px;color:var(--dim)">The file is a one-time copy: in Google Calendar on a computer, Settings › Import. It won’t follow later changes.</p>';
+  }
+  if(gcalOpen) h += '<p class="small" style="margin-top:12px">About two minutes, once, on a computer. The steps are at the top of <a href="https://github.com/markwx18/iron-hubv2/blob/main/scripts/gcal/training-calendar.gs" target="_blank" rel="noopener" style="color:var(--cyan)">the script</a>. Set up on this device only; the link and secret never sync.</p>'+
+    '<label style="margin-top:10px">Apps Script web app URL</label><input id="gcalUrl" placeholder="https://script.google.com/…/exec" value="'+esc(st.gcalUrl || '')+'">'+
+    '<label style="margin-top:10px">Secret</label><input id="gcalSecret" type="password" value="'+esc(st.gcalSecret || '')+'">'+
+    (st.gcalUrl && !cfg ? '<p class="small err">That needs a script.google.com address and a secret.</p>' : '')+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="gcalSave()">Save</button><button class="btn ghost sm" onclick="gcalOpen=false;renderSettings()">Cancel</button></div>';
+  return h+'</div>';
 }
 function setGdocMsg(t, err){ const el = $('#gdocMsg'); if(el){ el.textContent = t; el.className = err ? 'err' : 'small ok'; } }
 function gdocSaveSettings(){
@@ -9500,7 +9637,7 @@ function applyPulled(d, exportedAt){
   // keeping them here, every pull (including the silent 60s bgSyncTick one) overwrote them
   // with DEFAULT_STATE's empty strings, and Settings looked like it had "reset" on its own.
   const keep = {apiKey:S.settings.apiKey, ghToken:S.settings.ghToken, gistId:S.settings.gistId, autoSync:S.settings.autoSync,
-    gdocUrl:S.settings.gdocUrl, gdocSecret:S.settings.gdocSecret};
+    gdocUrl:S.settings.gdocUrl, gdocSecret:S.settings.gdocSecret, gcalUrl:S.settings.gcalUrl, gcalSecret:S.settings.gcalSecret};
   // A daily gate (agents.lastRun) is far more fragile to a wholesale overwrite than a weekly
   // one (invest.lastAuto): if the incoming snapshot predates today's local run \u2014 entirely
   // possible, since a pull can race a push that hasn't landed on the gist yet \u2014 blindly
@@ -11895,6 +12032,8 @@ function setGlance(){
   if(!gc) rows.push({k:'gdoc', t:'Schedule doc', tone:'off', line:'Not set up on this device'});
   else if(gn && gn.ok === false) rows.push({k:'gdoc', t:'Schedule doc', tone:'bad', line:'Not updating'+(gn.msg ? ': '+String(gn.msg).slice(0, 60) : '')});
   else rows.push({k:'gdoc', t:'Schedule doc', tone:'good', line:gn && gn.ok ? 'Writing this week' : 'Set up, not written yet'});
+  // V6: the training calendar, only once it is connected.
+  if(gcalCfg()){ const cn = gcalNote(); rows.push({k:'gcal', t:'Calendar', tone:cn.ok === false ? 'bad' : cn.first ? 'good' : 'warn', line:cn.ok === false ? 'Not updating: '+String(cn.msg || '').slice(0, 60) : cn.first ? stdPl(cn.n || 0, 'session')+' ahead' : 'Connected, nothing written yet'}); }
   // The server, as ONE row (2026-11-09): GitHub's record of a missed or failed slot first (runnerClockCheck(), within
   // minutes), else whether an automatic run has done something lately (runnerHealth(), which also decides 9 PM).
   try{
@@ -12076,6 +12215,7 @@ function renderSettings(){
   html += '<p class="small" id="syncMsg" style="margin-top:8px"></p></div>';
 
   html += gdocCardHTML();
+  try{ html += gcalCardHTML(); }catch(e){ console.warn('training calendar card failed', e); }
   conn += html; html = '';
 
   html += '<h2>Data</h2><div class="card"><div class="row">'+
@@ -12374,7 +12514,7 @@ function addEx(dk){
    leave in Downloads. It now leaves out the same per-device settings syncPayload() keeps off the
    gist, and importData() keeps this device's own values, so restoring a backup does not
    disconnect sync or the agents. */
-const DEVICE_SECRETS = ['apiKey', 'ghToken', 'gistId', 'gdocUrl', 'gdocSecret'];
+const DEVICE_SECRETS = ['apiKey', 'ghToken', 'gistId', 'gdocUrl', 'gdocSecret', 'gcalUrl', 'gcalSecret'];
 function exportPayload(){
   const d = JSON.parse(JSON.stringify(S));
   if(d.settings) DEVICE_SECRETS.forEach(function(k){ delete d.settings[k]; });
@@ -14285,9 +14425,86 @@ function liveQuickOn(k){ return !!(live && (live.quick || []).some(function(q){ 
 function liveQuickHTML(i){
   const short = liveQuickOn('short');
   return '<div class="lv-quick" role="group" aria-label="Quick adjust">'+
-    '<button type="button" class="lv-chip'+(short ? ' on' : '')+'" onclick="liveShortOnTime()">'+(short ? 'Short on time \u00b7 undo' : 'Short on time')+'</button>'+
+    '<button type="button" class="lv-chip'+(short ? ' on' : '')+'" onclick="'+(short ? 'liveShortOnTime()' : 'liveFitToggle()')+'">'+(short ? 'Short on time \u00b7 undo' : 'Short on time')+'</button>'+
     '<button type="button" class="lv-chip" onclick="openLiveExEdit('+i+')">Equipment taken</button>'+
-    '<button type="button" class="lv-chip" onclick="liveFeelsOff('+i+')">Something feels off</button></div>';
+    '<button type="button" class="lv-chip" onclick="liveFeelsOff('+i+')">Something feels off</button></div>'+liveFitHTML(short);
+}
+/* ---- fit the session to his minutes (V6, his yes 2026-12-13) ----
+   fitPlan() only works it out; liveFit() is his tap. The order it cuts in is fixed: accessory sets down to 2 from the
+   end of the list, then whole accessories from the end (never under FIT_MIN_LIFTS lifts), then sets off the other
+   compounds. A strength lift and a lift the plateau watch has flagged are never touched, and when that is still too long
+   it says so. Nothing with a set logged changes, no weight moves, and one tap puts all of it back. A lift left out is
+   recorded on the session (quick[].dropped), so the Selector does not read it as a lift he avoids. */
+const FIT_MINS = [20, 30, 45, 60], FIT_MIN_LIFTS = 3, FIT_MIN_SETS = 2;
+let _liveFitOpen = false, _liveFitMsg = '';   // module-scoped: a repaint must not close it under his finger
+function liveFitToggle(){ _liveFitOpen = !_liveFitOpen; _liveFitMsg = ''; renderLive(); }
+function fitPlan(mins){
+  const gap = liveSetGapSecs(live.day), watched = {};
+  try{ plateauWatch().forEach(function(r){ if(pwIssue(r)) watched[r.lift] = 1; }); }catch(e){}
+  const st = live.exercises.map(function(ex, i){
+    const got = (ex.sets || []).length;
+    return {i:i, name:ex.name, n:Math.max(ex.planned || 3, got), got:got, done:!!ex.done, per:gap || (smartRestSecs(ex).secs + 40),
+      free:!(ex.done || got || ex._1rm || ex._deload), prot:ex.repMode === 'str' || !!watched[ex.name], comp:mesoIsCompound(ex.name),
+      stay:i === liveActiveIdx || !!ex._swapped, out:false};
+  });
+  const was = st.map(function(x){ return x.n; });
+  const secs = function(){ return st.reduce(function(a, x){ return a + (x.done || x.out ? 0 : Math.max(0, x.n - x.got) * x.per); }, 0); };
+  const start = secs(), cap = mins * 60, over = function(){ return secs() > cap; };
+  const trim = function(ok){
+    for(let hit = true; hit && over();){
+      hit = false;
+      for(let k = st.length - 1; k >= 0 && over(); k--) if(st[k].free && !st[k].out && !st[k].prot && ok(st[k]) && st[k].n > FIT_MIN_SETS){ st[k].n--; hit = true; }
+    }
+  };
+  trim(function(x){ return !x.comp; });
+  for(let k = st.length - 1; k >= 0 && over() && st.filter(function(x){ return !x.out; }).length > FIT_MIN_LIFTS; k--)
+    if(st[k].free && !st[k].prot && !st[k].comp && !st[k].stay) st[k].out = true;
+  trim(function(x){ return x.comp; });
+  return {start:Math.round(start / 60), mins:Math.round(secs() / 60), fits:!over(),
+    trims:st.filter(function(x){ return !x.out && x.n !== was[x.i]; }).map(function(x){ return {name:x.name, from:was[x.i], to:x.n}; }),
+    drops:st.filter(function(x){ return x.out; }).map(function(x){ return x.i; })};
+}
+/* Lifts are added to or taken from the list, and four things point at a lift by its place in it. */
+function liveReindex(fn){
+  const ex = live.exercises, at = function(i){ return (i === null || i === undefined) ? null : ex[i] || null; };
+  const a = at(liveActiveIdx), r = at(rest.exIdx), p = at(painOpenFor), e = liveEditSet ? at(liveEditSet.ex) : null;
+  fn();
+  const ix = function(x){ return live.exercises.indexOf(x); };
+  if(a && ix(a) >= 0) liveActiveIdx = ix(a);
+  if(r && ix(r) >= 0) rest.exIdx = ix(r);
+  if(p && ix(p) >= 0) painOpenFor = ix(p);
+  if(e && ix(e) >= 0) liveEditSet.ex = ix(e);
+}
+function liveFit(mins){
+  if(!live || liveQuickOn('short') || FIT_MINS.indexOf(mins) < 0) return;
+  const p = fitPlan(mins);
+  if(!p.trims.length && !p.drops.length){
+    _liveFitMsg = p.fits ? 'It already fits: about '+p.mins+' min left.' : 'About '+p.mins+' min is the least left without cutting a main lift or one on the plateau watch.';
+    renderLive(); return;
+  }
+  const prev = {};
+  p.trims.forEach(function(x){ prev[x.name] = x.from; const ex = live.exercises.find(function(z){ return z.name === x.name; }); ex.planned = x.to; });
+  const dropped = p.drops.map(function(i){ return {i:i, ex:live.exercises[i]}; });
+  liveReindex(function(){ live.exercises = live.exercises.filter(function(ex, i){ return p.drops.indexOf(i) < 0; }); });
+  live.quick = live.quick || [];
+  live.quick.push({k:'short', at:Date.now(), lifts:p.trims.map(function(x){ return x.name; }), prev:prev, dropped:dropped, fit:mins, est:p.mins, fits:p.fits});
+  _liveFitOpen = false; _liveFitMsg = '';
+  saveLiveDraft(); renderLive();
+}
+function liveFitHTML(short){
+  if(short){
+    const q = (live.quick || []).find(function(x){ return x.k === 'short'; });
+    if(!q || !q.fit) return '';
+    const cut = (q.lifts || []).map(function(nm){ const ex = live.exercises.find(function(z){ return z.name === nm; }); return ex ? nm+' to '+ex.planned+' sets' : ''; }).filter(Boolean);
+    return '<p class="small lv-fit">'+(q.fits ? 'Fitted to '+q.fit+' min.' : 'About '+q.est+' min is the least without cutting a main lift or one on the plateau watch.')+
+      (cut.length ? ' '+esc(cut.join(', '))+'.' : '')+((q.dropped || []).length ? ' Left out: '+esc(q.dropped.map(function(d){ return d.ex.name; }).join(', '))+'.' : '')+'</p>';
+  }
+  if(!_liveFitOpen) return '';
+  const f = liveFinishEstimate();
+  return '<div class="lv-quick lv-fit-c" role="group" aria-label="How long you have"><span class="small">'+(f ? 'About '+Math.round(f.secs / 60)+' min left as planned. ' : '')+'How long do you have?</span>'+
+    FIT_MINS.map(function(m){ return '<button type="button" class="lv-chip" onclick="liveFit('+m+')">'+m+' min</button>'; }).join('')+
+    '<button type="button" class="lv-chip" onclick="_liveFitOpen=false;liveShortOnTime()">One set off each</button></div>'+
+    (_liveFitMsg ? '<p class="small lv-fit">'+esc(_liveFitMsg)+'</p>' : '');
 }
 /* One set fewer on every lift not yet started, never below 2. It is NOT live.trimmed: that field means
    the day's call took sets off, and the Readiness tab compares exactly those sessions. */
@@ -14299,6 +14516,12 @@ function liveShortOnTime(){
     const q = live.quick[k];
     live.exercises.forEach(function(ex){
       if(!(ex.sets || []).length && q.prev && q.prev[ex.name] !== undefined) ex.planned = q.prev[ex.name];
+    });
+    // Lifts the fit left out go back where they were, unless he has added one by hand since.
+    liveReindex(function(){
+      (q.dropped || []).forEach(function(d){
+        if(d && d.ex && !live.exercises.some(function(e){ return e.name === d.ex.name; })) live.exercises.splice(Math.min(d.i, live.exercises.length), 0, d.ex);
+      });
     });
     live.quick.splice(k, 1);
   } else {
@@ -14330,7 +14553,8 @@ function liveRecoverRest(){
     const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:'recover', sets:sets[ex.name]});
     if(ex._coachNote){ nb._coachNote = ex._coachNote; nb.recDetail = 'Coach: '+ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
     // A Short on time trim survives the rebuild, still never below 2.
-    if(short && short.lifts.indexOf(ex.name) >= 0 && nb.planned > 2) nb.planned -= 1;
+    if(short && short.fit) nb.planned = Math.min(nb.planned, ex.planned || nb.planned);   // V6: a fitted session keeps the sets it was fitted to
+    else if(short && short.lifts.indexOf(ex.name) >= 0 && nb.planned > 2) nb.planned -= 1;
     lifts.push(ex.name);
     return nb;
   });
@@ -14600,7 +14824,11 @@ function endLiveSession(opts){
   if(_ta.length) logRec.todayAdj = _ta;
   // V4 stage 4: the quick adjustments he made, without the undo bookkeeping.
   if(Array.isArray(live.quick) && live.quick.length)
-    logRec.quick = live.quick.map(function(q){ return {k:q.k, at:q.at, lifts:(q.lifts || []).slice()}; });
+    logRec.quick = live.quick.map(function(q){
+      const o = {k:q.k, at:q.at, lifts:(q.lifts || []).slice()};
+      if(q.fit){ o.fit = q.fit; o.dropped = (q.dropped || []).map(function(d){ return d.ex.name; }); }   // V6: names only, never the lift itself
+      return o;
+    });
   // When he last ate before it (meal timing, 2026-10-05). Copied as two plain fields, never the live object.
   if(live.ate && mtLabel(live.ate.b)) logRec.ate = {b:live.ate.b, at:+live.ate.at || null};
   try{ logRec.scheduled = scheduledDayFor(logRec.date); }catch(e){}
@@ -28240,7 +28468,7 @@ function chatContext(id){
     part(function(){ return agEventsLine(id); })+
     part(function(){ return agLiftRefLine(id); })+
     ((id === 'delta' || id === 'zulu') ? part(agFeelLine)+part(agPracticeLine) : '')+
-    (id === 'charlie' ? part(function(){ return svContextLine(); }) : '')+
+    (id === 'charlie' ? part(function(){ return svContextLine(); })+part(holdSpreadLine)+part(gcalContextLine) : '')+
     part(function(){ return agLastNightLine(id); })+
     part(function(){ return agTrackLine(id); })+part(function(){ return fcTrackLine(id); })+part(function(){ return qaContextLine(id); })+
     part(function(){ return rmContextLine(id); })+
@@ -29058,6 +29286,75 @@ function holdGymLine(b){
   return 'Covers '+stdPl(g.length, 'planned gym day')+': '+g.slice(0, 6).map(function(x){ return homeShortDate(x.date)+' '+x.day; }).join(', ')+(g.length > 6 ? ' and '+(g.length - 6)+' more' : '')+
     '. They will not count as misses, and the schedule does not move by itself.';
 }
+/* CHARLIE's suggestion for a trip with no gym (V6, his yes 2026-12-13): a session the trip covers, trained on a rest day
+   just before it or just after it. Worked out by the app when read, no call, nothing stored. It becomes a one-week change
+   only by his tap (holdSpreadUse() -> tsAdd(), which checks it again), so the order and its anchor never move and "Back to
+   the usual order" undoes it. At most one session a side. Never when it would make more than SPREAD_RUN_MAX training days
+   in a row, sit next to a day for mostly the same muscles, land in a deload, or touch a date he has already changed. */
+const SPREAD_DAYS = 4, SPREAD_RUN_MAX = 5, SPREAD_SAME_GAP = 3;
+function spreadMuscles(dk){
+  const d = activeSplitObj()[dk] || (S.split || {})[dk], o = {};
+  ((d && d.exercises) || []).forEach(function(x){ (musclesFor(exName(x)).p || []).forEach(function(m){ o[m] = 1; }); });
+  return Object.keys(o);
+}
+function spreadClash(a, b){
+  if(a === 'REST' || b === 'REST') return false;
+  if(a === b) return true;
+  const x = spreadMuscles(a), y = spreadMuscles(b), both = x.filter(function(m){ return y.indexOf(m) >= 0; }).length;
+  return both > 0 && both >= Math.min(x.length, y.length) / 2;
+}
+function spreadDeload(d){
+  if(mesoDeloadOn(mesoWeekAt(d), d)) return true;
+  const w = S.deload; return !!(w && w.until && d >= (w.startedAt || '') && d <= w.until);
+}
+function holdSpread(b){
+  const out = [], t = todayKey();
+  if(!b || b.kind !== 'trip' || b.gym !== 'none' || !(b.from > t)) return out;
+  const lost = holdGymDays(b);
+  const eff = function(d){
+    const h = holdOn(d); if(h && !(h.kind === 'trip' && h.gym !== 'none')) return 'REST';
+    const p = out.find(function(x){ return x.date === d; }); return p ? p.day : (scheduledDayFor(d) || 'REST');
+  };
+  const pick = function(d){
+    if(!(d > t) || eff(d) !== 'REST' || holdOn(d) || tsDayOn(d) || spreadDeload(d)) return null;
+    let run = 1;
+    for(let k = 1; eff(mesoAddDays(d, -k)) !== 'REST' && k < 9; k++) run++;
+    for(let k = 1; eff(mesoAddDays(d, k)) !== 'REST' && k < 9; k++) run++;
+    if(run > SPREAD_RUN_MAX) return null;
+    let best = null;
+    lost.forEach(function(x){
+      if(out.some(function(o){ return o.day === x.day; }) || spreadClash(x.day, eff(mesoAddDays(d, -1))) || spreadClash(x.day, eff(mesoAddDays(d, 1)))) return;
+      // The lost day that would otherwise wait longest: how far off is the nearest other one of it?
+      let far = 1; while(far < 12 && eff(mesoAddDays(d, -far)) !== x.day && eff(mesoAddDays(d, far)) !== x.day) far++;
+      if(far < SPREAD_SAME_GAP || (best && far <= best.far) || !tsCheck({changes:[{date:d, day:x.day}]}).ok) return;
+      best = {date:d, day:x.day, far:far, run:run};
+    });
+    return best;
+  };
+  [function(k){ return mesoAddDays(b.from, -k); }, function(k){ return mesoAddDays(b.to, k); }].forEach(function(at){
+    for(let k = 1; k <= SPREAD_DAYS; k++){ const p = pick(at(k)); if(p){ out.push(p); break; } }
+  });
+  return out.sort(function(a, z){ return a.date < z.date ? -1 : 1; });
+}
+function holdSpreadText(sp, b){
+  const n = holdGymDays(b).length;
+  return 'CHARLIE suggests '+sp.map(function(x){ const nm = dayName(x.day); return x.day+(nm ? ' ('+nm+')' : '')+' on '+fmtDate(x.date)+', a rest day now'+(x.run > 2 ? ' (that makes '+x.run+' training days in a row)' : ''); }).join(', and ')+
+    '. The trip then costs you '+(n - sp.length > 0 ? stdPl(n - sp.length, 'session')+' instead of '+n : 'no sessions')+'.';
+}
+function holdSpreadUse(el){
+  const id = el && el.dataset && el.dataset.id, b = holdBlocks().find(function(x){ return x.id === id; }), sp = holdSpread(b);
+  if(!sp.length) return;
+  try{ sp.forEach(function(x){ tsAdd({changes:[{date:x.date, day:x.day}], note:'Around the trip '+holdSpan(b)}); }); }catch(e){ alert(e.message); }
+  try{ setAccent(); renderHeader(); }catch(e){}
+  try{ renderHome(); }catch(e){}
+  try{ renderNotif(); }catch(e){}
+}
+/* For CHARLIE's chat only, and only while there is something to suggest. */
+function holdSpreadLine(){
+  if(!ovOn('holds')) return '';
+  return holdBlocks().map(function(b){ const sp = daysBetween(todayKey(), b.from) <= HOLD_WARN_DAYS ? holdSpread(b) : []; return sp.length ? '\nThe app’s suggestion for his trip '+holdSpan(b)+
+    ', shown to him as yours: '+sp.map(function(x){ return x.date+' '+x.day; }).join(', ')+' (rest days now). If he asks about the trip, you may offer exactly that with set_temp_schedule, or he can tap Use it under Time away.' : ''; }).join('');
+}
 function holdNotifItems(){
   const out = [], t = todayKey();
   if(!ovOn('holds')) return out;
@@ -29067,7 +29364,7 @@ function holdNotifItems(){
     if(!line) return;
     // The id carries the count, not the day: cleared stays cleared, and a changed schedule asks again.
     out.push({id:'holdgym:'+b.id+':'+g.length, tone:'var(--warn)', title:HOLD_TITLE[b.kind]+' '+holdSpan(b)+' covers '+stdPl(g.length, 'gym day'),
-      body:line+' To move one, ask CHARLIE for a one-week change.', when:null, go:'holdGo()'});
+      body:line+' '+(function(){ const sp = holdSpread(b); return sp.length ? holdSpreadText(sp, b)+' Open it to use it.' : 'To move one, ask CHARLIE for a one-week change.'; })(), when:null, go:'holdGo()'});
   });
   return out;
 }
@@ -29136,6 +29433,7 @@ function holdCardHTML(){
     h += '<div class="hold-row"><div class="hold-head"><b>'+HOLD_TITLE[b.kind]+' · '+esc(holdSpan(b))+'</b><span class="small">'+esc(when)+'</span></div>'+
       '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
       (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
+      (function(){ const sp = t < b.from ? holdSpread(b) : []; return sp.length ? '<div class="hold-sug"><p class="small">'+esc(holdSpreadText(sp, b))+'</p><button class="btn sm" data-id="'+esc(b.id)+'" onclick="holdSpreadUse(this)">Use it</button></div>' : ''; })()+
       awayPlanHTML(b, t)+
       '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
   });
@@ -34801,6 +35099,8 @@ function selSkips(nm, n){
     .sort(function(a, b){ return b.date.localeCompare(a.date) || (+b.id - +a.id); }).slice(0, n).forEach(function(l){
       const m = sessionMods(l);
       if(m.callDrop === nm || swtDuring(nm, l)) return;
+      // V6: left out to fit his time. That says nothing about the lift, and a permanent swap can be argued from this count.
+      if((l.quick || []).some(function(q){ return q && Array.isArray(q.dropped) && q.dropped.indexOf(nm) >= 0; })) return;
       out.n++;
       const e = (l.entries || []).find(function(z){ return z.exercise === nm && (z.sets || []).length; });
       if(!e){
@@ -36655,6 +36955,7 @@ function agForegroundCheck(){
   // an interval is frozen for as long as the app is backgrounded. Its own gate decides whether
   // anything actually goes out, and an unchanged week costs nothing.
   try{ gdocPush(); }catch(e){}
+  try{ gcalPush(); }catch(e){}   // V6
   // This week's forecasts for the prediction record. Idempotent, on-device, no API.
   try{ predTick(); }catch(e){}
   try{ expTick(); }catch(e){}
@@ -36748,6 +37049,7 @@ async function bgSyncTick(){
   _bgPulling = false;
 }
 function startLiveRefresh(){
+  setInterval(function(){ try{ gcalPush(); }catch(e){} }, GCAL_EVERY_MS);   // V6: a schedule change reaches the calendar while the app is open; nothing is sent when nothing changed
   setInterval(bgSyncTick, 60000);          // pull other devices' changes while the tab is open
   setInterval(rerenderActive, 30000);      // repaint so relative timestamps + local state stay current
   // The family drop box, while the app sits open. Not in bgSyncTick(): it must work without gist sync.

@@ -39,7 +39,7 @@ Everything else is dev-time or separate, and the app never loads any of it:
 - `clock/`: the server runner's alarm clock, a Cloudflare Worker (`node clock/test_worker.js`). It
   only dispatches `.github/workflows/agents.yml`.
 - `scripts/agents/run.js`: that workflow's runner. It loads `index.html` headless, so it is the
-  app, not a copy of it. `scripts/whoop/`: the WHOOP relay. `scripts/gist_restore.js`: recovery.
+  app, not a copy of it. `scripts/whoop/`: the WHOOP relay. `scripts/gdoc/`, `scripts/gcal/`: scripts he deploys in his own Google account. `scripts/gist_restore.js`: recovery.
 
 ## Deploy workflow
 
@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6098 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6172 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -179,6 +179,9 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
 | Backup status (V6) | `syncHealth()` (the one reader), `syncNote()`, `syncNoteSet()`, `SYNC_FAIL_N` / `SYNC_FAIL_MS`, `syncNotifItems()` |
 | Why this weight, the calls over time (V6) | `whyRows()`, `whyOpen()`, `whyOpenLive()`, `rxLog()`, `rxLogHTML()` |
+| Short on time, the fit (V6) | `fitPlan()` (pure), `liveFit()`, `liveFitHTML()`, `liveReindex()`, `FIT_MINS`, `FIT_MIN_LIFTS` |
+| Around a trip (V6) | `holdSpread()` (pure), `holdSpreadUse()`, `holdSpreadLine()`, `SPREAD_*` |
+| Training calendar (V6) | `calDays()` (the one list), `calICS()`, `gcalCfg()`, `gcalPush()`, `gcalNote()`, `gcalCardHTML()`; `scripts/gcal/training-calendar.gs` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
@@ -1060,6 +1063,27 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - **A warm-up step is a load his gear can make** (`warmupPlanFor()`): never under the bar, no repeats, plates a side shown.
   Rounding is right there only because a warm-up is a guide; a working weight is still never rounded.
 
+**Short on time, around a trip, the training calendar** (his yes 2026-12-13, built the same day, `v6h`; no switch)
+- **`fitPlan()` only works it out; `liveFit()` is his tap, and one tap undoes all of it.** The order is fixed: accessory sets to
+  2 from the end of the list, then whole accessories from the end (never under `FIT_MIN_LIFTS`), then sets off the other
+  compounds. A strength lift, a lift the plateau watch flags, one with a set logged, a 1RM test and a deloaded lift are never
+  touched; a compound is never left out. Still too long is said, never forced. No weight moves.
+- **A lift left out for time is `quick[].dropped` on the log, never `removed`**: `selSkips()` does not count it (a permanent swap
+  can be argued from that count), and the score is against the fitted plan. Anything that adds or takes a lift mid-session goes
+  through `liveReindex()` (four things point at a lift by its place).
+- **A trip suggestion is the app's, in CHARLIE's name** (`holdSpread()`): no call, nothing stored, only for a trip with no gym, at
+  most one session each side. It never makes more than `SPREAD_RUN_MAX` training days in a row, sits beside a day for mostly the
+  same muscles, lands in a deload or touches a date he changed. His tap is `tsAdd()`, so `tsCheck()` holds and the anchor never
+  moves. It says nothing about what a break costs. Only CHARLIE's chat carries it, only while there is one; no nightly prompt.
+- **The calendar is a window, not a door.** `calDays()` is the one list, from `scheduledDayFor()`. An event is a day's name, a date
+  and a time: never a weight, a reading or a note. Nothing reads his calendar. CHARLIE manages it by managing the schedule: there
+  is no calendar tool, and adding one is a change to agent access (ask).
+- **`gcalPush()` follows the schedule doc's rules** (per-device URL and secret in `DEVICE_SECRETS`, out of `syncPayload()`, kept in
+  `applyPulled()`; a 200 is not a success), plus two: only a `script.google.com` address, and **nothing is sent until his first
+  "Write now" has landed** (`gcalNote().first`; a new address starts again).
+- **The script writes only to the calendar it made, found by its saved id, and only to events it tagged.** A malformed list is
+  refused whole (half a list would delete the other half). It adds `BATCH` events a request and reports `left`.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1069,3 +1093,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 item 2 The volume heatmap: six levels, an ideal zone per muscle that moves with his training, calves and forearms | built 2026-12-13 (`v6e`), no switch |
 | V6 section 10 Checks every other night, no brief on a rest day, the rest nudge, a hold over gym days | built 2026-12-13 (`v6f`), no switch |
 | V6 section 11 Backup status, why this weight, the calls over time, a warm-up his gear can make | built 2026-12-13 (`v6g`), no switch |
+| V6 his answers: a session fitted to his minutes, CHARLIE's suggestion around a trip, the training calendar months ahead | built 2026-12-13 (`v6h`), no switch; the live calendar is off until he connects it |

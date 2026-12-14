@@ -67,9 +67,9 @@ if(ev("typeof agBriefDayOn") === 'function') briefDaysAll();
    await, and leaking the stub past them into the next assertion would be a new bug for an old
    one. */
 function withHourAt(h, fn){
-  ev('Date.prototype.__realGetHours = Date.prototype.getHours;');
+  const prev = ev('Date.prototype.getHours');   // held here, not on the prototype: a nested call would overwrite the real one
   ev('Date.prototype.getHours = function(){ return ' + h + '; };');
-  const done = () => ev('Date.prototype.getHours = Date.prototype.__realGetHours; delete Date.prototype.__realGetHours;');
+  const done = () => { w.Date.prototype.getHours = prev; };
   let out;
   try { out = fn(); } catch (e) { done(); throw e; }
   if (out && typeof out.then === 'function') return out.then(v => { done(); return v; }, e => { done(); throw e; });
@@ -23134,6 +23134,156 @@ setTimeout(async () => {
     ok('V6 backup and why section', false, e.stack);
   } finally {
     ev("try{ var g = window.__ugG; Date.now = g.dn; fetch = window.fetch = g.f; syncReconcileBeforePush = g.rec; currentDayKey = g.cdk; if(window.__ugW) warmupSourceFor = window.__ugW; live = g.live; closeExInfo(); if(g.note) localStorage.setItem('ironhub:syncnote', g.note); else localStorage.removeItem('ironhub:syncnote'); S = JSON.parse(window.__ugS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__ugS); ['__ugS','__ugG','__ugW','__ugX'].forEach(function(k){ delete window[k]; }); }catch(e){}");
+  }
+  console.log('\n=== V6: A SESSION FITTED TO HIS MINUTES, CHARLIE AROUND A TRIP, THE TRAINING CALENDAR (2026-12-13) ===');
+  try {
+    w.__uhS = ev('JSON.stringify(S)');
+    ev("window.__uhG = {f: window.fetch, al: window.alert, dn: Date.now, pl: schedPlainDayFor, ro: mesoRotationDayFor, wk: mesoWeekAt, pw: plateauWatch, gap: liveSetGapSecs, sm: smartRestSecs, live: live, mode: MODE, note: localStorage.getItem('ironhub:gcalpush'), pref: localStorage.getItem(UI_PREF_KEY), fg: Object.assign({}, rest)}; window.__uhA = []; window.alert = function(m){ window.__uhA.push(m); };");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')')), q = s => JSON.stringify(s);
+
+    // --- fit the session ---
+    ev("plateauWatch = function(){ return [{lift: 'Zz Flat Fly', lvl: 'red'}]; }; liveSetGapSecs = function(){ return 240; }; S.logs = []; S.pain = [];");
+    const L = (nm, n, o) => Object.assign({name: nm, sets: [], done: false, planned: n, lo: 8, hi: 12, targetW: 50, repMode: 'hyp'}, o || {});
+    const go = (ex, idx) => ev("MODE = 'live'; liveEditSet = null; painOpenFor = null; stopRest(); live = {date: todayKey(), day: 'D1', startedAt: Date.now(), trimmed: false, exercises: " + q(ex) + "}; liveActiveIdx = " + (idx || 0) + "; renderLive();");
+    const shape = () => J('live.exercises.map(function(e){ return e.name + ":" + e.planned; })').join();
+    const DAY = () => [L('Zz Bench Press', 4), L('Zz Squat', 3, {repMode: 'str'}), L('Zz Flat Fly', 4), L('Zz Curl', 4), L('Zz Lateral Raise', 3), L('Zz Crunch', 3)];
+    go(DAY());   // 21 sets at 4 min: 84 min
+    const body = () => ev("document.getElementById('liveBody').innerHTML");
+    ok('fit: the chip asks how long he has, and changes nothing yet', (() => { const b = shape(); ev('liveFitToggle();'); return shape() === b && /About 84 min left as planned/.test(body()) && /liveFit\(30\)/.test(body()) && /One set off each/.test(body()) && !ev('!!(live.quick || []).length'); })());
+    ok('fit: 70 minutes would take sets only, from the end of the list first', (() => { const p = J('fitPlan(70)'); return p.start === 84 && p.drops.length === 0 && p.fits && p.mins === 68 && q(p.trims) === q([{name: 'Zz Curl', from: 4, to: 2}, {name: 'Zz Lateral Raise', from: 3, to: 2}, {name: 'Zz Crunch', from: 3, to: 2}]); })(), q(J('fitPlan(70)')));
+    ok('fit: working it out changes nothing', shape() === 'Zz Bench Press:4,Zz Squat:3,Zz Flat Fly:4,Zz Curl:4,Zz Lateral Raise:3,Zz Crunch:3');
+    ev('liveFit(60);');
+    ok('fit: an hour leaves out one accessory, the last', shape() === 'Zz Bench Press:4,Zz Squat:3,Zz Flat Fly:4,Zz Curl:2,Zz Lateral Raise:2', shape());
+    ok('fit: it says what it did, and how to undo it', /Fitted to 60 min/.test(body()) && /Left out: Zz Crunch/.test(body()) && /Short on time · undo/.test(body()));
+    ok('fit: not read as the call’s own trim', ev('live.trimmed') === false);
+    ev('liveFit(30);'); ok('fit: a second fit waits for the undo', ev('live.quick.length') === 1);
+    ev('liveShortOnTime();');
+    ok('fit: one tap puts every lift and set back in its place', shape() === 'Zz Bench Press:4,Zz Squat:3,Zz Flat Fly:4,Zz Curl:4,Zz Lateral Raise:3,Zz Crunch:3' && ev('live.quick.length') === 0, shape());
+    ev('liveFit(30);');
+    ok('fit: a main lift gives sets only after the accessories, and strength and watched lifts give none', shape() === 'Zz Bench Press:2,Zz Squat:3,Zz Flat Fly:4', shape());
+    ok('fit: too long still? It says so instead of cutting them', J('live.quick')[0].fits === false && /About 36 min is the least without cutting a main lift or one on the plateau watch/.test(body()));
+    go([L('Zz Squat', 3, {repMode: 'str'}), L('Zz Curl', 2), L('Zz Crunch', 2)]); ev('liveFitToggle(); liveFit(20);');
+    ok('fit: never under three lifts, and nothing to cut is said, not recorded', shape() === 'Zz Squat:3,Zz Curl:2,Zz Crunch:2' && !ev('!!(live.quick || []).length') && /is the least left/.test(body()));
+    ev('liveFit(45);'); ok('fit: nor when it already fits', /It already fits: about 28 min left/.test(body()) && !ev('!!(live.quick || []).length'));
+    go(DAY()); ev('liveFit(33);'); ok('fit: only the minutes on the chips', !ev('!!(live.quick || []).length'));
+    go([L('Zz Crunch', 3), L('Zz Squat', 3, {repMode: 'str'}), L('Zz Bench Press', 4), L('Zz Row', 4), L('Zz Curl', 3)]); ev('liveFit(20);');
+    ok('fit: a compound is never left out, even at the end of the list', /Zz Bench Press:2/.test(shape()) && /Zz Row:2/.test(shape()) && !/Curl/.test(shape()), shape());
+    go([L('Zz Bench Press', 4), L('Zz Row', 3), L('Zz Cable Fly', 3), L('Zz Curl', 3, {sets: [{w: 40, r: 10}]}), L('Zz Crunch', 3), L('Zz Raise', 3, {_1rm: true})], 4);
+    ev('painOpenFor = 5; liveFit(20);');
+    ok('fit: a lift with a set logged, a test and the one he is on all stay', /Zz Curl:3/.test(shape()) && /Zz Raise:3/.test(shape()) && /Zz Crunch:2/.test(shape()) && !/Cable Fly/.test(shape()), shape());
+    ok('fit: the lift he is on, and an open pain entry, still point at their own lifts', ev('live.exercises[liveActiveIdx].name') === 'Zz Crunch' && ev('live.exercises[painOpenFor].name') === 'Zz Raise');
+    ev('liveShortOnTime();'); ok('fit: and after the undo', ev('live.exercises[liveActiveIdx].name') === 'Zz Crunch' && ev('live.exercises.length') === 6 && ev('live.exercises[2].name') === 'Zz Cable Fly');
+    ev("liveFit(20); live.exercises.push(" + q(L('Zz Cable Fly', 3)) + "); liveShortOnTime();"); ok('fit: a lift he added back himself is not doubled', ev("live.exercises.filter(function(e){ return e.name === 'Zz Cable Fly'; }).length") === 1);
+    // The record.
+    go(DAY()); ev("S.split = {D1: {name: 'Zz', exercises: " + q(DAY().map(x => ({name: x.name, sets: x.planned}))) + "}}; liveFit(45);");
+    ev("live.exercises.forEach(function(e){ for(var i = 0; i < e.planned; i++) e.sets.push({w: 50, r: 10, e: 'solid', ts: Date.now()}); }); endLiveSession(); closeSummary();");
+    const lg = J('S.logs[S.logs.length - 1]');
+    ok('record: the log keeps what was left out, as names and nothing else', q(lg.quick[0].dropped) === q(['Zz Curl', 'Zz Lateral Raise', 'Zz Crunch']) && lg.quick[0].fit === 45 && !('prev' in lg.quick[0]) && !lg.removed, q(lg.quick));
+    ok('record: the score is against the fitted plan, with nothing skipped', (() => { const s = J('sessionScore(S.logs[S.logs.length - 1])'); return s.skipped.length === 0 && s.parts.done === 1 && s.shaped === 'short'; })());
+    ev("var l0 = S.logs[S.logs.length - 1]; S.logs = [5, 10, 15, 20].map(function(k){ var l = JSON.parse(JSON.stringify(l0)); l.id = 'uh' + k; l.date = mesoAddDays(todayKey(), -k); return l; }); S.logs.push({id: 'uh30', date: mesoAddDays(todayKey(), -30), day: 'D1', entries: [{exercise: 'Zz Crunch', sets: [{w: 50, r: 10}]}]});");
+    const sk = nm => J("selSkips('" + nm + "', 4)");
+    ok('record: a lift left out for time is not one he avoids', sk('Zz Crunch').n === 0, q(sk('Zz Crunch')));
+    ev("S.logs.forEach(function(l){ if(l.quick) delete l.quick[0].dropped; });"); ok('record: without that note it would be', sk('Zz Crunch').n > 0, q(sk('Zz Crunch')));
+    ev('S = JSON.parse(window.__uhS); live = null; plateauWatch = window.__uhG.pw; liveSetGapSecs = window.__uhG.gap;');
+
+    // --- around a trip ---
+    ev("S.split = {D1: {name: 'Chest', exercises: ['Barbell Bench Press', 'Cable Fly']}, D2: {name: 'Back', exercises: ['Barbell Row', 'Lat Pulldown']}, D3: {name: 'Legs', exercises: ['Back Squat', 'Leg Press']}, D4: {name: 'Shoulders', exercises: ['Lateral Raise']}};");
+    ev("S.holds = []; S.schedTemp = []; S.deload = null; S.overrideDay = null; S.logs = []; mesoRotationDayFor = function(){ return null; }; mesoWeekAt = function(){ return null; }; window.__uhP = []; schedPlainDayFor = function(k){ var n = daysBetween(todayKey(), k); return window.__uhP[((n % window.__uhP.length) + window.__uhP.length) % window.__uhP.length]; };");
+    const pat = s => ev('__uhP = ' + q(s.split(' ').map(x => x === 'R' ? 'REST' : x)) + ';');
+    const D = k => ev('mesoAddDays(todayKey(), ' + k + ')');
+    const trip = (a, b, gym, kind) => { ev('S.holds = []; S.schedTemp = [];'); const r = J('holdAdd(' + q({kind: kind || 'trip', from: D(a), to: D(b), gym: gym || 'none'}) + ')'); if (!r.ok) throw new Error(r.error); };
+    const sp = () => J('holdSpread(holdBlocks()[0])').map(x => ev("daysBetween(todayKey(), '" + x.date + "')") + x.day).join();
+    pat('D1 D2 R D3 D4 R'); trip(6, 9);   // covers 6:D1 7:D2 9:D3; rest on 5 before and 11 after
+    ok('trip: a session from the trip on the rest day before it, and one after', sp() === '5D1,11D3' || /^5D\d,11D\d$/.test(sp()), sp());
+    ok('trip: each only once, and only sessions the trip covers', (() => { const x = J('holdSpread(holdBlocks()[0])'); return new Set(x.map(y => y.day)).size === x.length && x.every(y => ['D1', 'D2', 'D3'].includes(y.day)); })());
+    ok('trip: working it out writes nothing', (() => { const b = ev('JSON.stringify(S)'); sp(); ev('holdCardHTML(); holdNotifItems();'); return ev('JSON.stringify(S)') === b; })());
+    trip(6, 9, 'hotel'); ok('trip: a hotel gym needs none, he can train there', sp() === '');
+    trip(6, 9, 'none', 'exams'); ok('trip: nor exams', sp() === '');
+    pat('D1 D2 D3 D4 D1 R D2'); trip(6, 7); ok('trip: never more than five training days in a row', !/^5/.test(sp()), sp());
+    pat('R D3 R D1 R D2 R D4 R R R R'); trip(5, 5);   // covers D2 on 5; 4 is between D1 and the trip, 6 is after it
+    ok('trip: one session lost, one suggestion, nearest the trip', sp() === '4D2', sp());
+    trip(5, 5, 'hotel'); ok('trip: the same trip with a gym there suggests nothing', sp() === '', sp()); trip(5, 5);
+    ev("S.split.D2 = {name: 'Chest again', exercises: ['Incline Bench Press', 'Pec Deck']};"); ok('trip: never beside a day for the same muscles', sp() === '2D2' ? false : !/^4/.test(sp()), sp());
+    ev("S.split.D2 = {name: 'Back', exercises: ['Barbell Row', 'Lat Pulldown']}; S.deload = {startedAt: todayKey(), until: mesoAddDays(todayKey(), 5)};"); ok('trip: nothing is added to a deload', !/^4/.test(sp()), sp()); ev('S.deload = null;');
+    ev("tsAdd({changes: [{date: '" + D(4) + "', day: 'D4'}]}); tsAdd({changes: [{date: '" + D(4) + "', day: 'REST'}]});"); ok('trip: a date he has already changed is his', !/^4/.test(sp()), sp());
+    pat('D1 D2 R D3 D4 R'); trip(12, 15); ok('trip: only dates a one-week change can reach; the far side waits', J('holdSpread(holdBlocks()[0])').every(x => x.date <= D(14)) && sp() !== '', sp());
+    pat('D2 D4 D3 R D1 R R R R R R R'); trip(0, 0); ok('trip: once it has started, nothing', sp() === '', sp()); pat('D1 D2 R D3 D4 R');
+    trip(6, 9); const want = sp();
+    const card = ev('holdCardHTML()'), note = J('holdNotifItems()')[0];
+    ok('trip: the card and the Inbox say it in CHARLIE’s name, with the dates, and the card has the button', /CHARLIE suggests/.test(card) && /holdSpreadUse\(this\)/.test(card) && /CHARLIE suggests/.test(note.body) && /costs you 1 session instead of 3/.test(card));
+    ok('trip: it claims nothing about what a break costs', !/strength|muscle|los[es]|detrain/i.test(ev('holdSpreadText(holdSpread(holdBlocks()[0]), holdBlocks()[0])')));
+    ok('trip: CHARLIE knows it in chat, the others do not', /The app’s suggestion for his trip/.test(ev("chatContext('charlie')")) && !/suggestion for his trip/.test(ev("chatContext('delta')")) && !/suggestion for his trip/.test(ev("chatContext('zulu')")));
+    const anchor = ev('JSON.stringify(S.settings)');
+    ev("(function(){ var d = document.createElement('div'); d.dataset.id = holdBlocks()[0].id; holdSpreadUse(d); })()");
+    ok('trip: his tap makes them one-week changes, and the order itself is untouched', J('tsUpcoming()').map(u => ev("daysBetween(todayKey(), '" + u.date + "')") + u.day).join() === want && ev('JSON.stringify(S.settings)') === anchor && /Around the trip/.test(J('tsUpcoming()')[0].note), q(J('tsUpcoming()')));
+    ok('trip: used, it is not offered again for those dates', !sp().split(',').some(x => x && want.split(',').includes(x)));
+    ev("tsUpcoming().forEach(function(u){ tsCancel(u.id); });"); ok('trip: and the ordinary undo puts it back', J('tsUpcoming()').length === 0 && ev("scheduledDayFor('" + D(5) + "')") === 'REST');
+    ok('trip: with nothing to suggest CHARLIE’s chat is as it was', (() => { ev('S.holds = []; S.schedTemp = [];'); return ev('holdSpreadLine()') === ''; })());
+
+    // --- the calendar ---
+    ev("S.fuel = S.fuel || {}; S.fuel.workoutTime = ''; uiPrefSet('cal.days', 90); localStorage.removeItem('ironhub:gcalpush'); S.settings.gcalUrl = ''; S.settings.gcalSecret = '';");
+    let cd = J('calDays(90)');
+    ok('calendar: three months of gym days, rest days left out', cd.length === 60 && cd[0].date === D(0) && cd.every(x => x.date <= D(89)) && cd[2].date === D(3), cd.length + ' ' + q(cd[2]));
+    ok('calendar: a day’s name, all day until he has set a workout time', cd[0].title === 'Gym: D1 · Chest' && cd[0].start === '' && cd[0].mins === 0);
+    ev("S.fuel.workoutTime = '17:30';"); cd = J('calDays(7)'); ok('calendar: then at that time, for a usual session', cd[0].start === '17:30' && cd[0].mins === 75);
+    trip(1, 3); ok('calendar: days away are left out', !J('calDays(10)').some(x => x.date >= D(1) && x.date <= D(3)));
+    trip(1, 3, 'hotel'); ok('calendar: unless there is a gym', J('calDays(10)').some(x => x.date === D(1)));
+    ev('S.holds = [];'); ev("tsAdd({changes: [{date: '" + D(2) + "', day: 'D4'}]});"); ok('calendar: a one-week change is in it', J('calDays(5)')[2].title === 'Gym: D4 · Shoulders'); ev('S.schedTemp = [];');
+    ev("S.deload = {startedAt: '" + D(3) + "', until: '" + D(4) + "'};"); ok('calendar: a deload day says so', /\(deload\)$/.test(J('calDays(5)')[2].title) && !/deload/.test(J('calDays(5)')[1].title)); ev('S.deload = null;');
+    ok('calendar: nothing about him is in it', cd.every(x => q(Object.keys(x)) === q(['date', 'title', 'start', 'mins'])));
+    ev("S.fuel.workoutTime = '23:30'; S.split.D1.name = 'Chest; arms, core';"); const ics = ev('calICS(calDays(2))');
+    ok('calendar: the file is one a calendar can read', /^BEGIN:VCALENDAR\r\n/.test(ics) && /END:VCALENDAR\r\n$/.test(ics) && (ics.match(/BEGIN:VEVENT/g) || []).length === 2 && ics.includes('UID:ironhub-' + D(0).replace(/-/g, '') + '@ironhub') && ics.includes('SUMMARY:Gym: D1 · Chest\\; arms\\, core'), ics);
+    ok('calendar: a session past midnight ends the next day', ics.includes('DTSTART:' + D(0).replace(/-/g, '') + 'T233000') && ev('calICS(calDays(1))').includes('DTEND:' + D(1).replace(/-/g, '') + 'T004500'));
+    ev("S.fuel.workoutTime = ''; S.split.D1.name = 'Chest';"); ok('calendar: an all-day one ends the day after, as the format asks', ev('calICS(calDays(1))').includes('DTEND;VALUE=DATE:' + D(1).replace(/-/g, '')));
+
+    // The live one.
+    ev("window.__uhF = []; window.__uhR = {ok: true, status: 200, t: '{\"ok\":true,\"added\":60,\"removed\":0}'}; fetch = window.fetch = async function(u, o){ window.__uhF.push({u: String(u), b: JSON.parse(o.body)}); return {ok: window.__uhR.ok, status: window.__uhR.status, text: async function(){ return window.__uhR.t; }}; };");
+    const sent = () => J('window.__uhF');
+    await ev('gcalPush()'); ok('live: not connected, nothing is sent', sent().length === 0 && /Keep it up to date/.test(ev('gcalCardHTML()')));
+    ev("S.settings.gcalUrl = 'https://evil.example/exec'; S.settings.gcalSecret = 'zz-secret';"); await ev('gcalPush({manual: true})'); ok('live: and only ever to a Google Apps Script address', sent().length === 0 && ev('gcalCfg()') === null);
+    ev("S.settings.gcalUrl = 'https://script.google.com/macros/s/x/exec';"); await ev('gcalPush()');
+    ok('live: connected, it still waits for his first tap', sent().length === 0 && /Nothing is written until you tap Write now/.test(ev('gcalCardHTML()')));
+    await ev('gcalPush({manual: true})');
+    ok('live: his tap sends the window and the days', sent().length === 1 && sent()[0].b.from === D(0) && sent()[0].b.to === D(89) && sent()[0].b.days.length === 60 && sent()[0].b.secret === 'zz-secret');
+    ok('live: and the card says it is kept up to date', /Kept up to date/.test(ev('gcalCardHTML()')) && !/zz-secret/.test(ev('gcalCardHTML()')));
+    ev('_gcalAt = 0;'); await ev('gcalPush()'); ok('live: nothing changed, nothing sent', sent().length === 1);
+    ev("tsAdd({changes: [{date: '" + D(2) + "', day: 'D4'}]}); _gcalAt = Date.now();"); await ev('gcalPush()'); ok('live: not more often than every ten minutes by itself', sent().length === 1);
+    ev('_gcalAt = 0;'); await ev('gcalPush()'); ok('live: a schedule change he applied follows on its own', sent().length === 2 && sent()[1].b.days[2].title === 'Gym: D4 · Shoulders');
+    ev("window.__uhR.t = '<html>Sign in</html>'; _gcalAt = 0; S.schedTemp = [];"); await ev('gcalPush()');
+    ok('live: a 200 that is a sign-in page is a failure, and says what to check', J('gcalNote()').ok === false && /access set to Anyone/.test(J('gcalNote()').msg) && /Not updating/.test(ev('gcalCardHTML()')) && / data-fail/.test(ev('gcalCardHTML()')) && J('setGlance()').some(r => r.k === 'gcal' && r.tone === 'bad'));
+    ev("window.__uhR.t = '{\"ok\":true}'; _gcalAt = 0;"); await ev('gcalPush()'); ok('live: and it is tried again until it lands', sent().length === 4 && J('gcalNote()').ok === true);
+    ev("window.__uhN = 0; fetch = window.fetch = async function(u, o){ window.__uhN++; var l = Math.max(0, 80 - 40 * window.__uhN); return {ok: true, status: 200, text: async function(){ return JSON.stringify({ok: true, added: 40, left: l}); }}; };"); await ev('gcalPush({manual: true})');
+    ok('live: a long list goes in batches until none are left', ev('window.__uhN') === 2 && J('gcalNote()').added === 80 && J('gcalNote()').ok === true);
+    ev("fetch = window.fetch = async function(){ window.__uhN++; return {ok: true, status: 200, text: async function(){ return '{\"ok\":true,\"left\":9}'; }}; }; window.__uhN = 0;"); await ev('gcalPush({manual: true})');
+    ok('live: a script that never finishes is stopped, and said', ev('window.__uhN') === 8 && J('gcalNote()').ok === false && /still to be written/.test(J('gcalNote()').msg));
+    ok('live: the address and secret never leave the device', !/zz-secret|script\.google/.test(ev('JSON.stringify(syncPayload())')) && !/zz-secret|script\.google\.com\/macros\/s\/x/.test(ev('JSON.stringify(exportPayload())')));
+    ok('live: and a pull does not wipe them', (() => { ev("applyPulled(JSON.parse(JSON.stringify(syncPayload())), Date.now());"); return ev('!!gcalCfg()') === true; })());
+    ok('live: CHARLIE knows it follows the schedule, and has no tool for it', /copied from the schedule/.test(ev("chatContext('charlie')")) && !/copied from the schedule/.test(ev("chatContext('echo')")) && !/cal(endar)?_|gcal/i.test(ev("JSON.stringify(coachToolDefs().map(function(t){ return t.name; }))")));
+    ev("renderSettings(); gcalOpen = true; renderSettings(); document.getElementById('gcalUrl').value = 'https://script.google.com/macros/s/other/exec'; gcalSave();"); ok('live: a new address starts with his first tap again', !J('gcalNote()').first);
+
+    // The script itself, against a stand-in calendar.
+    const gs = fs.readFileSync(path.join(__dirname, 'scripts', 'gcal', 'training-calendar.gs'), 'utf8');
+    const evs = []; let made = 0; const props = {IRONHUB_SECRET: 's'};
+    const mk = (t, s, e, allDay) => { const o = {t, s, e, allDay, tag: null, getTag: () => o.tag, setTag: (k, v) => { o.tag = v; }, deleteEvent: () => { evs.splice(evs.indexOf(o), 1); }}; evs.push(o); return o; };
+    const cal = {getId: () => 'c1', getTimeZone: () => 'x', getEvents: (a, b) => evs.filter(o => o.e > a && o.s < b), createEvent: (t, s, e) => mk(t, s, e, false), createAllDayEvent: (t, s) => mk(t, new Date(new Date(s).setHours(0, 0, 0, 0)), new Date(new Date(s).setHours(24, 0, 0, 0)), true)};
+    const post = new Function('PropertiesService', 'CalendarApp', 'LockService', 'Utilities', 'ContentService', gs + '\nreturn doPost;')(
+      {getScriptProperties: () => ({getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }})},
+      {getCalendarById: id => id === 'c1' && made ? cal : null, createCalendar: () => { made++; return cal; }, getDefaultCalendar: () => ({getTimeZone: () => 'x'})},
+      {getScriptLock: () => ({waitLock: () => {}, releaseLock: () => {}})}, {parseDate: s => new Date(s.replace(' ', 'T') + ':00')},
+      {createTextOutput: s => ({setMimeType: () => JSON.parse(s)}), MimeType: {JSON: 1}});
+    const call = o => post({postData: {contents: q(Object.assign({secret: 's', from: '2027-01-04', to: '2027-01-10'}, o))}});
+    const A = {date: '2027-01-04', title: 'Gym: D1', start: '17:00', mins: 60}, B = {date: '2027-01-06', title: 'Gym: D2', start: '', mins: 0};
+    ok('script: a wrong secret or a bad list touches nothing', !call({secret: 'no', days: [A]}).ok && !call({days: [A, {date: '2027-02-01', title: 'x'}]}).ok && !call({}).ok && !call({days: [A, A]}).ok && made === 0);
+    let r1 = call({days: [A, B]}); ok('script: it makes its own calendar once and fills it', r1.ok && r1.added === 2 && made === 1 && evs.length === 2 && evs[1].allDay);
+    r1 = call({days: [A, B]}); ok('script: the same list again changes nothing', r1.added === 0 && r1.removed === 0 && r1.kept === 2 && made === 1);
+    mk('Dentist', new Date('2027-01-05T10:00'), new Date('2027-01-05T11:00')); mk('Gym: old', new Date('2027-01-02T17:00'), new Date('2027-01-02T18:00')).tag = '2027-01-02|17:00|60|Gym: old';
+    r1 = call({days: [Object.assign({}, A, {start: '18:00'})]}); ok('script: a moved day moves, a dropped one goes, his own event and past days stay', r1.added === 1 && r1.removed === 2 && evs.map(o => o.t).sort().join() === 'Dentist,Gym: D1,Gym: old', q(evs.map(o => o.t)));
+    const many = []; for (let k = 4; k < 60; k++) many.push({date: ev("mesoAddDays('2027-01-01', " + k + ')'), title: 'Gym', start: '', mins: 0});
+    r1 = call({days: many, to: '2027-03-30'}); const r2 = call({days: many, to: '2027-03-30'}); ok('script: forty new events a request, the rest on the next', r1.added === 40 && r1.left === 16 && r2.added === 16 && r2.left === 0 && r2.kept === 40, q([r1, r2]));
+  } catch (e) {
+    ok('V6 fit, trip and calendar section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__uhG; Date.now = g.dn; fetch = window.fetch = g.f; window.alert = g.al; schedPlainDayFor = g.pl; mesoRotationDayFor = g.ro; mesoWeekAt = g.wk; plateauWatch = g.pw; liveSetGapSecs = g.gap; live = g.live; painOpenFor = null; gcalOpen = false; _gcalAt = 0; _gcalWarned = ''; if(g.note) localStorage.setItem('ironhub:gcalpush', g.note); else localStorage.removeItem('ironhub:gcalpush'); if(g.pref) localStorage.setItem(UI_PREF_KEY, g.pref); else localStorage.removeItem(UI_PREF_KEY); S = JSON.parse(window.__uhS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__uhS); Object.keys(window).filter(function(k){ return /^__uh/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

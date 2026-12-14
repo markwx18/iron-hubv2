@@ -4269,3 +4269,26 @@ line at 320px before this build; the load, reps and rest now share a line with t
 
 Tests: "V6: IS IT BACKED UP..." (40 assertions). 34 mutants, all red. Replay of the live build (v6a) against this one with his
 switches as they were: 0 differences; 393 and 320 measured with no overflow.
+
+### V6 stage H: short on time, around a trip, the training calendar (2026-12-13, `v6h`)
+
+His answers to the six questions after v6g: calendar yes, "several weeks or even months in advance", "CHARLIE can
+control/manage"; short sessions, "whatever is best"; trips, "CHARLIE can suggest". The other three needed no work (no service
+worker; the pec deck and the chest-fly machine are one lift at his gym; Form Focus at 12 to 15 under rep bands is right).
+
+**Short on time.** The old chip took one set off every lift not started, which cut a main lift as readily as a curl and never said
+whether the rest fitted. It is still there as "One set off each". The fit estimates with the finish time's own arithmetic
+(`liveSetGapSecs()`, else the rest timer plus 40 s a set). Leaving a lift out needed a record of its own: `selSkips()` counts an
+absent lift as one he avoids, and three of those in four sessions are grounds for an agent's permanent swap.
+
+**Around a trip.** Not a model call: the choice is arithmetic on the schedule (rest days, runs, muscles, the gap to the nearest
+other session of that day). The far side of a trip is offered once `tsCheck()` can reach it, 14 days ahead.
+
+**The calendar.** Four ways were looked at. OAuth needs a client secret and the repo is public. A Worker would be new
+infrastructure. A public feed from the gist would expose everything in it. The schedule doc's pattern, a script he deploys in
+his own account, needs none of that. It makes its own calendar rather than writing into his, so it cannot touch another event
+and one delete removes all of it. The file download is the read-only first step the plan asked for. Six months is about 150
+events and Google is slow at them, so the script adds 40 a request.
+
+Tests: "V6: A SESSION FITTED..." (74 assertions with the script run against a stand-in calendar). 45 mutants, all red. 393 and
+320 measured with no overflow. **The script has not been run against the real Google Calendar**: that needs his account.
