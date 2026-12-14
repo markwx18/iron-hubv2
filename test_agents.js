@@ -8279,221 +8279,22 @@ setTimeout(async () => {
   ev('S = ' + dvSaved + ';');
   ok('cleanup: real state restored after discord view section', ev('JSON.stringify(S)') === dvSaved);
 
-  /* ============================================================
-     WORKOUT SCHEDULE DOC
-     CHARLIE restates the schedule into the Google Doc Mark keeps by hand. Everything here is
-     computed, never modelled, so it is all exactly assertable -- and it had better be, because
-     the failure mode is a document quietly telling him he skipped a session he did not.
-     ============================================================ */
-  console.log('=== WORKOUT SCHEDULE DOC ===');
+  console.log('=== THE SCHEDULE DOC IS GONE (V6, 2026-12-13) ===');
   const gdSaved = ev('JSON.stringify(S)');
   try {
-    ev("localStorage.removeItem(GDOC_NOTE_KEY); _gdocAt = 0; _gdocWarned = '';");
-    // Fixed day keys, never currentDayKey(): this must read the same on a rest day.
-    ev("S.scheduleMode='dow'; S.schedule={0:'REST',1:'D1',2:'D2',3:'D3',4:'D4',5:'D5',6:'D6'};");
-    ev("S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT));");
-    ev("S.meso = {template:null, active:null}; S.overrideDay = null; S.logs = [];");
-    // Mar 1-7 2026 is Sun-Sat and entirely in the past, so 'missed' is reachable.
-    // Deliberately messy, per the fixture rule: a rested rest day, a trained day, a skipped
-    // day, and a day trained at home all have to come out differently.
-    ev("S.logs.push({id:1, date:'2026-03-02', day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[{w:185,r:5}]}]});");
-    ev("S.logs.push({id:2, date:'2026-03-04', day:'D3', home:true, entries:[{exercise:'Leg Press', sets:[{w:300,r:8}]}]});");
-    ev("S.logs.push({id:3, date:'2026-03-08', day:'REST', entries:[{exercise:'Dips', sets:[{w:0,r:10}]}]});");
-
-    // --- the label, which is what the script matches a week on ---
-    ok('doc label: a week inside one month', call('gdocWeekLabel', '2026-03-01') === 'Week of Mar 1-7',
-       call('gdocWeekLabel', '2026-03-01'));
-    ok('doc label: a week that straddles a month names the second one',
-       call('gdocWeekLabel', '2026-08-30') === 'Week of Aug 30-Sep 5', call('gdocWeekLabel', '2026-08-30'));
-
-    // --- Sunday-Saturday, NOT the training week ---
-    ok('doc week starts on Sunday', call('gdocWeekStart', '2026-03-04') === '2026-03-01',
-       call('gdocWeekStart', '2026-03-04'));
-    ok('...and a Sunday is its own week start', call('gdocWeekStart', '2026-03-01') === '2026-03-01');
-    ok('...and it is deliberately not weekStartKey(), which is the training week',
-       !/weekStartKey/.test(ev('gdocWeekStart.toString()')));
-
-    // --- the week, line by line ---
-    const wk = JSON.parse(ev("JSON.stringify(gdocWeekModel('2026-03-01','VANGUARD'))"));
-    const line = i => wk.days[i].text, stat = i => wk.days[i].status;
-    ok('doc week: label carried', wk.label === 'Week of Mar 1-7');
-    ok('doc week: seven days', wk.days.length === 7, wk.days.length);
-    ok('doc week: a rest day reads Rest and is bold only up to the colon',
-       line(0) === 'Sunday, Mar 1: Rest' && wk.days[0].plainFrom === 'Sunday, Mar 1: '.length, line(0));
-    ok('doc week: a rested rest day is not marked at all', stat(0) === 'pending', stat(0));
-    ok('doc week: a trained day is the split name, upper-cased, with the gym tag',
-       line(1) === 'Monday, Mar 2: CHEST + TRICEPS [VANGUARD]', line(1));
-    ok('doc week: a training day with a session logged is green',
-       stat(1) === 'done' && wk.days[1].plainFrom === -1, stat(1));
-    ok('doc week: a training day that passed with nothing logged is red', stat(2) === 'missed', stat(2));
-    ok('doc week: [HOME] comes from the logged session, not the default gym',
-       line(3) === 'Wednesday, Mar 4: LEGS + ABS (SQUAT) [HOME]', line(3));
-    ok('doc week: ...and that day is still green', stat(3) === 'done');
-    ok('doc week: the rest of the skipped week is red',
-       stat(4) === 'missed' && stat(5) === 'missed' && stat(6) === 'missed',
-       [stat(4), stat(5), stat(6)].join(','));
-
-    // A session logged on a scheduled REST day: he trained, so it is green -- but the doc still
-    // says Rest, because the doc reports the schedule and the schedule said rest.
-    const restTrained = JSON.parse(ev("JSON.stringify(gdocDay('2026-03-08','VANGUARD'))"));
-    ok('doc: training on a rest day turns it green without rewriting the plan',
-       restTrained.text === 'Sunday, Mar 8: Rest' && restTrained.status === 'done', JSON.stringify(restTrained));
-
-    // --- today is never red. He may still be going to train. ---
-    ev("S.logs = S.logs.filter(function(l){ return l.date !== todayKey(); });");
-    const todayDow = ev('new Date(todayKey()+"T00:00:00").getDay()');
-    ev("S.schedule[" + todayDow + "] = 'D1';");     // force today to be a TRAINING day, whatever day it is
-    const todayCell = JSON.parse(ev("JSON.stringify(gdocDay(todayKey(),'VANGUARD'))"));
-    ok('doc: fixture really has today as an unlogged training day',
-       ev("scheduledDayFor(todayKey())") === 'D1' && !ev("S.logs.some(function(l){return l.date===todayKey();})"));
-    ok('doc: today is never marked red', todayCell.status === 'pending', todayCell.status);
-    const tomorrow = ev("mesoAddDays(todayKey(),1)");
-    ok('doc: a day still to come is not marked either',
-       call('gdocStatusFor', tomorrow, 'D1') === 'pending');
-    ev("S.schedule[" + todayDow + "] = " + JSON.stringify(ev("S.schedule[" + todayDow + "]")) + ";");
-
-    // --- a strength block's S1/S2/S3 are keys, not names: they must resolve ---
-    ok('doc: the day name resolves through the split in force, not S.split',
-       /dayName\(/.test(ev('gdocDay.toString()')) && /activeSplitObj/.test(ev('dayName.toString()')) === false,
-       'gdocDay calls dayName(), which resolves via dayMeta()/activeSplitObj()');
-    ok('...and dayMeta() is what reads the active split', /activeSplitObj/.test(ev('dayMeta.toString()')));
-
-    // --- oldest first, because a new label is inserted at the TOP of the doc ---
-    ev("S.settings.gdocUrl='https://script.google.com/x/exec'; S.settings.gdocSecret='s3cret'; S.settings.gdocGym='VANGUARD';");
-    const pay = JSON.parse(ev("JSON.stringify(gdocPayload(gdocCfg(), 3))"));
-    ok('doc payload: three weeks', pay.weeks.length === 3);
-    ok('doc payload: oldest week first, so inserting at the top stacks them the right way up',
-       pay.weeks[2].label === call('gdocWeekLabel', call('gdocWeekStart', ev('todayKey()'))),
-       pay.weeks.map(x => x.label).join(' | '));
-    ok('doc payload: carries the secret', pay.secret === 's3cret');
-    ok('doc signature ignores the secret, so rotating it does not force a rewrite',
-       !/secret/.test(ev('gdocSig.toString()')));
-
-    // --- the credential pair is per device and must never be synced ---
-    const sp = JSON.parse(ev('syncPayload()')).data.settings;
-    ok('sync payload omits the doc web-app URL', !('gdocUrl' in sp), Object.keys(sp).join(','));
-    ok('sync payload omits the doc secret', !('gdocSecret' in sp));
-    ok('...but the gym tag is ordinary settings and still syncs', sp.gdocGym === 'VANGUARD');
-
-    // --- off unless BOTH halves are present: an absent setting is never "assume configured" ---
-    ev("var __u = S.settings.gdocUrl; S.settings.gdocUrl = '';");
-    ok('doc: no URL means off', ev('gdocCfg()') === null);
-    ev("S.settings.gdocUrl = __u; var __s = S.settings.gdocSecret; S.settings.gdocSecret = '';");
-    ok('doc: no secret means off', ev('gdocCfg()') === null);
-    ev("S.settings.gdocSecret = __s;");
-    ev("delete S.settings.gdocUrl; delete S.settings.gdocSecret;");
-    ok('doc: a settings object saved before this feature existed reads as off, not as default-on',
-       ev('gdocCfg()') === null);
-    let noNet = 0;
-    const realFetchG = w.fetch;
-    w.fetch = () => { noNet++; return Promise.reject(new Error('should not be called')); };
-    ok('doc: an unconfigured push sends nothing', (await ev('gdocPush()')) === false && noNet === 0, 'fetches=' + noNet);
-    ev("S.settings.gdocUrl='https://script.google.com/x/exec'; S.settings.gdocSecret='s3cret';");
-
-    // --- a confirmed write, and a repeat that costs nothing ---
-    const sent = [];
-    const gdocStub = (reply, status) => (url, opts) => {
-      sent.push({ url, opts });
-      return Promise.resolve({ ok: (status || 200) < 400, status: status || 200,
-                               text: () => Promise.resolve(typeof reply === 'string' ? reply : JSON.stringify(reply)) });
-    };
-    w.fetch = gdocStub({ ok: true, weeks: ['Week of Mar 1-7 (updated)'] });
-    ev("_gdocAt = 0;");
-    ok('doc: a push goes out', (await ev('gdocPush()')) === true && sent.length === 1, 'sent=' + sent.length);
-    ok('doc: POSTed as text/plain, because Apps Script cannot answer a CORS preflight',
-       sent[0].opts.method === 'POST' && /^text\/plain/.test(sent[0].opts.headers['Content-Type']),
-       JSON.stringify(sent[0].opts.headers));
-    const body0 = JSON.parse(sent[0].opts.body);
-    ok('doc: the body is the secret plus the weeks', body0.secret === 's3cret' && body0.weeks.length === 2);
-    ev("_gdocAt = 0;");
-    ok('doc: nothing has changed, so the second push is skipped',
-       (await ev('gdocPush()')) === false && sent.length === 1, 'sent=' + sent.length);
-    // ...and a change reopens it. Logging today is exactly what moves a cell from pending to done.
-    ev("S.logs.push({id:9, date:todayKey(), day:'D1', entries:[{exercise:'Dips', sets:[{w:0,r:8}]}]});");
-    ev("_gdocAt = 0;");
-    ok('doc: logging a session makes the next push go out', (await ev('gdocPush()')) === true && sent.length === 2,
-       'sent=' + sent.length);
-
-    // --- Apps Script answers 200 with {ok:false}. res.ok alone would call that a success. ---
-    ev("localStorage.removeItem(GDOC_NOTE_KEY); _gdocAt = 0; _gdocWarned = ''; agState().log = [];");
-    const logsBefore = ev('JSON.stringify(S.logs)');
-    w.fetch = gdocStub({ ok: false, error: 'bad secret' }, 200);
-    ok('doc: HTTP 200 with ok:false is a failure, not a write', (await ev('gdocPush()')) === false);
-    ok('doc: a failure records no signature, so the week is retried rather than assumed delivered',
-       !ev('gdocNote().sig'), JSON.stringify(ev('JSON.stringify(gdocNote())')));
-    ok('doc: ...and the reason is kept for Settings to show', /bad secret/.test(ev('gdocNote().msg')), ev('gdocNote().msg'));
-    ok('doc: a failed write never touches training data', ev('JSON.stringify(S.logs)') === logsBefore);
-    ok('doc: CHARLIE says so once, in the log he owns',
-       ev("agState().log.filter(function(e){ return e.agent==='charlie' && /Workout Schedule doc/.test(e.text); }).length") === 1,
-       ev("JSON.stringify(agState().log.map(function(e){return e.agent;}))"));
-    ok('doc: ...and names the per-device trap that made the WHOOP relay so hard to see',
-       ev("agState().log.some(function(e){ return /per DEVICE/.test(e.text); })"));
-    ev("_gdocAt = 0;");
-    await ev('gdocPush()');
-    ok('doc: the same failure is not logged twice',
-       ev("agState().log.filter(function(e){ return /Workout Schedule doc/.test(e.text); }).length") === 1);
-
-    // --- an unreachable script is silent to the workout ---
-    ev("localStorage.removeItem(GDOC_NOTE_KEY); _gdocAt = 0; _gdocWarned = '';");
-    w.fetch = () => Promise.reject(new TypeError('Load failed'));
-    let threw = false;
-    try { ok('doc: a dead network is not a write', (await ev('gdocPush()')) === false); }
-    catch (e) { threw = true; }
-    ok('doc: ...and it never throws into the caller', !threw);
-    ok('doc: ...and it records no signature either', !ev('gdocNote().sig'));
-
-    // --- the sign-in page is the failure he will actually hit ---
-    w.fetch = gdocStub('<!DOCTYPE html><html>Sign in</html>', 200);
-    ev("_gdocAt = 0;");
-    await ev('gdocTest()');
-    ok('doc: an HTML reply is reported as the deployment being private, not as raw markup',
-       /Anyone/.test(ev('gdocNote().msg')) && !/DOCTYPE/.test(ev('gdocNote().msg')), ev('gdocNote().msg'));
-
-    // --- wiring: the one "he is looking at the app" entry point, not a new interval ---
-    ok('doc: pushed from agForegroundCheck()', /gdocPush\(\)/.test(ev('agForegroundCheck.toString()')));
-    ok('doc: pushed when a LIVE session is saved', /gdocPush\(\)/.test(ev('endLiveSession.toString()')));
-    ok('doc: pushed when a session is saved from the manual log too',
-       /gdocPush\(\)/.test(ev('saveToday.toString()')));
-
-    // --- the Settings card ---
-    w.fetch = realFetchG;
-    ev("localStorage.removeItem(GDOC_NOTE_KEY); gdocOpen = false;");
-    const cardOn = ev('gdocCardHTML()');
-    ok('doc card: shows the controls once configured',
-       /gdocRunManual\(/.test(cardOn) && /gdocTest\(\)/.test(cardOn) && /Backfill/.test(cardOn), cardOn.slice(0, 120));
-    ok('doc card: says the credentials are per device', /this device/.test(cardOn));
-    ev("delete S.settings.gdocUrl; delete S.settings.gdocSecret;");
-    const cardOff = ev('gdocCardHTML()');
-    ok('doc card: unconfigured, it explains the setup instead', /workout-schedule\.gs/.test(cardOff));
-    ok('doc card: open-state is module-scoped, not on the DOM node', typeof ev('gdocOpen') === 'boolean');
-    ok('doc card: reaches the Settings tab', /gdocCardHTML\(\)/.test(ev('renderSettings.toString()')));
-
-    // --- and the hard rule: this is a window, not a door ---
-    ok('doc: no model call anywhere in the push path',
-       !/callClaude|aiSend|aiRequest/.test(ev('gdocPush.toString()') + ev('gdocPayload.toString()') +
-                                           ev('gdocWeekModel.toString()')));
-    ok('doc: nothing it sends can come back as state',
-       !/gdoc/i.test(ev('fetchGistData.toString()')));
-
-    // --- the credential pair must survive a sync pull, not just a save ---
-    // syncPayload() strips gdocUrl/gdocSecret (asserted above), so an incoming snapshot never
-    // carries them, and applyPulled() rebuilds S.settings from DEFAULT_STATE + the incoming
-    // settings -- which wiped them back to empty on every pull (including the silent 60s
-    // bgSyncTick one) unless they are explicitly carried across the swap, the same way ghToken
-    // and gistId already are.
-    ev("S.settings.gdocUrl='https://script.google.com/y/exec'; S.settings.gdocSecret='keepme';");
-    ev('window.__gdSavedS = JSON.stringify(S);');
-    ev('(function(){ var p = JSON.parse(syncPayload()); applyPulled(p.data, Date.now() + 5000); })();');
-    ok('doc: a sync pull does not wipe the web-app URL', ev('S.settings.gdocUrl') === 'https://script.google.com/y/exec',
-       ev('S.settings.gdocUrl'));
-    ok('doc: ...or the secret', ev('S.settings.gdocSecret') === 'keepme', ev('S.settings.gdocSecret'));
-    ev('S = JSON.parse(window.__gdSavedS); delete window.__gdSavedS;');
+    ok('doc: nothing of it is left but the settings it clears', (ev("document.documentElement.outerHTML").match(/gdoc\w*/gi) || []).every(x => ['gdocUrl', 'gdocSecret', 'gdocGym', 'gdocOn', 'gdocpush'].includes(x)) &&
+       ev('typeof gdocPush + typeof gdocCardHTML + typeof gdocCfg') === 'undefinedundefinedundefined');
+    const old = "S.settings.gdocUrl = 'https://script.google.com/old/exec'; S.settings.gdocSecret = 'zz-old-secret'; S.settings.gdocGym = 'VANGUARD'; S.settings.gdocOn = true;";
+    ev(old + " localStorage.setItem('ironhub:gdocpush', '{}');");
+    ok('doc: a secret still on a device never reaches the gist or a backup', !/zz-old-secret|script\.google\.com\/old/.test(ev('JSON.stringify(syncPayload())') + ev('JSON.stringify(exportPayload())')));
+    ok('doc: opening the app clears the link, the secret and the note', ev('pruneRemovedKeys()') === true && !/gdoc/.test(ev('JSON.stringify(S.settings)')) && ev("localStorage.getItem('ironhub:gdocpush')") === null);
+    ok('doc: and only once', ev('pruneRemovedKeys()') === false);
+    ok('doc: his other settings are untouched', (() => { const a = JSON.parse(gdSaved).settings, b = JSON.parse(ev('JSON.stringify(S.settings)')); return Object.keys(a).filter(k => !/^gdoc/.test(k)).every(k => JSON.stringify(a[k]) === JSON.stringify(b[k])); })());
+    ev('renderSettings();'); ok('doc: Settings has the calendar and no doc card', !/Schedule Doc/i.test(ev("document.getElementById('settings').innerHTML")) && /Training calendar/.test(ev("document.getElementById('settings').innerHTML")));
   } catch (e) {
-    ok('workout schedule doc section', false, e.stack);
+    ok('schedule doc removal section', false, e.stack);
   }
   ev('S = ' + gdSaved + ';');
-  ev("localStorage.removeItem(GDOC_NOTE_KEY); _gdocAt = 0; _gdocWarned = '';");
-  ok('cleanup: real state restored after the schedule doc section', ev('JSON.stringify(S)') === gdSaved);
 
   console.log('=== AFTER THE RESKIN: REMEMBERED FOLDS, CHART CAP, DATES ===');
   const frSaved = ev('JSON.stringify(S)');
@@ -8550,9 +8351,9 @@ setTimeout(async () => {
        ev("document.querySelectorAll('#settings > .sub.grp')[2].querySelector('.sub-sum').textContent").indexOf('WHOOP relay can’t run from this device') >= 0 &&
        ev("document.querySelectorAll('#settings > .sub.grp')[2].classList.contains('open')") === false,
        ev("document.querySelectorAll('#settings > .sub.grp')[2].querySelector('.sub-sum').textContent"));
-    ev("S.settings.gdocUrl = 'https://script.google.com/z/exec'; S.settings.gdocSecret = 's'; gdocNoteSet({ok:false, sig:'', msg:'bad secret'}); renderSettings();");
-    ok('...and so is a schedule doc that is not updating', setEl().indexOf('Schedule doc not updating') >= 0);
-    ev("localStorage.removeItem(GDOC_NOTE_KEY); localStorage.removeItem(WHOOP_RELAY_KEY);");
+    ev("S.settings.gcalUrl = 'https://script.google.com/z/exec'; S.settings.gcalSecret = 's'; gcalNoteSet({ok:false, sig:'', msg:'bad secret'}); renderSettings();");
+    ok('...and so is a calendar that is not updating', setEl().indexOf('Calendar not updating') >= 0);
+    ev("localStorage.removeItem(GCAL_NOTE_KEY); localStorage.removeItem(WHOOP_RELAY_KEY);");
 
     // --- charts: tagged so the desktop cap applies; the cap itself is layout, which jsdom cannot
     // measure, so this asserts the class every chart root carries and that the rule exists ---
@@ -10528,10 +10329,10 @@ setTimeout(async () => {
     // _agRunning raised, so every later agRunAll() returned at its first gate. The suite went red
     // only when run in the evening.
     ok('record: the foreground check makes them too', (function(){
-      ev('window.__fgReal = [whoopMaybeKick, agMaybeAutoRun, agMaybeMorningBrief, gdocPush];');
-      ev('whoopMaybeKick = agMaybeAutoRun = agMaybeMorningBrief = gdocPush = function(){};');
+      ev('window.__fgReal = [whoopMaybeKick, agMaybeAutoRun, agMaybeMorningBrief, gcalPush];');
+      ev('whoopMaybeKick = agMaybeAutoRun = agMaybeMorningBrief = gcalPush = function(){};');
       try{ ev('S.predictions = []; _agFgAt = 0;'); ev('agForegroundCheck()'); return ev('S.predictions.length') === preds.length; }
-      finally{ ev('whoopMaybeKick = window.__fgReal[0]; agMaybeAutoRun = window.__fgReal[1]; agMaybeMorningBrief = window.__fgReal[2]; gdocPush = window.__fgReal[3];'); }
+      finally{ ev('whoopMaybeKick = window.__fgReal[0]; agMaybeAutoRun = window.__fgReal[1]; agMaybeMorningBrief = window.__fgReal[2]; gcalPush = window.__fgReal[3];'); }
     })());
     ok('record: the foreground check started no nightly cycle', ev('_agRunning') === false);
 
@@ -11095,10 +10896,10 @@ setTimeout(async () => {
     ev("showExInfo = window.__fwInfo; delete window.__fwInfo; delete window.__fwGot; MODE = 'review'; stopRest(); live = null; clearLiveDraft();");
 
     // --- a backup is his data, not his credentials ---
-    ev("S.settings.apiKey='sk-zz'; S.settings.ghToken='ghp_zz'; S.settings.gistId='gist_zz'; S.settings.gdocUrl='https://zz'; S.settings.gdocSecret='sec_zz';");
+    ev("S.settings.apiKey='sk-zz'; S.settings.ghToken='ghp_zz'; S.settings.gistId='gist_zz'; S.settings.gcalUrl='https://zz'; S.settings.gcalSecret='sec_zz';");
     const exp = ev('exportPayload()');
-    ok('export: no API key, GitHub token, gist id or doc credentials in the file',
-       ['apiKey', 'ghToken', 'gistId', 'gdocUrl', 'gdocSecret'].every(function(k){ return !(k in exp.settings); }), JSON.stringify(Object.keys(exp.settings)));
+    ok('export: no API key, GitHub token, gist id or calendar credentials in the file',
+       ['apiKey', 'ghToken', 'gistId', 'gcalUrl', 'gcalSecret'].every(function(k){ return !(k in exp.settings); }), JSON.stringify(Object.keys(exp.settings)));
     const pushStrips = ev("(function(){ const d = JSON.parse(syncPayload()).data.settings; return Object.keys(S.settings).filter(function(k){ return !(k in d); }); })()");
     ok('export: it leaves out at least everything the sync push leaves out',
        pushStrips.length >= 5 && pushStrips.every(function(k){ return !(k in exp.settings); }), JSON.stringify(pushStrips));
@@ -11107,7 +10908,7 @@ setTimeout(async () => {
     w.__s0exp = exp;
     ev('importApply(JSON.parse(JSON.stringify(window.__s0exp)));');
     ok('import: restoring a clean backup keeps this device connected',
-       ev('S.settings.apiKey') === 'sk-zz' && ev('S.settings.ghToken') === 'ghp_zz' && ev('S.settings.gistId') === 'gist_zz' && ev('S.settings.gdocSecret') === 'sec_zz');
+       ev('S.settings.apiKey') === 'sk-zz' && ev('S.settings.ghToken') === 'ghp_zz' && ev('S.settings.gistId') === 'gist_zz' && ev('S.settings.gcalSecret') === 'sec_zz');
     ok('import: and restores the data', ev('S.logs.length') === exp.logs.length);
     ev("(function(){ const old = JSON.parse(JSON.stringify(window.__s0exp)); old.settings.ghToken = 'ghp_OLD'; importApply(old); })()");
     ok('import: an old backup cannot put back a token that has since been replaced', ev('S.settings.ghToken') === 'ghp_zz');
@@ -14107,14 +13908,14 @@ setTimeout(async () => {
     w.__pgSaved = ev('JSON.stringify(S)');
     w.__pgPref = ev('localStorage.getItem(UI_PREF_KEY)');
     w.__pgRelay = ev('localStorage.getItem(WHOOP_RELAY_KEY)');
-    w.__pgDoc = ev('localStorage.getItem(GDOC_NOTE_KEY)');
-    ev("localStorage.removeItem(UI_PREF_KEY); localStorage.removeItem(WHOOP_RELAY_KEY); localStorage.removeItem(GDOC_NOTE_KEY); subOpen = {};");
-    ev("S.settings.ghToken = ''; S.settings.gistId = ''; S.settings.apiKey = ''; S.settings.gdocUrl = ''; S.settings.gdocSecret = ''; S.settings.spendCap = 20; S.whoop = {};");
+    w.__pgDoc = ev('localStorage.getItem(GCAL_NOTE_KEY)');
+    ev("localStorage.removeItem(UI_PREF_KEY); localStorage.removeItem(WHOOP_RELAY_KEY); localStorage.removeItem(GCAL_NOTE_KEY); subOpen = {};");
+    ev("S.settings.ghToken = ''; S.settings.gistId = ''; S.settings.apiKey = ''; S.settings.gcalUrl = ''; S.settings.gcalSecret = ''; S.settings.spendCap = 20; S.whoop = {};");
     const glance = () => JSON.parse(ev("JSON.stringify(setGlance().map(function(r){ return r.k + '|' + r.tone + '|' + r.line; }))"));
     let g = glance();
-    ok('glance: five rows, in order: sync, WHOOP relay, API key, schedule doc, server (one row: GitHub’s slot check first, else runnerHealth())', g.length === 5 && g.map(x => x.split('|')[0]).join() === 'sync,relay,api,gdoc,server' && g[4] === 'server|off|Needs sync on this device', JSON.stringify(g));
+    ok('glance: five rows, in order: sync, WHOOP relay, API key, calendar, server (one row: GitHub’s slot check first, else runnerHealth())', g.length === 5 && g.map(x => x.split('|')[0]).join() === 'sync,relay,api,gcal,server' && g[4] === 'server|off|Needs sync on this device', JSON.stringify(g));
     ok('glance: a device with nothing connected says so, row by row', g[0] === 'sync|bad|Not connected on this device' && g[1] === 'relay|off|Needs sync on this device' &&
-       g[2] === 'api|warn|Not set on this device, so agents and chat can’t run here' && g[3] === 'gdoc|off|Not set up on this device', JSON.stringify(g));
+       g[2] === 'api|warn|Not set on this device, so agents and chat can’t run here' && g[3] === 'gcal|off|Not set up on this device', JSON.stringify(g));
     ev("S.settings.ghToken = 't'; S.settings.gistId = 'gist0000000000'; S.meta.lastSync = Date.now() - 120000; S.meta.pushedAt = S.meta.changedAt; localStorage.removeItem('ironhub:syncnote');");   // no note from this device yet (V6)
     ok('glance: sync names when it last synced', glance()[0] === 'sync|good|Gist · synced 2m ago', glance()[0]);
     ok('glance: a relay never tested from this device says so', glance()[1] === 'relay|warn|Not tested from this device yet', glance()[1]);
@@ -14135,19 +13936,19 @@ setTimeout(async () => {
     ev("spendMonth = function(){ return 21.5; };");
     ok('glance: at the cap it is red and says so', glance()[2] === 'api|bad|Set on this device · $21.50 of $20, cap reached', glance()[2]);
     ev("spendMonth = window.__pgSM; delete window.__pgSM;");
-    ev("S.settings.gdocUrl = 'https://script.google.com/z/exec'; S.settings.gdocSecret = 's';");
-    ok('glance: a schedule doc set up but not written yet', glance()[3] === 'gdoc|good|Set up, not written yet', glance()[3]);
-    ev("gdocNoteSet({ok: false, sig: '', msg: 'bad secret'});");
-    ok('glance: one that is not updating is red, with why', glance()[3] === 'gdoc|bad|Not updating: bad secret', glance()[3]);
-    ev("gdocNoteSet({ok: true, msg: ''});");
-    ok('glance: and one that is writing', glance()[3] === 'gdoc|good|Writing this week', glance()[3]);
+    ev("S.settings.gcalUrl = 'https://script.google.com/z/exec'; S.settings.gcalSecret = 's';");
+    ok('glance: a calendar connected but not written yet', glance()[3] === 'gcal|warn|Connected, nothing written yet', glance()[3]);
+    ev("gcalNoteSet({ok: false, sig: '', msg: 'bad secret'});");
+    ok('glance: one that is not updating is red, with why', glance()[3] === 'gcal|bad|Not updating: bad secret', glance()[3]);
+    ev("gcalNoteSet({ok: true, first: true, n: 60, msg: ''});");
+    ok('glance: and one that is kept up to date', glance()[3] === 'gcal|good|60 sessions ahead', glance()[3]);
     // --- on the page ---
-    ev("gdocNoteSet({ok: false, sig: '', msg: 'bad secret'}); renderSettings();");
+    ev("gcalNoteSet({ok: false, sig: '', msg: 'bad secret'}); renderSettings();");
     ok('page: the glance comes first, above the four groups', ev("document.querySelector('#settings .set-glance') === document.querySelector('#settings > .set-glance')") &&
        ev("(function(){ var s = document.getElementById('settings'); var gl = s.querySelector('.set-glance'), g1 = s.querySelector(':scope > .sub.grp'); return !!(gl.compareDocumentPosition(g1) & Node.DOCUMENT_POSITION_FOLLOWING); })()"));
     ok('page: a failure shows red while every group is still folded', ev("document.querySelectorAll('#settings > .sub.grp.open').length") === 0 &&
-       ev("document.querySelector('#settings .set-row[data-k=\"gdoc\"] i').getAttribute('style')") === 'background:var(--bad)' &&
-       /Not updating: bad secret/.test(ev("document.querySelector('#settings .set-row[data-k=\"gdoc\"]').textContent")));
+       ev("document.querySelector('#settings .set-row[data-k=\"gcal\"] i').getAttribute('style')") === 'background:var(--bad)' &&
+       /Not updating: bad secret/.test(ev("document.querySelector('#settings .set-row[data-k=\"gcal\"]').textContent")));
     ev("document.querySelector('#settings .set-row[data-k=\"relay\"]').click();");
     const grpState = () => JSON.parse(ev("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('#settings > .sub.grp'), function(x){ return x.classList.contains('open'); }))"));
     ok('page: a row opens the Connections group and only that one, remembered', JSON.stringify(grpState()) === '[false,false,true,false]' && ev("uiPref()['open.settings.connections']") === true, JSON.stringify(grpState()));
@@ -14179,7 +13980,7 @@ setTimeout(async () => {
   } finally {
     ev("if(window.__pgSM){ spendMonth = window.__pgSM; delete window.__pgSM; } if(window.__pgBlk){ mesoActiveStrBlockId = window.__pgBlk; delete window.__pgBlk; } if(window.__pgDA){ deloadActive = window.__pgDA; delete window.__pgDA; }");
     const back = (key, v) => ev(v ? 'localStorage.setItem(' + key + ', ' + JSON.stringify(v) + ')' : 'localStorage.removeItem(' + key + ')');
-    back('UI_PREF_KEY', w.__pgPref); back('WHOOP_RELAY_KEY', w.__pgRelay); back('GDOC_NOTE_KEY', w.__pgDoc);
+    back('UI_PREF_KEY', w.__pgPref); back('WHOOP_RELAY_KEY', w.__pgRelay); back('GCAL_NOTE_KEY', w.__pgDoc);
     delete w.__pgPref; delete w.__pgRelay; delete w.__pgDoc;
     ev("subOpen = {};");
     ev('if(window.__pgSaved){ S = JSON.parse(window.__pgSaved); delete window.__pgSaved; } localStorage.setItem(LS_KEY, JSON.stringify(S));');

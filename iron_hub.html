@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6h">
+<meta name="ironhub-build" content="2026-12-13-v6i">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2999,6 +2999,9 @@ function load(){
                            so this one still goes.
      benchPracticeFreq   — DELTA’s frequency target for it, set through the retired bpFreq fix.
      audit               — the weekly audit's proposals, retired 2026-09-28 (see staleExercises()). */
+/* Settings of a removed feature (V6: the Workout Schedule Doc, which the training calendar replaced). Two of them were a live
+   URL and its secret, so they are cleared at boot AND still kept out of every push and backup: an old backup can hold them. */
+const RETIRED_SETTINGS = ['gdocUrl', 'gdocSecret', 'gdocGym', 'gdocOn'];
 const REMOVED_STATE_KEYS = ['dateOverrides','tempStrengthSplit','tempStrengthWindow','benchPractice','benchPracticeFreq','audit'];
 /* ---- V5 switches (S.overhaul, 2026-11-11) ----
    Each V5 stage sits behind one switch, so a stage can be turned off without a redeploy. A free part is on unless
@@ -3256,6 +3259,8 @@ function pruneRemovedKeys(){
   let hit = false;
   if(!S) return false;
   REMOVED_STATE_KEYS.forEach(k=>{ if(k in S){ delete S[k]; hit = true; } });
+  RETIRED_SETTINGS.forEach(k=>{ if(S.settings && k in S.settings){ delete S.settings[k]; hit = true; } });
+  try{ localStorage.removeItem('ironhub:gdocpush'); }catch(e){}
   /* A bpFreq proposal DELTA raised before the feature came out would still be sitting in the
      queue with an Approve button that can now only fail — agValidateFix() no longer knows the
      type, so approving it would mark the card 'failed' with nothing to explain it. Drop the
@@ -6016,7 +6021,6 @@ function saveToday(){
   const beforePR = snapshotPRs();
   S.logs.push(stampRec({id:Date.now(), date:todayKey(), day:dk, entries}));
   save();
-  try{ gdocPush(); }catch(e){}   // same reason as endLiveSession(): today just turned green
   checkPRs(beforePR);
   todaySwaps = {};
   $('#saveMsg').innerHTML='<span class="ok">✓ Saved. '+entries.length+' exercises logged.</span>';
@@ -8251,10 +8255,9 @@ function syncSeenReset(){ try{ localStorage.removeItem(SYNC_SEEN_KEY); }catch(e)
 function syncPayload(){
   const d = JSON.parse(JSON.stringify(S));
   delete d.settings.ghToken; delete d.settings.gistId; delete d.settings.apiKey; // secrets never leave the device
-  // The schedule doc's web-app URL and shared secret are a credential pair for a live endpoint
-  // that can edit a document. They stay on the device that set them, alongside the tokens above.
-  delete d.settings.gdocUrl; delete d.settings.gdocSecret;
-  delete d.settings.gcalUrl; delete d.settings.gcalSecret;   // V6: the training calendar's pair, for the same reason
+  RETIRED_SETTINGS.forEach(function(k){ delete d.settings[k]; });
+  // The training calendar's web-app URL and secret are a credential pair for a live endpoint: they stay on this device.
+  delete d.settings.gcalUrl; delete d.settings.gcalSecret;
   // WHOOP is cached locally so it survives an offline launch, but the Action owns that file
   // and this app is not a writer of it. Pushing our copy back would duplicate it in the sync
   // payload and let a stale local read outlive the fresh remote one.
@@ -8401,182 +8404,17 @@ function syncFiles(){
   if(dv) files[DISCORD_VIEW_FILE] = dv;
   return files;
 }
-/* ============================================================
-   WORKOUT SCHEDULE DOC — CHARLIE keeps the Google Doc Mark has kept by hand since January
-   ============================================================
-   There is no model call anywhere in here and there never should be. The doc is a restatement
-   of facts the app already holds — what the schedule says, and what was logged against it — so
-   asking Sonnet to write it would cost money nightly to produce something a pure function
-   produces exactly. CHARLIE owns it the way CHARLIE owns the relay warnings: it runs under his
-   name and reports in his log, but the content is computed.
-
-   Nothing here touches S except agLog() on a failure, so it is outside everything agApplyFix()
-   guards, and there is no path by which the doc can change training state — the arrow only
-   points out. Same rule as Discord: a window, not a door.
-
-   The Apps Script half lives in scripts/gdoc/workout-schedule.gs and is pasted into the doc
-   itself; it is never loaded by the app. */
-const GDOC_NOTE_KEY = 'ironhub:gdocpush';   // per device, out of S — see gdocNote()
-const GDOC_GAP = 10*60*1000;                // floor between automatic attempts
-const GDOC_WEEKS = 2;                       // this week + last week, every automatic push
-const GDOC_BACKFILL_WEEKS = 12;
-const GDOC_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const GDOC_DOWS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-
-/* Configured at all? The URL and secret are stripped by syncPayload(), so this is a per-device
-   question with a per-device answer, exactly like the WHOOP relay token. Absent means OFF —
-   never "assume the default is in place", because load() takes a stored settings object
-   wholesale and a field added to DEFAULT_STATE.settings comes back ABSENT on his existing
-   install rather than at its default. Same trap as S.meta. */
-function gdocCfg(){
-  const st = S.settings || {};
-  const url = String(st.gdocUrl||'').trim(), secret = String(st.gdocSecret||'').trim();
-  if(!url || !secret) return null;
-  return {url, secret, gym: String(st.gdocGym||'').trim() || 'VANGUARD', on: st.gdocOn !== false};
-}
-/* Sunday of the calendar week containing dateKey. Deliberately NOT weekStartKey(): that one
-   starts the day after the last scheduled rest day, and in cycle mode is not a 7-day window at
-   all. The doc has run Sunday-to-Saturday since the first entry. Two different questions. */
-function gdocWeekStart(dateKey){
-  const d = new Date(dateKey+'T00:00:00');
-  d.setDate(d.getDate() - d.getDay());
-  return dateKeyOf(d);
-}
-/* "Week of Sep 6-12", and "Week of Aug 30-Sep 5" when the week straddles a month. Three-letter
-   months throughout: the hand-written history spells some months out and abbreviates others,
-   but every recent week abbreviates, and consistency matters more than matching a year of
-   drift. */
-function gdocWeekLabel(sun){
-  const a = new Date(sun+'T00:00:00');
-  const b = new Date(sun+'T00:00:00'); b.setDate(b.getDate()+6);
-  return 'Week of '+GDOC_MONTHS[a.getMonth()]+' '+a.getDate()+'-'+
-    (a.getMonth()===b.getMonth() ? '' : GDOC_MONTHS[b.getMonth()]+' ')+b.getDate();
-}
-/* done    — something was logged that day
-   missed  — a training day already in the past with nothing logged against it
-   pending — today, the future, or a rest day that was genuinely rested
-   Today is never 'missed'. A red mark on a day he may still be about to train is a lie, and it
-   would sit there all afternoon. */
-function gdocStatusFor(dateKey, dayKey){
-  if(S.logs.some(l=>l.date===dateKey)) return 'done';
-  if(dayKey==='REST') return 'pending';
-  return dateKey < todayKey() ? 'missed' : 'pending';
-}
-/* [HOME] only where a logged session actually says so — finishSession() stamps home:true onto
-   the record, so it survives the same-day expiry of S.homeToday and is still readable weeks
-   later. Everything else takes the default gym rather than guessing. */
-function gdocGymFor(dateKey, gym){
-  return S.logs.some(l=>l.date===dateKey && l.home) ? 'HOME' : gym;
-}
-/* One line. plainFrom is the index at which it stops being bold, -1 for all-bold: a rest line
-   in this doc is bold up to the colon and plain after it, and that is worth preserving. */
-function gdocDay(dateKey, gym){
-  const d = new Date(dateKey+'T00:00:00');
-  const prefix = GDOC_DOWS[d.getDay()]+', '+GDOC_MONTHS[d.getMonth()]+' '+d.getDate()+': ';
-  const dk = scheduledDayFor(dateKey);
-  const status = gdocStatusFor(dateKey, dk);
-  if(dk==='REST') return {text: prefix+'Rest', plainFrom: prefix.length, status};
-  // dayName() resolves through activeSplitObj(), so an approved strength block's S1/S2/S3 read
-  // as the names he trained under instead of as keys that mean nothing in a document.
-  return {text: prefix+String(dayName(dk)||dk).toUpperCase()+' ['+gdocGymFor(dateKey, gym)+']',
-          plainFrom: -1, status};
-}
-function gdocWeekModel(sun, gym){
-  const days = [];
-  for(let i=0;i<7;i++) days.push(gdocDay(mesoAddDays(sun, i), gym));
-  return {label: gdocWeekLabel(sun), days};
-}
-/* Oldest week first. A label the doc has never seen is inserted at the TOP, so sending them
-   newest-first would stack them upside down. */
-function gdocPayload(cfg, weeks){
-  const n = Math.max(1, weeks || GDOC_WEEKS);
-  const thisSun = gdocWeekStart(todayKey());
-  const out = [];
-  for(let i=n-1;i>=0;i--) out.push(gdocWeekModel(mesoAddDays(thisSun, -7*i), cfg.gym));
-  return {secret: cfg.secret, weeks: out};
-}
-/* Fingerprint of what would be WRITTEN. The secret is excluded on purpose: rotating it must not
-   force a rewrite of the doc, and it has no business being stored a second time. */
-function gdocSig(payload){
-  const s = JSON.stringify(payload.weeks);
-  let h = 0;
-  for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) | 0;
-  return h+':'+s.length;
-}
-/* Kept in its own localStorage key rather than in S, for the two reasons the WHOOP relay note
-   and the brief trail are: it records what THIS device sent (only one device needs to be
-   configured, and merging two devices' attempts would be meaningless), and a new S.meta field
-   would come back absent on an existing install. */
-function gdocNote(){
-  try{ return JSON.parse(localStorage.getItem(GDOC_NOTE_KEY) || 'null') || {}; }catch(e){ return {}; }
-}
-function gdocNoteSet(o){
-  try{ localStorage.setItem(GDOC_NOTE_KEY, JSON.stringify(Object.assign(gdocNote(), o, {at:Date.now()}))); }catch(e){}
-}
-let _gdocAt = 0;
-let _gdocWarned = '';
-/* opts: {manual:true} to bypass the on/off switch, the throttle and the unchanged-since-last-
-   write check; {weeks:n} to send more than the usual two. Returns true only on a confirmed
-   write. Never throws — a document nicety must not be able to cost a workout. */
-async function gdocPush(opts){
-  opts = opts || {};
-  const cfg = gdocCfg();
-  if(!cfg) return false;
-  if(!cfg.on && !opts.manual) return false;
-  const payload = gdocPayload(cfg, opts.weeks);
-  const sig = gdocSig(payload);
-  if(!opts.manual){
-    const prev = gdocNote();
-    // Only a CONFIRMED write closes the gate. A failed attempt records no signature, so a week
-    // the doc never received is retried rather than assumed delivered.
-    if(prev.ok && prev.sig === sig) return false;
-    if(Date.now() - _gdocAt < GDOC_GAP) return false;
-  }
-  _gdocAt = Date.now();
-  let res, body;
-  try{
-    /* text/plain keeps this a SIMPLE request. An application/json POST triggers a CORS
-       preflight, and an Apps Script web app does not answer OPTIONS — the browser would refuse
-       the send before it ever left the device. The script parses e.postData.contents itself, so
-       the declared type is irrelevant to it. */
-    res = await fetch(cfg.url, {method:'POST', redirect:'follow',
-      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload)});
-    body = await res.text();
-  }catch(e){
-    gdocNoteSet({ok:false, sig:'', msg:'could not reach the script ('+((e && e.message) || 'network error')+')'});
-    return false;
-  }
-  let j = null; try{ j = JSON.parse(body); }catch(e){}
-  if(!res.ok || !j || !j.ok){
-    const msg = (j && j.error) ? String(j.error).slice(0,160) : ('HTTP '+res.status);
-    gdocNoteSet({ok:false, sig:'', msg:msg});
-    /* Once per distinct failure, in the log CHARLIE owns. A doc that quietly stops updating is
-       precisely the failure shape that went unnoticed for days with the WHOOP relay, and the
-       per-device detail is the part that made that one so hard to see. */
-    if(_gdocWarned !== msg){
-      _gdocWarned = msg;
-      agLog('charlie', 'Could not update the Workout Schedule doc: '+msg+'. The weekly schedule '+
-        'is not being written. The web-app URL and secret are per DEVICE — they are never '+
-        'synced — so check Settings › Workout Schedule Doc on this device, and re-deploy the '+
-        'Apps Script as a New version if you edited it.');
-      save(false);
-    }
-    return false;
-  }
-  _gdocWarned = '';
-  gdocNoteSet({ok:true, sig:sig, msg:'', weeks:(j.weeks||[]).join(' · ')});
-  return true;
-}
 /* ===================== TRAINING CALENDAR (V6, his yes 2026-12-13) =====================
    His gym days, weeks or months ahead, in Google Calendar. calDays() is the one list, worked out from scheduledDayFor(),
    so a strength block, a one-week change and a hold are all in it. Two ways out, both a window and not a door:
    - a file he imports (calICS()), which writes nowhere by itself;
-   - the live one, the schedule doc's pattern: a script he deploys in his own account
+   - the live one: a script he deploys in his own account
      (scripts/gcal/training-calendar.gs), which makes its own "Iron Hub" calendar and touches no other.
    CHARLIE runs it by running the schedule: a change he applies from a card reaches the calendar by itself. There is no
    tool that writes to the calendar, nothing reads it, and an event carries a day's name and a time, nothing about him.
+   It replaced the Workout Schedule Doc (his call, 2026-12-13), which wrote this week and last into a Google Doc.
    The URL and secret are per device and never synced. Nothing is sent until his first "Write now" has gone through. */
-const GCAL_NOTE_KEY = 'ironhub:gcalpush', GCAL_RANGES = [30, 90, 180], GCAL_MINS = 75, GCAL_ROUNDS = 8, GCAL_EVERY_MS = 5 * 60000;
+const GCAL_NOTE_KEY = 'ironhub:gcalpush', GCAL_RANGES = [30, 90, 180], GCAL_MINS = 75, GCAL_ROUNDS = 8, GCAL_GAP = 10 * 60000, GCAL_EVERY_MS = 5 * 60000;
 function calRange(){ const v = +uiPref()['cal.days']; return GCAL_RANGES.indexOf(v) >= 0 ? v : 90; }
 function calDayName(d, k){
   try{
@@ -8634,11 +8472,12 @@ async function gcalPush(opts){
   opts = opts || {};
   const cfg = gcalCfg(), prev = gcalNote();
   if(!cfg || _gcalBusy || (!opts.manual && !prev.first)) return false;
-  if(!opts.manual && Date.now() - _gcalAt < GDOC_GAP) return false;
+  if(!opts.manual && Date.now() - _gcalAt < GCAL_GAP) return false;
   const n = calRange(), days = calDays(n), sig = JSON.stringify([todayKey(), n, days]);
   if(!opts.manual && prev.ok && prev.sig === sig) return false;
   _gcalAt = Date.now(); _gcalBusy = true;
   let msg = '', j = null, added = 0, removed = 0;
+  // text/plain keeps this a simple request: an Apps Script web app does not answer a CORS preflight.
   const body = JSON.stringify({secret:cfg.secret, from:todayKey(), to:mesoAddDays(todayKey(), n - 1), days:days});
   try{ for(let round = 0; round < GCAL_ROUNDS; round++){   // the script adds a batch at a time and says how many are left
     j = null;
@@ -8697,52 +8536,6 @@ function gcalCardHTML(){
     (st.gcalUrl && !cfg ? '<p class="small err">That needs a script.google.com address and a secret.</p>' : '')+
     '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="gcalSave()">Save</button><button class="btn ghost sm" onclick="gcalOpen=false;renderSettings()">Cancel</button></div>';
   return h+'</div>';
-}
-function setGdocMsg(t, err){ const el = $('#gdocMsg'); if(el){ el.textContent = t; el.className = err ? 'err' : 'small ok'; } }
-function gdocSaveSettings(){
-  S.settings.gdocUrl = ($('#gdocUrl') ? $('#gdocUrl').value : '').trim();
-  S.settings.gdocSecret = ($('#gdocSecret') ? $('#gdocSecret').value : '').trim();
-  S.settings.gdocGym = (($('#gdocGym') ? $('#gdocGym').value : '').trim() || 'VANGUARD').toUpperCase();
-  // touch+push, not save(false): the gym tag is ordinary synced state and this is a user action,
-  // so a background pull a minute later must not be able to revert it. The URL and secret are
-  // stripped from the payload either way, so nothing secret goes out with it.
-  save();
-  renderSettings();
-  setGdocMsg(gdocCfg() ? '✓ Saved on this device. Hit Test doc to check it.' : 'Both the URL and the secret are needed.', !gdocCfg());
-}
-/* Proves the URL, the secret and the deployment in one round trip without editing the doc. */
-async function gdocTest(){
-  const cfg = gdocCfg();
-  if(!cfg){ setGdocMsg('Paste the web-app URL and the secret first.', true); return; }
-  setGdocMsg('Asking the script…');
-  try{
-    const res = await fetch(cfg.url, {method:'POST', redirect:'follow',
-      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({secret:cfg.secret, ping:true})});
-    const txt = await res.text();
-    let j = null; try{ j = JSON.parse(txt); }catch(e){}
-    if(j && j.ok){ gdocNoteSet({ok:true, sig:'', msg:''}); renderSettings();
-      setGdocMsg('✓ Connected to “'+(j.doc||'the document')+'”. Nothing was changed.'); return; }
-    /* An Apps Script URL that answers with HTML rather than JSON is nearly always the sign-in
-       page, which means the deployment is not set to "Anyone". Say that, rather than dumping a
-       page of markup into a status line. */
-    const msg = (j && j.error) ? j.error
-      : /^\s*</.test(txt) ? 'the script returned a sign-in page — re-deploy with Who has access set to Anyone'
-      : ('HTTP '+res.status);
-    gdocNoteSet({ok:false, sig:'', msg:msg}); renderSettings();
-    setGdocMsg('The script refused it: '+msg, true);
-  }catch(e){ setGdocMsg('Could not reach the script — '+(e.message||'network error')+
-    '. Check the URL ends in /exec.', true); }
-}
-async function gdocRunManual(weeks){
-  if(!gdocCfg()){ setGdocMsg('Paste the web-app URL and the secret first.', true); return; }
-  setGdocMsg(weeks>GDOC_WEEKS ? 'Writing the last '+weeks+' weeks…' : 'Writing this week…');
-  const ok = await gdocPush({manual:true, weeks:weeks});
-  // Re-resolved after the await rather than captured before it: a sync landing mid-request
-  // replaces S wholesale, and anything written through an older reference is silently dropped.
-  save();
-  renderSettings();
-  const n = gdocNote();
-  setGdocMsg(ok ? '✓ Wrote '+(n.weeks||'the schedule')+'.' : (n.msg || 'The write failed.'), !ok);
 }
 function setSyncMsg(t, err){ const el = $('#syncMsg'); if(el){ el.textContent = t; el.className = err ? 'err' : 'small ok'; } }
 function markSynced(){
@@ -9632,12 +9425,12 @@ async function syncPull(force){
   }catch(e){ setSyncMsg(e.message, true); }
 }
 function applyPulled(d, exportedAt){
-  // gdocUrl/gdocSecret are a per-device credential pair, same reasoning as ghToken below --
+  // gcalUrl/gcalSecret are a per-device credential pair, same reasoning as ghToken below --
   // syncPayload() strips them before every push, so d.settings NEVER carries them. Without
   // keeping them here, every pull (including the silent 60s bgSyncTick one) overwrote them
   // with DEFAULT_STATE's empty strings, and Settings looked like it had "reset" on its own.
   const keep = {apiKey:S.settings.apiKey, ghToken:S.settings.ghToken, gistId:S.settings.gistId, autoSync:S.settings.autoSync,
-    gdocUrl:S.settings.gdocUrl, gdocSecret:S.settings.gdocSecret, gcalUrl:S.settings.gcalUrl, gcalSecret:S.settings.gcalSecret};
+    gcalUrl:S.settings.gcalUrl, gcalSecret:S.settings.gcalSecret};
   // A daily gate (agents.lastRun) is far more fragile to a wholesale overwrite than a weekly
   // one (invest.lastAuto): if the incoming snapshot predates today's local run \u2014 entirely
   // possible, since a pull can race a push that hasn't landed on the gist yet \u2014 blindly
@@ -11957,7 +11750,6 @@ function famCopyReply(){
 /* Module-scoped, not on the DOM node: rerenderActive() regenerates the whole active tab
    every 30s and after every sync pull, so a DOM-only toggle would close itself mid-paste. */
 let tokOpen = false;
-let gdocOpen = false;
 /* What each folded Settings group still has to say. A fold must never hide a failure: the WHOOP
    relay lesson was a problem sitting unnoticed for days behind a green dot, so anything broken in
    a group is named in its summary, where it shows whether the group is open or not. */
@@ -11985,8 +11777,7 @@ function settingsSummaries(){
   const rf = syncReady() ? whoopRelayFault(0) : null;
   if(rf) parts.push(bad(rf.reauth ? 'WHOOP needs re-authorizing' : 'WHOOP relay failing'));
   else if(rn && !rn.ok) parts.push(bad(rn.kind === 'run' ? 'WHOOP relay runs are failing' : 'WHOOP relay can\u2019t run from this device'));
-  const gn = gdocNote(), gc = gdocCfg();
-  if(gc && gn && gn.ok === false) parts.push(bad('Schedule doc not updating'));
+  if(gcalCfg() && gcalNote().ok === false) parts.push(bad('Calendar not updating'));
   // The server, as ONE warning (2026-11-09): GitHub's own record of a missed or failed slot (runnerClockFault(), minutes
   // after it happens) outranks the slower autoAt reading (runnerHealth(), 30 hours), which still decides the 9 PM takeover.
   try{
@@ -12002,7 +11793,7 @@ function settingsSummaries(){
 }
 /* ---- Settings in the A x C look (his pick, 2026-10-05) ----
    "Connections at a glance" first: sync, the WHOOP relay, the API key with this month's spend, and
-   the schedule doc, each a dot and a plain line from the same sources settingsSummaries() reads, so a
+   the training calendar, each a dot and a plain line from the same sources settingsSummaries() reads, so a
    failure shows before any group is opened. A row opens the Connections group. Export and Check for
    update sit at the bottom. The four groups are unchanged inside. */
 const SET_TONE = {good:'var(--good)', warn:'var(--warn)', bad:'var(--bad)', off:'var(--dim)'};
@@ -12027,13 +11818,9 @@ function setGlance(){
     rows.push({k:'api', t:'API key', tone: frac >= 1 ? 'bad' : frac >= SPEND_WARN_FRAC ? 'warn' : 'good',
       line:'Set on this device \u00b7 $'+spent.toFixed(2)+' of $'+cap+(frac >= 1 ? ', cap reached' : '')});
   } else rows.push({k:'api', t:'API key', tone:'warn', line:'Not set on this device, so agents and chat can\u2019t run here'});
-  // Schedule doc: per device (its URL and secret never sync).
-  const gc = gdocCfg(), gn = gdocNote();
-  if(!gc) rows.push({k:'gdoc', t:'Schedule doc', tone:'off', line:'Not set up on this device'});
-  else if(gn && gn.ok === false) rows.push({k:'gdoc', t:'Schedule doc', tone:'bad', line:'Not updating'+(gn.msg ? ': '+String(gn.msg).slice(0, 60) : '')});
-  else rows.push({k:'gdoc', t:'Schedule doc', tone:'good', line:gn && gn.ok ? 'Writing this week' : 'Set up, not written yet'});
-  // V6: the training calendar, only once it is connected.
-  if(gcalCfg()){ const cn = gcalNote(); rows.push({k:'gcal', t:'Calendar', tone:cn.ok === false ? 'bad' : cn.first ? 'good' : 'warn', line:cn.ok === false ? 'Not updating: '+String(cn.msg || '').slice(0, 60) : cn.first ? stdPl(cn.n || 0, 'session')+' ahead' : 'Connected, nothing written yet'}); }
+  // The training calendar: per device (its URL and secret never sync).
+  if(!gcalCfg()) rows.push({k:'gcal', t:'Calendar', tone:'off', line:'Not set up on this device'});
+  else { const cn = gcalNote(); rows.push({k:'gcal', t:'Calendar', tone:cn.ok === false ? 'bad' : cn.first ? 'good' : 'warn', line:cn.ok === false ? 'Not updating: '+String(cn.msg || '').slice(0, 60) : cn.first ? stdPl(cn.n || 0, 'session')+' ahead' : 'Connected, nothing written yet'}); }
   // The server, as ONE row (2026-11-09): GitHub's record of a missed or failed slot first (runnerClockCheck(), within
   // minutes), else whether an automatic run has done something lately (runnerHealth(), which also decides 9 PM).
   try{
@@ -12214,7 +12001,6 @@ function renderSettings(){
   }
   html += '<p class="small" id="syncMsg" style="margin-top:8px"></p></div>';
 
-  html += gdocCardHTML();
   try{ html += gcalCardHTML(); }catch(e){ console.warn('training calendar card failed', e); }
   conn += html; html = '';
 
@@ -12235,65 +12021,6 @@ function renderSettings(){
     grp('Connections', 'connections', conn) + grp('App & data', 'app', app)+
     '<div class="set-foot"><button class="btn ghost" onclick="exportData()">Export backup</button>'+
     '<button class="btn ghost" onclick="checkForUpdate(true).then(renderSettings)">Check for update</button></div>';
-}
-/* Rendered as its own card rather than folded into Cloud Sync: it is a different endpoint with
-   a different credential, and the WHOOP relay lesson was that a failure hidden under somebody
-   else's green dot goes unnoticed for days. */
-function gdocCardHTML(){
-  const cfg = gdocCfg();
-  const n = gdocNote();
-  const gym = String((S.settings||{}).gdocGym||'').trim() || 'VANGUARD';
-  let h = '<h2>Workout Schedule Doc</h2><div class="card">';
-  if(cfg){
-    h += '<p class="small">'+(n.ok
-        ? '<span class="ok">● Connected</span>'
-        : (n.msg ? '<span class="err">● Last write failed</span>' : '<span class="ok">● Configured</span>'))+
-      ' · CHARLIE writes this week and last week into the doc whenever something changes.'+
-      (n.at ? ' Last attempt '+new Date(n.at).toLocaleString()+'.' : '')+'</p>'+
-      (n.ok && n.weeks ? '<p class="small" style="color:var(--cyan)">Last wrote: '+esc(n.weeks)+'</p>' : '')+
-      (!n.ok && n.msg ? '<p class="small err">'+esc(n.msg)+'</p>' : '')+
-      '<div class="row" style="margin-top:10px">'+
-      '<div style="flex:none"><button class="btn sm" onclick="gdocRunManual('+GDOC_WEEKS+')">Write now</button></div>'+
-      '<div style="flex:none"><button class="btn sm ghost" onclick="gdocTest()">Test doc</button></div>'+
-      '<div style="flex:none"><button class="btn sm ghost" onclick="gdocRunManual('+GDOC_BACKFILL_WEEKS+')">Backfill '+GDOC_BACKFILL_WEEKS+' weeks</button></div>'+
-      '<div style="flex:none"><button class="btn sm ghost" onclick="gdocOpen=!gdocOpen;renderSettings()">'+
-        (gdocOpen?'Close':'Edit connection')+'</button></div></div>'+
-      '<label style="margin-top:12px;display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">'+
-      '<input type="checkbox" style="width:auto" '+(S.settings.gdocOn!==false?'checked':'')+
-        ' onchange="S.settings.gdocOn=this.checked;save();renderSettings();">'+
-      'Keep the doc up to date automatically</label>'+
-      '<p class="small" style="margin-top:8px">A logged session turns its day <b>green</b>; a training '+
-      'day that passed with nothing logged turns <b>red</b>. Today is never marked red. Weeks you '+
-      'wrote by hand are never touched — only the two most recent are rewritten, and rewriting '+
-      'one with the same content changes nothing.</p>'+
-      // Stated on the connected view, not only inside the edit form: this is the exact shape of
-      // the WHOOP relay failure, where one device worked, the other did not, and nothing on
-      // screen said the setting was per device at all.
-      '<p class="small">Set up on <b>this device</b> only — the URL and secret are never synced, '+
-      'so another device will not write the doc until it is set up there too.</p>';
-  }
-  if(!cfg || gdocOpen){
-    h += (cfg ? '<div style="margin-top:14px;border-top:1px solid var(--line2);padding-top:12px">' : '')+
-      (cfg ? '' : '<p class="small">Let CHARLIE write your weekly schedule into the Google Doc you keep by hand. '+
-        'Iron Hub has no backend, so a small script inside the doc does the editing — '+
-        '<span class="mono">scripts/gdoc/workout-schedule.gs</span> in the repo has the setup, and it '+
-        'takes about two minutes.</p>')+
-      '<label>Apps Script web app URL</label><input id="gdocUrl" placeholder="https://script.google.com/…/exec" value="'+
-        esc((S.settings||{}).gdocUrl||'')+'">'+
-      '<label style="margin-top:10px">Shared secret</label><input type="password" id="gdocSecret" placeholder="the IRONHUB_SECRET script property" value="'+
-        esc((S.settings||{}).gdocSecret||'')+'">'+
-      '<label style="margin-top:10px">Default gym tag</label><input id="gdocGym" placeholder="VANGUARD" value="'+esc(gym)+'">'+
-      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+
-      '<button class="btn sm" onclick="gdocSaveSettings()">Save</button>'+
-      '<button class="btn sm ghost" onclick="gdocTest()">Test doc</button>'+
-      (cfg ? '<button class="btn sm ghost" onclick="gdocOpen=false;renderSettings()">Cancel</button>' : '')+'</div>'+
-      '<p class="small" style="margin-top:8px">The URL and secret stay on <b>this device</b> — they are '+
-      'stripped from every sync, exactly like your GitHub token — so set them up on each device you '+
-      'want writing the doc. Days are tagged <span class="mono">['+esc(gym)+']</span> unless the session '+
-      'was logged in HOME mode, which writes <span class="mono">[HOME]</span>.</p>'+
-      (cfg ? '</div>' : '');
-  }
-  return h + '<p class="small" id="gdocMsg" style="margin-top:8px"></p></div>';
 }
 function setScheduleMode(v){
   scheduleInit();
@@ -12514,10 +12241,10 @@ function addEx(dk){
    leave in Downloads. It now leaves out the same per-device settings syncPayload() keeps off the
    gist, and importData() keeps this device's own values, so restoring a backup does not
    disconnect sync or the agents. */
-const DEVICE_SECRETS = ['apiKey', 'ghToken', 'gistId', 'gdocUrl', 'gdocSecret', 'gcalUrl', 'gcalSecret'];
+const DEVICE_SECRETS = ['apiKey', 'ghToken', 'gistId', 'gcalUrl', 'gcalSecret'];
 function exportPayload(){
   const d = JSON.parse(JSON.stringify(S));
-  if(d.settings) DEVICE_SECRETS.forEach(function(k){ delete d.settings[k]; });
+  if(d.settings) DEVICE_SECRETS.concat(RETIRED_SETTINGS).forEach(function(k){ delete d.settings[k]; });
   return d;
 }
 function exportData(){
@@ -14834,10 +14561,6 @@ function endLiveSession(opts){
   try{ logRec.scheduled = scheduledDayFor(logRec.date); }catch(e){}
   S.logs.push(stampRec(logRec));
   save();
-  // Today just turned green. Waiting for the next foreground check would be correct but slow,
-  // and this is the one moment the doc is guaranteed to be out of date. Fire-and-forget: it
-  // never throws, never renders, and never touches the summary about to be shown.
-  try{ gdocPush(); }catch(e){}
   // compute summary
   const totalSets = entries.reduce((a,e)=>a+e.sets.length,0);
   const totalVol = entries.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(+s.w||0)*(+s.r||0),0),0);
@@ -36953,8 +36676,7 @@ function agForegroundCheck(){
   try{ agMaybeMorningBrief(); }catch(e){}
   // Same reasoning as the three above, and the same reason it is not a new setInterval: on iOS
   // an interval is frozen for as long as the app is backgrounded. Its own gate decides whether
-  // anything actually goes out, and an unchanged week costs nothing.
-  try{ gdocPush(); }catch(e){}
+  // anything actually goes out, and an unchanged schedule costs nothing.
   try{ gcalPush(); }catch(e){}   // V6
   // This week's forecasts for the prediction record. Idempotent, on-device, no API.
   try{ predTick(); }catch(e){}

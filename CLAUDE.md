@@ -39,7 +39,7 @@ Everything else is dev-time or separate, and the app never loads any of it:
 - `clock/`: the server runner's alarm clock, a Cloudflare Worker (`node clock/test_worker.js`). It
   only dispatches `.github/workflows/agents.yml`.
 - `scripts/agents/run.js`: that workflow's runner. It loads `index.html` headless, so it is the
-  app, not a copy of it. `scripts/whoop/`: the WHOOP relay. `scripts/gdoc/`, `scripts/gcal/`: scripts he deploys in his own Google account. `scripts/gist_restore.js`: recovery.
+  app, not a copy of it. `scripts/whoop/`: the WHOOP relay. `scripts/gcal/`: the calendar script he deploys in his own Google account. `scripts/gist_restore.js`: recovery.
 
 ## Deploy workflow
 
@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6172 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6117 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -414,7 +414,8 @@ Each has an entry in HISTORY.md under the same bold phrase.
 - **The relay merges, it does not clobber.** A relay that cannot read its token store fails loudly.
 - **Discord is a window, not a door.** The Worker only reads; `discordView()` builds its file from
   the app's own functions, and it must never cost a sync.
-- **The schedule doc is a window too**, computed, with no model call. A 200 is not a success.
+- **The Workout Schedule Doc is gone** (his call, 2026-12-13, `v6i`): the training calendar replaced it. `RETIRED_SETTINGS`
+  clears its link and secret at boot and keeps them out of every push and backup; keep that list.
 - **The Fuel Planner is on-device, and its food list is not state.** `FOOD_DB` ids are never
   renamed or reused. `S.fuel` holds preferences, not history.
 - **The family pantry check**: everything in a link is untrusted (`famValid()`), the boot never
@@ -1078,7 +1079,7 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - **The calendar is a window, not a door.** `calDays()` is the one list, from `scheduledDayFor()`. An event is a day's name, a date
   and a time: never a weight, a reading or a note. Nothing reads his calendar. CHARLIE manages it by managing the schedule: there
   is no calendar tool, and adding one is a change to agent access (ask).
-- **`gcalPush()` follows the schedule doc's rules** (per-device URL and secret in `DEVICE_SECRETS`, out of `syncPayload()`, kept in
+- **`gcalPush()` is computed, with no model call** (per-device URL and secret in `DEVICE_SECRETS`, out of `syncPayload()`, kept in
   `applyPulled()`; a 200 is not a success), plus two: only a `script.google.com` address, and **nothing is sent until his first
   "Write now" has landed** (`gcalNote().first`; a new address starts again).
 - **The script writes only to the calendar it made, found by its saved id, and only to events it tagged.** A malformed list is
@@ -1094,3 +1095,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 section 10 Checks every other night, no brief on a rest day, the rest nudge, a hold over gym days | built 2026-12-13 (`v6f`), no switch |
 | V6 section 11 Backup status, why this weight, the calls over time, a warm-up his gear can make | built 2026-12-13 (`v6g`), no switch |
 | V6 his answers: a session fitted to his minutes, CHARLIE's suggestion around a trip, the training calendar months ahead | built 2026-12-13 (`v6h`), no switch; the live calendar is off until he connects it |
+| V6 The Workout Schedule Doc removed, replaced by the training calendar | built 2026-12-13 (`v6i`), no switch |

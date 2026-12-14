@@ -349,7 +349,7 @@ pushes. Now:
 | Muscle map data | `bmViewerData()`, `bmStatusFor()`, `bmWeeklyVol()`, `bmTrainedDays()` |
 | 3D viewer | `bm3dInit()`, `bm3dBuild()`, `bm3dApply()`, `bm3dPick()`, `bm3dDispose()`, `bm3dFallback()` |
 | Discord view | `discordView()`, `discordViewFile()`, `syncFiles()`, `DISCORD_VIEW_FILE`; Worker in `discord/src/` |
-| Schedule doc | `gdocWeekModel()`, `gdocDay()`, `gdocStatusFor()`, `gdocPush()`, `gdocCfg()`, `gdocCardHTML()`; Apps Script in `scripts/gdoc/workout-schedule.gs` |
+| Schedule doc (removed 2026-12-13, `v6i`) | `gdocWeekModel()`, `gdocDay()`, `gdocStatusFor()`, `gdocPush()`, `gdocCfg()`, `gdocCardHTML()`; Apps Script in `scripts/gdoc/workout-schedule.gs` |
 
 **Agent system:** four agents — ZULU (lead), CHARLIE (the supervisor: showing up, logging, logistics,
 schedule), DELTA (training), ECHO (nutrition/bodyweight). Model: `claude-sonnet-5`, declared once as
@@ -1974,7 +1974,7 @@ Nothing in the Worker calls Claude. A future command that does must be labeled a
 notes come from `.github/workflows/discord-release.yml`, which fires only when the build marker in
 `index.html` changes, so skipping the bump also skips the announcement.
 
-**The schedule doc is a window too, and a computed one.** CHARLIE writes the weekly schedule into
+**The schedule doc is a window too, and a computed one.** (Removed 2026-12-13, `v6i`; the training calendar replaced it.) CHARLIE writes the weekly schedule into
 the Google Doc Mark has kept by hand since January (`gdocPush()`, nightly-free: it fires from
 `agForegroundCheck()` and after a session is saved). **No model call is involved and none should
 be** — the doc restates what `scheduledDayFor()` says and what `S.logs` holds, which a pure
@@ -4292,3 +4292,16 @@ events and Google is slow at them, so the script adds 40 a request.
 
 Tests: "V6: A SESSION FITTED..." (74 assertions with the script run against a stand-in calendar). 45 mutants, all red. 393 and
 320 measured with no overflow. **The script has not been run against the real Google Calendar**: that needs his account.
+
+### V6: the Workout Schedule Doc removed (2026-12-13, `v6i`)
+
+His words: "disband the google doc workout schedule since that will be replaced with the calender". Out came the `gdoc*`
+functions, the Settings card, the three places that pushed it, its tests and `scripts/gdoc/workout-schedule.gs` (in git history
+up to tag `v6h`). The document itself was not touched: it is his, and nothing writes to it any more. Settings' fourth row and the
+folded warning are the calendar's now.
+
+The link and secret sat in `S.settings` on each device, kept out of the gist by two lines that would have gone with the feature.
+Without `RETIRED_SETTINGS`, a device with an old secret, or an old backup restored later, would have pushed it to the gist.
+
+What the calendar does not carry over: the green and red marks for a day done or missed. The app's own Log and the Showing up
+Standard hold that. Tests: "THE SCHEDULE DOC IS GONE" (6), the Settings checks moved to the calendar; 6 mutants, all red.

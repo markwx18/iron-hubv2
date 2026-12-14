@@ -729,3 +729,8 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Trips**: for a trip with no gym, CHARLIE suggests a session on a rest day just before or just after it. Tap Use it, or ignore it.
 - **Training calendar** (Settings): your gym days in Google Calendar, 1, 3 or 6 months ahead. Download a file, or connect it once
   and it follows every schedule change. It only ever touches its own "Iron Hub" calendar.
+
+## The schedule doc is gone (Dec 13)
+
+- The app no longer writes to your Workout Schedule Google Doc. The training calendar replaces it. The doc itself is untouched.
+- Settings shows the calendar's connection where the doc's used to be.
