@@ -700,3 +700,15 @@ Nothing to turn on. With one experiment running, everything looks and works as i
 - WHOOP only counts once the reading is final.
 
 On your last three months: upper body mostly ideal, hamstrings and quads often low, abs and calves mostly minimal.
+
+## The agents check in every other night (Dec 13)
+
+- **The 9 PM check runs every other night**, on your D2, rest, D5 and rest nights. That way four of your six training mornings
+  get a brief written right after a check. If a check is missed, it runs the next night. "Run cycle now" works any time.
+- **No Daily Brief on rest days.** Train anyway makes it a training day, so that day gets one. "Write it now" still works.
+- **Nothing gets lost in between**: DELTA reads both sessions, and anything that turned red leads the next brief.
+- **Rest nudge**: one quiet line from CHARLIE when a rest runs well past its target. Settings → LIVE feedback turns it off.
+- **Trips and exams**: up to two weeks ahead, the Inbox tells you which planned gym days they cover.
+- Fixed: tapping +15s after the rest timer hit zero froze the clock.
+
+This costs less: about half the nightly calls, and fewer briefs.

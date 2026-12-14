@@ -1,6 +1,7 @@
 # Iron Hub clock
 
-The agents run on a server now, so the 9 PM cycle and the morning brief happen whether or not a device is open,
+The agents run on a server now, so the 9 PM cycle and the morning brief happen whether or not a device is open (since V6 the app runs the
+cycle every other night and writes no brief on a rest day; this clock still starts every slot, and the app decides),
 and the brief's **Reload** works on school Wi-Fi. There are three parts:
 
 - **`.github/workflows/agents.yml`** runs `scripts/agents/run.js`. That script loads `index.html` headless and calls

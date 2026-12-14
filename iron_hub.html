@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6e">
+<meta name="ironhub-build" content="2026-12-13-v6f">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2327,6 +2327,7 @@
   .lv-wake.on{background:color-mix(in srgb, var(--good) 18%, transparent); color:var(--good);}
   span.lv-wake.off{cursor:default; color:var(--dim); background:none;}
   .rt-next{margin-top:12px; font-size:13.5px; color:var(--text); line-height:1.45;}
+  .rt-over{margin-top:8px; font-size:13px; line-height:1.4; color:var(--muted); text-align:center;}
   .lv-quick{display:flex; flex-wrap:wrap; gap:7px; margin:12px 16px 4px;}
   .lv-chip{min-height:40px; padding:8px 13px; border:none; border-radius:12px; background:var(--panel2); color:var(--text);
     font-size:13px; font-weight:600; cursor:pointer;}
@@ -13549,7 +13550,7 @@ function liveMusclesHTML(){
    - The score is computed when read (sessionScore()), never stored, like predResolve(): a stored number would lose
      to an older snapshot on a pull. It feeds nothing: not the agents, the Standards, the engine or the plan.
    ============================================================ */
-const LFB_KEYS = {ghost:'live.ghost', pace:'live.ghostPace', e1rm:'live.e1rm', plan:'live.plan', score:'live.score'};
+const LFB_KEYS = {ghost:'live.ghost', pace:'live.ghostPace', e1rm:'live.e1rm', plan:'live.plan', score:'live.score', rest:'live.restNudge'};
 const LFB_PACE_EVEN_MIN = 2;        // within this many minutes of the last session reads "on its pace"
 const LFB_SPARK_N = 6;              // clean sessions on the e1RM chip's sparkline, before today's point
 const LFB_SCORE_W = {done:50, call:30, eff:20};   // his plan's starting weights (completion, prescription, effort)
@@ -13935,6 +13936,7 @@ function lfbCardHTML(){
     row('ghost', 'Ghost session', 'Each set against the same set in your last normal session of this day.')+
     row('pace', 'Pace line', 'Minutes ahead of or longer than that session. Never a race: rest as long as the set needs.')+
     row('e1rm', 'e1RM chip', 'In the rest card: the set as an estimated 1RM, against your best and last time, with the PR watch.')+
+    row('rest', 'Rest nudge', 'One quiet line from CHARLIE when a rest runs well past its target (about 1.5 times). A clock, not a race.')+
     row('plan', 'Plan of Record line', 'Which of this week’s priorities today’s session counts toward, and after, what it met.')+
     row('score', 'Session score', 'Out of 100 after a session, for following its own plan. On the summary and the Log.')+'</div>';
 }
@@ -14723,8 +14725,23 @@ function startRest(seconds, exIdx){
   mountRestTimer();
 }
 function stopRest(){ if(rest.timer) clearInterval(rest.timer); rest.running=false; rest.timer=null; const slot=document.getElementById('restSlot'); if(slot) slot.innerHTML=''; lfbPrMerge(null); }
-function restTick(){ paintRest(); if(restSecsRemaining()<=0){ clearInterval(rest.timer); rest.timer=null; } }
-function adjustRest(d){ rest.endTime = Math.max(Date.now(), rest.endTime + d*1000); rest.total = Math.max(rest.total, restSecsRemaining()); paintRest(); }
+/* CHARLIE's rest nudge (V6): one quiet line when a rest runs to about REST_OVER_MULT times its target. It is a clock and
+   nothing else: no claim about what a long rest costs, no status colour, nothing written, nothing in the plan changed.
+   The card's own +15s counts as his target. A 1RM test rests long on purpose, so it never shows there. */
+const REST_OVER_MULT = 1.5, REST_OVER_MIN_S = 30;
+function restOverAt(){ return rest.endTime + Math.max(REST_OVER_MIN_S, (REST_OVER_MULT - 1) * rest.total) * 1000; }
+function restNudgeOn(){
+  try{ const ex = live && live.exercises[rest.exIdx]; return lfbOn('rest') && !(ex && ex._1rm); }catch(e){ return false; }
+}
+function restOver(){ return !!(rest.running && restNudgeOn() && Date.now() >= restOverAt()); }
+// The tick stops at zero, or once the nudge is up: it never runs for good.
+function restTick(){ paintRest(); if(restSecsRemaining()<=0 && (!restNudgeOn() || restOver())){ clearInterval(rest.timer); rest.timer=null; } }
+function adjustRest(d){
+  rest.endTime = Math.max(Date.now(), rest.endTime + d*1000); rest.total = Math.max(rest.total, restSecsRemaining());
+  // +15s after zero used to sit frozen: the tick had already stopped.
+  if(rest.running && !rest.timer) rest.timer = setInterval(restTick, 500);
+  paintRest();
+}
 function skipRest(){ stopRest(); }
 document.addEventListener('visibilitychange', function(){ if(!document.hidden && rest.running) paintRest(); });
 function mountRestTimer(){
@@ -14737,6 +14754,7 @@ function mountRestTimer(){
     '</svg><div class="rt-center"><div class="rt-time" id="rtTime">0:00</div><div class="rt-label" id="rtLabel">Rest</div></div></div>'+
     '<div class="rt-btns"><button onclick="adjustRest(-15)">−15s</button><button onclick="adjustRest(15)">+15s</button><button onclick="skipRest()">Skip</button></div>'+
     (function(){ const t = restPreviewText(liveActiveIdx); return t ? '<div class="rt-next" id="rtNext">'+esc(t)+'</div>' : ''; })()+
+    (restNudgeOn() ? '<div class="rt-over" id="rtOver" hidden></div>' : '')+
     lfbChipHTML(rest.exIdx)+'</div>';   // LIVE feedback: '' with its switch off
   lfbPrMerge(rest.exIdx);
   paintRest();
@@ -14770,6 +14788,13 @@ function paintRest(){
   t.textContent = Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   if(secs<=0){ arc.style.stroke='var(--cyan)'; t.style.color='var(--cyan)'; if(l) l.textContent='Ready — go'; }
   else { arc.style.stroke='var(--amber)'; t.style.color='var(--text)'; if(l) l.textContent='Rest'; }
+  const o = document.getElementById('rtOver');
+  if(o){
+    const on = restOver();
+    o.hidden = !on;
+    if(on && !o.textContent) o.textContent = 'CHARLIE · '+(rest.total >= 60 ? Math.round(rest.total / 6) / 10+' min' : rest.total+' s')+' was the target, and you are well past it. Next set when you are ready.';
+    if(!on) o.textContent = '';
+  }
 }
 
 /* ===================== BODY HEATMAP ===================== */
@@ -26799,6 +26824,37 @@ const AG_MAXTOK = 16000;
    another attempt, so a network-only wipeout leaves the daily gate OPEN and the 15-minute
    scheduler picks it up again -- bounded, so a genuinely dead connection cannot loop. */
 const AG_MAX_RETRIES = 3;
+/* The nightly check runs every other night (V6, his call 2026-12-13), counted from a fixed date and never by the day of
+   the month, so the rhythm holds across month ends and both clock changes. A constant and not state: the server and
+   every device on this build agree with nothing to sync. The date puts it on his D2, rest, D5 and rest nights, so four of
+   his six training mornings get a brief written straight after a check.
+   agNightDue() is the one answer to "is tonight a night", asked by both gates. A run night that never ran is caught up on
+   the next one, so a miss costs a day and not four. The clock Worker still starts the job every night, on purpose: the
+   app decides, the monthly review rides that slot, and the missed-slot check needs every slot. */
+const AG_NIGHT_EVERY = 2, AG_NIGHT_ANCHOR = '2026-12-13';
+function agRunNightOn(d){ const k = daysBetween(AG_NIGHT_ANCHOR, d || todayKey()) % AG_NIGHT_EVERY; return k === 0; }
+function agNightDue(d, lastRun){
+  const k = d || todayKey();
+  return agRunNightOn(k) || String(lastRun || '') < mesoAddDays(k, -1);
+}
+/* The next night the check will run, tonight included until it has. */
+function agNextCheck(){
+  const a = agState(), t = todayKey();
+  if(a.lastRun !== t && agNightDue(t, a.lastRun)) return t;
+  let k = mesoAddDays(t, 1);
+  for(let i = 0; i < AG_NIGHT_EVERY && !agRunNightOn(k); i++) k = mesoAddDays(k, 1);
+  return k;
+}
+/* A gate that declines leaves evidence: one line in the feed a night, whichever device or the server got there first. */
+function agNightOffNote(){
+  const a = agState(), t = todayKey();
+  if((a.log || []).some(function(l){ return l && /^No check tonight/.test(l.text || '') && l.at && dateKeyOf(new Date(l.at)) === t; })) return;
+  agLog('zulu', 'No check tonight: the agents check in every other night. Next: '+fmtDate(agNextCheck())+', 9 PM. Run cycle now still works.');
+  save(false);
+}
+/* The brief is written on training days only (his call). The day in force: a strength block, a one-week change and Train
+   anyway all count, through currentDayKey(). */
+function agBriefDayOn(){ return currentDayKey() !== 'REST'; }
 /* True only when the request never completed. callClaude() turns an HTTP error reply into
    'API <status>: ...', so anything carrying a status came BACK and would come back the same
    way -- that is not retryable. A bare fetch() rejection is a TypeError whose wording is
@@ -28823,6 +28879,43 @@ function awayPlanHTML(b, t){
     '<span class="small" style="color:var(--dim);margin-left:8px">One call to ZULU.</span>';
 }
 /* Today, on a held day: "Away, day 2 of 5", and the HOME toggle when there is a gym where he is. */
+/* Holds vs schedule (V6): the planned gym days a trip or exam block covers. The schedule does not move for a hold
+   (scheduledDayFor() does not know holds exist), so this says so ahead of time. Worked out when read; it writes nothing,
+   moves nothing, and no prompt carries it. Sick days are entered as they happen, so they get no warning. */
+const HOLD_WARN_KINDS = ['trip', 'exams'], HOLD_WARN_DAYS = TS_MAX_AHEAD;   // as far ahead as CHARLIE can change a named day
+function holdGymDays(b){
+  const out = [];
+  if(!b || HOLD_WARN_KINDS.indexOf(b.kind) < 0) return out;
+  for(let d = b.from; d <= b.to; d = mesoAddDays(d, 1)){
+    const k = scheduledDayFor(d);
+    if(k && k !== 'REST') out.push({date:d, day:k});
+  }
+  return out;
+}
+function holdGymLine(b){
+  const g = holdGymDays(b);
+  if(!g.length) return '';
+  return 'Covers '+stdPl(g.length, 'planned gym day')+': '+g.slice(0, 6).map(function(x){ return homeShortDate(x.date)+' '+x.day; }).join(', ')+(g.length > 6 ? ' and '+(g.length - 6)+' more' : '')+
+    '. They will not count as misses, and the schedule does not move by itself.';
+}
+function holdNotifItems(){
+  const out = [], t = todayKey();
+  if(!ovOn('holds')) return out;
+  holdBlocks().forEach(function(b){
+    if(!(b.from > t) || daysBetween(t, b.from) > HOLD_WARN_DAYS) return;
+    const g = holdGymDays(b), line = holdGymLine(b);
+    if(!line) return;
+    // The id carries the count, not the day: cleared stays cleared, and a changed schedule asks again.
+    out.push({id:'holdgym:'+b.id+':'+g.length, tone:'var(--warn)', title:HOLD_TITLE[b.kind]+' '+holdSpan(b)+' covers '+stdPl(g.length, 'gym day'),
+      body:line+' To move one, ask CHARLIE for a one-week change.', when:null, go:'holdGo()'});
+  });
+  return out;
+}
+/* Open the block's card. With Organization on it sits inside Today's fold, so the fold is opened first. */
+function holdGo(){
+  try{ setMode('review'); showMainTab('home'); subOpen[subKey('Details & raw data')] = true; renderHome(); }catch(e){}
+  try{ const el = document.getElementById('holdCard'); if(el) smoothScroll(el, 'start'); }catch(e){}
+}
 function holdTodayHTML(){
   const t = todayKey(), b = holdOn(t);
   if(!b) return '';
@@ -28882,6 +28975,7 @@ function holdCardHTML(){
       : 'over · holding through '+homeShortDate(mesoAddDays(b.to, HOLD_AFTER_DAYS));
     h += '<div class="hold-row"><div class="hold-head"><b>'+HOLD_TITLE[b.kind]+' · '+esc(holdSpan(b))+'</b><span class="small">'+esc(when)+'</span></div>'+
       '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
+      (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
       awayPlanHTML(b, t)+
       '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
   });
@@ -29643,6 +29737,11 @@ function agTodaySessionNote(){
   if(tgt && (!l || tgt.id !== l.id))
     out += '\n'+'LAST SESSION, logged after last night’s check ('+fmtDate(tgt.date)+', '+tgt.day+' '+(tgt.dayName||dayName(tgt.day))+
       (tgt.home?' · HOME':'')+(tgt.deload?' · DELOAD':'')+(logOff(tgt)?' · NOT COUNTED (his mark: judge nothing on its weights)':'')+') -- DEBRIEF THIS:\n'+agSessionDetail(tgt);
+  // V6: the check runs every other night, so a session from the night between is read here or nowhere.
+  const y = mesoAddDays(t, -1), since = agState().lastRun;
+  const mid = (since && since < y) ? (S.logs || []).filter(function(x){ return x && x.date === y && x.id !== (tgt || {}).id && x.id !== (l || {}).id; })[0] : null;
+  if(mid) out += '\n'+'ALSO SINCE THE LAST CHECK ('+fmtDate(mid.date)+', '+mid.day+' '+(mid.dayName||dayName(mid.day))+
+      (mid.home?' · HOME':'')+(mid.deload?' · DELOAD':'')+(logOff(mid)?' · NOT COUNTED (his mark: judge nothing on its weights)':'')+') -- no debrief for this one; say so in your summary only if it changed something:\n'+agSessionDetail(mid);
   return out;
 }
 /* One session as DELTA reads it for a debrief: what was prescribed against what was done, how it
@@ -29691,10 +29790,10 @@ function agValidateDebrief(raw, logId){
   const out = {logId:logId, date:lg.date, day:lg.day, well:clip(raw.well), change:clip(raw.change), next:clip(raw.next), at:new Date().toISOString()};
   return (out.well || out.change || out.next) ? out : null;
 }
-/* The debrief worth showing: about a session from today or yesterday. */
+/* The debrief worth showing: about a session from the last two days, since the next one may be two nights away (V6). */
 function agDebriefRecent(){
   const d = agState().debrief;
-  return (d && d.date >= mesoAddDays(todayKey(), -1)) ? d : null;
+  return (d && d.date >= mesoAddDays(todayKey(), -AG_NIGHT_EVERY)) ? d : null;
 }
 /* ---- the roundtable (2026-10-16) ----
    His pick: the agents discuss at no new cost. Each specialist reads what the others (and ZULU) said last night and
@@ -32858,7 +32957,7 @@ function homeBriefHTML(brief){
   if(tr && tr.reason !== 'written'){
     return '<div class="dash-sec">Brief</div>'+
       '<div class="card" style="border-left:3px solid var(--line2)">'+
-      '<p class="small" style="line-height:1.55;color:var(--dim)">No brief yet — '+
+      '<p class="small" style="line-height:1.55;color:var(--dim)">'+(tr.reason === 'none today' ? 'No brief: ' : 'No brief yet — ')+
       esc(tr.reason)+'.'+(tr.detail ? ' '+esc(tr.detail)+'.' : '')+'</p>'+
       '<p class="small" style="color:var(--dim);margin-top:4px">Checked '+tr.n+
       (tr.n===1?' time':' times')+', last at '+esc(new Date(tr.at).toLocaleTimeString())+'.</p>'+
@@ -33146,7 +33245,7 @@ function pwNotifItems(){
   // Last night's cycle never ran. Says why, and runs nothing itself.
   try{
     const a = agState(), y = mesoAddDays(t, -1);
-    if(a.autoRun && a.lastRun && a.lastRun < y && new Date().getHours() < 21){
+    if(a.autoRun && a.lastRun && a.lastRun < y && agNightDue(y, a.lastRun) && new Date().getHours() < 21){
       const paused = (a.log || []).some(function(l){ return l && /cycle is paused/i.test(l.text || '') && l.at && dateKeyOf(new Date(l.at)) === y; });
       out.push({id:'skip:'+y, tone:'var(--warn)', title:'Last night\u2019s check didn\u2019t run',
         body:'The agents\u2019 9 PM cycle didn\u2019t run on '+fmtDate(y)+': '+
@@ -33409,6 +33508,8 @@ function notifItems(){
   try{ pwNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
   // V5 stage 1: a Standard that is amber or red. Worked out here, never stored.
   try{ stdNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
+  // V6: a trip or exams coming up over planned gym days. Worked out here, never stored.
+  try{ holdNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
   // V5 stage 6: a watch that fired, and a coach's watch offer. Worked out here, never stored.
   try{ watchNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
   // V5 stage 7: how last week's Plan of Record came out, for the first days of a week. Worked out here.
@@ -33564,7 +33665,7 @@ const INBOX_TYPES = [
   ['std:', 'Standard'], ['prop:', 'Request'], ['held:', 'Held'], ['qa:', 'Question'], ['swt:', 'Swap trial'], ['exp:', 'Experiment'],
   ['watchoffer:', 'Watch'], ['watchbad:', 'Watch'], ['watch:', 'Watch'], ['plansug:', 'Plan'], ['plan:', 'Plan'], ['flag:', 'Flag'],
   ['fam:', 'Pantry'], ['stock:', 'Stock'], ['fc:', 'Forecast'], ['plateau:', 'Lifts'], ['prf:', 'Lifts'], ['pr:', 'Lifts'], ['brief:', 'Brief'],
-  ['deloadplan:', 'Deload'], ['deload:', 'Deload'], ['skip:', 'Schedule'],
+  ['deloadplan:', 'Deload'], ['deload:', 'Deload'], ['skip:', 'Schedule'], ['holdgym:', 'Schedule'],
   ['letter:', 'Letter'], ['vl:', 'Video'], ['recap:', 'Recap'], ['clock:', 'Server'], ['spend:', 'Spend'], ['water:', 'Water']
 ];
 const INBOX_ASK = ['prop:', 'held:', 'qa:', 'swt:', 'exp:', 'watchoffer:', 'fam:'];   // requests: answered, never cleared
@@ -35591,12 +35692,12 @@ function renderOpsDraw(){
   h += '<div class="ag-bar" style="margin-top:16px">'+
     '<button class="btn sm" onclick="agRunAll(true)"'+(_agRunning?' disabled':'')+'>'+(_agRunning?'Running\u2026':'Run cycle now')+'</button>'+
     '<label class="ag-when" style="display:flex;align-items:center;gap:6px;cursor:pointer">'+
-      '<input type="checkbox" '+(a.autoRun?'checked':'')+' onchange="agState().autoRun=this.checked;save();renderOps()" style="width:auto"> auto-run daily at 9 PM</label>'+
+      '<input type="checkbox" '+(a.autoRun?'checked':'')+' onchange="agState().autoRun=this.checked;save();renderOps()" style="width:auto"> auto-run every other night at 9 PM</label>'+
     '<span class="ag-when" style="margin-left:auto">last cycle: '+(a.lastRunAt?agTimeAgo(a.lastRunAt):'never')+'</span>'+
     // Two schedules now, and they are easy to confuse from the outside: the cycle reviews the
     // day at 9 PM, the brief is written fresh the next morning once WHOOP has reported.
-    '<span class="ag-when" style="flex-basis:100%;color:var(--dim)">Cycle runs at 9 PM. '+
-      'The brief is written separately each morning, once your WHOOP recovery lands.</span></div>';
+    '<span class="ag-when" style="flex-basis:100%;color:var(--dim)">Next check: '+(agNextCheck() === todayKey() ? 'tonight' : esc(fmtDate(agNextCheck())))+', 9 PM. '+
+      'The brief is written separately on training mornings, once your WHOOP recovery lands.</span></div>';
 
   const _brief = agBrief(), _letter = agLetter();
   const _briefToday = agBriefToday();
@@ -35605,7 +35706,7 @@ function renderOpsDraw(){
       '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">'+
       '<b style="color:'+AGENTS.zulu.col+';letter-spacing:.04em">DAILY BRIEF</b>'+
       '<span class="ag-when">'+esc(fmtDate(_brief.date))+
-        (_briefToday?'':' \u00b7 yesterday\u2019s')+'</span>'+
+        (_briefToday?'':_brief.date === mesoAddDays(todayKey(), -1) ? ' \u00b7 yesterday\u2019s' : ' \u00b7 the last one')+'</span>'+
       // Offered on TODAY'S brief too, not only on a stale one. agMaybeMorningBrief() already
       // rewrites a WHOOP-less brief once when recovery lands late, but that is automatic, gated
       // on autoRun, and fires exactly once -- so a brief written before recovery arrived had no
@@ -35635,7 +35736,8 @@ function renderOpsDraw(){
       (briefReloadNote() ? '<p class="small" style="margin-top:6px;color:var(--dim)">'+esc(briefReloadNote())+'</p>' : '')+
       '<p class="ag-empty" style="margin-top:6px">'+
       (_agBriefRunning?'ZULU is writing this morning'+String.fromCharCode(8217)+'s brief'+String.fromCharCode(8230)
-        :'Not written yet today \u2014 it goes out each morning once your WHOOP recovery lands.')+'</p></div>';
+        :!agBriefDayOn() ? 'No brief on a rest day. Write it now still works.'
+        :'Not written yet today \u2014 it goes out on training mornings once your WHOOP recovery lands.')+'</p></div>';
   }
   // V5 stage 8: with Organization on, requests, held requests, the finished trial, experiments, the week's plan and the
   // letter live on Now, Outlook and Library; this view is the coaches themselves. Off, it is exactly as it was.
@@ -35773,7 +35875,7 @@ async function agWriteBrief(manual){
     // V5 stage 1: a Standard that turned red since the last brief leads this one. Read before the request, like the
     // rest of the prompt; empty on every other morning, so the prompt is unchanged. No extra call.
     stdBriefLine()+
-    '\n'+'WHAT THE SPECIALISTS FOUND LAST NIGHT:'+'\n'+(digest.length?digest.join('\n'):'(no cycle ran)')+
+    '\n'+(agRunNightOn(mesoAddDays(todayKey(), -1)) || !agState().lastRun || agState().lastRun >= mesoAddDays(todayKey(), -1) ? 'WHAT THE SPECIALISTS FOUND LAST NIGHT:' : 'WHAT THE SPECIALISTS FOUND AT THEIR LAST CHECK ('+fmtDate(agState().lastRun)+', not last night):')+'\n'+(digest.length?digest.join('\n'):'(no cycle ran)')+
     agBriefDebriefLine()+
     '\n'+'\n'+agBaseContext('zulu');
   const res = await callClaudeWithData(
@@ -35901,6 +36003,9 @@ function agMaybeMorningBrief(confirmed){
   if(_agBriefRunning || _agRunning) return;   // transient, and about to resolve itself
   if(!S.settings.apiKey) return briefNote('no API key is set in Settings');
   { const sb = spendBlock(); if(sb) return briefNote('paused: '+sb, 'raise the cap in Hub › API spend, or tap Write it now'); }
+  // Before everything that could spend, the rescore rewrite included. The reason goes in the public Actions log, so the
+  // word "rest" (his schedule) is only in the detail.
+  if(!agBriefDayOn()) return briefNote('none today', 'It is a rest day, and the brief is written on training days. Write it now still works');
   const b = agBrief();
   const w = S.whoop && S.whoop.recovery;
   const whoopIn = !!(w && w.date === todayKey());
@@ -36068,9 +36173,16 @@ async function runnerTick(mode){
     const lastRun = agState().lastRun;
     await agMaybeAutoRun();
     if(agState().lastRun === todayKey() && lastRun !== todayKey()){ did = 'night'; why = 'ran tonight’s cycle'; }
-    else why = agState().lastRun === todayKey() ? 'tonight’s cycle had already run' : 'the 9 PM gate stayed closed';
+    else why = agState().lastRun === todayKey() ? 'tonight’s cycle had already run'
+      : !agNightDue(todayKey(), agState().lastRun) ? 'not a check night (every other night)' : 'the 9 PM gate stayed closed';
+    // An off night still proves the clock is alive. Without this stamp the 30-hour reading (runnerClockAlive()) would call
+    // a healthy clock dead after an off night and a rest day, and a device would stop leaving 9 PM to the server.
+    if(!did && !agNightDue(todayKey(), agState().lastRun)){
+      const nine = new Date(); nine.setHours(21, 0, 0, 0);
+      if(!(+(agState().runner || {}).autoAt >= nine.getTime())) did = 'off';
+    }
     // The Monthly Review (V5 stage 7, a paid switch, off): once a month, after the night's cycle, on the server only.
-    try{ if(await monthlyMaybe()){ if(!did) did = 'monthly'; why += '; wrote the monthly review'; } }catch(e){}
+    try{ if(await monthlyMaybe()){ if(!did || did === 'off') did = 'monthly'; why += '; wrote the monthly review'; } }catch(e){}
   } else {
     const before = (agBrief() || {}).at || '';
     // confirmed: the pull above is the check agConfirmBriefThenWrite() would make.
@@ -36274,6 +36386,7 @@ function agMaybeAutoRun(){
   if(!S.settings.apiKey) return;
   if(a.lastRun === todayKey()) return;
   if(new Date().getHours() < 21) return;
+  if(!agNightDue(todayKey(), a.lastRun)) return agNightOffNote();
   // The server runs it at 9 PM now (runnerTick()). The device steps in only once the server has had its window.
   if(runnerGraceLeft()) return;
   // At the cap the cycle pauses rather than starting and failing request by request. Not stamped
@@ -36337,6 +36450,7 @@ async function agConfirmGateThenRun(){
     if(!a.autoRun || _agRunning) return;
     if(!S.settings.apiKey) return;
     if(a.lastRun === todayKey()) return;
+    if(!agNightDue(todayKey(), a.lastRun)) return agNightOffNote();   // asked again: the pull can bring last night's run
     // The pull may be what told this device the server exists.
     if(runnerGraceLeft()) return;
     runnerClockNote();

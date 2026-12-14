@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6014 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6058 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -175,6 +175,8 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
 | Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
 | Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()` |
+| The cadence (V6) | `agRunNightOn()`, `agNightDue()`, `agNextCheck()`, `agNightOffNote()`, `agBriefDayOn()` |
+| Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
@@ -206,7 +208,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 **Agent system:** four agents: ZULU (lead), CHARLIE (the supervisor: consistency and overall
 recovery, the schedule and logistics, time in the gym, staying on track), DELTA (training), ECHO
 (nutrition and bodyweight). Model `claude-sonnet-5`,
-declared once as `AI_MODEL`. Nightly at 9 PM the three specialists run **in parallel**, each with
+declared once as `AI_MODEL`. At 9 PM every other night (V6, `agNightDue()`) the three specialists run **in parallel**, each with
 its own prompt and fix shapes, then ZULU runs on their output and writes the Daily Brief. Do not
 add `cache_control` there: nothing could read the cache.
 
@@ -1024,6 +1026,25 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
 - **Traps, lower back and adductors are counted, not judged** (`HM_COUNTED`). Replay the levels before moving a `VZ_*`.
 - The muscle map keeps its own four colours and its own week, so the two can differ.
 
+**Every other night, and training mornings only** (his call, built 2026-12-13, `v6f`; no switch: it lowers spend)
+- **`agNightDue()` is the one answer to "is tonight a check night"**, asked by both gates (`agMaybeAutoRun()`, and again
+  after the pull in `agConfirmGateThenRun()`). Counted from `AG_NIGHT_ANCHOR`, a constant, never the day of the month. A run
+  night that never ran is caught up the next night. "Run cycle now" ignores it.
+- **The clock Worker still starts the job every night. Do not skip slots there**: the app decides, the Monthly Review rides
+  the slot, and the missed-slot check needs them. An off night stamps `runner.autoAt` once (`did:'off'`), or the 30-hour
+  clock reading would call a healthy clock dead.
+- **No automatic brief on a rest day** (`agBriefDayOn()`, through `currentDayKey()`), the rescore rewrite included. The
+  reason it leaves is printed in the public Actions log, so it never says "rest day" there.
+- **A skipped night loses nothing**: the next check reads the session from the night between (`agTodaySessionNote()`), and a
+  red Standard leads the next brief (`stdBriefRows()` compares with the last brief, whatever its date).
+- The suite stubs `agBriefDayOn()` open for the older brief sections (`briefDaysAll()`); a new brief test calls `briefDaysReal()`.
+
+**The rest nudge** (`lfbOn('rest')`, per device, on): one line on the rest card at `REST_OVER_MULT` times the target. A clock
+only: no claim about what a long rest costs, no status colour, nothing written, never on a 1RM test.
+
+**A hold over planned gym days** (`holdNotifItems()`): an Inbox note for a trip or exams up to `HOLD_WARN_DAYS` ahead, and a line
+on the hold's card. It moves nothing, is not a request, and no prompt carries it.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1031,3 +1052,4 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
 | V6 item 3 Rep bands, the band marker and the next weight on LIVE; a 1RM test no longer read as a working set | built 2026-12-13 (`v6c`), the bands off until he turns them on; the test fix has no switch |
 | V6 item 7 Several experiments at once: three at most, never two on one lift, a warning when two touch the same muscle | built 2026-12-13 (`v6d`), no switch |
 | V6 item 2 The volume heatmap: six levels, an ideal zone per muscle that moves with his training, calves and forearms | built 2026-12-13 (`v6e`), no switch |
+| V6 section 10 Checks every other night, no brief on a rest day, the rest nudge, a hold over gym days | built 2026-12-13 (`v6f`), no switch |

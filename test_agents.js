@@ -48,6 +48,12 @@ const call = (fn, ...args) => { w.__a = args; return w.eval(fn + '.apply(null, w
 function orgOff(){ ev("if(!window.__orgReal) window.__orgReal = orgOn; orgOn = function(){ return false; };"); }
 function orgBack(){ ev("if(window.__orgReal){ orgOn = window.__orgReal; delete window.__orgReal; }"); }
 
+/* V6: the brief is written on training days only. The older brief sections run on the real date, so on a rest day every
+   one of them would go red: the day gate is stubbed open for them, and the V6 cadence section tests the real one. */
+function briefDaysAll(){ ev("if(!window.__bdReal) window.__bdReal = agBriefDayOn; agBriefDayOn = function(){ return true; };"); }
+function briefDaysReal(){ ev("if(window.__bdReal){ agBriefDayOn = window.__bdReal; delete window.__bdReal; }"); }
+if(ev("typeof agBriefDayOn") === 'function') briefDaysAll();
+
 /* Freeze the HOUR for one call under test, and hold it frozen until that call is DONE.
    Six copies of this used to live inline, and every one of them restored the real clock on the
    synchronous return -- which is wrong for the two functions it is most used on. Both
@@ -12850,6 +12856,7 @@ setTimeout(async () => {
     ok('notify: nor during a deload', N('deload').length === 0);
     ev("deloadActive = function(){ return false; }; deloadForecast = function(){ return null; };");
     ev("agState().autoRun = true; agState().lastRun = mesoAddDays(todayKey(), -2); agState().log = [];");
+    ev("window.__s5rn = agRunNightOn; agRunNightOn = function(){ return true; };");   // last night was a check night
     n = withHourAt(10, () => N('skip:'));
     ok('notify: a night the cycle never ran says so, and why', n.length === 1 && n[0].id === 'skip:' + T(-1) &&
        /it only runs while the app is open after 9 PM, and it wasn’t\. It runs again tonight, or use Run cycle now in the Hub\.$/.test(n[0].body), JSON.stringify(n));
@@ -12865,6 +12872,7 @@ setTimeout(async () => {
     withHourAt(10, () => ev("notifDismiss('pr:' + todayKey())"));
     const vis = JSON.parse(withHourAt(10, () => ev("JSON.stringify(notifVisible().map(function(i){ return i.id; }))")));
     ok('notify: dismissing one leaves the others', vis.indexOf('pr:' + T(0)) < 0 && vis.some(i => i.indexOf('prf:') === 0) && vis.some(i => i.indexOf('skip:') === 0), JSON.stringify(vis));
+    ev('agRunNightOn = window.__s5rn; delete window.__s5rn;');
     ['dashToday', 'dayCall', 'todayKeyLifts', 'bestE1RM', 'nextPrForecast', 'deloadForecast', 'deloadActive', 'pwRising'].forEach(k => ev(k + " = window.__s5k." + k + ";"));
 
     // --- where it shows: Overload rows, the Hub, and nothing written ---
@@ -20768,7 +20776,7 @@ setTimeout(async () => {
 
     // ---- Settings: the switches are his tap, this device only ----
     ev("localStorage.removeItem(UI_PREF_KEY); renderSettings();");
-    ok('settings: one card, five switches, all on to start', ev("document.querySelectorAll('#lfbCard input[type=checkbox][data-k]').length") === 5 && ev("document.querySelectorAll('#lfbCard input:checked').length") === 5);
+    ok('settings: one card, six switches, all on to start', ev("document.querySelectorAll('#lfbCard input[type=checkbox][data-k]').length") === 6 && ev("document.querySelectorAll('#lfbCard input:checked').length") === 6);
     const sBefore = ev("JSON.stringify(S)");
     ev("(function(){ var b = document.querySelector('#lfbCard input[data-k=\"ghost\"]'); b.checked = false; lfbTap(b); })();");
     ok('settings: a tap turns one off for this device, never in S, and the pace line follows the ghost', ev("uiPref()['live.ghost']") === false && ev("JSON.stringify(S)") === sBefore &&
@@ -22922,6 +22930,109 @@ setTimeout(async () => {
     ok('V6 heatmap section', false, e.stack);
   } finally {
     ev("try{ var g = window.__hzG; todayKey = g.tk; scheduledDayFor = g.sdf; stdRecovery = g.rec; holdOn = g.hold; volZones = g.vz; console.error = g.ce; S = JSON.parse(window.__hzS); delete window.__hzS; delete window.__hzG; delete window.__hzR; delete window.__hzH; }catch(e){}");
+  }
+
+  console.log('\n=== V6: EVERY OTHER NIGHT, NO BRIEF ON A REST DAY, THE REST NUDGE, A HOLD OVER GYM DAYS (2026-12-13) ===');
+  // His plan, section 10. The harness stubs agBriefDayOn() to true for the older sections; the real one is back here.
+  try {
+    briefDaysReal();
+    w.__nzS = ev('JSON.stringify(S)');
+    ev("window.__nzG = {tk: todayKey, all: agRunAll, grace: runnerGraceLeft, sb: spendBlock, sr: syncReady, cdk: currentDayKey, sdf: scheduledDayFor, pull: autoPullOnLoad, mon: monthlyMaybe, save: save, gist: fetchGistData, push: pushUnconfirmedChanges, brief: agRunBrief, rl: renderLive, live: live, mode: MODE, ls: localStorage.getItem('ironhub:brieftrail')};");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const q = s => JSON.stringify(s);
+    const day = d => ev("todayKey = function(){ return '" + d + "'; };");
+    ev("S.settings.apiKey = 'k'; agState().autoRun = true; agState().log = []; runnerGraceLeft = function(){ return 0; }; spendBlock = function(){ return ''; }; syncReady = function(){ return false; }; window.__nzN = 0; agRunAll = async function(m){ window.__nzN++; agState().lastRun = todayKey(); }; window.__nzV = 0; save = function(){ window.__nzV++; };");
+
+    // --- the rhythm ---
+    const on = d => ev("agRunNightOn('" + d + "')");
+    ok('rhythm: every other night from a fixed date, in both directions', on('2026-12-13') && !on('2026-12-14') && on('2026-12-15') && !on('2026-12-12') && on('2026-12-11'));
+    ok('rhythm: it holds across a month end with 31 days, where a day-of-month rule would run twice', on('2026-12-31') && !on('2027-01-01') && on('2027-01-02') && on('2027-01-30') && !on('2027-01-31') && on('2027-02-01'));
+    ok('rhythm: and across both clock changes', (() => { for (const s of ['2026-10-29', '2027-03-11']) { let p = null; for (let i = 0; i < 8; i++) { const v = on(ev("mesoAddDays('" + s + "', " + i + ')')); if (v === p) return false; p = v; } } return true; })());
+    ok('rhythm: on his 8-day order the nights are D2, rest, D5 and rest', (() => { const pat = ['D1', 'D2', 'D3', 'REST', 'D4', 'D5', 'D6', 'REST'], hit = []; for (let i = 0; i < 8; i++) if (on(ev("mesoAddDays('2026-12-18', " + i + ')'))) hit.push(pat[i]); return q(hit) === q(['D2', 'REST', 'D5', 'REST']); })());
+    ok('due: a run night that never ran is caught up on the next one', ev("agNightDue('2026-12-16', '2026-12-13')") === true && ev("agNightDue('2026-12-14', '2026-12-13')") === false && ev("agNightDue('2026-12-16', '2026-12-15')") === false && ev("agNightDue('2026-12-16', '')") === true);
+
+    // --- the device's gate ---
+    const at = (d, last, h) => { day(d); ev("agState().lastRun = '" + last + "'; window.__nzN = 0;"); withHourAt(h || 22, () => ev('agMaybeAutoRun()')); return ev('window.__nzN'); };
+    ok('gate: an off night makes no call', at('2026-12-14', '2026-12-13') === 0);
+    const off = () => J('agState().log').filter(l => /^No check tonight/.test(l.text));
+    ok('gate: it leaves one line saying so and when the next is', off().length === 1 && /Next: .*Dec 15, 9 PM/.test(off()[0].text), q(off()));
+    ev("agState().log.forEach(function(l){ l.at = new Date('2026-12-14T21:05:00').toISOString(); });"); at('2026-12-14', '2026-12-13');
+    ok('gate: and not a second one that night', off().length === 1);
+    ok('gate: the run night runs, and a missed one is caught up', at('2026-12-15', '2026-12-13') === 1 && at('2026-12-16', '2026-12-13') === 1);
+    ok('gate: before 9 PM nothing is said on an off night', (() => { ev('agState().log = [];'); return at('2026-12-14', '2026-12-13', 20) === 0 && off().length === 0; })());
+    // the pull can bring last night's run: the gate is asked again after it
+    day('2026-12-16'); ev("agState().lastRun = '2026-12-12'; window.__nzN = 0; syncReady = function(){ return true; }; pushUnconfirmedChanges = async function(){}; fetchGistData = async function(){ agState().lastRun = '2026-12-15'; return {exportedAt:0}; };");
+    await withHourAt(22, () => ev('agConfirmGateThenRun()'));
+    ok('gate: asked again after the pull, so last night’s run on another device stops tonight’s', ev('window.__nzN') === 0);
+    ev("syncReady = function(){ return false; };");
+    ok('words: the next check is tonight until it has run, then the night after next', (() => { day('2026-12-15'); ev("agState().lastRun = '2026-12-13';"); const a = ev('agNextCheck()'); ev("agState().lastRun = '2026-12-15';"); return a === '2026-12-15' && ev('agNextCheck()') === '2026-12-17'; })());
+
+    // --- the server's tick ---
+    ev("syncReady = function(){ return true; }; autoPullOnLoad = async function(){ return true; }; window.__nzM = 0; monthlyMaybe = async function(){ window.__nzM++; return false; }; agState().log = [];");
+    const tick = async (d, last, stamp) => { day(d); ev("agState().lastRun = '" + last + "'; agState().runner = " + stamp + "; window.__nzN = 0; window.__nzM = 0;"); return await withHourAt(21, () => ev("runnerTick('auto')")); };
+    let r = await tick('2026-12-14', '2026-12-13', '{at:1, did:"night", autoAt:1}');
+    ok('server: an off night pays for nothing, says why without his schedule, and the monthly review still gets its turn', ev('window.__nzN') === 0 && /not a check night/.test(r.why) && !/rest|D\d/i.test(r.why) && ev('window.__nzM') === 1, q(r));
+    ok('server: it still stamps its clock, so a device keeps leaving 9 PM to it', r.did === 'off' && ev('agState().runner.autoAt') > 1);
+    ev('var d9 = new Date(); d9.setHours(21, 0, 5, 0); agState().runner.autoAt = d9.getTime();'); r = await withHourAt(22, () => ev("runnerTick('auto')"));
+    ok('server: once a night, not at every slot', r.did === '', q(r));
+
+    // --- no brief on a rest day ---
+    ev("window.__nzB = 0; agRunBrief = async function(){ window.__nzB++; }; syncReady = function(){ return false; }; agState().brief = null; S.whoop = {recovery:{date:'2026-12-15', score:60}};"); day('2026-12-15');
+    const br = dk => { ev("localStorage.removeItem('ironhub:brieftrail'); currentDayKey = function(){ return '" + dk + "'; }; window.__nzB = 0;"); withHourAt(11, () => ev('agMaybeMorningBrief()')); return ev('window.__nzB'); };
+    ok('brief: none on a rest day', br('REST') === 0);
+    const tr = J('briefTrail()');
+    ok('brief: the trail says why, and the part the public log prints names no rest day', tr && tr.reason === 'none today' && !/rest/i.test(tr.reason) && /rest day/.test(tr.detail), q(tr));
+    ok('brief: Today says it plainly, with the button still there', /No brief: none today\. It is a rest day/.test(ev('homeBriefHTML(null)')) && /Write it now<\/button>/.test(ev('homeBriefHTML(null)')));
+    ok('brief: a training day gets one', br('D4') === 1);
+    ev("agState().brief = {text:'x', date:'2026-12-15', at:new Date().toISOString(), hadWhoop:false};");
+    ok('brief: a rest day does not pay to rewrite one he wrote by hand either', br('REST') === 0); ev('agState().brief = null;');
+    ok('brief: the day is the one in force, so Train anyway and a one-week change count', (() => { ev("currentDayKey = window.__nzG.cdk; scheduledDayFor = function(){ return 'REST'; }; S.overrideDay = null;"); const a = ev('agBriefDayOn()'); ev("S.overrideDay = {date:'2026-12-15', day:'D3'};"); const b = ev('agBriefDayOn()'); ev("S.overrideDay = null; scheduledDayFor = window.__nzG.sdf;"); return a === false && b === true; })());
+    ok('brief: a Standard that turned red on the rest day still leads the next one', (() => { ev("window.__nzT = stdStrictRows; stdStrictRows = function(){ return [{pillar:'show', label:'Showing up', lvl:'red', why:'x'}]; }; agState().brief = {text:'x', date:'2026-12-13', at:'2026-12-13T12:00:00Z', std:[]};"); const n = J('stdBriefRows()').length; ev("stdStrictRows = window.__nzT; delete window.__nzT; agState().brief = null;"); return n === 1; })());
+
+    // --- what the off night would have caught ---
+    ev("S.logs = " + q([{id: 11, date: '2026-12-14', day: 'D4', entries: [{exercise: 'Zz Press', sets: [{w: 100, r: 8, e: 'solid'}]}]}, {id: 12, date: '2026-12-15', day: 'D5', entries: [{exercise: 'Zz Row', sets: [{w: 120, r: 8, e: 'solid'}]}]}]) + "; agState().lastRun = '2026-12-13'; agState().debrief = null;");
+    const nt = ev('agTodaySessionNote()');
+    ok('catch-up: the session from the night between is read too, beside the one being debriefed', /ALSO SINCE THE LAST CHECK .*Zz Press/s.test(nt) && /Zz Row/.test(nt) && (nt.match(/DEBRIEF THIS/g) || []).length === 1, nt.slice(0, 300));
+    ev("agState().lastRun = '2026-12-14';"); ok('catch-up: not when last night’s check already read it', !/ALSO SINCE/.test(ev('agTodaySessionNote()')));
+    ok('catch-up: a debrief stays up until the next check', (() => { ev("agState().debrief = {logId:11, date:'2026-12-13', day:'D4', well:'x'};"); const a = !!ev('agDebriefRecent()'); ev("agState().debrief.date = '2026-12-12';"); const b = !!ev('agDebriefRecent()'); ev('agState().debrief = null;'); return a && !b; })());
+    const skip = last => { ev("agState().lastRun = '" + last + "'; agState().log = [];"); return withHourAt(10, () => J('pwNotifItems()').filter(i => i.id.indexOf('skip:') === 0)).length; };
+    ok('bell: no "didn’t run" after an off night; yes after a run night that never ran', (() => { day('2026-12-15'); const a = skip('2026-12-13'); day('2026-12-16'); return a === 0 && skip('2026-12-13') === 1; })());
+
+    // --- the rest nudge ---
+    ev("S = JSON.parse(window.__nzS); S.split = {D1:{name:'Zz', exercises:[{name:'Zz Press', inc:5}, {name:'Zz Row', inc:5}]}}; S.logs = []; todayKey = window.__nzG.tk; _startLiveNow('D1'); liveActiveIdx = 0; renderLive();");
+    const rOver = secs => { ev('rest.endTime = Date.now() - ' + (secs * 1000) + '; paintRest();'); const el = ev("(document.getElementById('rtOver') || {}).hidden"); return el === false; };
+    ev('startRest(120, 0);');
+    ok('nudge: quiet at the target and for half of it again', rOver(0) === false && rOver(55) === false);
+    ev("window.__nzR = 0; renderLive = function(){ window.__nzR++; }; window.__nzD = document.getElementById('dockW');");
+    ok('nudge: one line past one and a half times, which repaints nothing', rOver(61) === true && /CHARLIE · 2 min was the target/.test(ev("document.getElementById('rtOver').textContent")) && ev('window.__nzR') === 0 && ev("window.__nzD === document.getElementById('dockW')"));
+    ok('nudge: it never says a long rest costs him anything', !/lose|cost|gain|behind|worse|should/i.test(ev("document.getElementById('rtOver').textContent")));
+    ok('nudge: a short rest waits half a minute', (() => { ev('startRest(30, 0);'); return rOver(20) === false && rOver(31) === true; })());
+    ok('nudge: the tick runs on past zero until the line is up, then stops', (() => { ev('startRest(120, 0); rest.endTime = Date.now() - 10000; restTick();'); const a = !!ev('rest.timer'); ev('rest.endTime = Date.now() - 61000; restTick();'); return a && !ev('rest.timer'); })());
+    ok('nudge: +15s after it has stopped starts the countdown again', (() => { ev('adjustRest(15);'); return !!ev('rest.timer') && ev("document.getElementById('rtOver').hidden") === true; })());
+    ok('nudge: never on a 1RM test', (() => { ev('live.exercises[0]._1rm = {}; startRest(120, 0);'); const a = rOver(300); ev('delete live.exercises[0]._1rm;'); return a === false && ev("document.getElementById('rtOver')") === null; })());
+    ok('nudge: its switch off leaves the rest card as it was, tick included', (() => { ev("uiPrefSet('live.restNudge', false); startRest(120, 0);"); const a = rOver(300), b = ev("document.getElementById('rtOver')") === null; ev('rest.endTime = Date.now() - 1000; restTick();'); const c = !ev('rest.timer'); ev("uiPrefSet('live.restNudge', true);"); return !a && b && c; })());
+    ok('nudge: it writes nothing', (() => { const a = ev('JSON.stringify(S) + JSON.stringify(live)'); ev('startRest(120, 0);'); rOver(61); return ev('JSON.stringify(S) + JSON.stringify(live)') === a; })());
+    ev("stopRest(); renderLive = window.__nzG.rl; live = null; S = JSON.parse(window.__nzS); setMode('review');");
+
+    // --- a hold over planned gym days ---
+    ev("S.logs = []; S.meso = {template:null, active:null}; S.schedTemp = []; S.overhaul = {}; S.scheduleMode = 'dow'; S.schedule = {0:'REST', 1:'D1', 2:'D2', 3:'REST', 4:'D4', 5:'D5', 6:'REST'}; S.holds = [{id:'hx1', kind:'trip', from:'2026-12-28', to:'2027-01-01', gym:'none', at:1}];");
+    const hi = () => J('holdNotifItems()');
+    day('2026-12-13'); ok('hold: quiet until it is close enough to do something about', J('holdBlocks()').length === 1 && hi().length === 0, q(J('holdBlocks()')));
+    day('2026-12-14'); let it = hi();
+    ok('hold: two weeks out it names the planned gym days it covers, rest days left out', it.length === 1 && /covers 4 gym days/.test(it[0].title) && /Covers 4 planned gym days: Dec 28 D1, Dec 29 D2, Dec 31 D4, Jan 1 D5\. They will not count as misses/.test(it[0].body), q(it));
+    const id0 = it[0].id; day('2026-12-20');
+    ok('hold: the same id every day, so cleared stays cleared; a changed order asks again', hi()[0].id === id0 && (() => { ev("S.schedule[3] = 'D3';"); const a = hi()[0].id; ev("S.schedule[3] = 'REST';"); return a !== id0; })());
+    ok('hold: in the Inbox it is a routine schedule note he can clear, not a request', (() => { const x = J('inboxItems()').find(i => i.id === id0); return x && x.type === 'Schedule' && x.pri === 2 && !x.ask; })());
+    ok('hold: the card says it too, and nothing is written or moved', (() => { const a = ev('JSON.stringify(S)'), h = ev('holdCardHTML()'); hi(); return /Covers 4 planned gym days/.test(h) && ev('JSON.stringify(S)') === a && ev("scheduledDayFor('2026-12-28')") === 'D1'; })());
+    ok('hold: no prompt carries it', !/planned gym day/.test(ev("agBaseContext('charlie')")) && !/planned gym day/.test(ev("chatContext('charlie')")));
+    ok('hold: its Open tap opens the fold the card is in', (() => { ev("setMode('review'); showMainTab('home'); subOpen = {}; holdGo();"); return !!ev("document.getElementById('holdCard')"); })());
+    day('2026-12-28'); ok('hold: once it has started the warning is gone', hi().length === 0);
+    day('2026-12-20'); ok('hold: sick days, a block of rest days, and the switch off say nothing', (() => { ev("S.holds[0].kind = 'sick';"); const a = hi().length; ev("S.holds[0].kind = 'exams'; S.holds[0].from = S.holds[0].to = '2026-12-30';"); const b = hi().length; ev("S.holds = [{id:'hx2', kind:'exams', from:'2026-12-28', to:'2026-12-29', gym:'none', at:1}];"); const c = hi().length; ev('S.overhaul = {holds:false};'); const d = hi().length; return a === 0 && b === 0 && c === 1 && d === 0; })());
+  } catch (e) {
+    ok('V6 cadence section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__nzG; stopRest(); todayKey = g.tk; agRunAll = g.all; runnerGraceLeft = g.grace; spendBlock = g.sb; syncReady = g.sr; currentDayKey = g.cdk; scheduledDayFor = g.sdf; autoPullOnLoad = g.pull; monthlyMaybe = g.mon; save = g.save; fetchGistData = g.gist; pushUnconfirmedChanges = g.push; agRunBrief = g.brief; renderLive = g.rl; live = g.live; uiPrefSet('live.restNudge', true); if(g.ls) localStorage.setItem('ironhub:brieftrail', g.ls); else localStorage.removeItem('ironhub:brieftrail'); S = JSON.parse(window.__nzS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__nzS); delete window.__nzS; delete window.__nzG; }catch(e){}");
+    briefDaysAll();
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

@@ -4230,3 +4230,25 @@ The blue (`--zone` #3F8FEA) is 4.8:1 on the row and stays apart from warn, bad, 
 it is closest to ECHO's violet, which is not on this card.
 
 Tests: "V6: THE WEEKLY VOLUME HEATMAP" (39 assertions, the first this card has had). 36 mutants, all red. 393 and 320: no overflow.
+
+### V6 stage F: the cadence, the rest nudge, the hold check (2026-12-13, `v6f`)
+
+His plan, section 10. The plan said to change the workflow cron too; there is none. The Cloudflare clock dispatches and the
+app decides, so one function in the app covers the phone, the PC and the server.
+
+Which nights: his order is 8 days long, so a two-day rhythm locks onto it. On D2, rest, D5 and rest nights, four of six
+training-morning briefs follow a check made the night before; on the other nights, two. The anchor (2026-12-13, a rest day on
+his anchor of 2026-10-15) gives the first. A strength block's 5-day rotation drifts across both.
+
+What a skipped night would have lost, and what was done: DELTA debriefed one session, the newest of today and yesterday, so
+the session before it would never have been read; it is now in the prompt as its own section, without a second debrief card.
+The "last night's check didn't run" bell item would have fired every other morning. The server's clock reading (30 hours since
+it last did something) would have failed after an off night and a rest day, which would have sent 9 PM back to the devices.
+The Sunday letter is now written on Sunday or Monday, whichever is a check night.
+
+The rest card had a bug found on the way: +15s after zero set a time that never counted down, because the tick had stopped.
+
+Cost: four calls every other night instead of every night, and no brief on two days in eight. The extra session section is a
+few hundred characters on the nights it appears.
+
+Tests: "V6: EVERY OTHER NIGHT..." (44 assertions). 36 mutants, all red. Three older assertions pinned, one count changed.
