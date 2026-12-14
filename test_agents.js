@@ -22819,6 +22819,111 @@ setTimeout(async () => {
        " S = JSON.parse(window.__mxS); try{ setMode(g.mode); showMainTab(g.tab); }catch(e2){} S = JSON.parse(window.__mxS); delete window.__mxS; delete window.__mxG; delete window.__mxC; delete window.__mxSv; delete window.__mxL; }catch(e){}");
   }
 
+  console.log('\n=== V6: THE WEEKLY VOLUME HEATMAP: SIX LEVELS, AN IDEAL ZONE PER MUSCLE, THE REASON BESIDE IT (2026-12-13) ===');
+  // His plan, item 2. Read-only and free. The clock is pinned to 2026-12-14; the week is 7 days (weekday schedule).
+  try {
+    w.__hzS = ev('JSON.stringify(S)');
+    ev("window.__hzG = {tk: todayKey, sdf: scheduledDayFor, rec: stdRecovery, hold: holdOn, vz: volZones, ce: console.error};");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const q = s => JSON.stringify(s);
+    const T = '2026-12-14', D = n => ev("mesoAddDays('2026-12-14', " + (-n) + ')');
+    ev("todayKey = function(){ return '2026-12-14'; }; scheduledDayFor = function(){ return 'D1'; }; holdOn = function(d){ return window.__hzH ? window.__hzH.indexOf(d) >= 0 : null; }; window.__hzR = {days:0, under:0}; stdRecovery = function(){ return window.__hzR; };" +
+       "S.scheduleMode = 'dow'; S.schedule = {0:'D1',1:'D1',2:'D1',3:'D1',4:'D1',5:'D1',6:'D1'}; S.practice = []; S.readiness = []; S.holds = []; S.meso = {template:null, active:null};");
+    // Rotations ending yesterday (Dec 13), then 7 days each. Uneven on purpose: 12, 9, 15 chest sets before this one.
+    let id = 1765000000000;
+    const log = (ago, ents, more) => Object.assign({id: id += 1000, date: D(ago), day: 'D1', entries: ents.map(e => ({exercise: e[0], sets: Array.from({length: e[1]}, (_, i) => ({w: 100, r: 10 - i % 3, e: 'solid'}))}))}, more || {});
+    const past = [log(9, [['Cable Fly', 7], ['Leg Press', 4]]), log(12, [['Cable Fly', 5]]), log(17, [['Cable Fly', 9], ['Leg Press', 6]]), log(24, [['Cable Fly', 8], ['Cable Fly', 7], ['Leg Press', 3]])];
+    const set = (cur, pst) => ev('S.logs = ' + q((pst || past).concat(cur)) + ';');
+    const row = g => J("volZones('2026-12-14')").rows.find(r => r.g === g);
+
+    // --- who gets the credit ---
+    const m = n => J('hmMusclesFor(' + q(n) + ')');
+    ok('credit: a calf raise is calves, in his spelling too, and never chest or quads', ['Calve Raises', 'Seated Calve Raises', 'Standing Calf Raise', 'Calf Press', 'Leg Press Calf Raise'].every(n => q(m(n)) === q({p: ['Calves'], s: []})), q(['Calve Raises', 'Calf Press'].map(m)));
+    ok('credit: wrist work is forearms; a hammer or reverse curl is biceps with half to forearms', q(m('Reverse Barbell Wrist Curl')) === q({p: ['Forearms'], s: []}) && ['Hammer Curl', 'Reverse EZ Bar Curl'].every(n => q(m(n)) === q({p: ['Biceps'], s: ['Forearms']})) && q(m('Cable Curl')) === q({p: ['Biceps'], s: []}));
+    ok('credit: a shrug is traps; "Trap Bar Deadlift" is not', q(m('Dumbbell Shrug')) === q({p: ['Traps'], s: []}) && m('Trap Bar Deadlift').p.indexOf('Traps') < 0 && m('Trap Bar Deadlift').s.indexOf('Lower Back') >= 0);
+    ok('credit: rows give half to traps, a hinge half to the lower back, a squat half to the adductors', m('Cable Row').s.indexOf('Traps') >= 0 && m('Romanian Deadlift').s.indexOf('Lower Back') >= 0 && m('Barbell Back Squat').s.indexOf('Adductors') >= 0 && m('Lat Pulldown').s.indexOf('Traps') < 0);
+    ok('credit: an adductor machine is adductors; his combined machine keeps glutes and gives half', q(m('Hip Adductor Machine').p) === q(['Adductors']) && q(m('Abductor/Adductor Machine')) === q({p: ['Glutes'], s: ['Adductors']}));
+    ok('credit: "Plate Loaded Chest Press" and "Upright Row" read right', q(m('Plate Loaded Chest Press')) === q({p: ['Chest'], s: ['Triceps']}) && q(m('Upright Row').p) === q(['Shoulders']));
+    ok('credit: the shared map is untouched, so the engine, the Selector and the pain rules read what they read', q(J("musclesFor('Calve Raises')")) === q({p: [], s: []}) && q(J('MUSCLE_GROUPS')) === q(['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Abs']) && m('Hammer Curl') && q(J("musclesFor('Hammer Curl')")) === q({p: ['Biceps'], s: []}));
+    set([log(3, [['Barbell Bench Press', 4], ['Cable Row', 3], ['Barbell Back Squat', 5]])]);
+    ok('credit: the nine old groups count what weeklyVolumeByGroup() counts over the same days', (() => { const a = J("hmVolume('" + D(7) + "','" + D(1) + "')"), b = J("weeklyVolumeByGroup('" + D(7) + "','" + D(1) + "')"); return Object.keys(b).every(g => a[g] === b[g]) && a.Chest === 4; })());
+
+    ev("S.practice = [{id:'zp1', date:'" + D(2) + "', lift:'Barbell Bench Press', sets:[{w:100, r:5}, {w:100, r:5}]}];");
+    ok('credit: Bench Practice is load, so it counts here as it always has', J("hmVolume('" + D(7) + "','" + D(1) + "')").Chest === 6); ev('S.practice = [];');
+
+    // --- the window ---
+    ok('window: one full rotation, ending yesterday while today is still to train', (() => { const x = J("hmWindow('2026-12-14', 0)"); return x.from === D(7) && x.to === D(1) && x.n === 7; })());
+    set([log(0, [['Cable Fly', 3]])]);
+    ok('window: once today is logged it ends today', J("hmWindow('2026-12-14', 0)").to === T && J("hmWindow('2026-12-14', 1)").to === D(7));
+    set([]); ev("scheduledDayFor = function(){ return 'REST'; };");
+    ok('window: a rest day ends today', J("hmWindow('2026-12-14', 0)").to === T); ev("scheduledDayFor = function(){ return 'D1'; };");
+
+    // --- the zone ---
+    set([log(2, [['Cable Fly', 13]])]);
+    let r = row('Chest');
+    ok('zone: the top sits a fifth over his usual, inside the guide, and says so', r.usual === 12 && r.lo === 10 && r.hi === 14 && r.lvl === 'ideal' && /^top held near your usual 12$/.test(r.why.join()), q(r));
+    const p2 = [log(9, [['Cable Fly', 17]]), log(16, [['Cable Fly', 13]]), log(23, [['Cable Fly', 15]])];
+    set([log(2, [['Cable Fly', 13]])], p2); r = row('Chest');
+    ok('zone: it moves with the rotations behind it', r.usual === 15 && r.hi === 18 && r.lo === 10, q(r));
+    set([log(2, [['Cable Fly', 22]])], [log(9, [['Cable Fly', 27]]), log(16, [['Cable Fly', 24]]), log(23, [['Cable Fly', 25]])]); r = row('Chest');
+    ok('zone: nothing raises it past the guide, and a usual above it is said', r.hi === 20 && r.lvl === 'high' && /above the guide/.test(r.why.join()), q(r));
+    r = row('Calves'); ok('zone: a small muscle starts from the lower line', r.lo === 6 && r.hi === 10 && r.lvl === 'untouched' && /^you usually do 0, so the top is kept low$/.test(r.why.join()), q(r));
+    set([log(2, [['Cable Fly', 13]])], [past[0]]); r = row('Chest');
+    ok('zone: under two ordinary rotations there is no usual, so the guide stands alone', r.usual === null && r.hi === 20 && r.why.length === 0, q(r));
+    const lv = n => { set(n ? [log(2, [['Cable Fly', n]])] : [], p2); return row('Chest').lvl; };
+    ok('levels: each starts and ends where the zone says (10 to 18)', q([0, 4, 5, 9, 10, 18, 19, 22, 23].map(lv)) === q(['untouched', 'minimal', 'low', 'low', 'ideal', 'ideal', 'high', 'high', 'over']), q([0, 4, 5, 9, 10, 18, 19, 22, 23].map(lv)));
+
+    // --- recovery ---
+    set([log(2, [['Cable Fly', 13]])], p2);
+    ev('window.__hzR = {days:6, under:3};'); r = row('Chest');
+    ok('recovery: three days well under his usual bring the whole zone down, with the count', r.hi === 15 && r.lo === 9 && /recovery low on 3 of 6 days: zone lowered/.test(r.why[0]), q(r));
+    ev('window.__hzR = {days:6, under:2};'); ok('recovery: two do not', row('Chest').hi === 18);
+    ev('window.__hzR = {days:3, under:3};'); ok('recovery: too few readings is not used, and the card says so', row('Chest').hi === 18 && /Too few recovery readings/.test(ev('heatmapHTML()')));
+    ev("S.readiness = [{date:'" + D(1) + "', tier:'low', sore:'beat up', energy:'low'}, {date:'" + D(2) + "', tier:'low', sore:'beat up', energy:'low'}, {date:'" + D(3) + "', tier:'low', partial:true}];"); r = row('Chest');
+    ok('recovery: with no WHOOP his check-ins are read, and a sleep log is not one', r.hi === 15 && /^2 low check-ins in 7 days: zone lowered/.test(r.why[0]), q(r));
+    ev('window.__hzR = {days:6, under:0};'); ok('recovery: WHOOP leads when it can be read', row('Chest').hi === 18);
+    // the real Recovery read, with a reading that is not final yet
+    ev("S.readiness = []; stdRecovery = window.__hzG.rec; window.__hzW = S.whoop; window.__hzP = whoopProvisional; S.whoop = {recovery:{date:'2026-12-14', score:20}, history:[]}; for(var i = 1; i <= 30; i++) S.whoop.history.push({date:mesoAddDays('2026-12-14', -i), recovery:(i === 1 || i === 2) ? 22 : 62 + (i % 5)});");
+    ev('whoopProvisional = function(){ return true; };'); const pv = row('Chest').hi; ev('whoopProvisional = function(){ return false; };'); const fn = row('Chest').hi;
+    ok('recovery: today’s WHOOP reading counts only once it is final', pv === 18 && fn === 15, q([pv, fn]));
+    ev("S.whoop = window.__hzW; whoopProvisional = window.__hzP; delete window.__hzW; delete window.__hzP; stdRecovery = function(){ return window.__hzR; }; window.__hzR = {days:0, under:0};");
+
+    // --- a long gap ---
+    const p3 = [log(12, [['Cable Fly', 15]]), log(16, [['Cable Fly', 15]]), log(23, [['Cable Fly', 15]])];
+    set([log(2, [['Cable Row', 4]])], p3); r = row('Chest');
+    ok('gap: a muscle not trained for ten days or more is eased back in, with the days', r.hi === 15 && /for 11 days: zone lowered to ease back in/.test(r.why[0]), q(r));
+    set([log(2, [['Cable Row', 4]])], p2); ok('gap: eight days is not a gap', !/ease back in/.test(row('Chest').why.join()));
+    set([log(2, [['Cable Row', 4]])], p3.concat([log(60, [['Reverse Barbell Wrist Curl', 3]])])); ok('gap: one he stopped training weeks ago is not "coming back"', !/ease back in/.test(row('Forearms').why.join()), q(row('Forearms')));
+    ok('property: over every input the zone never passes the guide and is never thinner than four sets', (() => { for (const R of [{days: 0, under: 0}, {days: 7, under: 6}]) for (const P of [p2, p3, past, []]) { ev('window.__hzR = ' + q(R) + ';'); set([log(2, [['Cable Fly', 6], ['Barbell Back Squat', 3]])], P);
+      if (!J("volZones('2026-12-14')").rows.every(x => x.hi <= 20 && x.lo <= 10 && x.hi - x.lo >= 4)) return false; } ev('window.__hzR = {days:0, under:0};'); return true; })());
+
+    // --- when it does not judge ---
+    set([log(2, [['Cable Fly', 13]], {deload: true})], p2); let z = J("volZones('2026-12-14')");
+    ok('a deload in the window: the sets are shown, no muscle is judged', z.judged === false && z.rows.every(x => x.lvl === null) && z.rows[0].sets === 13 && /deload/i.test(z.note) && /not judged/.test(ev('heatmapHTML()')));
+    set([log(2, [['Cable Fly', 13]])], [p2[0], Object.assign({}, p2[1], {deload: true}), p2[2]]);
+    ok('a deload behind it is not part of his usual', row('Chest').usual === 16, q(row('Chest')));
+    set([log(2, [['Cable Fly', 13]])], p2); ev("window.__hzH = ['" + D(4) + "'];"); z = J("volZones('2026-12-14')");
+    ok('held days in the window: not judged, and it says why', z.judged === false && /held days/.test(z.note));
+    ev("window.__hzH = ['" + D(17) + "'];"); ok('held days behind it are not part of his usual', row('Chest').usual === 16 && row('Chest').lvl === 'ideal', q(row('Chest'))); ev('window.__hzH = null;');
+
+    // --- the card ---
+    const s0 = ev('JSON.stringify(S)'), h = ev('heatmapHTML()');
+    ok('card: it writes nothing', ev('JSON.stringify(S)') === s0);
+    ok('card: the heading still opens with the words the depth table files it by', /^<h2>Weekly Volume/.test(h) && ev("DEPTH_TAGS.progress.some(function(d){ return d.h && d.h.test('Weekly Volume Heatmap'); })") === true);
+    ok('card: eleven muscles judged, three counted, calves and forearms among them', (h.match(/data-hm="/g) || []).length === 11 && /data-hm="Calves"/.test(h) && /data-hm="Forearms"/.test(h) && (h.match(/hm-cnt/g) || []).length === 3);
+    const chest = h.slice(h.indexOf('data-hm="Chest"'), h.indexOf('data-hm="Back"'));
+    ok('card: the zone is drawn on the bar where the numbers say, beside its level in words and its reason', /<span class="hm-l ideal">ideal<\/span>/.test(chest) && /Ideal 10–18 · top held near your usual 15/.test(chest) && (() => { const a = chest.match(/<u style="left:([\d.]+)%;width:([\d.]+)%"/), b = chest.match(/<i style="width:([\d.]+)%"/); return a && b && +b[1] > +a[1] && +b[1] < +a[1] + +a[2]; })(), chest.slice(0, 400));
+    ok('card: no level names a colour', !/\b(red|green|yellow|amber|blue)\b/i.test(q(J('VZ_LEVELS'))));
+    ev('volZones = function(){ throw new Error("x"); }; console.error = function(){};');
+    ok('card: if it cannot be worked out it says so, and judges nothing', /could not be worked out/.test(ev('heatmapHTML()')) && /data-fail/.test(ev('heatmapHTML()')) && !/hm-row/.test(ev('heatmapHTML()')));
+    ev('volZones = window.__hzG.vz; console.error = window.__hzG.ce;');
+    ok('cost: no prompt and no data tool reads it', !/hmVolume|volZones/.test(ev('agBaseContext.toString() + weeklyVolumeByGroup.toString() + chatContext.toString()')));
+  } catch (e) {
+    ok('V6 heatmap section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__hzG; todayKey = g.tk; scheduledDayFor = g.sdf; stdRecovery = g.rec; holdOn = g.hold; volZones = g.vz; console.error = g.ce; S = JSON.parse(window.__hzS); delete window.__hzS; delete window.__hzG; delete window.__hzR; delete window.__hzH; }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

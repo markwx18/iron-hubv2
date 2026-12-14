@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 5975 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6014 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -174,6 +174,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
 | Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
+| Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
@@ -1009,9 +1010,24 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
 - **An overlap (same muscle, or a whole-session test beside another) is a warning, never a refusal** (`expOverlapNote()`).
 - With one running the agents read the same line as before; the menu is now offered while a slot is free.
 
+**The weekly volume heatmap** (built 2026-12-13, `v6e`; no switch: read-only, free, and no prompt reads it)
+- **`volZones()` is the one result**: worked out when read, never stored. Six levels (`VZ_LEVELS`), each a word; the ideal
+  zone is drawn in `--zone` blue and never without the word. A read that throws says so and judges nothing.
+- **`HM_GROUPS` is the heatmap's own list. Never extend `MUSCLE_GROUPS`** (a nightly prompt, a data tool, the split
+  generator), and never change `musclesFor()` for it (the pain rules read it). `HM_FINE` adds calves, forearms, traps,
+  lower back and adductors from the app's own `LIFT_FACTS`, every token anchored; his split spells it "Calve".
+- **An input only lowers a zone or leaves it**, never above the guide: his usual (`VZ_BACK` ordinary rotations, a deload or
+  held one left out), recovery (`stdRecovery()`, so a provisional WHOOP reading never counts; check-ins when there is no
+  WHOOP), a gap of `VZ_GAP_DAYS` to `VZ_GAP_MAX` days.
+- It judges a full rotation ending today (yesterday until today is logged), so a new week never starts at "untouched". A
+  deload or held days in it: the sets are shown, nothing is judged.
+- **Traps, lower back and adductors are counted, not judged** (`HM_COUNTED`). Replay the levels before moving a `VZ_*`.
+- The muscle map keeps its own four colours and its own week, so the two can differ.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
 | V6 items 1, 5, 6 The experiment chip clear of the plateau chips; CHARLIE's remit without the start-time read; one key for the chest-fly machine | built 2026-12-13 (`v6b`), no switch |
 | V6 item 3 Rep bands, the band marker and the next weight on LIVE; a 1RM test no longer read as a working set | built 2026-12-13 (`v6c`), the bands off until he turns them on; the test fix has no switch |
 | V6 item 7 Several experiments at once: three at most, never two on one lift, a warning when two touch the same muscle | built 2026-12-13 (`v6d`), no switch |
+| V6 item 2 The volume heatmap: six levels, an ideal zone per muscle that moves with his training, calves and forearms | built 2026-12-13 (`v6e`), no switch |

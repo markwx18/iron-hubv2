@@ -4206,3 +4206,27 @@ Cost: no call, tool or fix type. On nights with one or two running, DELTA's and 
 
 Tests: "V6: SEVERAL EXPERIMENTS AT ONCE" (48 assertions, the clock pinned), and three older assertions moved from "one at a
 time" to the new rules. 46 mutants, all red. Layout at 393 and 320 with three running: no overflow.
+
+### V6 stage E: the weekly volume heatmap (2026-12-13, `v6e`)
+
+His plan, item 2. The plan pointed at the fine muscle list near line 14006, but that belongs to the muscle map and only
+relabels the nine broad numbers; calves and forearms had no sets of their own anywhere ("Calve Raises" counted nowhere, "Calf
+Press" as chest). The heatmap got its own list and its own small credit table on top of `musclesFor()`, which was left alone
+because the Selector's scores and the sharp-pain rule read it. So "Calf Press" is still chest to the rest of the app; he has
+never logged one.
+
+The old number was the rotation so far, which read "untouched" for everything on day one. It is now the last full rotation.
+
+Replayed over the 91 days to 2026-12-04 (81 judged, 10 not: deloads). Days at each level, untouched / minimal / low / ideal
+/ high / over: Chest 0 1 0 70 8 2, Back 0 0 9 68 4 0, Shoulders 0 0 2 79 0 0, Biceps 0 0 8 68 5 0, Triceps 0 1 1 73 6 0,
+Forearms 2 79 0 0 0 0, Abs 18 36 27 0 0 0, Quads 0 7 36 38 0 0, Hamstrings 0 5 48 28 0 0, Glutes 0 0 18 45 17 1, Calves 13
+62 6 0 0 0. The export carries no WHOOP, so recovery came from check-ins and never lowered a zone in that window.
+
+**That replay is why the over-level response (plan section 8) was not built**: "over" showed on 3 muscle-days in 81 days and
+never for a week, so the offer would never have appeared.
+
+The guide numbers (10 to 20 sets a week, from 6 for abs, calves and forearms) are the ones the old card printed and coloured by.
+The blue (`--zone` #3F8FEA) is 4.8:1 on the row and stays apart from warn, bad, amber and good under protan and deutan vision;
+it is closest to ECHO's violet, which is not on this card.
+
+Tests: "V6: THE WEEKLY VOLUME HEATMAP" (39 assertions, the first this card has had). 36 mutants, all red. 393 and 320: no overflow.

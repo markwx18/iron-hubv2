@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6d">
+<meta name="ironhub-build" content="2026-12-13-v6e">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,6 +25,7 @@
     --cyan:#54C2A4; --cyan-dim:#2E5E52;
     --red:#D2476B; --red-dim:#5E2436;
     --violet:#B79BFF; --violet-dim:#4b3f78;
+    --zone:#3F8FEA;   /* the ideal zone on the volume heatmap (V6). Never without its word. */
     --text:#F4EADF; --muted:#BCAB9B; --dim:#978779;
     --good:#54C2A4; --warn:#E9B44C; --bad:#D2476B;
     /* --card and --bg were read by the agent cards but never defined, so those cards drew with
@@ -149,13 +150,22 @@
   .setrow .eff{font-family:var(--mono); font-size:11px; padding:7px 9px; border:1px solid var(--line2); border-radius:3px; background:var(--base); color:var(--muted); min-width:30px;}
   .setrow .rm{background:none; border:none; color:var(--dim); font-size:16px; padding:4px 8px;}
 
-  .hm{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px;}
-  .hm-cell{border:1px solid var(--line); border-radius:3px; padding:9px 10px; background:var(--base);}
-  .hm-cell .g{font-family:var(--mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
-  .hm-cell .n{font-family:var(--mono); font-size:19px; font-weight:600; margin-top:2px;}
-  .hm-cell .l{font-size:10px; margin-top:1px;}
-  .hm-bar{height:4px; border-radius:2px; background:var(--line); margin-top:6px; overflow:hidden;}
-  .hm-bar i{display:block; height:100%;}
+  /* Weekly Volume Heatmap (V6): a row per muscle, the ideal zone drawn on the bar and the reason under it. */
+  .hm{display:flex; flex-direction:column; gap:4px;}
+  .hm-row{padding:9px 12px 10px; border-radius:12px; background:var(--panel2);}
+  .hm-top{display:flex; align-items:baseline; gap:8px;}
+  .hm-g{flex:1 1 auto; min-width:0; font-family:var(--disp); font-weight:600; font-size:16px; letter-spacing:.03em; text-transform:uppercase; color:var(--text);}
+  .hm-n{font-family:var(--disp); font-weight:700; font-size:20px; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text);}
+  .hm-n small{font-family:var(--body); font-weight:400; font-size:12px; color:var(--muted);}
+  .hm-l{flex:0 0 84px; text-align:right; font-family:var(--disp); font-weight:700; font-size:14px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); white-space:nowrap;}
+  .hm-l.low,.hm-l.minimal{color:var(--warn);} .hm-l.ideal{color:var(--zone);} .hm-l.high{color:var(--amber);} .hm-l.over{color:var(--bad);}
+  .hm-track{position:relative; height:10px; border-radius:5px; background:var(--line); margin:8px 0 6px; overflow:hidden;}
+  .hm-track u{position:absolute; top:0; bottom:0; background:var(--zone); opacity:.5; text-decoration:none;}
+  .hm-track i{position:absolute; left:0; top:3px; height:4px; border-radius:2px; background:var(--text);}
+  .hm-why{font-size:12.5px; line-height:1.35; color:var(--muted);}
+  .hm-row.hm-cnt{display:flex; align-items:baseline; gap:8px; padding:7px 12px;}
+  .hm-row.hm-cnt .hm-g{font-size:14px; color:var(--muted);}
+  .hm-key{display:inline-block; width:18px; height:8px; border-radius:3px; background:var(--zone); opacity:.5; vertical-align:1px;}
 
   .goal-card{margin:12px 0; border:1px solid var(--line); border-radius:4px; background:var(--panel); padding:15px;}
   .goal-head{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap;}
@@ -1193,11 +1203,11 @@
   .lib-ex,.swap-row,.inv-banner,.inv-fix,.inv-applied,.elog,.cmem-card,.cmem-item,.meso-ed-day{border-radius:14px;}
 
   /* numbers: Saira, big, tabular -- the Forge half of the look */
-  .stat,.dash-tile,.an-stat,.hm-cell,.summary .s-cell{border:none; border-radius:14px; background:var(--panel2);}
-  .stat .v,.hm-cell .n,.summary .s-cell .n{font-family:var(--disp); font-weight:700; font-size:30px; line-height:1; font-variant-numeric:tabular-nums;}
+  .stat,.dash-tile,.an-stat,.summary .s-cell{border:none; border-radius:14px; background:var(--panel2);}
+  .stat .v,.summary .s-cell .n{font-family:var(--disp); font-weight:700; font-size:30px; line-height:1; font-variant-numeric:tabular-nums;}
   .dash-tile .dt-v{font-family:var(--disp); font-weight:700; font-size:30px; line-height:1.05; font-variant-numeric:tabular-nums;}
   .an-stat-n{font-size:30px; font-variant-numeric:tabular-nums;}
-  .stat .l,.dash-tile .dt-l,.an-stat-l,.hm-cell .g,.summary .s-cell .l,.dash-sec{font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.05em; color:var(--muted);}
+  .stat .l,.dash-tile .dt-l,.an-stat-l,.summary .s-cell .l,.dash-sec{font-family:var(--disp); font-weight:600; font-size:12.5px; letter-spacing:.05em; color:var(--muted);}
 
   /* controls */
   /* radius only: padding and size stay with the component classes (.lv3-log, .rt-btns...), which
@@ -5072,31 +5082,156 @@ function weekStartKey(){
   const c = new Date(); c.setDate(c.getDate()-6);
   return dateKeyOf(c);
 }
-function heatmapHTML(){
-  const cutKey = weekStartKey();
-  const vol = {}; MUSCLE_GROUPS.forEach(g=>vol[g]=0);
-  S.logs.filter(l=>l.date>=cutKey).forEach(l=>l.entries.forEach(e=>{
-    const m = musclesFor(e.exercise);
-    const n = e.sets.length;
-    m.p.forEach(g=>{ if(vol[g]!=null) vol[g]+=n; });
-    m.s.forEach(g=>{ if(vol[g]!=null) vol[g]+=n*0.5; });
-  }));
-  practiceVolInto(vol, cutKey, '9999-12-31');
-  const resetLabel = scheduleMode()==='cycle' ? 'resets after full cycle' : 'resets after rest day';
-  let html = '<h2>Weekly Volume Heatmap <span style="font-weight:400;letter-spacing:0;text-transform:none">(this training week \u00b7 since '+fmtDate(cutKey)+' \u00b7 '+resetLabel+' \u00b7 secondary muscles count half)</span></h2><div class="hm">';
-  MUSCLE_GROUPS.forEach(g=>{
-    const v = Math.round(vol[g]*10)/10;
-    let col, tag;
-    if(v===0){ col='#3a3d45'; tag='untouched'; }
-    else if(v<6){ col='#dfae36'; tag='low'; }
-    else if(v<=20){ col='#3da25f'; tag='solid'; }
-    else { col='#d23b3b'; tag='very high'; }
-    const pct = Math.min(100, v/20*100);
-    html += '<div class="hm-cell"><div class="g">'+g+'</div><div class="n">'+v+'</div>'+
-      '<div class="t" style="color:'+col+'">'+tag+'</div>'+
-      '<div class="hm-bar"><i style="width:'+pct+'%;background:'+col+'"></i></div></div>';
+/* ============================================================
+   THE WEEKLY VOLUME HEATMAP (V6, his plan item 2)
+   Sets per muscle over his last full rotation, and an ideal zone for each that moves with his own training.
+   - ONE result, volZones(): worked out when read, pure, never stored. No call, and no prompt reads it.
+   - HM_GROUPS is the heatmap's own list. MUSCLE_GROUPS stays nine: it is in a nightly prompt, a data tool, the split
+     generator and the muscle map, and musclesFor() is in the security boundary (agSharpNear()). Neither is changed here.
+   - An input only ever LOWERS a zone or leaves it. Nothing raises one above the guide the heatmap has always shown.
+   - It judges a full rotation ending today (or yesterday, until today's session is logged), so a new week does not
+     start every muscle at "untouched".
+   ============================================================ */
+const HM_GROUPS = ['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Abs','Quads','Hamstrings','Glutes','Calves'];
+// Trained mostly as a helper in other lifts: their sets are counted and shown, and no zone is claimed for them.
+const HM_COUNTED = ['Traps','Lower Back','Adductors'];
+// What the nine broad groups cannot say, from the app's own reference (LIFT_FACTS). p replaces, s adds a half credit.
+// Tokens are anchored: /trap/ would match "Trap Bar". "Calve" is how he spells it in his split.
+const HM_FINE = [
+  {re:/\bcal(f|ves?)\b/, p:['Calves'], s:[]},
+  {re:/\bwrist curl|\bforearms?\b/, p:['Forearms'], s:[]},
+  {re:/\bshrugs?\b/, p:['Traps'], s:[]},
+  {re:/\bupright row/, p:['Shoulders'], s:['Traps']},
+  {re:/\bback extension|\bhyperextension|\bgood morning/, p:['Lower Back'], s:['Glutes','Hamstrings']},
+  {re:/^(?!.*\babduct).*\badduct/, p:['Adductors'], s:[]},
+  {re:/\badduct/, s:['Adductors']},
+  {re:/\b(hammer|reverse)\b.*\bcurls?\b/, s:['Forearms']},
+  {re:/\brows?\b|\breverse flye?\b|\brear delt|\bface pull/, s:['Traps']},
+  {re:/\bdeadlift|\brdl\b|\bromanian\b/, s:['Lower Back']},
+  {re:/\bsquat|\blunge|\bstep[- ]?ups?\b|\bsumo\b/, s:['Adductors']}
+];
+const VZ_LEVELS = ['untouched','minimal','low','ideal','high','over'];
+const VZ_GUIDE = {lo:10, hi:20};           // sets per 7 days: the guide this heatmap has always printed
+const VZ_GUIDE_SMALL = {lo:6, hi:20};      // and its old "solid" line, for muscles that also work in other lifts
+const VZ_SMALL = ['Forearms','Abs','Calves'];
+const VZ_BACK = 3, VZ_MIN_BACK = 2;        // ordinary rotations behind "your usual" (FOXTROT's windows and exclusions)
+const VZ_RAMP = 0.2;                       // the top sits at most this far over his usual
+const VZ_CUT = 0.15;                       // how far a low week of recovery, or a long gap, brings the zone down
+const VZ_GAP_DAYS = 10, VZ_GAP_MAX = 42;   // days since the muscle was last the main one; past the second he has stopped, not paused
+const VZ_MIN_WIDTH = 4;                    // sets: a zone is never narrower
+const VZ_MINIMAL = 0.5, VZ_OVER = 1.25;    // under half the bottom is "minimal"; a quarter past the top is "over"
+const VZ_LOW_CHECKINS = 2;                 // low check-ins in 7 days, read only when WHOOP cannot be
+function hmMusclesFor(name){
+  const n = String(name || '').toLowerCase(), base = musclesFor(String(name || ''));
+  let p = (base.p || []).slice(), s = (base.s || []).slice();
+  for(let i = 0; i < HM_FINE.length; i++){
+    const r = HM_FINE[i];
+    if(!r.re.test(n)) continue;
+    if(r.p){ p = r.p.slice(); s = r.s.slice(); break; }
+    r.s.forEach(function(g){ if(p.indexOf(g) < 0 && s.indexOf(g) < 0) s.push(g); });
+  }
+  return {p:p, s:s};
+}
+/* Sets per group from day to day, a secondary muscle at half. Bench Practice counts, as it always has here. */
+function hmVolume(from, to){
+  const vol = {}; HM_GROUPS.concat(HM_COUNTED).forEach(function(g){ vol[g] = 0; });
+  const add = function(nm, k){
+    const m = hmMusclesFor(nm);
+    m.p.forEach(function(g){ if(vol[g] != null) vol[g] += k; });
+    m.s.forEach(function(g){ if(vol[g] != null) vol[g] += k * 0.5; });
+  };
+  (S.logs || []).forEach(function(l){ if(l && l.date >= from && l.date <= to) (l.entries || []).forEach(function(e){ add(e.exercise, (e.sets || []).length); }); });
+  (S.practice || []).forEach(function(p){ if(p && p.date >= from && p.date <= to) add(p.lift, (p.sets || []).length); });
+  return vol;
+}
+/* The window: one full rotation, ending today once today is settled (a session logged, or a rest day), else yesterday. */
+function hmWindow(endKey, i){
+  const n = anlFoxDays();
+  const done = (S.logs || []).some(function(l){ return l && l.date === endKey; }) || scheduledDayFor(endKey) === 'REST';
+  const to = mesoAddDays(endKey, (done ? 0 : -1) - n * (i || 0));
+  return {from:mesoAddDays(to, -(n - 1)), to:to, n:n};
+}
+function hmLastMain(g, to){
+  let d = '';
+  (S.logs || []).forEach(function(l){ if(l && l.date <= to && l.date > d && (l.entries || []).some(function(e){ return (e.sets || []).length && hmMusclesFor(e.exercise).p.indexOf(g) >= 0; })) d = l.date; });
+  return d;
+}
+/* Recovery for the zone: the Recovery Standard's own read, so WHOOP counts only when the reading is final and the two
+   can never disagree. With too few readings, his check-ins; with neither, it is not used and the card says so. */
+function hmRecovery(endKey){
+  try{
+    const r = stdRecovery(endKey);
+    if(r && r.days >= STD_REC_MIN) return {low:r.under >= STD_REC_AMBER, why:'recovery low on '+r.under+' of '+r.days+' days', src:'WHOOP'};
+  }catch(e){}
+  const from = mesoAddDays(endKey, -6);
+  const rows = (S.readiness || []).filter(function(r){ return r && r.date >= from && r.date <= endKey && rdComplete(r); });
+  if(rows.length >= VZ_LOW_CHECKINS){
+    const lo = rows.filter(function(r){ return r.tier === 'low'; }).length;
+    return {low:lo >= VZ_LOW_CHECKINS, why:lo+' low check-ins in 7 days', src:'check-ins'};
+  }
+  return {low:false, why:'', src:''};
+}
+/* THE read. {win, judged, note, rec, rows:[{g, sets, usual, lo, hi, lvl, why[]}], counted:[{g, sets}]} */
+function volZones(endKey){
+  const day = endKey || todayKey(), win = hmWindow(day, 0), logs = S.logs || [];
+  const dl = function(w){ return logs.some(function(l){ return l && l.deload && l.date >= w.from && l.date <= w.to; }); };
+  const away = function(w){ for(let d = w.from; d <= w.to; d = mesoAddDays(d, 1)) if(holdOn(d)) return true; return false; };
+  const now = hmVolume(win.from, win.to), past = [];
+  for(let i = 1; i <= VZ_BACK; i++){
+    const w = hmWindow(day, i);
+    if(dl(w) || away(w)) continue;
+    const v = hmVolume(w.from, w.to);
+    if(HM_GROUPS.some(function(g){ return v[g] > 0; })) past.push(v);
+  }
+  const out = {win:win, judged:true, note:'', rec:hmRecovery(day), usualOf:past.length, rows:[], counted:[]};
+  if(away(win)){ out.judged = false; out.note = 'These '+win.n+' days include held days, so no muscle is judged.'; }
+  else if(dl(win)){ out.judged = false; out.note = 'A deload session is in these '+win.n+' days, so no muscle is judged.'; }
+  else if(!logs.some(function(l){ return l && l.date >= win.from && l.date <= win.to; }) && !past.length){ out.judged = false; out.note = 'No sessions to read yet.'; }
+  const r1 = function(x){ return Math.round(x * 10) / 10; };
+  HM_GROUPS.forEach(function(g){
+    const b = VZ_SMALL.indexOf(g) >= 0 ? VZ_GUIDE_SMALL : VZ_GUIDE, why = [], sets = r1(now[g]);
+    let lo = b.lo * win.n / 7, hi = b.hi * win.n / 7;
+    let usual = null;
+    if(past.length >= VZ_MIN_BACK){
+      usual = past.reduce(function(a, v){ return a + v[g]; }, 0) / past.length;
+      const top = Math.max(lo + VZ_MIN_WIDTH, usual * (1 + VZ_RAMP));
+      if(top < hi){ hi = top; why.push(usual < lo ? 'you usually do '+r1(usual)+', so the top is kept low' : 'top held near your usual '+r1(usual)); }
+      else if(usual > hi) why.push('your usual '+r1(usual)+' is above the guide');
+    }
+    const cuts = [];
+    if(out.rec.low) cuts.push(out.rec.why+': zone lowered');
+    const last = hmLastMain(g, win.to), gap = last ? daysBetween(last, win.to) : 0;
+    if(last && gap >= VZ_GAP_DAYS && gap <= VZ_GAP_MAX) cuts.push('not trained as the main muscle for '+gap+' days: zone lowered to ease back in');
+    cuts.forEach(function(){ lo *= 1 - VZ_CUT; hi *= 1 - VZ_CUT; });
+    lo = Math.round(lo); hi = Math.max(Math.round(hi), lo + VZ_MIN_WIDTH);
+    let lvl = null;
+    if(out.judged) lvl = sets <= 0 ? 'untouched' : sets < lo * VZ_MINIMAL ? 'minimal' : sets < lo ? 'low' : sets <= hi ? 'ideal' : sets <= hi * VZ_OVER ? 'high' : 'over';
+    out.rows.push({g:g, sets:sets, usual:usual == null ? null : r1(usual), lo:lo, hi:hi, lvl:lvl, why:cuts.concat(why)});
   });
-  html += '</div><p class="small" style="margin-top:8px">Rough hypertrophy guide: 10\u201320 hard sets per muscle per week. Yellow = room to add, red = watch recovery.</p>';
+  HM_COUNTED.forEach(function(g){ out.counted.push({g:g, sets:r1(now[g])}); });
+  return out;
+}
+function heatmapHTML(){
+  // The heading keeps its first two words: DEPTH_TAGS files this card by them.
+  const head = function(sub){ return '<h2>Weekly Volume Heatmap <span style="font-weight:400;letter-spacing:0;text-transform:none">('+sub+')</span></h2>'; };
+  let z;
+  try{ z = volZones(todayKey()); }
+  catch(e){ console.error('volZones', e); return head('not available')+'<p class="small" data-fail="1">The volume zones could not be worked out, so nothing is judged here.</p>'; }
+  let html = head('your last '+z.win.n+' days, '+fmtDate(z.win.from)+' to '+fmtDate(z.win.to)+' \u00b7 secondary muscles count half')+'<div class="hm">';
+  if(z.note) html += '<p class="small">'+esc(z.note)+'</p>';
+  z.rows.forEach(function(r){
+    const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
+    html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><div class="hm-top"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span>'+
+      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl || 'not judged')+'</span></div>'+
+      '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
+      (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+'</div>';
+  });
+  z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></div>'; });
+  const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' ordinary rotations' : 'the guide alone, until there are '+VZ_MIN_BACK+' ordinary rotations to compare with';
+  html += '</div><p class="small" style="margin-top:8px"><span class="hm-key"></span> Blue is the ideal zone. It starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
+    VZ_SMALL.join(', ').toLowerCase()+'), moves with '+weeks+', and only ever comes down for recovery or a long gap. '+
+    (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+
+    ' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.</p>';
   return html;
 }
 

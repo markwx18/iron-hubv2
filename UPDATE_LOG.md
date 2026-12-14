@@ -689,3 +689,14 @@ in your records and charts.
 - **The 7-day break after a test is for that lift**, not for everything.
 
 Nothing to turn on. With one experiment running, everything looks and works as it did.
+
+## The volume heatmap, rebuilt (Dec 13)
+
+- **Six levels**: untouched, minimal, low, **ideal**, high, over. Progress → Overview.
+- **The ideal zone is blue on the bar, and the reason is under it.** It's set per muscle and moves with your last three
+  rotations. It comes down when recovery has been low, or when you're coming back after a gap. It never goes above the guide.
+- **Calves and forearms are in.** Traps, lower back and adductors are counted but not judged, since they mostly work inside other lifts.
+- It reads your last full rotation, so it no longer resets to "untouched" on day one.
+- WHOOP only counts once the reading is final.
+
+On your last three months: upper body mostly ideal, hamstrings and quads often low, abs and calves mostly minimal.
