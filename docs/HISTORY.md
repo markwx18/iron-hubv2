@@ -4252,3 +4252,20 @@ Cost: four calls every other night instead of every night, and no brief on two d
 few hundred characters on the nights it appears.
 
 Tests: "V6: EVERY OTHER NIGHT..." (44 assertions). 36 mutants, all red. Three older assertions pinned, one count changed.
+
+### V6 stage G: backup status, why this weight, the calls over time, the warm-up ramp (2026-12-13, `v6g`)
+
+Four of the nine ideas in the plan's section 11. The plate loader, the same-session swap ("Equipment taken") and saving sets
+with no signal already existed. Not built, each waiting on him: calendar sync, opening the app with no signal (a service
+worker is ruled out), fitting a session to a time limit.
+
+**The backup had been failing silently by design.** `syncPush()` dropped the error of any automatic push, and the two lines meant
+to show "synced" and "sync offline" wrote to `#hdrSync`, an element that left the page when the top bar was rebuilt. Settings read
+green whenever a token was saved. He has lost data to sync three times, so this was the item worth most.
+
+The changelog's first version merged a jump with the holds after it and showed the last hold's reason, hiding why the weight
+moved; a test now pins that. The warm-up asked for 40 lb on a 45 lb bar at a 95 lb top set. Its steps also wrapped one word to a
+line at 320px before this build; the load, reps and rest now share a line with the words under them.
+
+Tests: "V6: IS IT BACKED UP..." (40 assertions). 34 mutants, all red. Replay of the live build (v6a) against this one with his
+switches as they were: 0 differences; 393 and 320 measured with no overflow.

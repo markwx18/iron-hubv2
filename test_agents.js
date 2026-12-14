@@ -14115,7 +14115,7 @@ setTimeout(async () => {
     ok('glance: five rows, in order: sync, WHOOP relay, API key, schedule doc, server (one row: GitHub’s slot check first, else runnerHealth())', g.length === 5 && g.map(x => x.split('|')[0]).join() === 'sync,relay,api,gdoc,server' && g[4] === 'server|off|Needs sync on this device', JSON.stringify(g));
     ok('glance: a device with nothing connected says so, row by row', g[0] === 'sync|bad|Not connected on this device' && g[1] === 'relay|off|Needs sync on this device' &&
        g[2] === 'api|warn|Not set on this device, so agents and chat can’t run here' && g[3] === 'gdoc|off|Not set up on this device', JSON.stringify(g));
-    ev("S.settings.ghToken = 't'; S.settings.gistId = 'gist0000000000'; S.meta.lastSync = Date.now() - 120000;");
+    ev("S.settings.ghToken = 't'; S.settings.gistId = 'gist0000000000'; S.meta.lastSync = Date.now() - 120000; S.meta.pushedAt = S.meta.changedAt; localStorage.removeItem('ironhub:syncnote');");   // no note from this device yet (V6)
     ok('glance: sync names when it last synced', glance()[0] === 'sync|good|Gist · synced 2m ago', glance()[0]);
     ok('glance: a relay never tested from this device says so', glance()[1] === 'relay|warn|Not tested from this device yet', glance()[1]);
     ev("whoopRelaySet(true, 204, '');");
@@ -23033,6 +23033,107 @@ setTimeout(async () => {
   } finally {
     ev("try{ var g = window.__nzG; stopRest(); todayKey = g.tk; agRunAll = g.all; runnerGraceLeft = g.grace; spendBlock = g.sb; syncReady = g.sr; currentDayKey = g.cdk; scheduledDayFor = g.sdf; autoPullOnLoad = g.pull; monthlyMaybe = g.mon; save = g.save; fetchGistData = g.gist; pushUnconfirmedChanges = g.push; agRunBrief = g.brief; renderLive = g.rl; live = g.live; uiPrefSet('live.restNudge', true); if(g.ls) localStorage.setItem('ironhub:brieftrail', g.ls); else localStorage.removeItem('ironhub:brieftrail'); S = JSON.parse(window.__nzS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__nzS); delete window.__nzS; delete window.__nzG; }catch(e){}");
     briefDaysAll();
+  }
+
+  console.log('\n=== V6: IS IT BACKED UP, WHY THIS WEIGHT, THE CALLS OVER TIME, A WARM-UP HIS GEAR CAN MAKE (2026-12-13) ===');
+  try {
+    w.__ugS = ev('JSON.stringify(S)');
+    ev("window.__ugG = {f: window.fetch, dn: Date.now, rec: syncReconcileBeforePush, cdk: currentDayKey, live: live, mode: MODE, note: localStorage.getItem('ironhub:syncnote')}; syncReconcileBeforePush = async function(){}; localStorage.removeItem('ironhub:syncnote');");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')')), q = s => JSON.stringify(s);
+    const T0 = ev("(function(){ var d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })()");
+    const clock = min => ev('Date.now = function(){ return ' + (T0 + min * 60000) + '; };');
+    const health = () => J('syncHealth()'), inbox = () => J('syncNotifItems()');
+
+    // --- the backup ---
+    ev("S.settings.ghToken = 't'; S.settings.gistId = 'gist0000000000'; S.settings.autoSync = true;"); clock(0);
+    ev('S.meta = {changedAt: Date.now(), pushedAt: Date.now() - 1000, lastSync: Date.now() - 1000};');
+    ok('backup: a change just made is going up, not a problem', health().state === 'pending' && inbox().length === 0);
+    ev("fetch = window.fetch = async function(){ return {ok:false, status:502, json: async function(){ return {}; }}; };");
+    const before = ev('JSON.stringify(S)');
+    await ev('syncPush(false)');
+    ok('backup: an automatic push that failed is kept, where it used to vanish', J('syncNote()').fails === 1 && /502/.test(J('syncNote()').msg), q(J('syncNote()')));
+    ok('backup: it lives on this device only, and writes nothing to his data', ev('JSON.stringify(S)') === before);
+    ok('backup: one failure is waiting, not an alarm', health().state === 'waiting' && inbox().length === 0 && /tries again/.test(ev('syncHealthText(syncHealth())')));
+    clock(31); ok('backup: nor is one failure half an hour old', health().state === 'waiting');
+    await ev('syncPush(false)');
+    ok('backup: a second one half an hour on is failing', health().state === 'failing' && J('syncNote()').fails === 2);
+    ok('backup: two failures inside half an hour are not', (() => { clock(29); const a = health().state; clock(31); return a === 'waiting'; })());
+    ok('backup: offline it waits, however long', (() => { ev("Object.defineProperty(navigator, 'onLine', {value:false, configurable:true});"); const a = health().state; ev("Object.defineProperty(navigator, 'onLine', {value:true, configurable:true});"); return a === 'waiting' && health().state === 'failing'; })());
+    const it = inbox()[0];
+    ok('backup: the Inbox says so as a failure, and that nothing is lost', it && it.title === 'Backup is failing' && /safe on this device/.test(it.body) && /502/.test(it.body) && J('inboxItems()').some(i => i.id === it.id && i.type === 'Backup' && i.pri === ev('INBOX_PRI.fail')), q(it));
+    clock(45); await ev('syncPush(false)'); ok('backup: the same failure keeps one id, so cleared stays cleared', inbox()[0].id === it.id);
+    const gl = () => ev("(function(){ var g = setGlance()[0]; return [g.k, g.tone, g.line].join('|'); })()");
+    ok('backup: Settings is no longer green, folded or open', /^sync\|bad\|Not backed up/.test(gl()) && /Backup failing/.test(ev('JSON.stringify(settingsSummaries())')) && (() => { ev("renderSettings()"); return /The last error: Push failed \(502\)/.test(ev("document.getElementById('settings').innerHTML")); })(), gl());
+    clock(50); ev('S.meta.pushedAt = S.meta.changedAt;'); ok('backup: with nothing waiting it is not failing', health().state === 'ok'); ev('S.meta.pushedAt = S.meta.changedAt - 1000;');
+    ev("fetch = window.fetch = async function(){ return {ok:true, status:200, json: async function(){ return {}; }}; };"); await ev('syncPush(false)');
+    ok('backup: the next one that lands clears it and is what "backed up" means', health().state === 'ok' && !J('syncNote()').fails && health().okAt === T0 + 50 * 60000 && inbox().length === 0 && /^sync\|good\|Gist · backed up/.test(gl()), q([health(), gl()]));
+    ev("S.meta.lastSync = Date.now() + 5 * 3600000;"); ok('backup: another device’s sync is not this one’s backup', health().okAt === T0 + 50 * 60000);
+    ok('backup: auto-sync off is said', (() => { ev('S.settings.autoSync = false; S.meta.changedAt = S.meta.pushedAt + 9;'); const a = health().state; ev('S.settings.autoSync = true;'); return a === 'manual'; })());
+    ev('Date.now = window.__ugG.dn; fetch = window.fetch = window.__ugG.f;');
+
+    // --- why this weight ---
+    ev("S = JSON.parse(window.__ugS); S.deload = null; S.meso = {template:null, active:null}; S.experiments = {active:null, history:[], declined:[]}; S.split = {D1:{name:'Zz', exercises:[{name:'Barbell Zz Press', inc:5}, {name:'Zz Row', inc:5}]}}; S.investigations = {overrides:{}}; currentDayKey = function(){ return 'D1'; };");
+    const day = k => ev("mesoAddDays(todayKey(), -" + k + ')');
+    const L = (k, wt, reps, pl, dec, x) => Object.assign({id: 900 + k, date: day(k), day: 'D1', entries: [{exercise: 'Barbell Zz Press', sets: reps.map(r => ({w: wt, r, e: 'solid'}))}]}, pl ? {plan: {'Barbell Zz Press': pl}, decisions: {'Barbell Zz Press': dec}} : {}, x || {});
+    const dd = (c, to, rs) => ({code: c, from: to, to, moved: c === 'increase', reason: rs});
+    ev('S.logs = ' + q([
+      L(40, 95, [8, 8, 8]),
+      L(33, 100, [8, 8, 7], {w: 100, lo: 8, hi: 12, n: 3}, dd('increase', 100, 'Zz earned it.')),
+      L(26, 100, [9, 8, 8], {w: 100, lo: 8, hi: 12, n: 3}, dd('build', 100, 'Zz build one.')),
+      L(19, 100, [9, 9, 9], {w: 100, lo: 8, hi: 12, n: 3}, dd('build', 100, 'Zz build two.')),
+      L(14, 60, [8, 8], {w: 60, lo: 8, hi: 12, n: 2}, dd('deload', 60, 'Zz deload.'), {deload: true}),
+      L(10, 100, [10, 10, 10], {w: 100, lo: 8, hi: 10, n: 3}, dd('build', 100, 'Zz build three.')),
+      L(6, 200, [1], {w: 200, lo: 8, hi: 10, n: 3}, dd('build', 200, 'Zz odd day.'), {id: 777}),
+      L(3, 105, [8, 8, 8], {w: 105, lo: 8, hi: 10, n: 3}, dd('increase', 105, 'Zz up again.'))
+    ]) + "; S.sessionMeta = [{id:'zzm', logId:777, date:'" + day(6) + "', off:{at:1}, t:1}];");
+    const offWorks = ev('logOff(S.logs[6])'); if (!offWorks) ev('logOffToggle(777)');
+    const S0 = ev('JSON.stringify(S)');
+    const lx = J("rxLog('Barbell Zz Press')");
+    ok('calls: the same call in a row is one line that says how often, newest first', lx[0].w === 105 && lx.some(r => r.n === 2 && r.date === day(26) && r.to === day(19) && r.w === 100), q(lx));
+    ok('calls: a jump keeps its own row and its own reason, whatever came after it', lx.find(r => r.date === day(33)).n === 1 && lx.find(r => r.date === day(33)).reason === 'Zz earned it.');
+    ok('calls: a weight that moved and a range that changed are both named', lx[0].dw === 5 && lx.find(r => r.date === day(10)).rng === '8–12 to 8–10' && lx.find(r => r.date === day(10)).dw === null);
+    ok('calls: a deload and a session he marked as not counting are labelled, and never read as a change', lx.find(r => r.date === day(14)).tag === 'deload' && lx.find(r => r.date === day(14)).dw === null && lx.find(r => r.date === day(6)).tag === 'not counted' && lx.find(r => r.date === day(6)).dw === null, q(lx));
+    ok('calls: a session from before the app kept its plans says so', (() => { const h = ev("rxLogHTML('Barbell Zz Press', 12)"); return /before the app kept its plans/.test(h) && /You did 95 × 8, 8, 8\./.test(h) && /up 5/.test(h) && /2 sessions/.test(h); })());
+    ok('calls: a short list says how many it left out', /[1-9] older not shown/.test(ev("rxLogHTML('Barbell Zz Press', 4)")));
+    ok('calls: in the Library, on the lift’s card', /What the app asked for/.test(ev("libCardHTML({name:'Barbell Zz Press', days:['D1']}, null)")));
+    const rows = e => { const o = {}; J('whyRows(' + e + ')').forEach(r => { o[r[0]] = r[1]; }); return o; };
+    ev("window.__ugX = buildOneLiveExercise('Barbell Zz Press', null, {sets:3});");
+    let r = rows('__ugX');
+    ok('why: the call, the last session, the range, the rule and the step, each the engine’s own', r['The rule'] === ev('__ugX._decision.reason') && /^105 lb × /.test(r['The call']) && /a side/.test(r['The call']) && r['Last time'].indexOf('105 × 8, 105 × 8, 105 × 8') > 0 && /5 lb/.test(r.Step) && /Hypertrophy lift/.test(r.Range), q(r));
+    ok('why: today’s call shows when it took a set', (() => { ev('__ugX._callTrim = true;'); const a = rows('__ugX').Today; return /takes one set off/.test(a); })());
+    ok('why: in a deload it is the deload that answers', (() => { ev("window.__ugD = deloadActive; deloadActive = function(){ return true; };"); ev("window.__ugY = buildOneLiveExercise('Barbell Zz Press', null, {});"); const a = rows('__ugY'); ev('deloadActive = window.__ugD; delete window.__ugD; delete window.__ugY;'); return /Deload/.test(a['The rule']) && /light on purpose/.test(a.Range); })());
+    ok('why: one part that cannot be read is left out, not the rest', (() => { ev('window.__ugI = incForExercise; incForExercise = function(){ throw new Error("boom"); };'); const a = rows('__ugX'); ev('incForExercise = window.__ugI; delete window.__ugI;'); return a.Step === undefined && !!a['The rule']; })());
+    ok('why: a lift with no history says so', /No session logged yet/.test(rows("buildOneLiveExercise('Zz Row', null, {})")['Last time']));
+    ev("whyOpen('Barbell Zz Press');");
+    const body = () => ev("document.getElementById('exInfoBody').textContent");
+    ok('why: a tap on Today’s weight opens it, with the last calls under it', ev("document.getElementById('exInfoOverlay').classList.contains('show')") && /Why this weight/.test(body()) && /The last calls/.test(body()) && /Zz up again/.test(body()));
+    ok('why: and reading it changed nothing', ev('JSON.stringify(S)') === S0);
+    ev('closeExInfo();');
+    ok('why: Today’s rows carry the tap', (() => { ev("setMode('review'); showMainTab('home');"); const b = ev("(document.querySelector('#ccSession .why-tap') || {getAttribute:function(){}}).getAttribute('data-lift')"); return b === 'Barbell Zz Press'; })(), ev("(document.getElementById('ccSession') || {}).innerHTML"));
+    ev("_startLiveNow('D1'); liveActiveIdx = 0; renderLive();");
+    ok('why: on LIVE, the lift he is on and the next one each have it, and the next one’s tap does not move him', (() => {
+      ev("document.querySelector('.lv4-chip.why').click();"); const a = ev("document.getElementById('exInfoTitle').textContent"); ev('closeExInfo();');
+      ev("document.querySelector('.lv4-up .why-tap').click();"); const b = ev("document.getElementById('exInfoTitle').textContent"); ev('closeExInfo();');
+      return a === 'Barbell Zz Press' && b === 'Zz Row' && ev('liveActiveIdx') === 0; })());
+    ev("live = null;");
+
+    // --- the ramp ---
+    const ramp = (nm, wt) => { ev("warmupSourceFor = function(){ return [{name:'" + nm + "', w:" + wt + ", heavy:true}]; };"); return J("warmupPlanFor('D1').ramps[0].steps"); };
+    ev('window.__ugW = warmupSourceFor;');
+    let st = ramp('Barbell Bench Press', 95);
+    ok('ramp: never a step under the bar, and none that repeats', q(st.map(s => s.w)) === q(['Bar', 50, 65, 80, 95]), q(st.map(s => s.w)));
+    ok('ramp: plates a side on every step with a bar or plates', st[1].gear === '2.5 a side' && st[4].gear === '25 a side' && !st[0].gear, q(st));
+    st = ramp('Barbell Bench Press', 55); ok('ramp: a light top set leaves out the steps that land on the bar or on the set itself', st.filter(s => !s.work && s.w !== 'Bar').every(s => s.w > 45 && s.w < 55), q(st.map(s => s.w)));
+    st = ramp('Incline Dumbbell Press', 60); ok('ramp: dumbbells in his 5-lb steps, with no bar and no plates', st.every(s => s.w !== 'Bar' && s.w % 5 === 0 && !s.gear), q(st));
+    st = ramp('Leg Press', 360); ok('ramp: a plate machine starts from its plates, not from a bar', st[0].w === 145 && st[0].gear === '45 + 25 + 2.5 a side', q(st[0]));
+    st = ramp('Smith Machine Press', 95); ok('ramp: a bar with no empty-bar step still never goes under the bar', q(st.map(s => s.w)) === q([45, 50, 65, 80, 95]) && st[0].gear === 'empty bar (45)', q(st));
+    st = ramp('Leg Press', 90); ok('ramp: and a light plate machine is not held to one', st[0].w === 35, q(st));
+    st = ramp('Incline Dumbbell Press', 5); ok('ramp: no warm-up step is as heavy as the set itself', st.length === 1 && st[0].work, q(st));
+    ok('ramp: the card shows the plates', (() => { ramp('Barbell Bench Press', 185); ev('warmupOpen = true;'); const h = ev("warmupCardHTML('D1')"); ev('warmupOpen = null;'); return /rm-gear">45 \+ 25 a side/.test(h); })());
+  } catch (e) {
+    ok('V6 backup and why section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__ugG; Date.now = g.dn; fetch = window.fetch = g.f; syncReconcileBeforePush = g.rec; currentDayKey = g.cdk; if(window.__ugW) warmupSourceFor = window.__ugW; live = g.live; closeExInfo(); if(g.note) localStorage.setItem('ironhub:syncnote', g.note); else localStorage.removeItem('ironhub:syncnote'); S = JSON.parse(window.__ugS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__ugS); ['__ugS','__ugG','__ugW','__ugX'].forEach(function(k){ delete window[k]; }); }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

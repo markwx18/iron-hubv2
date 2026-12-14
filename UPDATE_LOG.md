@@ -712,3 +712,12 @@ On your last three months: upper body mostly ideal, hamstrings and quads often l
 - Fixed: tapping +15s after the rest timer hit zero froze the clock.
 
 This costs less: about half the nightly calls, and fewer briefs.
+
+## Is it backed up, why this weight, and a better warm-up (Dec 13)
+
+- **Backup status**: Settings shows when this device last backed up. If backups fail for half an hour while you're online, the
+  Inbox says so and why. Before this, a failed backup said nothing.
+- **Why this weight**: tap a weight on Today or LIVE. It shows the call, your last session, the range, the rule that fired,
+  any deload or hold, and the last few calls.
+- **What the app asked for**: in the Library, each lift lists every change of weight or range, and why.
+- **Warm-up**: steps your gear can actually load, with plates a side. No more 40 lb on a 45 lb bar.

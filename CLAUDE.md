@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6058 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6098 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -177,6 +177,8 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()` |
 | The cadence (V6) | `agRunNightOn()`, `agNightDue()`, `agNextCheck()`, `agNightOffNote()`, `agBriefDayOn()` |
 | Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
+| Backup status (V6) | `syncHealth()` (the one reader), `syncNote()`, `syncNoteSet()`, `SYNC_FAIL_N` / `SYNC_FAIL_MS`, `syncNotifItems()` |
+| Why this weight, the calls over time (V6) | `whyRows()`, `whyOpen()`, `whyOpenLive()`, `rxLog()`, `rxLogHTML()` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
@@ -1045,6 +1047,19 @@ only: no claim about what a long rest costs, no status colour, nothing written, 
 **A hold over planned gym days** (`holdNotifItems()`): an Inbox note for a trip or exams up to `HOLD_WARN_DAYS` ahead, and a line
 on the hold's card. It moves nothing, is not a request, and no prompt carries it.
 
+**Backup status, why this weight, the calls over time, the warm-up ramp** (built 2026-12-13, `v6g`; no switch: all read-only)
+- **`syncHealth()` is the one answer to "is it backed up"**, from what this device's own pushes did (`ironhub:syncnote`, per
+  device, never in `S`; `S.meta.lastSync` can be the other device's). It reports only: it never pushes, retries or saves, and
+  an automatic push that fails is always noted. Failing means `SYNC_FAIL_N` tries over `SYNC_FAIL_MS` while online, with
+  something still to upload; then Settings is red and the Inbox says so (`sync:`, a failure). Less than that is "waiting".
+- **`whyRows()` is not a third tree**: it lays out what `buildOneLiveExercise()` already put on the lift, the rule in the
+  engine's own words, and never works a rule out again. Off LIVE it builds as `todayKeyLifts()` does, never through
+  `buildLiveExercises()`.
+- **The changelog is worked out when read** (`rxLog()`): the decision and the plan are already on each log, so no copy is
+  stored. A row where something changed keeps its own reason; a deload or an uncounted session is labelled, never a change.
+- **A warm-up step is a load his gear can make** (`warmupPlanFor()`): never under the bar, no repeats, plates a side shown.
+  Rounding is right there only because a warm-up is a guide; a working weight is still never rounded.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1053,3 +1068,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 item 7 Several experiments at once: three at most, never two on one lift, a warning when two touch the same muscle | built 2026-12-13 (`v6d`), no switch |
 | V6 item 2 The volume heatmap: six levels, an ideal zone per muscle that moves with his training, calves and forearms | built 2026-12-13 (`v6e`), no switch |
 | V6 section 10 Checks every other night, no brief on a rest day, the rest nudge, a hold over gym days | built 2026-12-13 (`v6f`), no switch |
+| V6 section 11 Backup status, why this weight, the calls over time, a warm-up his gear can make | built 2026-12-13 (`v6g`), no switch |

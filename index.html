@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6f">
+<meta name="ironhub-build" content="2026-12-13-v6g">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -572,6 +572,18 @@
   .elog-dot{width:7px; height:7px; border-radius:50%; margin-top:5px; flex:none;}
   .elog-ex{font-family:var(--disp); font-weight:600; font-size:13px; letter-spacing:.02em; color:var(--text);}
   .elog-reason{font-size:12px; color:var(--muted); line-height:1.45; margin-top:1px;}
+  .warmup-steps .rm-step{flex-wrap:wrap; row-gap:3px;}
+  .warmup-steps .rm-w{flex:1; min-width:0;}
+  .warmup-steps .rm-rest{min-width:42px;}
+  .warmup-steps .rm-mid{flex:1 0 100%;}
+  .warmup-steps .rm-gear{font-family:var(--body); font-weight:400; font-size:12px; letter-spacing:0; text-transform:none; color:var(--dim); margin-left:4px;}
+  .why-tap{background:none; border:none; color:inherit; padding:8px 0 8px 10px; margin:-8px 0; cursor:pointer; text-decoration:underline dotted; text-decoration-color:var(--dim); text-underline-offset:4px;}
+  .cc-lift-v.why-tap{padding-left:0;}
+  button.lv4-chip.why{background:none; border:none; color:var(--muted); cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px;}
+  .why-row{display:flex; gap:12px; padding:7px 0; border-top:1px solid var(--line); font-size:13.5px; line-height:1.45;}
+  .why-row:first-child{border-top:none;}
+  .why-row span{flex:none; width:74px; font-family:var(--disp); font-weight:600; letter-spacing:.03em; color:var(--muted);}
+  .why-row p{margin:0; min-width:0; color:var(--text);}
 
   /* library expandable detail */
   .lib-ex-wrap{margin-bottom:6px;}
@@ -8600,8 +8612,51 @@ function markSynced(){
   S.meta = S.meta || {changedAt:0,lastSync:0};
   S.meta.lastSync = Date.now();
   localStorage.setItem(LS_KEY, JSON.stringify(S));
-  const el = $('#hdrSync');
-  if(el) el.textContent = '\u25cf synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+/* ---- is the cloud copy up to date? (V6) ----
+   An automatic push that failed used to say nothing anywhere: the two lines that tried wrote to a top-bar element that
+   no longer exists, and Settings said Sync was green whenever a token was saved. What this device's own last tries did is
+   a per-device fact, so it has its own key and never goes in S; S.meta.lastSync can be the other device's. It only
+   reports: nothing here decides when to push, retries one, or calls save().
+   syncHealth() is the one reader. A failure is called one after SYNC_FAIL_N tries over SYNC_FAIL_MS with the phone
+   online, so a minute of bad signal at the gym is "waiting" and not an alarm. */
+const SYNC_NOTE_KEY = 'ironhub:syncnote', SYNC_FAIL_N = 2, SYNC_FAIL_MS = 30 * 60000;
+function syncNote(){ try{ const n = JSON.parse(localStorage.getItem(SYNC_NOTE_KEY) || 'null'); return (n && typeof n === 'object') ? n : {}; }catch(e){ return {}; } }
+function syncNoteSet(okd, msg){
+  try{
+    const p = syncNote(), now = Date.now();
+    const o = okd ? {okAt:now} : {okAt:p.okAt || 0, fails:(+p.fails || 0) + 1, since:+p.since || now, failAt:now, msg:String(msg || 'unknown error').slice(0, 220)};
+    localStorage.setItem(SYNC_NOTE_KEY, JSON.stringify(o));
+  }catch(e){}
+}
+function syncHealth(){
+  const nt = syncNote(), m = S.meta || {}, dirty = (+m.changedAt || 0) > (+m.pushedAt || 0);
+  const o = {okAt:+nt.okAt || 0, since:+nt.since || 0, msg:nt.msg || '', state:'ok'};
+  if(!syncReady()) o.state = 'off';
+  else if(!dirty) o.state = 'ok';
+  else if(S.settings.autoSync === false) o.state = 'manual';
+  else if(!(+nt.fails > 0)) o.state = 'pending';
+  else {
+    const off = typeof navigator !== 'undefined' && navigator.onLine === false;
+    o.state = (!off && +nt.fails >= SYNC_FAIL_N && Date.now() - o.since >= SYNC_FAIL_MS) ? 'failing' : 'waiting';
+  }
+  return o;
+}
+function syncAgo(ms){ return agTimeAgo(new Date(ms).toISOString()); }
+/* The line under the state. With no note from this device yet (the first day on this build) it says what it always did. */
+function syncHealthText(h){
+  if(h.state === 'failing') return 'Not backed up since '+(h.okAt ? syncAgo(h.okAt) : 'before '+syncAgo(h.since))+'. Everything is safe on this device';
+  if(h.state === 'waiting') return 'Changes are waiting to upload. It tries again every minute while the app is open';
+  if(h.state === 'manual') return 'Auto-sync is off, so changes wait for Push';
+  const ls = S.meta && S.meta.lastSync;
+  return 'Gist \u00b7 '+(h.okAt ? 'backed up '+syncAgo(h.okAt) : ls ? 'synced '+syncAgo(ls) : 'connected, not synced yet')+(h.state === 'pending' ? ', newer changes going up' : '');
+}
+const SYNC_TONE = {ok:'good', pending:'good', waiting:'warn', manual:'warn', failing:'bad', off:'bad'};
+function syncNotifItems(){
+  const h = syncHealth();
+  if(h.state !== 'failing') return [];
+  return [{id:'sync:'+h.since, tone:'var(--bad)', title:'Backup is failing',
+    body:syncHealthText(h)+', and it keeps trying. The last error: '+h.msg, when:null, go:"showMainTab('settings')"}];
 }
 async function connectSync(){
   const tok = $('#ghToken').value.trim();
@@ -8626,6 +8681,7 @@ async function connectSync(){
       const g = await c.json();
       S.settings.gistId = g.id; save(false);
       syncSeenSet(_lastPushExportedAt, true);   // the gist holds exactly what this device just wrote
+      syncNoteSet(true);
       setSyncMsg('\u2713 Private sync gist created \u2014 this device pushed the first copy.');
     }
     markSynced(); renderSettings();
@@ -8777,10 +8833,10 @@ async function syncPush(manual){
     S.meta.pushedAt = Math.max(S.meta.pushedAt||0, _lastPushExportedAt);
     // The gist now holds this device's own snapshot, so it has seen it.
     syncSeenSet(_lastPushExportedAt);
-    markSynced();
+    markSynced(); syncNoteSet(true);
     if(overwrote) await syncRecoverOverwritten(overwrote, basis);
     if(manual) setSyncMsg('\u2713 Pushed to cloud at '+new Date().toLocaleTimeString());
-  }catch(e){ if(manual) setSyncMsg(e.message, true); }
+  }catch(e){ syncNoteSet(false, e && e.message); if(manual) setSyncMsg(e.message, true); }   // V6: an automatic failure is kept too
 }
 /* ---- a push that landed late ----
 
@@ -9659,11 +9715,11 @@ async function autoPullOnLoad(){
     }
     markSynced();
     return true;
-  }catch(e){ const el=$('#hdrSync'); if(el){ el.textContent='\u25cb sync offline'; } return false; }
+  }catch(e){ return false; }
 }
 function disconnectSync(){
   if(!confirm('Disconnect cloud sync on this device? (The gist itself is not deleted \u2014 other devices keep working.)')) return;
-  S.settings.ghToken=''; S.settings.gistId=''; save(false); syncSeenReset(); renderSettings();
+  S.settings.ghToken=''; S.settings.gistId=''; save(false); syncSeenReset(); try{ localStorage.removeItem(SYNC_NOTE_KEY); }catch(e){} renderSettings();
 }
 
 /* ================= BULK TAB ================= */
@@ -11784,7 +11840,7 @@ function settingsSummaries(){
   const nm = Object.keys(maxed).length;
   out.exercises = days+' days \u00b7 '+exs+' exercises'+(nm ? ' \u00b7 '+nm+' MAXED' : '');
   const parts = [];
-  parts.push(syncReady() ? 'Sync on' : bad('Sync not connected'));
+  { const sh = syncHealth().state; parts.push(sh === 'off' ? bad('Sync not connected') : sh === 'failing' ? bad('Backup failing') : 'Sync on'); }
   parts.push(S.settings.apiKey ? 'API key set' : 'No API key');
   const rn = syncReady() ? whoopRelayNote() : null;
   // The relay's own note outranks this device's verdict: it says why the latest run failed,
@@ -11817,8 +11873,8 @@ function setGlance(){
   const rows = [];
   // Sync: whether this device holds a token and a gist, and when it last synced.
   if(syncReady()){
-    const ls = S.meta && S.meta.lastSync;
-    rows.push({k:'sync', t:'Sync', tone:'good', line:'Gist \u00b7 '+(ls ? 'synced '+agTimeAgo(new Date(ls).toISOString()) : 'connected, not synced yet')});
+    const h = syncHealth();
+    rows.push({k:'sync', t:'Sync', tone:SYNC_TONE[h.state], line:syncHealthText(h)});
   } else rows.push({k:'sync', t:'Sync', tone:'bad', line:'Not connected on this device'});
   // WHOOP relay: the relay's own note about its last run outranks this device's verdict (as in the summary).
   const rf = syncReady() ? whoopRelayFault(0) : null, rn = syncReady() ? whoopRelayNote() : null;
@@ -11961,6 +12017,9 @@ function renderSettings(){
     const _rf = whoopRelayFault(0);
     html += '<p class="small"><span class="ok">\u25cf Connected</span> \u00b7 gist <span class="mono">'+esc(S.settings.gistId.slice(0,10))+'\u2026</span>'+
       (S.meta && S.meta.lastSync ? ' \u00b7 last sync '+new Date(S.meta.lastSync).toLocaleString() : '')+'</p>'+
+      (function(){ const h = syncHealth(); return h.state === 'ok' || h.state === 'pending'
+        ? (h.okAt ? '<p class="small">Last backup from this device: '+new Date(h.okAt).toLocaleString()+'</p>' : '')
+        : '<p class="small'+(h.state === 'failing' ? ' err' : '')+'">\u25cf '+esc(syncHealthText(h))+(h.state === 'failing' ? '. The last error: '+esc(h.msg) : '')+'</p>'; })()+
       (_rf ? '<p class="small err">\u25cf WHOOP relay: the last run failed ('+esc(new Date(_rf.at).toLocaleString())+'). '+
         esc(whoopFaultText(_rf))+'</p>' : '')+
       (_rn ? (_rn.ok
@@ -14136,7 +14195,8 @@ function liveExHTML(ex,i){
        '<div class="lv4-chips"><span class="lv4-chip mode'+(ex.repMode==='str'?' str':'')+'">'+(ex.repMode==='str'?'Strength \u00b7 3\u20136':(_acc?'Accessory':'Hypertrophy')+' \u00b7 '+ex.lo+'\u2013'+ex.hi)+'</span>'+
          (_miss?'<span class="lv4-chip miss">'+esc(_miss)+'</span>':'')+
          (ex.formFocus?'<span class="lv4-chip ff">Form focus</span>':'')+
-         (_gl?'<span class="lv4-chip lv-gear">'+esc(_gl)+'</span>':'')+'</div>'+
+         (_gl?'<span class="lv4-chip lv-gear">'+esc(_gl)+'</span>':'')+
+         '<button type="button" class="lv4-chip why" onclick="whyOpenLive('+i+')">Why this weight</button></div>'+
          bandMarkHTML(ex)+   // V6: where last time sits in the band, and the weight the band earns ('' off a band)
        '</div>';
   /* The call for this set. It is the app's own (intraAdvice), not DELTA's, so it is not drawn in
@@ -14312,7 +14372,7 @@ function liveUpcomingRowHTML(ex,i){
     '<div class="lv3-row-mid"><b>'+esc(ex.name)+'</b>'+
     (ex.backoffW ? '<span class="small" style="color:var(--dim)">'+STR_CEIL_SETS+' top sets, then '+ex.backoffW+' lb back-off</span>' : '')+
     (_miss ? '<span class="small lv-miss">'+esc(_miss)+'</span>' : '')+'</div>'+
-    '<span class="lv4-up-v">'+(ex.targetW ? ex.targetW+' \u00b7 ' : '')+planned+' \u00d7 '+(ex.repMode==='str'?'3\u20136':ex.lo+'\u2013'+ex.hi)+'</span></div></div>';
+    '<button type="button" class="lv4-up-v why-tap" onclick="event.stopPropagation();whyOpenLive('+i+')" aria-label="'+esc(ex.name)+': why this weight">'+(ex.targetW ? ex.targetW+' \u00b7 ' : '')+planned+' \u00d7 '+(ex.repMode==='str'?'3\u20136':ex.lo+'\u2013'+ex.hi)+'</button></div></div>';
 }
 function liveDoneRowHTML(ex,i){
   const summ = ex.sets.map(s=>s.w+'\u00d7'+s.r).join(' \u00b7 ');
@@ -15752,13 +15812,27 @@ function warmupPlanFor(dk){
   const lead = heavies[0] || src[0];
   const pattern = mesoPattern(lead.name) || 'push';
   const ramps = [];
-  const rampFor = (s, steps) => ({
-    name: s.name, top: s.w,
-    steps: steps.filter(st=>st.pct>0 || warmIsBarbell(s.name)).map(st=>({
-      label: st.label, note: st.note, pct: st.pct, reps: st.reps, rest: st.rest,
-      w: st.pct===0 ? 'Bar' : Math.max(5, round5(s.w*st.pct))
-    })).concat([{label:'Working set', pct:1, reps:'target', rest:'full', w:s.w, work:true}])
-  });
+  /* V6: a step is a load his gear can make: never under the bar, dumbbells in his 5-lb steps up to the heaviest pair,
+     and a step that lands on the one before it (or on the top set) is left out. 40% of 95 lb used to be 40 lb on a 45 lb
+     bar. Rounding is right here because a warm-up is a guide; a working weight is never rounded (gearNear()). */
+  const rampFor = (s, steps) => {
+    const g = liftLoad(s.name), bar = g.kind === 'bar' ? g.bar : (g.kind === 'other' && warmIsBarbell(s.name)) ? GEAR_BAR : 0;
+    let prev = 0;
+    const out = [];
+    steps.forEach(st => {
+      if(st.pct === 0){
+        if(!warmIsBarbell(s.name)) return;
+        prev = bar; out.push({label:st.label, note:st.note, pct:0, reps:st.reps, rest:st.rest, w:'Bar'});
+        return;
+      }
+      let w = Math.max(bar, 5, round5(s.w * st.pct));
+      if(g.kind === 'db') w = Math.min(w, GEAR_DB_MAX);
+      if(w <= prev || w >= s.w) return;
+      prev = w;
+      out.push({label:st.label, note:st.note, pct:st.pct, reps:st.reps, rest:st.rest, w:w, gear:isPlateLift(s.name) ? gearLine(s.name, w) : ''});
+    });
+    return {name:s.name, top:s.w, steps:out.concat([{label:'Working set', pct:1, reps:'target', rest:'full', w:s.w, work:true, gear:isPlateLift(s.name) ? gearLine(s.name, s.w) : ''}])};
+  };
   // full ramp for the day's first heavy lift, feeders for the rest — you only warm the
   // body up once, and re-ramping the second compound just burns the session
   src.forEach(s=>{
@@ -15816,10 +15890,10 @@ function warmupCardHTML(dk){
     r.steps.forEach(st=>{
       h += '<div class="rm-step'+(st.work?' attempt':'')+'">'+
         '<div class="rm-w">'+(st.w==='Bar'?'Bar':esc(st.w)+'<span class="rm-lb">lb</span>')+'</div>'+
-        '<div class="rm-mid"><div class="rm-label">'+esc(st.label)+(st.pct>0&&!st.work?' · '+Math.round(st.pct*100)+'%':'')+'</div>'+
-          (st.note?'<div class="rm-note">'+esc(st.note)+'</div>':'')+'</div>'+
         '<div class="rm-reps">×'+esc(st.reps)+'</div>'+
-        '<div class="rm-rest">'+esc(st.rest)+'</div></div>';
+        '<div class="rm-rest">'+esc(st.rest)+'</div>'+
+        '<div class="rm-mid"><div class="rm-label">'+esc(st.label)+(st.pct>0&&!st.work?' · '+Math.round(st.pct*100)+'%':'')+(st.gear?' <span class="rm-gear">'+esc(st.gear)+'</span>':'')+'</div>'+
+          (st.note?'<div class="rm-note">'+esc(st.note)+'</div>':'')+'</div></div>';
     });
     h += '</div>';
   });
@@ -17101,6 +17175,7 @@ function libCardHTML(x, pw){
   h += '<div class="lib-sws">'+sw('Strength mode (3\u20136 reps)', isStrMode(nm), 'str')+sw('Form focus', isFormFocus(nm), 'form')+sw('MAXED (no heavier setting)', isMaxed(nm), 'maxed')+'</div>';
   h += '<div class="lib-rename"><label for="libRenameIn" class="small">Rename everywhere</label><div style="display:flex;gap:8px"><input id="libRenameIn" value="'+esc(nm)+'">'+
     '<button class="btn ghost sm" onclick="libRename(this.closest(\'.lib-card\').getAttribute(\'data-name\'))">Rename</button></div></div>';
+  h += subSection('What the app asked for', rxLogHTML(nm, RX_SHOW), false, {pref:'lib.calls', summary:'every change of weight or range, and why'});
   h += subSection('Trend and form cues', libDetailHTML(nm), false, {pref:'lib.detail', summary:'actual against ideal pace'});
   return h+'</div>';
 }
@@ -17144,6 +17219,91 @@ function engineLogHTML(log){
   return '<div class="elog"><div class="elog-src">\u2699 '+src+'</div>'+rows+'</div>';
 }
 
+
+/* ---- why this weight, and the calls over time (V6) ----
+   Both only read. whyRows() lays out what the prescription was already built with (the live exercise object): it is not
+   a third tree, and it never works a rule out again. rxLog() is the changelog: every session already stores the decision
+   and the plan it was given, so the list is worked out when read and nothing new is stored. */
+function whyRows(ex){
+  const rows = [], add = function(k, f){ try{ const v = f(); if(v) rows.push([k, v]); }catch(e){} };
+  if(!ex || !ex.name) return rows;
+  const nm = ex.name, d = ex._decision || {};
+  add('The call', function(){
+    const w = +ex.targetW || 0;
+    return (w > 0 ? w+' lb × ' : '')+ex.lo+'–'+ex.hi+' reps, '+stdPl(ex.planned || 3, 'set')+(w > 0 && gearLine(nm, w) ? ' ('+gearLine(nm, w)+')' : '');
+  });
+  add('Last time', function(){
+    const l = lastSessionFor(nm, true);
+    if(!l) return 'No session logged yet.';
+    const sc = slotScope(nm);
+    return fmtDate(l.date)+(sc && sc.from && l.day ? ' ('+l.day+'’s own history)' : '')+': '+l.sets.map(function(s){ return s.w+' × '+s.r; }).join(', ')+'.';
+  });
+  add('Range', function(){
+    return ex._deload ? 'Deload: light on purpose.' : (ex.formFocus ? 'Form focus' : ex.repMode === 'str' ? 'Strength lift' : strAccOn() ? 'Accessory in a strength block' : 'Hypertrophy lift')+', '+ex.lo+'–'+ex.hi+' reps.';
+  });
+  add('The rule', function(){ return d.reason || ex.recDetail; });
+  add('Today', function(){ return ex._callTrim ? 'Today’s call takes one set off.' : ''; });
+  add('Test', function(){ return expLiveNote(nm); });
+  add('Now', function(){ return (ex.sets || []).length && ex.advMsg ? 'After '+stdPl(ex.sets.length, 'set')+': '+ex.advMsg : ''; });
+  add('Step', function(){ return isBodyweight(nm) || isMaxed(nm) ? '' : 'When it moves, it moves by '+incForExercise(nm)+' lb.'; });
+  return rows;
+}
+const RX_WHY = 4, RX_SHOW = 12;   // rows in the explainer, and in the Library's list
+function rxLog(nm){
+  const out = []; let prev = null;
+  (S.logs || []).filter(function(l){ return l && Array.isArray(l.entries) && l.entries.some(function(e){ return e.exercise === nm; }); })
+    .slice().sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function(l){
+      const en = l.entries.find(function(e){ return e.exercise === nm; });
+      const p = l.plan && l.plan[nm], d = (l.decisions && !Array.isArray(l.decisions) && l.decisions[nm]) || null;
+      const sets = (en.sets || []).filter(function(s){ return !s.rm; });
+      const top = sets.reduce(function(m, s){ return Math.max(m, +s.w || 0); }, 0);
+      const r = {date:l.date, to:l.date, n:1, w:p && +p.w > 0 ? +p.w : null, lo:p ? +p.lo : null, hi:p ? +p.hi : null,
+        did:sets.filter(function(s){ return (+s.w || 0) === top; }).map(function(s){ return s.r; }), top:top, tag:'', rng:'', dw:null,
+        reason:d ? d.reason : ((retroDecision(l, nm) || {}).reason || ''), planned:!!(p && d), moved:!!(d && d.moved)};
+      r.tag = logOff(l) ? 'not counted' : l.deload ? 'deload' : l.home ? 'home' : '';
+      // A deload's light weight and an uncounted day are not changes of plan, and the next row is not compared with them.
+      if(!r.tag){
+        if(prev && r.w !== null && prev.w !== null && r.w !== prev.w) r.dw = Math.round((r.w - prev.w) * 10) / 10;
+        if(prev && r.lo && prev.lo && (r.lo !== prev.lo || r.hi !== prev.hi)) r.rng = prev.lo+'–'+prev.hi+' to '+r.lo+'–'+r.hi;
+      }
+      const g = out[out.length - 1];
+      // A row where something changed stands alone, so the hold after it never covers up why it moved.
+      const ch = function(x){ return x.moved || x.dw !== null || !!x.rng; };
+      if(g && !r.tag && !g.tag && r.planned && g.planned && !ch(r) && !ch(g) && g.w === r.w && g.lo === r.lo){
+        g.n++; g.to = r.date; g.did = r.did; g.top = r.top; g.reason = r.reason;   // the same call again: one row that says how often
+      } else out.push(r);
+      if(!r.tag) prev = r;
+    });
+  return out.reverse();
+}
+function rxLogHTML(nm, max){
+  const all = rxLog(nm);
+  if(!all.length) return '<p class="small">No session logged yet.</p>';
+  return '<div class="elog">'+all.slice(0, max).map(function(r){
+    const ch = r.dw !== null || !!r.rng;
+    return '<div class="elog-row"><span class="elog-dot" style="background:'+(ch ? 'var(--amber)' : 'var(--dim)')+'"></span><div><div class="elog-ex">'+
+      esc(fmtDate(r.date)+(r.n > 1 ? ' to '+fmtDate(r.to) : '')+' · '+(r.w !== null ? r.w+' lb × '+r.lo+'–'+r.hi : r.lo ? r.lo+'–'+r.hi+' reps' : 'before the app kept its plans'))+
+      (r.dw !== null ? ' · '+(r.dw > 0 ? 'up '+r.dw : 'down '+Math.abs(r.dw)) : '')+(r.rng ? ' · range '+esc(r.rng) : '')+(r.n > 1 ? ' · '+r.n+' sessions' : '')+(r.tag ? ' · '+r.tag : '')+'</div>'+
+      '<div class="elog-reason">'+(r.did.length ? 'You did '+(r.top > 0 ? r.top+' × ' : '')+esc(r.did.join(', '))+(r.n > 1 ? ' the last time' : '')+'. ' : '')+esc(r.reason)+'</div></div></div>';
+  }).join('')+'</div>'+(all.length > max ? '<p class="small" style="color:var(--dim)">'+(all.length - max)+' older not shown.</p>' : '');
+}
+function whyShow(ex){
+  if(!ex || !ex.name) return;
+  document.getElementById('exInfoTitle').textContent = ex.name;
+  document.getElementById('exInfoBody').innerHTML = '<div class="exinfo-h">Why this weight</div><div class="why-rows">'+whyRows(ex).map(function(r){
+      return '<div class="why-row"><span>'+esc(r[0])+'</span><p>'+esc(r[1])+'</p></div>'; }).join('')+'</div>'+
+    '<div class="exinfo-h" style="margin-top:14px">The last calls</div>'+rxLogHTML(ex.name, RX_WHY);
+  document.getElementById('exInfoOverlay').classList.add('show');
+}
+function whyOpenLive(i){ if(live && live.exercises[i]) whyShow(live.exercises[i]); }
+/* Off LIVE the lift is built the way Today's own row built it (todayKeyLifts()), never through buildLiveExercises(),
+   which uses up a coach's plan for the day. */
+function whyOpen(nm){
+  try{
+    const dk = currentDayKey(), dc = deloadActive() ? null : dayCall(todayKey(), dk);
+    whyShow(buildOneLiveExercise(nm, null, {call:(dc && dc.conf !== 'none') ? dc.call : undefined, sets:liveSlotSets(dk)[nm]}));
+  }catch(e){ console.warn('why this weight failed', e); }
+}
 
 /* ===================== LIVE SESSION EDITOR (today only) ===================== */
 function allKnownExerciseNames(){
@@ -33426,7 +33586,7 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
       return '<div class="cc-lift"><span class="cc-lift-k">'+(i === 0 ? 'Key' : i === 1 ? 'Next' : String(i + 1))+'</span>'+
         (hero ? '<button class="cc-lift-n lk-tech" data-lift="'+esc(x.name)+'" onclick="showExInfo(this.dataset.lift)" aria-label="'+esc(x.name)+': technique card">'+esc(x.name)+'</button>'
               : '<span class="cc-lift-n">'+esc(x.name)+'</span>')+
-        (x.w > 0 ? '<span class="cc-lift-v">'+x.w+' × '+x.lo+'–'+x.hi+'</span>' : '<span class="cc-lift-v cc-dim">'+(x.lo ? x.lo+'–'+x.hi : '')+'</span>')+
+        (x.w > 0 ? '<button type="button" class="cc-lift-v why-tap" data-lift="'+esc(x.name)+'" onclick="whyOpen(this.dataset.lift)" aria-label="'+esc(x.name)+': why this weight">'+x.w+' × '+x.lo+'–'+x.hi+'</button>' : '<span class="cc-lift-v cc-dim">'+(x.lo ? x.lo+'–'+x.hi : '')+'</span>')+
         '<span class="cc-lift-d'+(d > 0 ? ' up' : '')+'">'+chg+'</span></div>';
     }).join('')+
     '<div class="cc-go"><button class="btn'+(t.rest || t.logged || live ? ' ghost' : '')+'" onclick="setMode(\'live\')">⚡ '+
@@ -33510,6 +33670,7 @@ function notifItems(){
   try{ stdNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
   // V6: a trip or exams coming up over planned gym days. Worked out here, never stored.
   try{ holdNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
+  try{ syncNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}   // V6: the backup, only when it is failing
   // V5 stage 6: a watch that fired, and a coach's watch offer. Worked out here, never stored.
   try{ watchNotifItems().forEach(function(i){ out.push(i); }); }catch(e){}
   // V5 stage 7: how last week's Plan of Record came out, for the first days of a week. Worked out here.
@@ -33666,10 +33827,10 @@ const INBOX_TYPES = [
   ['watchoffer:', 'Watch'], ['watchbad:', 'Watch'], ['watch:', 'Watch'], ['plansug:', 'Plan'], ['plan:', 'Plan'], ['flag:', 'Flag'],
   ['fam:', 'Pantry'], ['stock:', 'Stock'], ['fc:', 'Forecast'], ['plateau:', 'Lifts'], ['prf:', 'Lifts'], ['pr:', 'Lifts'], ['brief:', 'Brief'],
   ['deloadplan:', 'Deload'], ['deload:', 'Deload'], ['skip:', 'Schedule'], ['holdgym:', 'Schedule'],
-  ['letter:', 'Letter'], ['vl:', 'Video'], ['recap:', 'Recap'], ['clock:', 'Server'], ['spend:', 'Spend'], ['water:', 'Water']
+  ['letter:', 'Letter'], ['vl:', 'Video'], ['recap:', 'Recap'], ['clock:', 'Server'], ['sync:', 'Backup'], ['spend:', 'Spend'], ['water:', 'Water']
 ];
 const INBOX_ASK = ['prop:', 'held:', 'qa:', 'swt:', 'exp:', 'watchoffer:', 'fam:'];   // requests: answered, never cleared
-const INBOX_FAIL = ['watchbad:', 'clock:'];
+const INBOX_FAIL = ['watchbad:', 'clock:', 'sync:'];
 function inboxPre(id, list){ id = String(id || ''); return list.some(function(p){ return id.indexOf(p) === 0; }); }
 function inboxType(id){
   id = String(id || '');
