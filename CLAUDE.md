@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 5854 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 5927 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -173,6 +173,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
+| Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
@@ -928,8 +929,7 @@ moved-clock run, the story in HISTORY.md under "V6"). The Settings card is still
 - The suite runs the rule with `engine2` off and on (his own state has it on): the agreement grid and the stall order.
 - The replay cannot see a strength block (it rewinds logs, and the plan's dates are today's), so a change to the
   accessory range is checked with a forward preview of the block's days, switch off against on.
-- Known and left alone: a 1RM-test session is still read as the last top set by both trees (a tested single is asked
-  for again as "build to 3"). With the switch off `mesoUpcomingBlockLine()` still lists a coming block's lifts with
+- Known and left alone: with the switch off `mesoUpcomingBlockLine()` still lists a coming block's lifts with
   today's ranges (off must stay byte-identical).
 
 **The experiment chip, CHARLIE's remit, one key for the chest-fly machine** (built 2026-12-13, `v6b`; **no `OV` switch**:
@@ -967,7 +967,35 @@ none of the three changes a prescription or adds a call, a tool, a fix type or a
   `LIFT_FACTS`, `swapPattern()`, `swapEquip()`), `selDup()`, `HUB_ROLE.charlie` ("Logistics"), HOTEL's "Usual start"
   row, `EVD_ROLE.charlie`.
 
+**Rep bands** (`ovOn('repBand')`, free and held; read it through `bandOn()`; built 2026-12-13, `v6c`)
+- **Every rule here sits behind `repBand`, and it is held**: it changes what he lifts, mostly upward (70 of 633
+  prescriptions heavier in the replay). Off, both trees, `exRepMode()`, LIVE, the cards and the prompts are as in `v6b`
+  (replayed: 0 differences). A change here is replayed with `--allow-heavier` and the whole list goes in front of him.
+- **A hypertrophy lift trains three rep values from the bottom of its range** (`bandOf()`, 8-12 becomes 8-10), applied
+  only in the last two returns of `exRepMode()` and worked out when read. Strength mode (3-6), accessories in a strength
+  block (6-8) and a rep-range experiment are never banded. Form Focus trains 12 to `FORM_BAND_HI` (`formRange()`; ask it,
+  never `FORM_HI`).
+- **Every top set at the top of the band moves the weight**, with at least two top sets (`engThinTop()`). Form Focus
+  moves on that too when none was a grind or a failure (`bandFormPlan()`, one answer for both trees), beside its
+  three-easy-sessions rule. The 0.5 lb bodyweight placeholder is never a load to add to.
+- **No target asks for a rep past the band**, in either tree, mid-session or as a PR to chase. A jump passed up
+  `ENG_PASS_JUMPS` times becomes a smaller step, or one plain hold (`band-hold`) and is then asked again.
+- **A plate lift's step is one the band can carry** (`bandStep()`): when his own increment would land more than
+  `BAND_LAND_UNDER` reps under the floor, the largest 10 lb multiple that still predicts the floor. Only ever smaller.
+- **A rep best at a weight he already owns is recorded and never a headline** (`bandPrOk()`: the celebration, the e1RM
+  chip, LIVE's PR watch, the bell). PR History itself is unchanged (e1RM).
+- **The marker and the next weight are worked out when drawn, by `renderLive()` only** (`bandMark()`): the weakest set at
+  his last top weight, always with words, unmarked when the weight changed, absent on a strength lift, a deload and a
+  1RM test. "Next" is the step the engine would really ask (`bandNextW()`). The set's reps still pre-fill as one number.
+- A label for a phase's reps goes through `phaseRepTxt()`; nothing is written into `S.meso` or his Settings range.
+
+**A 1RM test is not a working set** (`engHist()`, `v6c`, a bug fix with no switch): the engine's own reads
+(`recommend()`, `classifyDecision()`, `strMissLeft()`, the recover-day floor, `intraFirstAim()`, `deloadExercise()`) skip sets
+marked `rm`, and a session that was only the test. A lift with nothing but tests keeps them. A new engine read asks
+`engHist()`, never `historyFor()`. Records, charts and "Last time" still show the test.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
 | V6 items 1, 5, 6 The experiment chip clear of the plateau chips; CHARLIE's remit without the start-time read; one key for the chest-fly machine | built 2026-12-13 (`v6b`), no switch |
+| V6 item 3 Rep bands, the band marker and the next weight on LIVE; a 1RM test no longer read as a working set | built 2026-12-13 (`v6c`), the bands off until he turns them on; the test fix has no switch |

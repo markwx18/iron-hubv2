@@ -609,3 +609,71 @@ recovery up when it needs it. Say the word on any of them.
 Not changed: your logs and your split (nothing was renamed or merged; the name editor in Settings will show two names
 of the machine as possible duplicates if you ever have both), what any coach is allowed to change, and nothing is
 applied without your tap.
+
+## Rep bands: earn weight, stop chasing reps (Dec 13)
+
+**Off until you turn it on** (Settings, V5 switches, "Rep bands"). It changes what the app asks you to lift, mostly
+upward, so read the list below first.
+
+- **Each hypertrophy lift gets a 3-rep band** from the bottom of your range: 8–12 becomes 8–10. Form Focus lifts train
+  12–15. Strength lifts stay 3–6, and accessories in a strength block stay 6–8.
+- **Every top set at the top of the band moves the weight.** It takes at least two top sets. Form Focus lifts move that
+  way too, as long as no set was a grind, so a lateral raise at 95 × 19 becomes 100 × 12.
+- **Nothing asks for reps past the band any more**: not the target, not mid-session, not the PR watch.
+- **If you keep passing up a jump**, the app offers a smaller step where your plates have one, or holds once and then asks again.
+- **Plate lifts jump by what the band can carry.** After 540 × 10 the leg press asks for 560, not 630.
+- **PRs to chase are a heavier weight or the top of the band.** A rep best at a weight you already own is still saved in PR History,
+  it just isn't celebrated.
+- **On the Live card**: the weight with its band (150 × 8–10), a small marker showing where your weakest top set landed last
+  time, and the weight you earn next ("Every set at 10 → 155 lb").
+
+**What it would have changed in your real sessions** (Jun 10 to Dec 4, 633 prescriptions): 70 heavier, 17 lighter; most of the
+rest keep their weight with a narrower range. Every one that moved, as before → with bands:
+
+| Heavier | Before → with bands |
+|---|---|
+| Lat Pulldown | 150 → 165 (Jul 1, Jul 19, Aug 2); 165 → 180 (Sep 7, Sep 15, Oct 16, Nov 9) |
+| Rear Delt Machine | 105 → 110 (Jun 26, Jul 21, Aug 2, Aug 17, Sep 18, Sep 26) |
+| Row Machine | 165 → 180 (Jun 27, Jul 22, Sep 3, Nov 5); 150 → 165 (Sep 27) |
+| Plate Loaded Lat Pulldown | 230 → 240 (Jun 27); 210 → 220 (Sep 11, Nov 5); 200 → 210 (Sep 19) |
+| Hammer Curl | 35 → 40 (Jul 1, Jul 19, Aug 9, Oct 7) |
+| Leg Press | 540 → 560 (Jul 2, Nov 10, Nov 14, Dec 4) |
+| Plate Loaded Chest Press | 200 → 205 (Jul 22, Jul 29, Sep 3, Sep 19) |
+| Machine Leg Extension | 215 → 230 (Jun 25, Jul 2); 230 → 245 (Aug 14) |
+| V-Cable Tricep Pushdown | 150 → 155 (Jul 3, Jul 21, Aug 12) |
+| JM Press | 145 → 155 (Jul 6, Aug 1); 155 → 165 (Oct 15) |
+| Cable Row | 165 → 180 (Jul 26, Aug 2, Nov 17) |
+| Abdominal Machine | 140 → 145 (Jul 30); 155 → 160 (Aug 6, Nov 14) |
+| Single Arm Tricep Pushdown | 60 → 70 (Sep 2, Oct 27, Nov 20) |
+| Preacher Curl Machine | 60 → 65 (Nov 1, Nov 9); 70 → 75 (Nov 28) |
+| Dumbbell Overhead Extension | 60 → 65 (Jun 26, Jul 3) |
+| Plate Loaded Overhead Press | 140 → 145 (Jul 3, Jul 21) |
+| Incline Dumbbell Press | 55 → 60 (Jul 6); 60 → 65 (Nov 16) |
+| Lying Leg Curl | 70 → 75 (Aug 21, Oct 5) |
+| Smith Machine Bench Press | 185 → 190 (Jun 27) |
+| Cable Lateral Raise | 20 → 25 (Jul 21) |
+| Incline Dumbbell Curl | 30 → 35 (Jul 21) |
+| Incline Press Machine | 125 → 130 (Sep 3) |
+| Rope Cable Curl | 80 → 90 (Sep 7) |
+| Cable Row, Single Arm | 75 → 80 (Nov 9) |
+| Hip Thrust Machine | 105 → 110 (Nov 10) |
+
+| Lighter | Before → with bands |
+|---|---|
+| Incline Dumbbell Curl | 35 → 30 (Jul 28, Nov 12); 40 → 35 (Aug 20, Oct 6); 30 → 25 (Dec 3) |
+| Incline Dumbbell Press | 60 → 55 (Aug 1, Nov 8); 65 → 60 (Sep 14) |
+| Leg Press | 540 → 490 (Aug 31); 540 → 460 (Sep 8, Oct 18) |
+| Machine Leg Extension | 230 → 215 (Jul 30) |
+| Hip Thrust Machine | 70 → 60 (Aug 24) |
+| Plate Loaded Chest Press | 190 → 185 (Oct 20) |
+| Row Machine | 150 → 135 (Oct 20) |
+| Lat Pulldown | 180 → 165 (Nov 17) |
+| Dumbbell Overhead Extension | 70 → 65 (Nov 20) |
+
+The lighter ones are jumps you had already passed up twice (it holds instead), or a smaller step on plates.
+
+## A max test no longer sets your next working weight (Dec 13)
+
+This one is a fix, so there's no switch. After your Dec 2 bench test the app was reading the 185 single as your working
+weight. Test sets are now skipped when it works out your next session, a recover day and a deload. The test still counts
+in your records and charts.

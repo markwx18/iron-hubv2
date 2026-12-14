@@ -4153,3 +4153,35 @@ and not mapping the name; `swapEx` not mapping, and "itself" by string; the clas
 remapped; Investigation's two suggestions by string, and a stale alias fix applied; chat's add by string, cards not
 mapped, the self-swap allowed, the swap clash by string, a today-only list keeping both names, the block card not mapped
 and comparing strings; the editor's key without the family; and his spelling picked by date alone.
+
+### V6 stage C: rep bands, and a 1RM test is not a working set (2026-12-13, `v6c`)
+
+His plan, item 3: "Stop chasing rep PRs. Use rep ranges and weight progression", with a lateral raise at 95 x 19 as the
+example. Two things were behind that number. The lift is on Form Focus, whose range was 12 to 20 and which only moved
+after three easy sessions; and for every other lift the ceiling was the top of 8 to 12 with "beat N" under it, plus stage
+12's rep target two past the ceiling once a jump was passed up.
+
+Choices made here, each his to change: the band is anchored at the BOTTOM of his range (8-10, not 10-12), so the floor and
+everything keyed on it stay put and the bar gets heavier rather than lighter; Form Focus takes his own "12-15"; "every set"
+means at least two.
+
+**The replay moved the design twice.** The first build (46 heavier, 97 `band-hold`) had three faults a
+unit test would not have shown. (1) A jump passed up twice held for good, so more than half of what the bands earned was
+never asked: a hold now lasts one session. (2) Dips logged at 0.5 lb "earned" 5.5 lb. (3) His increments were set against a
+12-rep ceiling: the leg press asked 630 after 540 x 10, which predicts about 4 reps. `bandStep()` gives 560 there. The rule
+is limited to plates, because a stack's finer steps are not known to the app.
+
+Final replay on his Dec 5 state, 118 sessions, 633 prescriptions, switch on against off: 87 weights differ, 70 heavier (a step
+that 8-12 would have held back) and 17 lighter (a hold or a smaller step in place of a jump); 484 differ in range only. Off against `v6b`: 0
+differences. Heavier asks come much sooner: jumps asked go from 72 to 128, and what he then loaded matched the call 61% of
+the time against 72% (he was lifting to the old calls, so that number is a floor, not a forecast). The update log lists the rows.
+
+**The 1RM fix.** His Dec 2 bench session was all test sets, the last a 185 single, so both trees read 185 as his working
+weight. `engHist()` drops `rm` sets and the sessions left empty. No switch: it corrects a misreading. In the replay it moved
+nothing, because no session follows that one in the Dec 5 snapshot. It can read heavier in one odd case: a failed test single at a weight
+UNDER his working weight used to pull the next session down, and no longer does (the v6a test that pinned that was changed).
+
+Tests: "V6: REP BANDS" (73 assertions, the clock pinned to 2026-12-14), including a grid of eight lifts by history, effort,
+stored decision, depth and tier with both switches on and off, where the two trees must agree and no target may name a rep past the band. 46 mutants,
+each landing exactly once and red. Layout checked in headless Chrome at 393 and 320: no overflow, the marker 36 px tall
+beside its words and 72 px when it wraps.

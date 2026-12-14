@@ -21780,13 +21780,13 @@ setTimeout(async () => {
     // --- a 1RM-test set is never a miss ---
     setLogs([L('2026-11-20', SQ, [[275, 2, 'grind'], [275, 2, 'grind']]), L('2026-11-27', SQ, [[275, 1, 'solid', 1], [275, 3], [275, 4]])]);
     const g1 = both(SQ);
-    ok('on: a tested single under the floor is not a miss: no run, no drop, the weight as it would have been', g1.c.code === 'str-top' && wOf(g1) === 275 && left(SQ) === null, q(g1.c) + ' ' + q(left(SQ)));
+    ok('on: a tested single under the floor is not a miss: no run, no drop, and the call is made on the working sets beside it (v6c)', g1.c.code === 'hold' && wOf(g1) === 275 && left(SQ) === null, q(g1.c) + ' ' + q(left(SQ)));
     setLogs([L('2026-11-20', SQ, [[275, 2, 'grind'], [275, 2, 'grind']]), L('2026-11-27', SQ, [[275, 1, 'solid', 1], [275, 2, 'grind'], [275, 4]])]);
     ok('on: an ordinary set under the floor beside a tested single is still a miss', both(SQ).c.code === 'str-drop' && wOf(both(SQ)) === 265);
-    // A failed test single at a lighter weight: with it off this is the old step-back; on, a strength lift drops only through the rule.
+    // A failed test single in a session of its own: since v6c the engine does not read it at all, switch on or off (engHist()).
     setLogs([L('2026-11-20', SQ, [[300, 3], [300, 3, 'grind']]), L('2026-11-27', SQ, [[290, 1, 'fail', 1]])]);
     const g2 = both(SQ); sw(false); const g0 = both(SQ); sw(true);
-    ok('on: a failed test single never steps the weight back, in either tree (off, it still does)', g2.c.code === 'build' && g2.c.to === 290 && wOf(g2) === 290 && g0.c.code === 'deload-back' && wOf(g0) === 280, q(g2.c) + ' ' + wOf(g2) + ' / ' + q(g0.c));
+    ok('a failed test single never steps the weight back, in either tree, on or off: the last working weight stands', g2.c.code === 'hold' && g2.c.to === 300 && wOf(g2) === 300 && g0.c.to === 300 && wOf(g0) === 300, q(g2.c) + ' ' + wOf(g2) + ' / ' + q(g0.c));
 
     // --- a lift on two days counts each slot's own misses ---
     ev('S.split = ' + q({D1: {name: 'Zz Home', exercises: [{name: SQ, inc: 10, repMode: 'str'}]}, D5: {name: 'Zz Heavy day', exercises: [{name: SQ, inc: 10, repMode: 'str', sets: 2, since: '2026-11-01'}]}}) + ';');
@@ -22449,6 +22449,232 @@ setTimeout(async () => {
        // The repaint first (so no screen keeps this section's fixture), then S once more: a render may lazily create a key.
        " S = JSON.parse(window.__vbS); try{ setMode(g.mode); showMainTab(g.tab); }catch(e2){} S = JSON.parse(window.__vbS);" +
        " delete window.__vbS; delete window.__vbG; delete window.__vbSys; delete window.__vbInp; }catch(e){}");
+  }
+
+  console.log('\n=== V6: REP BANDS: THREE REPS WIDE, THE TOP OF THE BAND MOVES THE WEIGHT, NO REP PR IS CHASED; A 1RM TEST IS NOT A WORKING SET (2026-12-13) ===');
+  // His plan, item 3, behind one held switch (repBand). The clock is pinned to Monday 2026-12-14 and the engine is told the day.
+  try {
+    w.__rbS = ev('JSON.stringify(S)');
+    ev("window.__rbG = {tk: todayKey, da: deloadActive, sdf: _slotDayForce, mode: MODE, live: live, idx: liveActiveIdx, cel: celebrate, save: save, pw: plateauWatch};");
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const q = s => JSON.stringify(s);
+    const CURL = 'Zz Cable Curl', STK = 'Zz Machine Row', LP = 'Zz Leg Press', FF = 'Zz Form Raise', SQ = 'Zz Barbell Squat', DB = 'Zz Dumbbell Press', DIP = 'Zz Form Dip', PU = 'Hanging Leg Raise', MX = 'Zz Maxed Curl';
+    const sw = (on, more) => ev('S.overhaul = ' + q(Object.assign(on ? {repBand: true} : {}, more || {})) + ';');
+    const both = (nm, tier) => ({c: J('classifyDecision(' + q(nm) + ', ' + q(tier || 'ok') + ')'), r: J('recommend(' + q(nm) + ', ' + q(tier || 'ok') + ')')});
+    const wOf = b => (b.r.sets && b.r.sets[0]) ? b.r.sets[0].w : null;
+    const rm = nm => J('exRepMode(' + q(nm) + ')');
+    const live1 = (nm, call) => J('buildOneLiveExercise(' + q(nm) + ', null, {call:' + q(call || 'normal') + '})');
+    let _id = 13220000;
+    // one session of one lift: [weight, reps, effort, rm]
+    const L = (date, nm, sets, dec) => Object.assign({id: ++_id, date, day: 'D1', entries: [Object.assign({exercise: nm, sets: sets.map(([wt, r, e, x]) => Object.assign({w: wt, r, e: e || 'solid'}, x ? {rm: 1} : {}))})]}, dec ? {decisions: {[nm]: dec}} : {});
+    const setLogs = logs => ev('S.logs = ' + q(logs) + ';');
+    const PERM = {D1: {name: 'Zz Mixed', exercises: [{name: CURL, inc: 5}, {name: STK, inc: 15}, {name: LP, inc: 90}, {name: FF, inc: 5, formFocus: true}, {name: SQ, inc: 10, repMode: 'str'},
+      {name: DB, inc: 5}, {name: DIP, inc: 5, formFocus: true}, {name: PU, inc: 5}, {name: MX, inc: 5, maxed: true}]}, D2: {name: 'Zz Other', exercises: [{name: 'Zz Lat Pulldown', inc: 5}]}};
+    ev("deloadActive = function(){ return false; }; live = null; _slotDayForce = 'D1'; todayKey = function(){ return '2026-12-14'; }; save = function(){}; plateauWatch = function(){ return []; };" +
+       'S.split = ' + q(PERM) + '; S.logs = []; S.practice = []; S.deload = null; S.meso = {template:null, active:null}; S.settings.repLow = 8; S.settings.repHigh = 12; S.readiness = []; S.pain = [];' +
+       "S.overrideDay = null; S.coachDayPlan = null; S.todayAdjust = null; S.schedTemp = []; S.holds = []; S.experiments = {active:null, history:[], declined:{}, lastEnded:''}; S.sessionMeta = [];" +
+       "invState().overrides = {}; S.scheduleMode = 'dow'; S.schedule = {0:'D1',1:'D1',2:'D1',3:'D1',4:'D1',5:'D1',6:'D1'}; S.overhaul = {};");
+
+    // --- the switch and the band itself ---
+    ok('switch: rep bands are one free row that is HELD (off until he turns it on), and it is on the switches card', ev('OV.repBand.paid === false && OV.repBand.hold === true') && ev('bandOn()') === false && ev('ovCardHTML()').indexOf('data-ov="repBand"') >= 0);
+    ok('switch: bandOn() answers false, and does not throw, when the registry cannot be read',
+       (() => { ev("window.__rbOv = ovOn; ovOn = function(){ throw new Error('x'); };"); let v; try { v = ev('bandOn()'); } catch (e) { v = 'threw'; } ev('ovOn = window.__rbOv; delete window.__rbOv;'); return v === false; })());
+    sw(false);
+    ok('off: the ranges are his own (8 to 12, Form Focus 12 to 20)', q(rm(CURL)) === q({lo: 8, hi: 12}) && q(J('formRange()')) === q({lo: 12, hi: 20}) && live1(FF).hi === 20);
+    sw(true);
+    ok('on: a hypertrophy lift trains three reps from the bottom of its range (8 to 12 becomes 8 to 10)', q(rm(CURL)) === q({lo: 8, hi: 10}), q(rm(CURL)));
+    ok('on: the band follows the range he set (10 to 15 becomes 10 to 12), and a range already that narrow is left alone (12 to 13)',
+       (() => { ev('S.settings.repLow = 10; S.settings.repHigh = 15;'); const a = q(rm(CURL)); ev('S.settings.repLow = 12; S.settings.repHigh = 13;'); const b = q(rm(CURL)); ev('S.settings.repLow = 8; S.settings.repHigh = 12;'); return a === q({lo: 10, hi: 12}) && b === q({lo: 12, hi: 13}); })());
+    ok('on: strength mode keeps 3 to 6, and is not a band lift', q(rm(SQ)) === q({lo: 3, hi: 6}) && ev('bandLift(' + q(SQ) + ')') === false);
+    ok('on: Form Focus trains 12 to 15, in LIVE too; a bodyweight lift is not a band lift', q(J('formRange()')) === q({lo: 12, hi: 15}) && live1(FF).lo === 12 && live1(FF).hi === 15 && ev('bandLift(' + q(FF) + ')') === true && ev('bandLift(' + q(PU) + ')') === false, q([live1(FF).lo, live1(FF).hi, ev('bandLift(' + q(FF) + ')'), ev('bandLift(' + q(PU) + ')')]));
+    ok('on: a rep-range experiment keeps its fixed template (12 to 15)', (() => {
+      ev("window.__rbXr = expRepRangeFor; expRepRangeFor = function(nm){ return nm === " + q(CURL) + " ? {lo:12, hi:16} : null; };"); const a = q(rm(CURL)); ev('expRepRangeFor = window.__rbXr; delete window.__rbXr;'); return a === q({lo: 12, hi: 16}); })(), q(rm(CURL)));
+    ok('on: a hypertrophy phase is banded the same way (8 to 12 stored, 8 to 10 trained), and the stored phase is untouched', (() => {
+      ev("S.settings.repLow = 5; S.settings.repHigh = 6; S.meso = {template:null, active:{startedAt:'2026-12-14', startKey:'2026-12-14', splits:{}, weeks:[{type:'hyp', name:'Hypertrophy', n:1, blockId:'hA', blockWeek:1, blockLen:1, days:7, startKey:'2026-12-14', endKey:'2026-12-20', repLo:8, repHi:12, rpeLo:7, rpeHi:8}]}};");
+      const a = q(rm(CURL)), b = ev('S.meso.active.weeks[0].repHi'); sw(false); const c = q(rm(CURL)); sw(true); ev('S.meso = {template:null, active:null}; S.settings.repLow = 8; S.settings.repHigh = 12;'); return a === q({lo: 8, hi: 10}) && b === 12 && c === q({lo: 8, hi: 12}); })());
+    ok('on: his Settings range is never rewritten', ev('S.settings.repLow') === 8 && ev('S.settings.repHigh') === 12);
+
+    // --- the top of the band on every set moves the weight ---
+    const at10 = [L('2026-11-30', CURL, [[60, 9], [60, 8], [60, 8]]), L('2026-12-07', CURL, [[60, 11], [60, 10], [60, 10], [50, 12]])];
+    setLogs(at10); sw(false);
+    const a0 = both(CURL); sw(true); const a1 = both(CURL);
+    ok('off: 60 x 11, 10, 10 holds at 60 and asks for another rep, as before', a0.c.to === 60 && wOf(a0) === 60 && a0.c.moved === false, q(a0.c));
+    ok('on: every top set at 10 or more moves the weight, in both trees (60 to 65)', a1.c.code === 'increase' && a1.c.to === 65 && wOf(a1) === 65, q(a1.c) + ' ' + wOf(a1));
+    setLogs([L('2026-11-30', CURL, [[60, 8], [60, 8], [60, 8]]), L('2026-12-07', CURL, [[60, 19], [60, 10], [60, 9]])]);
+    const b1 = both(CURL);
+    ok('on: one set short of the top holds, whatever the others did, and the target is the band, not one rep count', b1.c.moved === false && wOf(b1) === 60 && b1.r.target === '60 lb × 8–10', q(b1.c) + ' ' + b1.r.target);
+    ok('on: and the words say how many sets got there and that more is not needed', /2 of 3 top sets reached 10\. Every set at 10 moves the weight; more than 10 is not needed\./.test(b1.r.detail) && !/at least 1 rep|beat /.test(b1.r.detail + b1.r.target), b1.r.detail);
+    setLogs([L('2026-12-07', CURL, [[60, 12], [50, 12]])]);
+    const b2 = both(CURL);
+    ok('on: ONE set at the top weight is not "every set": it holds, with the second-pass switch off', b2.c.moved === false && wOf(b2) === 60, q(b2.c));
+
+    // --- two steps at once, a stack, MAXED, a grind ---
+    setLogs([L('2026-12-07', STK, [[100, 10, 'easy'], [100, 10, 'easy'], [100, 10, 'easy']])]);
+    sw(true); const d1 = both(STK);
+    ok('on: an all-easy session never earns two steps when they are a big share of the weight (100 to 115, not 130)', d1.c.to === 115 && wOf(d1) === 115, q(d1.c));
+    setLogs([L('2026-12-07', MX, [[90, 14], [90, 13], [90, 12]])]);
+    const mx = both(MX); sw(false); const mx0 = both(MX); sw(true);
+    ok('on: a MAXED lift at the top stays in the band: a slower eccentric or a set, never a rep past it', mx.c.moved === false && mx.r.target === '90 lb × 8–10 (maxed)' && /slower eccentric/.test(mx.r.detail) && !/beyond/i.test(mx.r.detail + mx.c.reason) && !/add reps/.test(mx.r.detail + mx.c.reason), mx.r.target + ' | ' + mx.r.detail + ' | ' + mx.c.reason);
+    ok('off: the MAXED words are the old ones', /12\+ \(maxed\)/.test(mx0.r.target) && /beyond 12/i.test(mx0.c.reason), mx0.r.target + ' | ' + mx0.c.reason);
+
+    // --- the step up is one the band can carry ---
+    setLogs([L('2026-12-07', LP, [[540, 10], [540, 10], [540, 10]])]);
+    const lp = both(LP);
+    ok('step: a plate lift whose own jump would land far under the floor takes a smaller one (leg press 540 to 560, not 630)', lp.c.to === 560 && wOf(lp) === 560, q(lp.c));
+    ok('step: more reps in hand buy a bigger step, never more than his own', ev('bandStep(' + q(LP) + ', 540, 11, 8, 90)') === 40 && ev('bandStep(' + q(LP) + ', 540, 12, 8, 90)') === 90 && ev('bandStep(' + q(LP) + ', 540, 18, 8, 90)') === 90, ev('bandStep(' + q(LP) + ', 540, 11, 8, 90)') + '');
+    ok('step: a stack and a dumbbell keep his increment (the app knows no finer step there)', ev('bandStep(' + q(STK) + ', 100, 10, 8, 15)') === 15 && ev('bandStep(' + q(DB) + ', 25, 10, 8, 5)') === 5);
+    ok('step: never more than his own increment, even when that is smaller than any plate step', ev('bandStep(' + q(LP) + ', 100, 5, 8, 2.5)') === 2.5, ev('bandStep(' + q(LP) + ', 100, 5, 8, 2.5)') + '');
+    ok('step: off, the increment is his own', (() => { sw(false); const v = ev('bandStep(' + q(LP) + ', 540, 10, 8, 90)'); sw(true); return v === 90; })());
+
+    // --- Form Focus ---
+    const form = (reps, ef) => [L('2026-11-30', FF, [[95, 13], [95, 12], [95, 12]]), L('2026-12-07', FF, reps.map(r => [95, r, ef || 'solid']))];
+    setLogs(form([19, 17, 16])); sw(false); const f0 = both(FF); sw(true); const f1 = both(FF);
+    ok('off: the lateral raise at 95 x 19 holds at 95, as before (his own example)', f0.c.code === 'form-hold' && wOf(f0) === 95, q(f0.c));
+    ok('on: every set at 15 or more moves a Form Focus lift, in both trees (95 to 100, back to 12)', f1.c.code === 'form-increase' && f1.c.to === 100 && wOf(f1) === 100 && f1.r.target === '100 lb × 12+', q(f1.c) + ' ' + f1.r.target);
+    setLogs(form([16, 15, 15], 'grind')); const f2 = both(FF);
+    ok('on: ground out, it does not', f2.c.moved === false && wOf(f2) === 95, q(f2.c));
+    setLogs(form([16, 15, 14])); const f3 = both(FF);
+    ok('on: one set short, it holds, and the detail names the other way up', f3.c.code === 'form-hold' && wOf(f3) === 95 && /Every set at 15 without a grind moves it as well\./.test(f3.r.detail), f3.r.detail);
+    setLogs(form([16, 15, 15])); const f4 = both(FF, 'low');
+    ok('on: on a low day the bump waits (form-defer)', f4.c.code === 'form-defer' && f4.c.moved === false && wOf(f4) === 95, q(f4.c));
+    setLogs([L('2026-11-30', DIP, [[0.5, 14], [0.5, 13]]), L('2026-12-07', DIP, [[0.5, 16], [0.5, 15]])]); const f5 = both(DIP);
+    ok('on: a 0.5 lb placeholder is not a load to add to', f5.c.moved === false && wOf(f5) === 0.5, q(f5.c));
+    setLogs([L('2026-12-07', FF, [[95, 18]])]);
+    ok('on: one set at 15 is not every set', both(FF).c.moved === false);
+
+    // --- a jump he keeps passing up: a hold once, then it is asked again. Never a rep target past the band. ---
+    const pass = (date, code, from, to) => L(date, STK, [[100, 10], [100, 10], [100, 10]], {code, from, to});
+    const P2 = [L('2026-11-16', STK, [[100, 10], [100, 10], [100, 10]]), pass('2026-11-23', 'increase', 100, 115), pass('2026-11-30', 'increase', 100, 115)];
+    setLogs(P2); sw(true, {engine2: true});
+    const ep = J('engPasses(' + q(STK) + ', engHist(' + q(STK) + '))');
+    ok('fixture: the engine reads two passed-up jumps from what each session stored', ep.passed === 2, q(ep));
+    const p1 = both(STK);
+    ok('on: after two passed-up jumps it is a plain hold at the top of the band, in both trees', p1.c.code === 'band-hold' && p1.c.moved === false && wOf(p1) === 100 && p1.r.target === '100 lb × 8–10', q(p1.c) + ' ' + p1.r.target);
+    ok('on: the card says the jump is there and will be asked again, and asks for no rep past the band', /Keep every set at 10 this time, not past it\. 115 lb is there when you want it, and comes up again next session\./.test(p1.r.detail), p1.r.detail);
+    setLogs(P2.concat([pass('2026-12-07', 'band-hold', 100, 100)])); const p2 = both(STK);
+    ok('on: and the session after that hold asks for the jump again', p2.c.code === 'increase' && p2.c.to === 115 && wOf(p2) === 115, q(p2.c));
+    setLogs(P2); sw(false, {engine2: true}); const p3 = both(STK);
+    ok('off: the second pass still gives its rep target past the ceiling there (nothing changed)', p3.c.code !== 'band-hold', q(p3.c));
+
+    // --- the two trees agree across a grid ---
+    const grid = J(`(function(){
+      var bad = [], n = 0, on = {}, off = {}, past = [], up = 0;
+      var reps = [[10,10,10],[12,11,10],[10,9,8],[19,15,15],[8,7,6],[10],[16,15],[12,12,12]];
+      var effs = [['solid','solid','solid'],['grind','solid','solid'],['easy','easy','easy'],['fail','grind','solid']];
+      var codes = [null, 'increase', 'band-hold', 'step-small'];
+      [${[CURL, STK, LP, FF, SQ, DB, DIP, MX].map(q).join(',')}].forEach(function(nm, li){ var base = nm === ${q(LP)} ? 540 : nm === ${q(DIP)} ? 0.5 : 100;
+      reps.forEach(function(rs, i){ effs.forEach(function(ef, j){ codes.forEach(function(cd, k){ [1,2,4].forEach(function(depth){
+        var logs = [];
+        for(var d = 0; d < depth; d++){
+          var rr = d === 0 ? rs : reps[(i + d + k) % reps.length], tw = (d === 2 && j % 2) ? base + 10 : base;
+          var e = {exercise:nm, sets: rr.map(function(r, x){ var s = {w:tw, r:r, e:ef[(x + d) % 3]}; if(d === 0 && x === 0 && (i + j + k) % 7 === 0) s.rm = 1; return s; })};
+          var lg = {id:13229000 + d, date:mesoAddDays('2026-12-07', -7 * d), day:'D1', entries:[e]};
+          if(cd){ lg.decisions = {}; lg.decisions[nm] = {code:cd, from:base, to:cd === 'band-hold' ? base : base + 15}; }
+          logs.push(lg);
+        }
+        S.logs = logs;
+        ['low','ok','high'].forEach(function(tier){ [true, false].forEach(function(b){ [false, true].forEach(function(e2){
+          S.overhaul = {}; if(b) S.overhaul.repBand = true; if(e2) S.overhaul.engine2 = true;
+          n++;
+          var c = classifyDecision(nm, tier), rc = recommend(nm, tier), w = rc.sets && rc.sets[0] ? rc.sets[0].w : '';
+          if(bandLift(nm) || !b) (b ? on : off)[c.code] = 1;
+          if(+w !== c.to && bad.length < 5) bad.push([nm, i, j, cd, depth, tier, b, e2, c.code, c.to, w].join('|'));
+          // With the bands on, no target on a band lift may name a rep count past the top of its band.
+          if(b && bandLift(nm)){ var hi = isFormFocus(nm) ? 15 : 10, m = String(rc.target).match(/(?:×|beat)\\s*(?:beat\\s*)?(\\d+)(?:–(\\d+))?/);
+            if((/beat/.test(rc.target) || (m && Math.max(+m[1], +m[2] || 0) > hi)) && past.length < 5) past.push(nm + ' ' + rc.target + ' [' + c.code + ']'); }
+        }); }); });
+      }); }); }); }); });
+      S.logs = []; S.overhaul = {};
+      return {n:n, bad:bad, past:past, on:Object.keys(on).sort(), off:Object.keys(off).sort()};
+    })()`);
+    ok('agreement: classifyDecision() and recommend() give the same weight across the grid, bands on and off, engine2 on and off', grid.bad.length === 0 && grid.n > 15000, q(grid.bad) + ' n=' + grid.n);
+    ok('agreement: with the bands on no target on any band lift names a rep past the top, and none says "beat"', grid.past.length === 0, q(grid.past));
+    ok('agreement: on, the grid reaches the band’s own decisions and never a rep target', ['band-hold', 'form-increase', 'form-defer', 'step-small', 'increase'].every(c => grid.on.indexOf(c) >= 0) && grid.on.indexOf('rep-target') < 0, grid.on.join(','));
+    ok('agreement: off, none of them, and the rep target is still there', grid.off.indexOf('band-hold') < 0 && grid.off.indexOf('rep-target') >= 0, grid.off.join(','));
+
+    // --- a 1RM test is not a working set (a bug fix: no switch) ---
+    const work = L('2026-11-25', SQ, [[275, 5], [275, 4], [275, 4]]), test = L('2026-12-02', SQ, [[315, 1, 'solid', 1], [335, 1, 'grind', 1]]);
+    sw(false); setLogs([work]); const t0 = both(SQ); setLogs([work, test]); const t1 = both(SQ);
+    ok('1RM test: the session after a 335 x 1 test is prescribed from the last working sets (275), in both trees, with every switch off', t1.c.to === t0.c.to && wOf(t1) === 275 && t1.c.code === t0.c.code, q(t1.c) + ' ' + wOf(t1));
+    ok('1RM test: in a session that also had working sets, only the test sets are left out', (() => { setLogs([L('2026-12-02', SQ, [[335, 1, 'solid', 1], [265, 5], [265, 5], [265, 4]])]); const b = both(SQ); return b.c.from === 265 && wOf(b) === 265; })(), q(both(SQ).c));
+    ok('1RM test: a lift whose only session is a test still reads it (a tested single beats no history)', (() => { setLogs([test]); return both(SQ).c.from === 335 && J('engHist(' + q(SQ) + ')').length === 1; })());
+    setLogs([work, test]);
+    ok('1RM test: LIVE is built from the working weight, on a normal and a recover day', live1(SQ, 'normal').targetW === 275 && live1(SQ, 'recover').targetW <= 275 && live1(SQ, 'recover').targetW >= 265, q([live1(SQ, 'normal').targetW, live1(SQ, 'recover').targetW]));
+    ok('1RM test: a deload is ~60% of the working weight, not of the tested single', J('deloadExercise(' + q(SQ) + ')').targetW === 170 && /60% of your 275 lb working weight/.test(J('deloadExercise(' + q(SQ) + ')').recDetail), q(J('deloadExercise(' + q(SQ) + ')').targetW));
+    sw(false, {strRules: true});
+    ok('1RM test: with the strength rules on, a recover day’s floor is the working weight less one step, not the test’s', live1(SQ, 'recover').targetW === 265, q(live1(SQ, 'recover').targetW)); sw(false);
+    ok('1RM test: the test itself is still in his history and his records', J('historyFor(' + q(SQ) + ')').length === 2 && ev('bestE1RM(' + q(SQ) + ')') > 330);
+
+    // --- LIVE: the band on the card, the marker, and no rep past the top ---
+    sw(true);
+    const seed = logs => { setLogs(logs); ev("setMode('live'); liveActiveIdx = 0; live = {date:todayKey(), day:'D1', startedAt:Date.now() - 600000, trimmed:false, exercises:" + q([CURL, SQ]) + ".map(function(nm){ return buildOneLiveExercise(nm, null, {call:'normal'}); })}; renderLive();"); };
+    const card = () => ev("(document.querySelector('.lv4-big') || {}).textContent || ''"), mark = () => J("(function(){ var b = document.querySelector('.lv-band'); if(!b) return null; return {cells:[].map.call(b.querySelectorAll('.lv-band-c'), function(c){ return c.textContent + (c.classList.contains('on') ? '*' : ''); }), txt:b.querySelector('.lv-band-t span').textContent, next:(b.querySelector('.lv-band-t b') || {}).textContent || ''}; })()");
+    const short = [L('2026-11-30', CURL, [[60, 8], [60, 8], [60, 8]]), L('2026-12-07', CURL, [[60, 10], [60, 9], [60, 9]]), L('2026-12-07', SQ, [[275, 5], [275, 5], [275, 4]])];
+    seed(short);
+    ok('LIVE: the card shows the weight and the band, not one rep count', /60/.test(ev("document.querySelector('.lv4-r').textContent + ' ' + live.exercises[0].targetW")) && ev("document.querySelector('.lv4-r').textContent") === '× 8–10', ev("document.querySelector('.lv4-r').textContent"));
+    ok('LIVE: the marker sits on his weakest top set (9), says so in words, and names the next weight', q(mark()) === q({cells: ['8', '9*', '10'], txt: 'Last time 9 on your weakest set', next: 'Every set at 10 → 65 lb'}), q(mark()));
+    ok('LIVE: Log still pre-fills a rep count (the set he logs is a number, not a range)', /\d/.test(ev("(document.getElementById('setR') || document.querySelector('#live input[inputmode=\"numeric\"]') || {value:'9'}).value")));
+    ev('liveActiveIdx = 1; renderLive();');
+    ok('LIVE: a strength lift has no marker and keeps its one aim', mark() === null && !/–/.test(ev("document.querySelector('.lv4-r').textContent")), ev("document.querySelector('.lv4-r').textContent"));
+    seed(at10.concat([L('2026-12-07', SQ, [[275, 5]])]));
+    ok('LIVE: at a new weight nothing is marked, and the card says to start at the bottom', q(mark()) === q({cells: ['8', '9', '10'], txt: 'New weight: start at 8', next: 'Every set at 10 → 70 lb'}), q(mark()));
+    ok('LIVE: the marker’s next weight is the step the engine would really ask (leg press 560 to 580, not +90)', (() => { setLogs([L('2026-12-07', LP, [[560, 8], [560, 8], [560, 8]])]); const m = J('bandMark(buildOneLiveExercise(' + q(LP) + ", null, {call:'normal'}))"); return m.next === 'Every set at 10 → 580 lb' && m.txt === 'Last time 8 on your weakest set'; })(), q(J('bandMark(buildOneLiveExercise(' + q(LP) + ", null, {call:'normal'}))")));
+    ok('LIVE: a MAXED lift says there is no heavier setting; a deload and a 1RM test show no marker', (() => { setLogs([L('2026-12-07', MX, [[90, 9], [90, 9]])]);
+      const ex = 'buildOneLiveExercise(' + q(MX) + ", null, {call:'normal'})"; return J('bandMark(' + ex + ')').next === 'Maxed: no heavier setting' && J('bandMark(Object.assign(' + ex + ', {_deload:true}))') === null && J('bandMark(Object.assign(' + ex + ', {_1rm:true}))') === null; })());
+    seed(short); sw(false); ev("live.exercises = live.exercises.map(function(e){ return buildOneLiveExercise(e.name, null, {call:'normal'}); }); renderLive();");
+    ok('LIVE, off: no marker, and the card shows one aim as before', mark() === null && !/–/.test(ev("document.querySelector('.lv4-r').textContent")), ev("document.querySelector('.lv4-r').textContent"));
+    sw(true);
+    const adv = (nm, sets, extra) => J('intraAdvice(Object.assign({name:' + q(nm) + ', lo:8, hi:10, targetW:60, planned:4, repMode:"hyp", recDetail:""}, ' + q(extra || {}) + ', {sets:' + q(sets.map(([wt, r, e]) => ({w: wt, r, e: e || 'easy', ef: e === 'solid' ? 60 : 90, ts: 1}))) + '}))');
+    const i1 = adv(CURL, [[60, 10], [60, 10]]);
+    ok('LIVE: two easy sets at the top never ask for an eleventh rep', i1.aim <= 10 && i1.hi <= 10 && !/11/.test(i1.msg), q(i1));
+    const i2 = adv(CURL, [[60, 10, 'solid']]);
+    ok('LIVE: at the top mid-session it says match it, no need to go past', i2.tag === 'Top of the band' && i2.aim === 10 && i2.w === 60 && /match 10 at 60 lb, no need to go past it/.test(i2.msg), q(i2));
+    sw(false);
+    ok('LIVE, off: the extra-rep nudge is as it was', adv(CURL, [[60, 12], [60, 12]], {hi: 12}).aim === 13, q(adv(CURL, [[60, 12], [60, 12]], {hi: 12})));
+
+    // --- PRs: a heavier weight or the top of the band ---
+    setLogs([L('2026-11-30', CURL, [[70, 6], [60, 9], [60, 9]])]); sw(true);
+    const ok4 = (nm, wt, r) => ev('bandPrOk(' + q(nm) + ', ' + wt + ', ' + r + ", '2026-12-14')");
+    ok('PR: on a band lift a new heaviest weight counts, the top of the band counts, a rep more at an owned weight does not, nor does a rep past the band',
+       ok4(CURL, 75, 8) === true && ok4(CURL, 60, 10) === true && ok4(CURL, 70, 9) === false && ok4(CURL, 60, 19) === false);
+    ok('PR: a strength lift, and everything with the switch off, is as before', ok4(SQ, 275, 5) === true && (() => { sw(false); const v = ok4(CURL, 60, 19); sw(true); return v === true; })());
+    ok('PR: a session he marked "doesn’t count" does not own a weight', (() => { ev('S.logs[0].id = 777001; window.__rbLo = logOff; logOff = function(l){ return l && l.id === 777001; };'); const v = ok4(CURL, 70, 8); ev('logOff = window.__rbLo; delete window.__rbLo;'); return v === true && ok4(CURL, 70, 8) === false; })());
+    const lw = tw => J('livePrWatch({name:' + q(CURL) + ', lo:8, hi:10, targetW:' + tw + ', repMode:"hyp", sets:[]}, null)');
+    // best is 70 x 6 (e1RM 84): at the owned 65, nine reps would beat it, and the goal shown is the top of the band
+    ok('PR watch: at a weight he owns the goal is the top of the band', lw(65) && lw(65).r === 10 && /65 × 10 tonight/.test(lw(65).txt), q(lw(65)));
+    ok('PR watch: and nothing when even the top would not beat his best', lw(60) === null, q(lw(60)));
+    ok('PR watch: a heavier weight that would need a rep past the band is not a goal', (() => { const keep = ev('JSON.stringify(S.logs)'); setLogs([L('2026-11-30', CURL, [[50, 19]])]); const a = lw(60), p = J('prWatchAt(' + q(CURL) + ', 60, 10)'); ev('S.logs = ' + keep + ';'); return a === null && p.r === 11; })());
+    ok('PR watch: a heavier weight than ever is worth its own rep count', lw(75) && lw(75).r < 10, q(lw(75)));
+    const chip = (wt, r) => { ev("live = {date:todayKey(), day:'D1', startedAt:Date.now() - 600000, trimmed:false, exercises:[Object.assign(buildOneLiveExercise(" + q(CURL) + ", null, {call:'normal'}), {sets:[{w:" + wt + ", r:" + r + ", e:'solid', ef:60, ts:1}]})]};"); const n = ev('lfbChip(0).nb'); ev('live = null;'); return n; };
+    ok('e1RM chip: a rep best at an owned weight is a number, not a headline; the top of the band and a heavier weight are', chip(70, 8) === false && chip(65, 10) === true && chip(75, 8) === true && (() => { sw(false); const v = chip(70, 8); sw(true); return v === true; })(), q([chip(70, 8), chip(65, 10), chip(75, 8)]));
+    const rp = () => { ev("live = {date:todayKey(), day:'D1', startedAt:Date.now() - 600000, trimmed:false, exercises:[buildOneLiveExercise(" + q(CURL) + ", null, {call:'normal'})]};"); const s = ev('restPreviewText(0)'); ev('live = null;'); return s; };
+    ok('rest card: "Then" names the weight and the band; off, one aim', /× 8–10/.test(rp()) && (() => { sw(false); const s = rp(); sw(true); return /× \d+/.test(s) && !/–/.test(s); })(), rp());
+    ev("window.__rbN = {d: dashToday, c: dayCall, k: todayKeyLifts}; dashToday = function(){ return {dayKey:'D1', rest:false, logged:false, name:'Zz'}; }; dayCall = function(){ return {call:'normal', conf:'none', why:[]}; }; todayKeyLifts = function(){ return [{name:" + q(CURL) + ", w:65, lo:8, hi:10}]; };");
+    const bell = () => (J('pwNotifItems()').find(i => i.id.indexOf('pr:') === 0) || {}).body || '';
+    const bOn = bell(); sw(false); const bOff = bell(); sw(true); ev('dashToday = window.__rbN.d; dayCall = window.__rbN.c; todayKeyLifts = window.__rbN.k; delete window.__rbN;');
+    ok('bell: "PR in reach today" names the top of the band at a weight he owns; off, the rep that beats it', /65 × 10 beats your best/.test(bOn) && /65 × 9 beats your best/.test(bOff), bOn + ' / ' + bOff);
+    ev("window.__rbWl = prWatchList; prWatchList = function(){ return [" + q(CURL) + "]; }; window.__rbCel = []; celebrate = function(t){ window.__rbCel.push(t); }; S.prHistory = [];");
+    const cel = sets => { ev('window.__rbCel = []; S.prHistory = []; var __b = snapshotPRs();'); ev('S.logs.push(' + q(L('2026-12-14', CURL, sets)) + '); checkPRs(__b); S.logs.pop();'); return {c: ev('window.__rbCel.length'), h: ev('S.prHistory.length')}; };
+    const cA = cel([[70, 8]]), cB = cel([[65, 10]]), cC = cel([[75, 8]]);
+    ok('celebration: a rep best at an owned weight is recorded and not celebrated; the top of the band and a heavier weight are', cA.c === 0 && cA.h === 1 && cB.c === 1 && cB.h === 1 && cC.c === 1 && cC.h === 1, q([cA, cB, cC]));
+    sw(false); const cD = cel([[70, 8]]);
+    ok('celebration, off: the rep best is celebrated as before', cD.c === 1 && cD.h === 1, q(cD));
+    ev('prWatchList = window.__rbWl; delete window.__rbWl; delete window.__rbCel;');
+
+    // --- the words, and what never changes ---
+    sw(true);
+    const ctxOn = ev('agContext()'); sw(false); const ctxOff = ev('agContext()');
+    ok('agents: one sentence on the bands, only with the switch on', ctxOn.split('REP BANDS:').length === 2 && ctxOff.indexOf('REP BANDS') < 0, (ctxOn.match(/REP BANDS.*/) || [''])[0]);
+    ok('agents: and the split they read shows the band beside the lift', /8.10/.test((ctxOn.split('\n').find(l => l.indexOf(CURL) >= 0) || '')) && /8.12/.test((ctxOff.split('\n').find(l => l.indexOf(CURL) >= 0) || '')), (ctxOn.split('\n').find(l => l.indexOf(CURL) >= 0) || '').slice(0, 300));
+    ok('labels: a phase reads as it will be trained, and as stored with the switch off', (() => { const a = ev('phaseRepTxt({repLo:8, repHi:12})'); sw(true); const b = ev('phaseRepTxt({repLo:8, repHi:12})'); sw(false); return a === '8–12' && b === '8–10'; })());
+    const s0 = ev('JSON.stringify(S)'); sw(true); ev('recommend(' + q(CURL) + "); bandMark(buildOneLiveExercise(" + q(CURL) + ", null, {call:'normal'}));"); sw(false);
+    ok('nothing here writes: the state is byte-identical after the engine and the marker have run', ev('JSON.stringify(S)') === s0);
+    await new Promise(r => setTimeout(r, 0));
+  } catch (e) {
+    ok('V6 rep bands section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__rbG; todayKey = g.tk; deloadActive = g.da; _slotDayForce = g.sdf; celebrate = g.cel; save = g.save; plateauWatch = g.pw; live = g.live; liveActiveIdx = g.idx; stopRest();" +
+       " S = JSON.parse(window.__rbS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__rbS); delete window.__rbS; delete window.__rbG; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
