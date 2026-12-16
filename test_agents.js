@@ -23087,6 +23087,25 @@ setTimeout(async () => {
     ev("try{ var g = window.__uhG; Date.now = g.dn; fetch = window.fetch = g.f; window.alert = g.al; schedPlainDayFor = g.pl; mesoRotationDayFor = g.ro; mesoWeekAt = g.wk; plateauWatch = g.pw; liveSetGapSecs = g.gap; live = g.live; painOpenFor = null; gcalOpen = false; _gcalAt = 0; _gcalWarned = ''; if(g.note) localStorage.setItem('ironhub:gcalpush', g.note); else localStorage.removeItem('ironhub:gcalpush'); if(g.pref) localStorage.setItem(UI_PREF_KEY, g.pref); else localStorage.removeItem(UI_PREF_KEY); S = JSON.parse(window.__uhS); try{ setMode(g.mode); }catch(e2){} S = JSON.parse(window.__uhS); Object.keys(window).filter(function(k){ return /^__uh/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
   }
 
+  // A rest/travel plan week schedules nothing (2026-12-15: W11 was marked rest and the plan still said D1, D2).
+  try {
+    ev("window.__rwS = JSON.stringify(S)");
+    ev("mesoStart({phases:[{id:'rw',type:'rest',name:'Rest / travel',weeks:1},{id:'rh',type:'hyp',name:'Hyp',weeks:1,repLo:8,repHi:12,rpeLo:7,rpeHi:9}],repeat:false,cycles:1}, todayKey())");
+    const wk = JSON.parse(ev("JSON.stringify(mesoActive().weeks.map(function(w){ return {t:w.type, s:w.startKey, e:w.endKey}; }))"));
+    const rest = wk[0], after = wk[1];
+    const days = []; for (let i = 0; i < 7; i++) days.push(ev("mesoAddDays('" + rest.s + "', " + i + ')'));
+    const plain = days.map(d => ev("schedPlainDayFor('" + d + "')"));
+    const got = days.map(d => ev("scheduledDayFor('" + d + "')"));
+    ok('rest week: the cycle gives him a training day somewhere in it (the fixture can tell the branches apart)', plain.some(x => x !== 'REST'), JSON.stringify(plain));
+    ok('rest week: every date in it is REST', got.every(x => x === 'REST'), JSON.stringify(got));
+    const aft = ev("scheduledDayFor('" + after.s + "')"), aftPlain = ev("schedPlainDayFor('" + after.s + "')");
+    ok('rest week: the day after it follows the order again', aft === aftPlain, aft + ' vs ' + aftPlain);
+  } catch (e) {
+    ok('rest week section', false, e.stack);
+  } finally {
+    ev("try{ S = JSON.parse(window.__rwS); delete window.__rwS; }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

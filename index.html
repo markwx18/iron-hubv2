@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-13-v6i">
+<meta name="ironhub-build" content="2026-12-15-v6j">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3563,7 +3563,14 @@ function scheduledDayFor(dateKey){
   // It is not the date override V4 removed: at most TS_MAX_SPAN days, only from a tapped card, gone on its own afterwards.
   const tm = tsDayOn(dateKey);
   if(tm) return tm;
-  return schedPlainDayFor(dateKey);
+  return schedRestWeekOn(dateKey) ? 'REST' : schedPlainDayFor(dateKey);
+}
+/* A plan segment of type 'rest' (a rest/travel week put on the calendar in lieu of a deload) schedules nothing: every date
+   in it is REST, whatever the cycle or weekday map says. It lies over the order and under a one-week change he tapped.
+   The cycle anchor never moves, so the order carries on by date after the segment. */
+function schedRestWeekOn(dateKey){
+  try{ const w = (typeof mesoWeekAt === 'function') ? mesoWeekAt(dateKey) : null; return !!(w && w.type === 'rest'); }
+  catch(e){ return false; }
 }
 /* The order itself, with nothing laid over it: the cycle, or the weekday map. */
 function schedPlainDayFor(dateKey){
@@ -3620,7 +3627,7 @@ function tsDayOn(k){
 function tsUpcoming(){
   const t = todayKey(), m = tsActive();
   return Object.keys(m).filter(function(d){ return d >= t; }).sort().map(function(d){
-    return {date:d, day:m[d].day, was:(mesoRotationDayFor(d) || schedPlainDayFor(d)), id:m[d].id, note:m[d].note};
+    return {date:d, day:m[d].day, was:(mesoRotationDayFor(d) || (schedRestWeekOn(d) ? 'REST' : schedPlainDayFor(d))), id:m[d].id, note:m[d].note};
   });
 }
 /* The one check, for the card when it is staged and again when he taps Apply. Out of range is refused, never clamped. */
