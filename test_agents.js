@@ -23374,6 +23374,117 @@ setTimeout(async () => {
     ev("try{ var g = window.__plG; stopRest(); live = g.live; liveActiveIdx = g.i; prefersReducedMotion = g.rm; uiPref = g.up; S = JSON.parse(window.__plS); setMode(g.mode); smoothScroll = g.ss; save = g.sv; S = JSON.parse(window.__plS); if(!live) clearLiveDraft && clearLiveDraft(); }catch(e){} delete window.__plS; delete window.__plG;");
   }
 
+  // ============================================================
+  console.log('\n=== V6: TRAINING WEEKS, THE STANDARDS AS RINGS, A REST-DAY CHECK-IN THAT IS ONLY A RECORD ===');
+  // ============================================================
+  try {
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')')), D = s => { const d = w.document.createElement('div'); d.innerHTML = s; return d; };
+    ev("window.__t4S = JSON.stringify(S); window.__t4G = {tk:todayKey, live:live, sv:save, mode:MODE, tab:activeMainTab, sub:activeReviewTab, look:lookOn, whoopOn:whoopOn, rc:rcDraft, so:stdOpen, lo:logOpen, lp:logPin, lf:logFilter}; live = null; window.__t4n = 0; save = function(a){ if(a !== false) window.__t4n++; };");
+    // Thu 2026-12-17. A cycle of 4 anchored on Mon Nov 30: D1 D2 REST D3. So Mon D1, Tue D2, Wed REST, Thu D3 that week.
+    ev(`todayKey = function(){ return '2026-12-17'; };
+      S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-11-30', pattern:['D1','D2','REST','D3']}; S.meso = {template:null, active:null}; S.holds = []; S.dayReasons = []; S.schedTemp = []; S.overrideDay = null; S.deload = null; S.swapTrials = []; S.sessionMeta = []; S.readiness = []; S.nutrition = []; S.weights = []; S.whoop = null;
+      S.logs = [];
+      (function(){ var id = 100, put = function(d, day){ S.logs.push({id:id++, date:d, day:day, entries:[{exercise:'Cable Row', sets:[{w:100, r:9}]}]}); };
+        put('2026-11-24', 'D2');
+        for(var d = '2026-11-30'; d < '2026-12-17'; d = mesoAddDays(d, 1)){ var k = scheduledDayFor(d); if(k !== 'REST' && ['2026-12-03','2026-12-08','2026-12-11'].indexOf(d) < 0) put(d, k); }
+        put('2026-12-06', 'D9');
+      })();`);
+    const sched = J("['2026-12-03','2026-12-06','2026-12-08','2026-12-11','2026-12-17','2026-12-18','2026-12-19'].map(scheduledDayFor)");
+    ok('fixture: the days the test names are what it says', sched.join() === 'D3,REST,D1,D3,D2,REST,D3', sched.join());
+    ev("S.dayReasons = [{id:'r1', pillar:'show', date:'2026-12-08', why:'sick', at:'2026-12-08T20:00:00.000Z'}];");
+    ok('fixture: his reason is read', ev("(dayExcuse('2026-12-08') || {}).why") === 'sick' && ev("dayExcuse('2026-12-11')") === null, ev("JSON.stringify(dayExcuse('2026-12-08'))"));
+
+    // --- training weeks ---
+    let wk = J('twWeeks()'); const day = d => wk.map(x => x.days.find(y => y.date === d)).find(Boolean) || {};
+    ok('weeks: each square is trained, trained on a rest day, a rest, a miss or a day with a reason', ['2026-11-30', '2026-12-06', '2026-12-02', '2026-12-11', '2026-12-08'].map(d => day(d).st).join() === 'done,extra,rest,miss,excused', ['2026-11-30', '2026-12-06', '2026-12-02', '2026-12-11', '2026-12-08'].map(d => day(d).st).join());
+    ok('weeks: before the cycle began nothing is called a miss; a session then still shows', day('2026-11-25').st === 'blank' && day('2026-11-26').st === 'blank' && /done|extra/.test(day('2026-11-24').st) && day('2026-11-23').st === 'blank', JSON.stringify(wk[0].days.map(x => x.st)));
+    ok('weeks: today is still to train, the rest of the week is ahead', day('2026-12-17').st === 'today' && day('2026-12-18').st === 'rest' && day('2026-12-19').st === 'ahead');
+    const sum = wk.map(x => [x.mon, x.done, x.planned]), cnt = m => sum.find(x => x[0] === m);
+    const want = m => { const ds = [0, 1, 2, 3, 4, 5, 6].map(i => ev("mesoAddDays('" + m + "'," + i + ')')); const pl = ds.filter(d => ev("scheduledDayFor('" + d + "')") !== 'REST'); return [pl.filter(d => ev("S.logs.some(function(l){ return l.date === '" + d + "'; })")).length, pl.length]; };
+    ok('weeks: the count is planned sessions trained, and a rest-day session never adds to it', ['2026-11-30', '2026-12-07', '2026-12-14'].every(m => JSON.stringify(cnt(m).slice(1)) === JSON.stringify(want(m))) && cnt('2026-11-30')[1] < cnt('2026-11-30')[2], JSON.stringify(sum));
+    ok('weeks: it says what Showing up says, day for day', (() => { const s = J("stdShow('2026-12-17')"), from = ev("mesoAddDays('2026-12-17', -SV_DAYS)"), g = wk.flatMap(x => x.days).filter(x => x.date >= from && x.date < '2026-12-17'); return g.filter(x => x.st === 'miss').map(x => x.date).join() === s.misses.map(x => x.date).join() && g.filter(x => x.st === 'excused').map(x => x.date).join() === s.excused.map(x => x.date).join() && s.misses.length === 2 && g.filter(x => /^(done|miss|excused)$/.test(x.st)).length === s.planned; })(), JSON.stringify(J("stdShow('2026-12-17')")).slice(0, 300));
+    ev("S.holds = [{id:'h1', kind:'trip', from:'2026-12-19', to:'2026-12-20', at:'2026-12-10T12:00:00.000Z', gym:'none'}];");
+    if (ev("!!holdOn('2026-12-19')")) { wk = J('twWeeks()'); ok('weeks: a day inside a hold ahead is not shown as planned', day('2026-12-19').st === 'excused' && !!day('2026-12-19').why); } else ok('weeks: the hold fixture is valid', false, ev('JSON.stringify(S.holds)'));
+    ev('S.holds = [];');
+    const s0 = ev('JSON.stringify(S)'), tw = D(ev('twHTML()'));
+    ok('weeks: the card only reads', ev('JSON.stringify(S)') === s0 && ev('__t4n') === 0);
+    ok('weeks: a shape in every judged square and words for a screen reader, never colour alone', [...tw.querySelectorAll('.tw-c.done,.tw-c.miss,.tw-c.excused,.tw-c.extra,.tw-c.rest')].every(c => c.textContent && c.getAttribute('aria-label')) && /Fri, Dec 11, D3: missed, no reason given/.test(tw.innerHTML) && tw.querySelector('.tw-c.miss').textContent !== tw.querySelector('.tw-c.done').textContent, (tw.querySelector('.tw-c.miss') || {}).outerHTML);
+    ok('weeks: only a trained day is a button', [...tw.querySelectorAll('button')].every(b => /done|extra/.test(b.className)) && tw.querySelectorAll('button').length === tw.querySelectorAll('.done,.extra').length);
+    ev("setMode('review'); showMainTab('progress', 'progress');");
+    ok('weeks: on Progress, after the heatmap', ev("(function(){ var h = [].map.call(document.querySelectorAll('#progress h2'), function(x){ return x.textContent; }); return h.indexOf('Training weeks') > h.findIndex(function(x){ return /^Weekly Volume/.test(x); }); })()") === true);
+    ev("[].find.call(document.querySelectorAll('#progress .tw-c.extra'), function(b){ return /Dec 6/.test(b.title); }).click();");
+    ok('weeks: a tap opens that day in the Log', ev('activeReviewTab') === 'log' && ev("(function(){ var l = S.logs.find(function(x){ return x.date === '2026-12-06'; }); return logOpen[l.id] === true; })()"));
+    ok('log: its strip agrees: the day with a reason is not a dark square, the other two are', (() => { const t = J("[].filter.call(document.querySelectorAll('#log .lg-heat i.miss'), function(i){ return i.title; }).map(function(i){ return i.title; })"); return t.length === 2 && /Dec 3/.test(t[0]) && /Dec 11/.test(t[1]); })(), ev("[].map.call(document.querySelectorAll('#log .lg-heat i.miss'), function(i){ return i.title; }).join()"));
+    ev("window.__t4tw = twWeeks; twWeeks = function(){ throw new Error('x'); }; window.__t4ce = console.error; console.error = function(){};");
+    ok('weeks: a read that fails says so', /data-fail/.test(ev('twHTML()')) && /could not be worked out/.test(ev('twHTML()'))); ev('twWeeks = window.__t4tw; console.error = window.__t4ce; delete window.__t4tw; delete window.__t4ce;');
+    const keep = ev('JSON.stringify(S.logs)'); ev('S.logs = [];'); ok('weeks: nothing logged, no card', ev('twHTML()') === ''); ev('S.logs = ' + keep + ';');
+
+    // --- the rings ---
+    const ring = r => D(ev('stdRingSVG(' + JSON.stringify(r) + ')')), frac = r => J('stdRingFrac(' + JSON.stringify(r) + ')'), word = r => ev('stdRingWord(' + JSON.stringify(r) + ')');
+    const fill = r => { const e = ring(r).querySelector('.rv'); if (!e) return 0; const [a, b] = e.getAttribute('stroke-dasharray').split(' ').map(Number); return Math.round(a / b * 1000) / 1000; };
+    const show = {pillar: 'show', lvl: 'red', planned: 10, unexplained: 2, misses: []};
+    ok('ring: showing up fills with the planned days that were trained or have a reason', fill(show) === 0.8 && frac(show).txt === '8 of 10 planned days trained or with a reason' && word(show) === '2 missed');
+    ok('ring: from the real read, his two misses', (() => { const r = J("stdState('2026-12-17')").find(x => x.pillar === 'show'); return r.unexplained === 2 && Math.abs(fill(r) - (r.planned - 2) / r.planned) < 0.01; })(), JSON.stringify(J("stdState('2026-12-17')").find(x => x.pillar === 'show')).slice(0, 200));
+    ok('ring: intake, recovery and lifts each by their own count', fill({pillar: 'intake', lvl: 'amber', logged: 6, under: 3}) === 0.5 && fill({pillar: 'recovery', lvl: 'ok', days: 7, under: 0}) === 1 && fill({pillar: 'lifts', lvl: 'red', main: 4, lifts: [{}, {}, {}]}) === 0.25);
+    ev("window.__t4pw = plateauWatch; plateauWatch = function(){ return []; }; window.__t4pm = pwMainRows; pwMainRows = function(){ return [{lift:'A', lvl:'ok'}, {lift:'B', lvl:'ok'}, {lift:'C', lvl:'ok'}]; };");
+    ok('ring: the Lifts count comes with the real read', fill(Object.assign({pillar: 'lifts'}, J("stdLifts('2026-12-17')"))) === 1 && J("stdLifts('2026-12-17')").main === 3);
+    ev('plateauWatch = window.__t4pw; pwMainRows = window.__t4pm; delete window.__t4pw; delete window.__t4pm;');
+    ok('ring: nothing on target is an empty track, not a dashed one', fill({pillar: 'intake', lvl: 'red', logged: 5, under: 5}) === 0 && !!ring({pillar: 'intake', lvl: 'red', logged: 5, under: 5}).querySelector('.rt'));
+    ok('ring: held and no data are dashed and empty, whatever the count was', ['held', 'nodata'].every(l => { const r = {pillar: 'intake', lvl: l, logged: 6, under: 0, held: {until: '2026-12-20'}}; return frac(r) === null && !!ring(r).querySelector('.rn') && !ring(r).querySelector('.rv') && word(r) === (l === 'held' ? 'Held' : 'No data'); }));
+    ok('ring: Bulk pace is a gauge: the band marked, a pointer that moves, and no fill', (() => { const g = v => ring({pillar: 'bulk', lvl: 'ok', rate: v}); const x = v => +g(v).querySelector('.rm').getAttribute('cx'); return !!g(0.7).querySelector('.rb') && !g(0.7).querySelector('.rv') && x(0) < x(0.75) && x(0.75) < x(1.4) && Math.abs(x(0.75) - 32) < 0.2 && x(9) === x(2) && frac({pillar: 'bulk', lvl: 'ok', rate: 0.7}) === null; })());
+    ok('ring: the pointer is inside the drawn band when, and only when, the rate is in the band', (() => { const b = ring({pillar: 'bulk', lvl: 'ok', rate: 0.7}).querySelector('.rb'), rot = +b.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1], len = b.getAttribute('stroke-dasharray').split(' ').map(Number), lo = rot, hi = rot + len[0] / len[1] * 360; const ang = v => { const m = ring({pillar: 'bulk', lvl: 'ok', rate: v}).querySelector('.rm'), a = Math.atan2(+m.getAttribute('cy') - 32, +m.getAttribute('cx') - 32) * 180 / Math.PI; return [a, a + 360, a - 360].some(q => q >= lo - 0.6 && q <= hi + 0.6); }; return ang(0.5) && ang(0.8) && ang(1) && !ang(0.4) && !ang(1.15) && !ang(-0.3); })());
+    const words = [['bulk', {rate: -0.3, kind: 'loss'}], ['bulk', {rate: 1.9, kind: 'fast'}], ['bulk', {rate: 0.7}], ['bulk', {rate: 0.3}], ['show', {unexplained: 0, planned: 9}], ['show', {unexplained: 3, planned: 9}], ['lifts', {main: 4, lifts: [{}]}], ['lifts', {main: 4, lifts: []}], ['intake', {logged: 6, under: 4}], ['intake', {logged: 6, under: 0}], ['recovery', {days: 7, under: 3}], ['recovery', {days: 7, under: 0}]];
+    ok('ring: the word inside is short and never names a level', words.every(([p, x]) => ['ok', 'amber', 'red'].every(l => { const t = word(Object.assign({pillar: p, lvl: l}, x)); return t && t.length <= 10 && !/\b(red|amber|off standard|slipping)\b/i.test(t); })), words.map(([p, x]) => word(Object.assign({pillar: p, lvl: 'red'}, x))).join());
+    ev('lookOn = function(){ return true; };');
+    const cells = D(ev("stdCellsHTML(stdState('2026-12-17'))"));
+    ok('ring: five on the card, each with its icon, its word and its pillar, and the full reason for a screen reader', cells.querySelectorAll('.std-ring svg').length === 5 && [...cells.querySelectorAll('.std-cell')].every(c => c.querySelector('b').textContent && c.querySelector('.std-ring .std-cell-v').textContent && c.querySelector('.std-cell-n').textContent) && /Showing up: 2 days missed, \d+ of \d+ planned days trained or with a reason/.test(cells.querySelector('button').getAttribute('aria-label')), cells.querySelector('button').getAttribute('aria-label'));
+    ev('lookOn = __t4G.look;');
+
+    // --- the rest-day check-in ---
+    const T = "{rest:true, logged:false, dayKey:'REST'}", card = x => D(ev('restCheckinHTML(' + (x || T) + ')'));
+    ev('rcDraft = null;');
+    ok('check-in: a rest day only, with nothing logged and no session running', card().querySelectorAll('.rd3-group').length === 3 && ev("restCheckinHTML({rest:false, logged:false})") === '' && ev("restCheckinHTML({rest:true, logged:true})") === '' && (() => { ev('live = {};'); const a = ev('restCheckinHTML(' + T + ')'); ev('live = null;'); return a === ''; })());
+    ev("S.whoop = {sleep:{date:'2026-12-17', hours:6.4}};");
+    ok('check-in: WHOOP’s sleep is filled in, so it is two taps', card().querySelectorAll('.rd3-group').length === 2 && /6\.4h sleep, from WHOOP/.test(card().textContent) && card().querySelectorAll('.on').length === 0);
+    ev("S.whoop.sleep.date = '2026-12-16';"); ok('check-in: last night’s only, never yesterday’s', card().querySelectorAll('.rd3-group').length === 3); ev("S.whoop.sleep.date = '2026-12-17';");
+    const s1 = ev('JSON.stringify(S)'); ev('restCheckinHTML(' + T + ');'); ok('check-in: drawing it writes nothing', ev('JSON.stringify(S)') === s1);
+    ev("window.__t4n = 0; window.__t4sd = scheduledDayFor; window.__t4cd = currentDayKey; currentDayKey = function(){ return 'REST'; }; showMainTab('home'); renderHome();");
+    ok('check-in: it is on Today, by the session', ev("document.querySelectorAll('#home .rc').length") === 1);
+    const tap = (k, v) => ev("[].find.call(document.querySelectorAll('#home .rc [data-k=\"" + k + "\"]'), function(b){ return b.getAttribute('data-v') === '" + v + "'; }).click();");
+    tap('sore', 'beat up'); ev('renderHome();');
+    ok('check-in: one answer saves nothing and survives the repaint', ev('S.readiness.length') === 0 && ev('__t4n') === 0 && ev("document.querySelector('#home .rc .on').textContent") === 'beat up');
+    tap('energy', 'low');
+    const rec = J('S.readiness')[0] || {};
+    ok('check-in: the second answer saves one record, marked as a rest day, with a save that syncs', ev('S.readiness.length') === 1 && ev('__t4n') === 1 && rec.rest === true && rec.sleep === '6-7' && rec.sore === 'beat up' && rec.energy === 'low' && rec.tier === 'low' && !!rec.t, JSON.stringify(rec));
+    ok('check-in: a record only: it is not today’s reading for the engine or for LIVE', ev('todayReadiness()') === null && ev('currentReadinessTier()') === undefined && ev('rdComplete(S.readiness[0])') === true);
+    ok('check-in: then it is one line', /Checked in: 6-7h sleep · beat up · low energy/.test(ev("document.querySelector('#home .rc').textContent")) && ev("document.querySelectorAll('#home .rc .rd3-pill').length") === 0);
+    ok('check-in: LIVE still asks its own questions if he trains after all, and that answer replaces it', (() => { ev("window.__t4o = openReadyCheck; window.__t4asked = ''; openReadyCheck = function(d){ window.__t4asked = d; }; S.readySkipDate = null;"); ev("startLiveForDay('D1');"); const asked = ev('window.__t4asked'); ev("openReadyCheck = window.__t4o; delete window.__t4o; _rdV3 = {sleep:'7-8', sore:'fresh', energy:'high', stress:'calm', motiv:'ready'}; window.__t4st = _startLiveNow; _startLiveNow = function(){}; rd3Lock(); _startLiveNow = window.__t4st;"); return asked === 'D1' && ev('S.readiness.length') === 1 && ev('todayReadiness().tier') === 'high' && ev('restCheckinHTML(' + T + ')') === ''; })());
+    ev("S.readiness = [" + JSON.stringify(rec) + "]; renderHome(); rcRedo();");
+    ok('check-in: Change asks again and deletes nothing', ev('S.readiness.length') === 1 && ev("document.querySelectorAll('#home .rc .rd3-group').length") === 2);
+    tap('sore', 'fresh'); tap('energy', 'ok');
+    ok('check-in: and replaces the record', ev('S.readiness.length') === 1 && J('S.readiness')[0].sore === 'fresh');
+    ev("S.readiness = [{date:'2026-12-17', sleep:'8+', sore:'', energy:'', partial:true}]; S.whoop = null; rcDraft = null;");
+    ok('check-in: without WHOOP, the sleep he logged is used', card().querySelectorAll('.rd3-group').length === 2 && /8\+h sleep, as you logged it/.test(card().textContent));
+    ev("rcDraft = {date:'2026-12-16', sore:'mild'};"); ok('check-in: yesterday’s half answer is not carried over', card().querySelectorAll('.on').length === 0);
+    ev("S.readiness = [0, 1].map(function(i){ return {date:mesoAddDays('2026-12-17', -i), sleep:'<6', sore:'beat up', energy:'low', tier:'low', rest:true}; });");
+    {
+      // Two low rest days in the week: the same training has to read the same fatigue and the same call as with none.
+      ev("S.whoop = null; S.logs = []; for(var i = 0; i < 60; i++) S.logs.push({id:5000 + i, date:mesoAddDays('2026-12-16', -i), day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[0, 1, 2, 3].map(function(j){ return {w:180 + (i % 5), r:8 - j % 3, e:'solid'}; })}]});");
+      const low = rest => ev("S.readiness = [0, 2].map(function(i){ return {date:mesoAddDays('2026-12-17', -i), sleep:'<6', sore:'beat up', energy:'low', tier:'low'" + (rest ? ', rest:true' : '') + "}; });");
+      const read = () => [J('fatigueIndex()'), J("dayCall('2026-12-17', 'D1')")];
+      ev('S.readiness = [];'); const none = read(); low(true); const r1 = read(); low(false); const real = read();
+      ok('check-in: fixture: ordinary low check-ins do move the fatigue ratio and the call', none[0].ok === true && real[0].ratio > none[0].ratio && JSON.stringify(real[1]) !== JSON.stringify(none[1]), JSON.stringify([none[0], real[0]]));
+      ok('check-in: a rest-day one moves neither: the fatigue ratio', JSON.stringify(r1[0]) === JSON.stringify(none[0]), JSON.stringify(r1[0]));
+      ok('check-in: nor today’s call', JSON.stringify(r1[1]) === JSON.stringify(none[1]), JSON.stringify(r1[1]).slice(0, 300));
+      ev("S.readiness = [0, 1].map(function(i){ return {date:mesoAddDays('2026-12-17', -i), sleep:'<6', sore:'beat up', energy:'low', tier:'low', rest:true}; });");
+    }
+    ok('check-in: with no WHOOP, two low ones lower the heatmap’s zone, as any check-in does', J("hmRecovery('2026-12-17')").low === true);
+  } catch (e) {
+    ok('V6 stage 4 section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__t4G; if(window.__t4cd) currentDayKey = window.__t4cd; todayKey = g.tk; live = g.live; lookOn = g.look; rcDraft = g.rc; stdOpen = g.so; logOpen = g.lo; logPin = g.lp; logFilter = g.lf; S = JSON.parse(window.__t4S); setMode(g.mode); if(g.mode === 'review') showMainTab(g.tab, g.sub); save = g.sv; S = JSON.parse(window.__t4S); Object.keys(window).filter(function(k){ return /^__t4/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
+  }
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

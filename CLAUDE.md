@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6211 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6255 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -209,6 +209,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | One lift, several names (V6) | `exFamilyKey()`, `exSameLift()`, `exFamilyTrained()`, `exAcceptAdd()`, `exAliasNote()`, `agSharpNearAdd()`, `agSwapClash()`, `invInSplitAs()`, `EX_FAM_CHEST_FLY`, `EX_FAM_REF`; the editor's `exDupeKey()` |
 | Folds and prefs | `subSection()`, `rawFold()`, `uiPref()`, `notifItems()` |
 | The look and depth | `uiLook()`, `lookOn()`, `lookApply()`, `lookSet()`, `stdWordFor()`, `stdLightsTick()`, `stdCellsHTML()`, `alertRowsFor()`, `alertBandTick()`, `lookChromeTick()`, `sqLaneOrder()`, `lookGaugesHTML()`, `DEPTH_TAGS`, `depthTagApply()`, `techEvidenceHTML()` |
+| Training weeks, rings, rest-day check-in (V6) | `stdDay()` (the one judge of a past day), `twWeeks()`, `twHTML()`; `stdRingFrac()`, `stdRingSVG()`, `stdRingWord()`; `restCheckinHTML()`, `rcPick()`, `rcToday()` |
 | Opening a session (V6) | `logGo()` (from anywhere), `ckSession()`, `ckOpenHTML()` / `ckOpenGo()` |
 | Charts | the chart kit: `ckText()`, `ckPath()`, `ckMarks()`, `ckW()`; `anFanChartSVG()`, `lineChart()` |
 
@@ -1118,6 +1119,19 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - **The set just logged lights once** (`liveSetPop()`, a class put on after the repaint, so a repaint cannot replay it). Nothing under
   reduced motion, and nothing is added to the set.
 
+**Training weeks, the Standards as rings, the rest-day check-in** (built 2026-12-17, `v6n`; no switch)
+- **`stdDay()` is the one judge of a past scheduled day**: done, extra, rest, miss, excused, blank. `stdShow()`, the training weeks on
+  Progress and the Log's strip all ask it, so a hold or a day with a reason is a miss nowhere, and a day before the anchor is blank.
+- A training week's count is planned sessions trained over planned sessions. A session on a rest day is drawn and never counted.
+- **The rings replace the look's five cells** (`stdCellsHTML()`); the old look has none. A ring fills with its pillar's own count from
+  `stdState()`. Bulk pace is a rate, so it is a gauge with the band marked. Held or no data is dashed and empty, never full.
+- The word in a ring is short (`stdRingWord()`) and never names a level; the full reason is on the row and in the label.
+- **A rest-day check-in is a record only** (`rest:true` on the row). `todayReadiness()`, `dayCall()` and `fatigueIndex()` skip it, so it
+  moves no target and no later day's call, and LIVE still asks its own questions, which replace it. It is still a check-in for the history, the agents' list and the heatmap (two low ones lower a
+  zone when WHOOP is thin). A new reader
+  that can change training skips `r.rest`.
+- The second answer saves it. Sleep is WHOOP's when it is dated today, else what he logged, else a third question.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1133,3 +1147,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 section 12 #6, section 13 priority: the projection at a rep range, when an experiment should finish, a 40-day limit | built 2026-12-17 (`v6k`), no switch |
 | V6 section 12 #5, section 13 #1: a heatmap muscle and a chart point open the sessions behind them | built 2026-12-17 (`v6l`), no switch |
 | V6 section 13 #6 and #7: the plates drawn on LIVE, the set just logged lights once | built 2026-12-17 (`v6m`), a per-device switch for the plates |
+| V6 section 12 #2, section 13 #3 and #4: training weeks on Progress, the Standards as rings, a rest-day check-in | built 2026-12-17 (`v6n`), no switch; the rings show under the look |

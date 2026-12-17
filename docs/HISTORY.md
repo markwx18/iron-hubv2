@@ -4360,3 +4360,22 @@ Swipe between sets and long-press to edit (13 #8) were dropped: a tap on a logge
 
 Tests: "V6: THE PLATES DRAWN ON LIVE..." (22 assertions, every load from 45 to 500 among them). 17 mutants, all red. One older test counted six LIVE
 switches. Measured at 393 and 320 in both looks.
+
+### V6: training weeks, the Standards as rings, the rest-day check-in (2026-12-17, `v6n`)
+
+Stage 4 of four; with it the approved parts of sections 12 and 13 are built.
+
+**Training weeks.** A grid of eight weeks on Progress. The rule that a day with a reason is not a miss lived inside `stdShow()`'s loop, and the Log's
+eight-week strip had its own, older rule that painted a sick day or a trip as missed. The judgement is now `stdDay()`, and all three ask it. The
+fractions are planned sessions only, so a made-up session shows on the day it was done and the missed day reads "made up".
+
+**Rings.** The plan asked for one ring per pillar with the status word inside. Four pillars have a count to fill with. Bulk pace does not: 0.7 lb a week
+is not seven tenths of anything, so it is a gauge with the band drawn and a pointer. The analysts' reason ("Barbell Bench Press slowing, +1 more") does
+not fit a 47px ring, so the ring has two short words and the reason stays on the row. They are in the Command Deck look only, where the cells were.
+
+**The rest-day check-in.** The existing check-in runs when a session starts, so a rest day had none. Two taps with WHOOP's sleep filled in, three without.
+Had it been an ordinary check-in, "Train anyway" that evening would have skipped LIVE's questions and set targets from it; `rest:true` keeps it out of
+`todayReadiness()`. That alone was not enough: `fatigueIndex()` adds to the ratio on two low check-ins in a week, and `dayCall()` reads the day's row itself,
+so two sore rest days would have lightened the next session. Both skip it now, each with a test that an ordinary low check-in does move them.
+
+Tests: "V6: TRAINING WEEKS..." (44 assertions). 35 mutants, all red. Measured at 393 and 320 in both looks.

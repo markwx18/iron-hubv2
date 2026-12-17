@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-17-v6m">
+<meta name="ironhub-build" content="2026-12-17-v6n">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1736,6 +1736,18 @@
   .plan-edit .lv-stepper input{min-width:0; text-align:center; font-family:var(--disp); font-size:22px; font-weight:700;}
   .plan-rr{display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:12px; background:var(--panel); font-family:var(--disp); font-size:22px; font-weight:700;}
   .plan-types{display:flex; gap:6px; flex-wrap:wrap;}
+  /* V6: training weeks on Progress. A shape in every square as well as a colour. */
+  .tw{display:grid; grid-template-columns:auto repeat(7, minmax(0, 1fr)) auto; gap:4px 4px; align-items:center;}
+  .tw-r{display:contents;} .tw-h,.tw-w,.tw-n{font-size:11.5px; color:var(--dim); white-space:nowrap;} .tw-h{text-align:center;}
+  .tw-w{padding-right:4px;} .tw-n{padding-left:4px; font-family:var(--disp); font-weight:700; font-size:14px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums;}
+  .tw-c{display:flex; align-items:center; justify-content:center; width:100%; height:32px; padding:0; border:none; border-radius:8px; background:none; color:var(--dim);
+    font:700 13px/1 var(--mono); font-style:normal;}
+  .tw-c.done{background:var(--good); color:var(--base); cursor:pointer;} .tw-c.extra{box-shadow:inset 0 0 0 2px var(--good); color:var(--good); cursor:pointer;}
+  .tw-c.miss{box-shadow:inset 0 0 0 1.5px var(--bad); color:var(--bad);} .tw-c.excused{background:var(--panel2); color:var(--muted);}
+  .tw-c.today{box-shadow:inset 0 0 0 2px var(--amber);} .tw-c.ahead{box-shadow:inset 0 0 0 1px var(--line2);}
+  .tw-key{margin-top:10px;}
+  /* V6: the rest-day check-in, one card on Today. */
+  .rc .rd3-group{margin:10px 0 0;} .rc .rd3-pill{min-height:44px;}
   .lg-hero{display:flex; align-items:flex-end; gap:14px;}
   .lg-side{margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
   .lg-heat{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; margin-top:12px;}
@@ -2663,10 +2675,17 @@
   html[data-look="gunmetal"] .cc-head .dash-sec{color:var(--text);}
   html[data-look="gunmetal"] .cc-note{font-size:10px; letter-spacing:.04em;}
   html[data-look="gunmetal"] .std-cells{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; width:100%; margin-top:8px; padding:0; border:none; background:none; color:inherit; font:inherit; cursor:pointer;}
-  html[data-look="gunmetal"] .std-cell{display:grid; gap:3px; justify-items:center; align-content:start; min-width:0; padding:7px 3px 6px; border:1px solid var(--line); border-radius:var(--r-ctl); text-align:center;}
-  html[data-look="gunmetal"] .std-cell b{font:700 12px/1 var(--mono);}
+  html[data-look="gunmetal"] .std-cell{display:grid; gap:4px; justify-items:center; align-content:start; min-width:0; padding:4px 2px 6px; border:1px solid var(--line); border-radius:var(--r-ctl); text-align:center;}
+  html[data-look="gunmetal"] .std-cell b{font:700 11px/1 var(--mono);}
+  html[data-look="gunmetal"] .std-ring{position:relative; width:100%; max-width:72px; aspect-ratio:1; display:grid; place-items:center;}
+  html[data-look="gunmetal"] .std-ring svg{position:absolute; inset:0; width:100%; height:100%;}
+  html[data-look="gunmetal"] .std-ring svg *{fill:none; stroke-width:5; stroke:var(--line2);} html[data-look="gunmetal"] .std-ring .rv{stroke:currentColor; stroke-linecap:round;}
+  html[data-look="gunmetal"] .std-ring .rn{stroke-dasharray:2 5;} html[data-look="gunmetal"] .std-ring .rb{stroke:var(--zone);}
+  html[data-look="gunmetal"] .std-ring .rm{fill:currentColor; stroke:var(--lk-card); stroke-width:2;}
+  html[data-look="gunmetal"] .std-ring > span{position:relative; display:grid; gap:2px; justify-items:center; width:72%;}
   html[data-look="gunmetal"] .std-cell-n{font:700 10px/1.05 var(--disp); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); overflow-wrap:anywhere;}
-  html[data-look="gunmetal"] .std-cell-v{font:500 9.5px/1.15 var(--mono); color:var(--dim); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  html[data-look="gunmetal"] .std-cell-v{font:600 11px/1 var(--disp); color:var(--text);}
+  @media (max-width:360px){ html[data-look="gunmetal"] .std-cell-v{font-size:9.5px;} }
   html[data-look="gunmetal"] .std-cell.red{border-color:var(--bad); background:color-mix(in srgb, var(--bad) 16%, transparent);}
   html[data-look="gunmetal"] .std-cell.red .std-cell-n, html[data-look="gunmetal"] .std-cell.red .std-cell-v{color:var(--text);}
   html[data-look="gunmetal"] .std-cell.amber{border-color:color-mix(in srgb, var(--warn) 60%, var(--line));}
@@ -5875,7 +5894,45 @@ function readinessTier(r){
    as a check-in skipped the pre-session check-in for the whole day and fed a fake 'ok' into the
    readiness analytics. */
 function rdComplete(r){ return !!(r && r.tier && !r.partial && (r.sore || r.energy)); }
-function todayReadiness(){ return S.readiness.find(r=>r.date===todayKey() && rdComplete(r)) || null; }
+/* A rest-day check-in is a record and nothing more: it is never today's reading, so it moves no target, and if he trains
+   after all LIVE still asks its own questions, which replace it (V6, 2026-12-17). */
+function todayReadiness(){ return S.readiness.find(r=>r.date===todayKey() && rdComplete(r) && !r.rest) || null; }
+function rcToday(){ return (S.readiness || []).find(function(r){ return r && r.date === todayKey() && rdComplete(r) && r.rest; }) || null; }
+/* Last night's sleep when it is already known: WHOOP's, else what he logged. Then it is not asked. */
+function rcSleep(){
+  try{ const w = S.whoop && S.whoop.sleep; if(w && w.date === todayKey() && w.hours != null) return {v:rdSleepBucket(w.hours), txt:w.hours.toFixed(1)+'h sleep, from WHOOP'}; }catch(e){}
+  const r = (S.readiness || []).find(function(x){ return x && x.date === todayKey() && !x.rest; });
+  return r && r.sleep ? {v:r.sleep, txt:r.sleep+'h sleep, as you logged it'} : null;
+}
+function rdSleepBucket(h){ return h < 6 ? '<6' : h < 7 ? '6-7' : h < 8 ? '7-8' : '8+'; }
+let rcDraft = null;   // {date, sleep, sore, energy}: what is tapped so far, kept here because Today repaints itself
+function rcPick(el){
+  const t = todayKey();
+  if(!rcDraft || rcDraft.date !== t) rcDraft = {date:t};
+  rcDraft[el.getAttribute('data-k')] = el.getAttribute('data-v');
+  const sl = rcSleep(), sleep = rcDraft.sleep || (sl && sl.v);
+  if(sleep && rcDraft.sore && rcDraft.energy){
+    // The last answer saves it. A session logged or started meanwhile has its own check-in, and that one stands.
+    if(!todayReadiness()){
+      const e = {date:t, sleep:sleep, sore:rcDraft.sore, energy:rcDraft.energy, rest:true};
+      e.tier = readinessTier(e);
+      S.readiness = S.readiness.filter(function(x){ return x.date !== t; });
+      S.readiness.push(stampRec(e)); save();
+    }
+    rcDraft = null;
+  }
+  renderHome();
+}
+function rcRedo(){ const r = rcToday(); rcDraft = r ? {date:r.date, redo:true} : null; renderHome(); }
+function restCheckinHTML(t){
+  if(!t || !t.rest || t.logged || live || todayReadiness()) return '';
+  const r = rcToday(), d = rcDraft && rcDraft.date === todayKey() ? rcDraft : {};
+  if(r && !d.redo) return '<div class="card rc"><div style="display:flex;align-items:center;gap:10px"><p class="small" style="margin:0;flex:1">\u2713 Checked in: '+esc(r.sleep)+'h sleep \u00b7 '+esc(RD_SORE_WORD[r.sore] || r.sore)+' \u00b7 '+esc(r.energy)+' energy</p><button type="button" class="btn ghost sm" onclick="rcRedo()">Change</button></div></div>';
+  const sl = rcSleep(), grp = function(label, key, opts){ return '<div class="rd3-group"><span class="rd3-gl">'+label+'</span><div class="rd3-pills">'+opts.map(function(o){
+    return '<button type="button" class="rd3-pill'+(d[key] === o ? ' on' : '')+'" aria-pressed="'+(d[key] === o)+'" data-k="'+key+'" data-v="'+o+'" onclick="rcPick(this)">'+esc(o)+'</button>'; }).join('')+'</div></div>'; };
+  return '<div class="card rc"><b>Rest-day check-in</b><p class="small" style="margin:4px 0 0">'+(sl ? 'Two taps. '+esc(sl.txt.charAt(0).toUpperCase()+sl.txt.slice(1))+'.' : 'Three taps.')+' For your record: it changes no target.</p>'+
+    (sl ? '' : grp('Sleep', 'sleep', ['<6', '6-7', '7-8', '8+']))+grp('Soreness', 'sore', ['fresh', 'mild', 'beat up'])+grp('Energy', 'energy', ['low', 'ok', 'high'])+'</div>';
+}
 window._rd = {};
 function pickRd(btn, key, val){
   window._rd[key]=val;
@@ -6118,9 +6175,50 @@ function logPRsOn(l){
   const names = (l.entries || []).map(function(e){ return e.exercise; });
   return (S.prHistory || []).filter(function(p){ return p && p.date === l.date && names.indexOf(p.exercise) >= 0; });
 }
+function logsByDate(){ const by = {}; (S.logs || []).forEach(function(l){ if(l && l.date) (by[l.date] = by[l.date] || []).push(l); }); return by; }
+/* ---- training weeks (V6, his plan 13 #3) ----
+   The last TW_WEEKS weeks, Monday to Sunday, judged by stdDay(), so it cannot disagree with Showing up. Worked out when
+   drawn. It only reads: a trained day opens its session in the Log. */
+const TW_WEEKS = 8;
+const TW_MARK = {done:'\u2713', extra:'\u2713', miss:'\u2715', excused:'\u2013', rest:'\u00b7', today:'', ahead:'', blank:''};
+const TW_WORD = {done:'trained', extra:'trained on a rest day', miss:'missed, no reason given', rest:'rest', today:'today, still to train', ahead:'planned', blank:'not judged'};
+function twWeeks(n){
+  const t = todayKey(), by = logsByDate(), first = Object.keys(by).sort()[0], mon = weekKeyOf(t), out = [];
+  if(!first) return out;
+  for(let w = (n || TW_WEEKS) - 1; w >= 0; w--){
+    const m = mesoAddDays(mon, -7 * w), wk = {mon:m, days:[], done:0, planned:0};
+    if(mesoAddDays(m, 6) < first) continue;
+    for(let i = 0; i < 7; i++){
+      const d = mesoAddDays(m, i);
+      let j;
+      if(d < first) j = {st:'blank'};
+      else if(d < t || by[d]) j = stdDay(by, d);
+      else { const k = scheduledDayFor(d), ho = k === 'REST' ? null : holdOn(d); j = {k:k, st:k === 'REST' ? 'rest' : ho ? 'excused' : d === t ? 'today' : 'ahead', ex:ho ? {label:HOLD_WORD[ho.kind]} : null}; }
+      if(j.st === 'done') wk.done++;
+      if(/^(done|miss|excused|today|ahead)$/.test(j.st)) wk.planned++;
+      wk.days.push({date:d, k:j.k, st:j.st, why:j.ex ? j.ex.label : '', id:by[d] ? by[d][by[d].length - 1].id : null});
+    }
+    out.push(wk);
+  }
+  return out;
+}
+function twHTML(){
+  let wks;
+  try{ wks = twWeeks(); }catch(e){ console.error('training weeks failed', e); return '<h2>Training weeks</h2><div class="card" data-fail><p class="small" style="color:var(--bad)">\u2716 The training weeks could not be worked out.</p></div>'; }
+  if(!wks.length) return '';
+  const word = function(x){ return x.st === 'excused' ? 'not trained: '+x.why : TW_WORD[x.st]; };
+  return '<h2>Training weeks</h2><div class="card"><div class="tw"><span></span>'+['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function(c){ return '<span class="tw-h" aria-hidden="true">'+c+'</span>'; }).join('')+'<span></span>'+
+    wks.map(function(w){
+      return '<div class="tw-r" role="group" aria-label="Week of '+esc(homeShortDate(w.mon))+': '+(w.planned ? w.done+' of '+w.planned+' planned sessions' : 'nothing planned')+'"><span class="tw-w">'+esc(homeShortDate(w.mon))+'</span>'+
+        w.days.map(function(x){
+          const lab = esc(fmtDate(x.date)+(x.k && x.k !== 'REST' ? ', '+x.k : '')+': '+word(x)), m = TW_MARK[x.st];
+          return x.id === null ? '<i class="tw-c '+x.st+'" role="img" aria-label="'+lab+'" title="'+lab+'">'+m+'</i>'
+            : '<button type="button" class="tw-c '+x.st+'" data-id="'+esc(String(x.id))+'" aria-label="'+lab+'. Open it." title="'+lab+'" onclick="logGo(this.getAttribute(\'data-id\'))">'+m+'</button>';
+        }).join('')+'<span class="tw-n">'+(w.planned ? w.done+'/'+w.planned : '\u2013')+'</span></div>';
+    }).join('')+'</div><p class="small tw-key">\u2713 trained (outlined: on a rest day) \u00b7 \u2715 missed, no reason given \u00b7 \u2013 a hold, a reason, or made up \u00b7 outlined: today or still to come. Tap a trained day to open it.</p></div>';
+}
 function logHeroHTML(){
-  const t = todayKey(), mon = weekKeyOf(t), have = {};
-  (S.logs || []).forEach(function(l){ if(l && l.date) have[l.date] = 1; });
+  const t = todayKey(), mon = weekKeyOf(t), have = logsByDate();
   let planned = 0, done = 0;
   for(let i = 0; i < 7; i++){ const k = mesoAddDays(mon, i); if(scheduledDayFor(k) !== 'REST') planned++; if(have[k]) done++; }
   let st = {current:0, longest:0};
@@ -6135,12 +6233,12 @@ function logHeroHTML(){
     h += '<div class="lg-col">';
     for(let i = 0; i < 7; i++){
       const k = mesoAddDays(m, i);
-      const cls = have[k] ? 'done' : k === t ? 'today' : k > t ? 'future' : scheduledDayFor(k) === 'REST' ? 'rest' : 'miss';
+      const cls = have[k] ? 'done' : k === t ? 'today' : k > t ? 'future' : stdDay(have, k).st === 'miss' ? 'miss' : 'rest';   // a day with a reason is not a miss (V6)
       h += '<i class="'+cls+'" title="'+esc(fmtDate(k))+'"></i>';
     }
     h += '</div>';
   }
-  return h+'</div><p class="small" style="color:var(--dim)">Monday to Sunday \u00b7 green trained \u00b7 today amber \u00b7 a dark square is a planned day missed</p>';
+  return h+'</div><p class="small" style="color:var(--dim)">Monday to Sunday \u00b7 green trained \u00b7 today amber \u00b7 a dark square is a planned day missed with no reason</p>';
 }
 function logChipsHTML(){
   const keys = [];
@@ -7021,6 +7119,7 @@ function renderProgress(){
   const ps = computeProgressStatus();
   let html = '<h2>Overall Verdict</h2>' + progressStatusCardHTML(ps) + nextLevelCardHTML(ps);
   html += heatmapHTML();
+  html += twHTML();
   html += '<h2>Trajectory \u2014 Where You\u2019re Headed</h2>' + projectionCardHTML();
   for(const lift in PR_LIFTS){
     const cfg = PR_LIFTS[lift];
@@ -21368,7 +21467,7 @@ function fatigueIndex(endKey){
   if(chronic < 4) return {ok:false, reason:'Needs about a month of logged training to establish your baseline.'};
   let ratio = acute/chronic;
   // readiness modifier: a run of low-readiness days makes the same load cost more
-  const last7 = S.readiness.filter(r=>r.date>=mesoAddDays(e,-6) && r.date<=e);
+  const last7 = S.readiness.filter(r=>r.date>=mesoAddDays(e,-6) && r.date<=e && !r.rest);   // a rest-day check-in is a record only (V6)
   const lows = last7.filter(r=>r.tier==='low').length;
   if(lows>=2) ratio += 0.12;
   const status = ratio<0.75 ? 'fresh' : ratio<=1.25 ? 'productive' : ratio<=1.5 ? 'high' : 'overreached';
@@ -21591,7 +21690,7 @@ function dayCall(dateKey, dayKey){
       add(wr.recovery < 34 ? -2 : wr.recovery < 50 ? -0.5 : wr.recovery >= 67 ? 0.5 : 0, 'recovery '+Math.round(wr.recovery)+'%', 'whoop');
     }
   }
-  const rd = (S.readiness||[]).find(function(r){ return r && r.date === d && rdComplete(r); }) || null;
+  const rd = (S.readiness||[]).find(function(r){ return r && r.date === d && rdComplete(r) && !r.rest; }) || null;
   const hasSleep = !!(wr && typeof wr.sleepHours === 'number');
   if(hasSleep){
     const h = wr.sleepHours;
@@ -27063,7 +27162,7 @@ function openReadyCheck(dk){
   if(_wf){
     const wr = S.whoop.recovery, ws = S.whoop.sleep;
     if(ws && ws.date === todayKey() && ws.hours != null){
-      _rdV3.sleep = ws.hours < 6 ? '<6' : ws.hours < 7 ? '6-7' : ws.hours < 8 ? '7-8' : '8+';
+      _rdV3.sleep = rdSleepBucket(ws.hours);
     }
     _rdV3.energy = wr.score >= 67 ? 'high' : wr.score >= 34 ? 'ok' : 'low';
   }
@@ -29525,6 +29624,16 @@ function stdBulk(endKey){
 }
 /* What was scheduled on a past day: as logged that day (`scheduled`, since 2026-09-28), else as the schedule stands. */
 function svSchedOn(by, d){ const g = by[d], s = g && g[0] && g[0].scheduled; return s || scheduledDayFor(d); }
+/* One past day, as Showing up judges it. {k, st}: done, extra (trained on a rest day), rest, miss, excused, or blank (no
+   schedule it can be judged against). stdShow(), the training weeks on Progress and the Log's strip all ask this. */
+function stdDay(by, d){
+  const k = svSchedOn(by, d), got = !!by[d];
+  if(k === 'REST') return {k:k, st:got ? 'extra' : 'rest'};
+  if(got) return {k:k, st:'done'};
+  if(!svJudgeable(d)) return {k:k, st:'blank'};
+  const ex = dayExcuse(d);
+  return ex ? {k:k, st:'excused', ex:ex} : {k:k, st:'miss'};
+}
 function stdShow(endKey){
   const by = {};
   let first = null;
@@ -29538,14 +29647,11 @@ function stdShow(endKey){
   const from = mesoAddDays(endKey, -(STD_WALK_DAYS + SV_DAYS)), a14 = mesoAddDays(endKey, -SV_DAYS), miss = [], excused = [];
   let planned = 0, done = 0;
   for(let d = (from > first ? from : first); d < endKey; d = mesoAddDays(d, 1)){
-    const k = svSchedOn(by, d);
-    if(k === 'REST') continue;
-    const got = !!by[d];
-    if(!got && !svJudgeable(d)) continue;              // no schedule it can be judged against
+    const j = stdDay(by, d), k = j.k, got = j.st === 'done';
+    if(!got && j.st !== 'miss' && j.st !== 'excused') continue;
     if(d >= a14){ planned++; if(got) done++; }
     if(got) continue;
-    const ex = dayExcuse(d);
-    if(ex) excused.push({date:d, day:k, why:ex.label, auto:!!ex.auto}); else miss.push({date:d, day:k});
+    if(j.ex) excused.push({date:d, day:k, why:j.ex.label, auto:!!j.ex.auto}); else miss.push({date:d, day:k});
   }
   // Today is never a miss: he may still be about to train. So a day is judged from the days before it.
   const facts = function(d){
@@ -29558,6 +29664,7 @@ function stdShow(endKey){
   out.lvl = w.lvl; out.since = w.lvl === 'ok' ? null : w.since;
   out.misses = w.lvl === 'ok' ? [] : f.m14;
   out.excused = excused.filter(function(x){ return x.date >= a14; });
+  out.planned = planned; out.unexplained = n;
   if(w.lvl === 'ok') out.why = 'No scheduled day missed without a reason in the last '+STD_SHOW_CLEAR_DAYS+' days.';
   else out.why = stdPl(n, 'scheduled day')+' missed with no reason in the last '+SV_DAYS+' days: '+f.m14.map(dd).join(', ')+'.'+
     (w.lvl === 'red' && n < STD_SHOW_RED ? ' It went red at '+STD_SHOW_RED+' and stays red until a clean week.' : '');
@@ -29635,6 +29742,7 @@ function stdLifts(endKey){
   const main = pwMainRows(rows);
   if(!main.length) return out;
   const bad = main.filter(pwIssue).sort(function(a, b){ return PW_RANK[b.lvl] - PW_RANK[a.lvl]; });
+  out.main = main.length;
   if(!bad.length){ out.lvl = 'ok'; out.why = stdPl(main.length, 'main lift')+' on the plateau watch, none flagged.'; return out; }
   out.lvl = bad[0].lvl === 'red' ? 'red' : 'amber';
   const top = bad.filter(function(r){ return r.lvl === bad[0].lvl; });
@@ -33882,6 +33990,7 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
     '<div class="cc-go"><button class="btn'+(t.rest || t.logged || live ? ' ghost' : '')+'" onclick="setMode(\'live\')">⚡ '+
       (live ? 'Back to the session' : t.rest || t.logged ? 'Open LIVE' : 'Start '+esc(t.dayKey))+'</button></div></div>'+(hero ? '</div>' : '');
   }catch(e){ console.warn('session zone failed', e); if(hero) h += '<div class="lk-sess">'+hero+'</div>'; }
+  try{ h += restCheckinHTML(t); }catch(e){ console.warn('rest-day check-in failed', e); }
   // 3. The Inbox's top three
   try{ h += inboxTodayHTML(t); }catch(e){ console.warn('inbox zone failed', e); h += '<div class="card" data-fail><p class="small" style="color:var(--bad)">✖ The Inbox could not be drawn. The bell still lists what is waiting.</p></div>'; }
   // 4. The agents (under the look, the four coaches as gauges with their squads)
@@ -34571,13 +34680,50 @@ function stdLightsTick(rows){
   el.setAttribute('aria-label', 'Standards. '+rows.map(function(r){ return r.label+': '+stdWordFor(r); }).join('. ')+'. Open Today.');
   el.hidden = false;
 }
-/* The five cells on the Standards card under the look: the icon, the pillar, the short reason. One button: it opens
+/* V6 (2026-12-17): each cell is a ring. What fills it is the pillar's own count from stdState(), worked out when drawn:
+   planned days with no unexplained miss, main lifts not flagged, logged days on target, days near his usual recovery.
+   Bulk pace is a rate and not a count, so it is a gauge with the band marked and a pointer. Held or no data: an empty,
+   dashed ring, so it can never look like a full one or a failed one. */
+function stdRingFrac(r){
+  if(r.lvl === 'held' || r.lvl === 'nodata') return null;
+  const f = r.pillar === 'show' ? [r.planned - r.unexplained, r.planned, 'planned days trained or with a reason']
+    : r.pillar === 'lifts' ? [r.main - (r.lifts || []).length, r.main, 'main lifts not flagged']
+    : r.pillar === 'intake' ? [r.logged - r.under, r.logged, 'logged days on target']
+    : r.pillar === 'recovery' ? [r.days - r.under, r.days, 'days near your usual'] : null;
+  return f && f[1] > 0 && isFinite(f[0]) ? {n:Math.max(0, f[0]), of:f[1], txt:Math.max(0, f[0])+' of '+f[1]+' '+f[2]} : null;
+}
+const STD_GAUGE = [-0.5, 2];   // lb a week at the two ends of the Bulk pace gauge
+function stdRingSVG(r){
+  const R = 27, C = 2 * Math.PI * R, ring = function(cls, from, to){   // from and to are shares of the circle, from the top
+    return '<circle class="'+cls+'" cx="32" cy="32" r="'+R+'" stroke-dasharray="'+((to - from) * C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate('+(from * 360 - 90).toFixed(1)+' 32 32)"/>'; };
+  const svg = function(x){ return '<svg viewBox="0 0 64 64" aria-hidden="true">'+x+'</svg>'; };
+  if(r.pillar === 'bulk' && r.lvl !== 'held' && r.lvl !== 'nodata' && r.rate != null){
+    const at = function(v){ return 0.625 + 0.75 * Math.max(0, Math.min(1, (v - STD_GAUGE[0]) / (STD_GAUGE[1] - STD_GAUGE[0]))); };   // three quarters of the circle, open at the bottom
+    const a = at(r.rate) * 2 * Math.PI;
+    return svg(ring('rt', 0.625, 1.375)+ring('rb', at(BULK_LO), at(BULK_HI))+
+      '<circle class="rm" data-v="'+r.rate.toFixed(2)+'" cx="'+(32 + R * Math.sin(a)).toFixed(1)+'" cy="'+(32 - R * Math.cos(a)).toFixed(1)+'" r="5.5"/>');
+  }
+  const f = stdRingFrac(r);
+  if(!f) return svg('<circle class="rn" cx="32" cy="32" r="'+R+'"/>');
+  return svg('<circle class="rt" cx="32" cy="32" r="'+R+'"/>'+(f.n > 0 ? ring('rv', 0, f.n / f.of) : ''));
+}
+/* Two short words for the middle of a ring. The full reason is stdWordFor()'s, on the row and for a screen reader. */
+function stdRingWord(r){
+  if(r.lvl === 'held') return 'Held';
+  if(r.lvl === 'nodata') return 'No data';
+  const bad = STD_RANK[r.lvl] > 0, p = r.pillar;
+  if(p === 'bulk') return r.kind === 'fast' ? 'Fast' : r.rate == null ? 'Not clear' : ({losing:'Losing', flat:'Flat', under:'Slow', pocket:'In band', hot:'Over'})[bulkBand(r.rate)];
+  if(p === 'show') return r.unexplained ? r.unexplained+' missed' : bad ? 'Not clear' : 'No misses';
+  if(p === 'lifts') return bad ? (r.lifts || []).length+' flagged' : 'On track';
+  return bad ? r.under+' under' : p === 'intake' ? 'On target' : 'Near usual';
+}
+/* The five cells on the Standards card under the look: the ring, the icon and short word inside, the pillar. One button: it opens
    the rows that are not flagged, as the chips did. */
 function stdCellsHTML(rows){
-  return '<button class="std-cells" onclick="stdToggle()" aria-expanded="'+(stdOpen ? 'true' : 'false')+'" aria-label="The five Standards. '+(stdOpen ? 'Hide' : 'Show')+' the detail.">'+
+  return '<button class="std-cells" onclick="stdToggle()" aria-expanded="'+(stdOpen ? 'true' : 'false')+'" aria-label="The five Standards. '+esc(rows.map(function(r){ const f = stdRingFrac(r); return r.label+': '+stdWordFor(r)+(f ? ', '+f.txt : ''); }).join('. '))+'. '+(stdOpen ? 'Hide' : 'Show')+' the detail.">'+
     rows.map(function(r){
-      return '<span class="std-cell '+r.lvl+'"><b aria-hidden="true" style="color:'+STD_COL[r.lvl]+'">'+STD_ICON[r.lvl]+'</b><span class="std-cell-n">'+esc(r.label)+'</span>'+
-        '<span class="std-cell-v">'+esc(stdWordFor(r))+'</span></span>';
+      return '<span class="std-cell '+r.lvl+'"><span class="std-ring" style="color:'+STD_COL[r.lvl]+'">'+stdRingSVG(r)+'<span><b aria-hidden="true">'+STD_ICON[r.lvl]+'</b>'+
+        '<span class="std-cell-v">'+esc(stdRingWord(r))+'</span></span></span><span class="std-cell-n">'+esc(r.label)+'</span></span>';
     }).join('')+'</button>';
 }
 /* ---- alert mode ---- */

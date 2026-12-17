@@ -763,3 +763,12 @@ This costs less: about half the nightly calls, and fewer briefs.
 - If your plates can't make a weight, it says so and names the closest ones you can load.
 - **A logged set lights up once**, so you can see it landed. If your phone is set to reduce motion, it stays still.
 - To turn the drawing off: Settings, under the LIVE switches, "Plates drawn". It's per device.
+
+## Training weeks, Standards rings, and a rest-day check-in (Dec 17)
+
+- **Training weeks** (Progress): your last eight weeks, day by day, with how many planned sessions you did. A day with a reason or on a trip isn't
+  shown as missed. Tap a trained day to open it. The strip on the Log now follows the same rule.
+- **Standards rings**: in the Command Deck look, each Standard is a ring that fills as you keep it up, with a short status inside. Bulk pace is a gauge
+  that shows where you sit against your target band.
+- **Rest-day check-in** (Today, rest days only): tap soreness and energy. Sleep comes from WHOOP when it has it. It's only a record and changes none of
+  your targets. If you train anyway, LIVE still asks its usual questions.
