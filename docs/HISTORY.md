@@ -4345,3 +4345,18 @@ that, so the session is pinned. On the heatmap a muscle's card opens the session
 the 30px title row; the whole card is the target now.
 
 Tests: "V6: A CHART POINT AND A HEATMAP MUSCLE..." (29 assertions). 27 mutants, all red. Measured at 393 and 320 in both looks.
+
+### V6: the plates drawn, and the set just logged (2026-12-17, `v6m`)
+
+Stage 3 of four. The gear chip already said "45 + 10 + 5 a side" for the called weight; the drawing is for the weight in the box, so a step
+or a typed number redraws it. It sits in the dock, where the hands are, at 58px whatever it holds, because the first thing checked was that
+the Log button does not move while "1", "16", "162.5" go by.
+
+Two things the browser showed that the tests did not. The caption first read "165 lb / each side", which says 165 a side; it is "one side
+shown" now. And a leg press at 1 lb offered "nearest 0". Along the way `gearNear()` turned out to answer 45 or 35 for a 30 lb barbell: under
+the empty bar there is one neighbour, the bar, and the gear chip gets the same fix.
+
+Swipe between sets and long-press to edit (13 #8) were dropped: a tap on a logged set already edits it, and a swipe on LIVE is also a scroll.
+
+Tests: "V6: THE PLATES DRAWN ON LIVE..." (22 assertions, every load from 45 to 500 among them). 17 mutants, all red. One older test counted six LIVE
+switches. Measured at 393 and 320 in both looks.

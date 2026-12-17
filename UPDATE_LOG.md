@@ -756,3 +756,10 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Weekly Volume:** tap a muscle and it lists the sessions that made its number, and what each lift counted for. Tap a session to open it in the Log.
 - **Strength charts:** drag along the line to read any session, then tap "Open" under the chart to see that workout. Only your real sessions can be read, not the forecast.
 - Nothing about your targets changed.
+
+## Plates drawn on LIVE (Dec 17)
+
+- **See what to load.** Under the weight box, LIVE draws the plates for one side of the bar. Change the weight and the drawing changes with it.
+- If your plates can't make a weight, it says so and names the closest ones you can load.
+- **A logged set lights up once**, so you can see it landed. If your phone is set to reduce motion, it stays still.
+- To turn the drawing off: Settings, under the LIVE switches, "Plates drawn". It's per device.

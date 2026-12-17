@@ -20577,7 +20577,7 @@ setTimeout(async () => {
 
     // ---- Settings: the switches are his tap, this device only ----
     ev("localStorage.removeItem(UI_PREF_KEY); renderSettings();");
-    ok('settings: one card, six switches, all on to start', ev("document.querySelectorAll('#lfbCard input[type=checkbox][data-k]').length") === 6 && ev("document.querySelectorAll('#lfbCard input:checked').length") === 6);
+    ok('settings: one card, a switch for every key, all on to start', ev("document.querySelectorAll('#lfbCard input[type=checkbox][data-k]').length") === ev('Object.keys(LFB_KEYS).length') && ev("document.querySelectorAll('#lfbCard input:checked').length") === 7);
     const sBefore = ev("JSON.stringify(S)");
     ev("(function(){ var b = document.querySelector('#lfbCard input[data-k=\"ghost\"]'); b.checked = false; lfbTap(b); })();");
     ok('settings: a tap turns one off for this device, never in S, and the pace line follows the ghost', ev("uiPref()['live.ghost']") === false && ev("JSON.stringify(S)") === sBefore &&
@@ -23318,6 +23318,60 @@ setTimeout(async () => {
     ok('V6 tap-through section', false, e.stack);
   } finally {
     ev("try{ var g = window.__tpG; if(window.__tpLO) logOff = window.__tpLO; todayKey = g.tk; scheduledDayFor = g.sd; holdOn = g.ho; anEnsembleEx = g.ex; anEnsembleReps = g.rp; anEnsembleRange = g.rg; logFilter = g.lf; logOpen = g.lo; logPin = g.lp; hmOpen = g.hm; S = JSON.parse(window.__tpS); delete _ckHov['fan|zz']; setMode(g.mode); if(g.mode === 'review') showMainTab(g.tab, g.sub); S = JSON.parse(window.__tpS); Object.keys(window).filter(function(k){ return /^__tp/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
+  }
+
+  // ============================================================
+  console.log('\n=== V6: THE PLATES DRAWN ON LIVE, AND THE SET JUST LOGGED LIGHTS ONCE ===');
+  // ============================================================
+  try {
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    ev("window.__plS = JSON.stringify(S); window.__plG = {live:live, i:liveActiveIdx, mode:MODE, sv:save, rm:prefersReducedMotion, up:uiPref, ss:smoothScroll}; save = function(){}; smoothScroll = function(){}; prefersReducedMotion = function(){ return false; }; stopRest();");
+    const draw = (n, x) => { const d = w.document.createElement('div'); d.innerHTML = ev("livePlatesHTML('" + n + "', " + x + ')'); return d; };
+    const pl = d => [].map.call(d.querySelectorAll('.pl'), p => +p.getAttribute('data-p'));
+    // every load from the bar to 500: the drawing has to weigh what it says
+    ok('plates: drawn, they always add up to the weight, heaviest at the collar', (() => { for (let x = 45; x <= 500; x += 5) { const p = pl(draw('Barbell Bench Press', x)); if (45 + 2 * p.reduce((a, b) => a + b, 0) !== x || p.some((q, i) => i && q > p[i - 1])) return false; } return true; })());
+    const a = draw('Barbell Bench Press', 165);
+    ok('plates: each carries its number, and a heavier one is taller', pl(a).join() === '45,10,5' && a.querySelector('svg').textContent === '45105' && (() => { const h = [].map.call(a.querySelectorAll('.pl'), p => +p.getAttribute('height')); return h[0] > h[1] && h[1] > h[2]; })() && /165 lbone side shown/.test(a.textContent) && a.querySelector('svg').getAttribute('aria-label') === 'Each side: 45, 10, 5', a.innerHTML);
+    ok('plates: a plate machine has no bar in the sum', pl(draw('Leg Press', 180)).join() === '45,45');
+    ok('plates: the empty bar says so', /45 lbthe empty bar/.test(draw('Barbell Bench Press', 45).textContent) && pl(draw('Barbell Bench Press', 45)).length === 0);
+    const bad = draw('Barbell Bench Press', 162.5);
+    ok('plates: a weight that cannot be made is not drawn as a nearby one; both neighbours are named', !bad.querySelector('svg') && /162\.5 lb can’t be made with your plates/.test(bad.textContent) && /Nearest 160 or 165\./.test(bad.textContent), bad.textContent);
+    ok('plates: under the bar there is one neighbour, the bar', /Nearest 45\.$/.test(draw('Barbell Bench Press', 30).textContent) && /nearest 45$/.test(ev("gearLine('Barbell Bench Press', 30)")), draw('Barbell Bench Press', 30).textContent);
+    ok('plates: a nothing load is never offered as a neighbour', /Nearest 5\.$/.test(draw('Leg Press', 3).textContent), draw('Leg Press', 3).textContent);
+    ok('plates: nothing for dumbbells, stacks or an empty box', ['Incline Dumbbell Press', 'Cable Row', 'Machine Leg Curl'].every(n => ev("livePlatesHTML('" + n + "', 50)") === '') && ev("livePlatesHTML('Barbell Bench Press', NaN)") === '');
+    ok('plates: more than fits on a phone is left to the words', ev("livePlatesHTML('Leg Press', 910)") === '' && pl(draw('Leg Press', 900)).length === 10);
+
+    // --- on the lift he is doing ---
+    const mk = "S.logs = [{id:1, date:mesoAddDays(todayKey(), -8), day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[{w:160, r:8, e:'solid'}, {w:160, r:8, e:'solid'}, {w:160, r:8, e:'solid'}]}, {exercise:'Cable Row', sets:[{w:100, r:9, e:'solid'}]}]}]; S.meso = {template:null, active:null}; S.deload = null;" +
+      "live = {day:'D1', startedAt:Date.now(), exercises:[{name:'Barbell Bench Press', planned:3, sets:[], done:false, targetW:160, lo:8, hi:12, repMode:'hyp'}, {name:'Cable Row', planned:2, sets:[], done:false, targetW:100, lo:8, hi:12, repMode:'hyp'}]}; liveActiveIdx = 0; setMode('live'); renderLive();";
+    ev(mk);
+    const slot = () => ev("(function(){ var e = document.getElementById('livePlates'); return e ? e.textContent : null; })()"), call = ev("document.getElementById('dockW').value");
+    ok('live: the slot shows the called weight', +call > 0 && slot() && slot().indexOf(call + ' lb') >= 0, call + ' / ' + slot());
+    ev("liveStep('dockW', 1, 0);");
+    ok('live: a step moves the plates with the box and the button', slot().indexOf((+call + 5) + ' lb') >= 0 && ev("document.getElementById('liveLogBtn').textContent").indexOf('Log ' + (+call + 5)) === 0, slot());
+    ev("document.getElementById('dockW').value = '185'; liveLogLabel(); renderLive();");
+    ok('live: a typed weight keeps its own plates through a repaint', ev("document.getElementById('dockW').value") === '185' && slot().indexOf('185 lb') >= 0 && slot().indexOf(call + ' lb') < 0, slot());
+    const keep = ev('JSON.stringify(S)'); ev("document.getElementById('dockR').value = '9'; liveLogLabel();"); ok('live: it writes nothing', ev('JSON.stringify(S)') === keep);
+
+    // --- the set just logged ---
+    const just = () => ev("[].map.call(document.querySelectorAll('#liveBody .just'), function(r){ return r.querySelector('.lsn').textContent + ' ' + r.querySelector('.lval').textContent; }).join('|')");
+    ok('logged: nothing lights before a set is logged', just() === '');
+    ev("document.getElementById('dockW').value = '160'; document.getElementById('dockR').value = '9'; logLiveSet(0);");
+    ok('logged: the new row lights, with its tick and its number', just() === 'Set 1 160×9', just());
+    ev("document.getElementById('dockW').value = '160'; document.getElementById('dockR').value = '8'; logLiveSet(0);");
+    ok('logged: only the newest', just() === 'Set 2 160×8', just());
+    ev('renderLive();'); ok('logged: a repaint does not play it again', just() === '' && ev("document.querySelectorAll('#liveex-0 .lset.logged').length") === 2);
+    ev("prefersReducedMotion = function(){ return true; }; document.getElementById('dockW').value = '160'; document.getElementById('dockR').value = '8'; logLiveSet(0);");
+    ok('logged: with reduced motion the set is logged and nothing moves', just() === '' && ev("document.querySelectorAll('#liveex-0 .lset.logged').length") === 3);
+    ok('logged: the set itself holds nothing new', J('live.exercises[0].sets')[0].w === 160 && Object.keys(J('live.exercises[0].sets')[0]).sort().join() === 'p,r,ts,w', Object.keys(J('live.exercises[0].sets')[0]).join());
+
+    ev('liveActiveIdx = 1; renderLive();'); ok('live: a cable lift has no slot', slot() === null);
+    ok('settings: one switch, on by default', /data-k="plates" checked/.test(ev('lfbCardHTML()')));
+    ev("uiPref = function(){ return {'live.plates':false}; }; liveActiveIdx = 0; renderLive();"); ok('live: switched off, nothing is drawn and the button still reads right', slot() === null && (ev("liveStep('dockW', 1, 0)"), /^Log \d/.test(ev("document.getElementById('liveLogBtn').textContent"))));
+  } catch (e) {
+    ok('V6 plates section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__plG; stopRest(); live = g.live; liveActiveIdx = g.i; prefersReducedMotion = g.rm; uiPref = g.up; S = JSON.parse(window.__plS); setMode(g.mode); smoothScroll = g.ss; save = g.sv; S = JSON.parse(window.__plS); if(!live) clearLiveDraft && clearLiveDraft(); }catch(e){} delete window.__plS; delete window.__plG;");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

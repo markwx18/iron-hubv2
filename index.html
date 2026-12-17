@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-17-v6l">
+<meta name="ironhub-build" content="2026-12-17-v6m">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2456,6 +2456,17 @@
   .lv4-tag{font-family:var(--disp); font-weight:700; font-size:15px; letter-spacing:.04em; text-transform:uppercase; color:var(--amber);}
   .lv4-tag.up{color:var(--good);} .lv4-tag.back{color:var(--bad);}
   .lv4-call .lv-why{display:block; margin-top:3px; font-size:13px; color:var(--muted);}
+  /* V6: the plates for the weight in the box, one side, heaviest at the collar (livePlatesHTML). The height is held so
+     the Log button does not move while a number is being typed. */
+  .lv-plates{display:flex; align-items:center; gap:4px 12px; min-height:58px; margin:6px 0 2px; min-width:0;}
+  .lv-plates svg{display:block; height:auto; max-width:100%; flex:0 1 auto; min-width:0;}
+  .lv-plates p{margin:0; font-size:13px; line-height:1.35; color:var(--muted);} .lv-plates p{flex:1 0 auto; max-width:100%;} .lv-plates p b{display:block; color:var(--text); font-weight:600;}
+  .lv-plates .pl{fill:var(--panel2); stroke:var(--muted); stroke-width:1.5;} .lv-plates .bar{fill:var(--dim);}
+  .lv-plates text{font-family:var(--disp); font-weight:700; font-size:12px; fill:var(--text); text-anchor:middle;}
+  /* V6: the set just logged, once. Reduced motion switches every animation off, above. */
+  .lset.just{animation:setIn .7s ease-out;} .lset.just .lchk{animation:setPop .45s ease-out;}
+  @keyframes setIn{from{background:color-mix(in srgb, var(--good) 30%, transparent);} to{background:transparent;}}
+  @keyframes setPop{0%{transform:scale(.4);} 60%{transform:scale(1.5);} 100%{transform:scale(1);}}
   .lv4 .lv-stepper{gap:0; border:1px solid var(--line2); border-radius:14px; background:var(--base); min-height:58px; overflow:hidden;}
   .lv4 .lv-stepper.aim{border-color:var(--amber);}
   .lv4 .lv-stepper .lv3-in{border:none !important; background:none !important; box-shadow:none !important;}
@@ -4670,6 +4681,7 @@ function gearLoadable(nm, w){
 function gearNear(nm, w){
   const g = liftLoad(nm), x = +w;
   if(g.kind === 'bar' || g.kind === 'plates'){
+    if(x < g.bar) return {lo:g.bar, hi:g.bar};   // under the empty bar there is only one neighbour
     const lo = g.bar + Math.floor((x - g.bar) / 5 + 1e-9) * 5;
     return {lo:Math.max(g.bar, lo), hi:lo + 5};
   }
@@ -13213,11 +13225,51 @@ function liveStep(id, dir, i){
   }
   liveLogLabel();
 }
+/* ---- the plates, drawn (V6, 2026-12-17) ----
+   One side of the bar for the weight in the box, so it follows a step or a typed number. plateCalc() does the sum, as it
+   does for the gear chip. A weight his plates cannot make is never drawn as a nearby one: it names both neighbours. */
+const PLATE_H = {45:54, 35:46, 25:38, 10:30, 5:25, 2.5:20}, PLATE_DRAW_MAX = 10;
+function plateSVG(list){
+  const n = list.length, W = 24 + n * 23 + 8;
+  let x = 24;
+  return '<svg viewBox="0 0 '+W+' 58" width="'+W+'" height="58" role="img" aria-label="Each side: '+(n ? list.join(', ') : 'no plates')+'">'+
+    '<rect class="bar" x="0" y="26" width="'+W+'" height="6" rx="2"/><rect class="bar" x="15" y="19" width="6" height="20" rx="2"/>'+
+    list.map(function(p){
+      const h = PLATE_H[p], r = '<rect class="pl" data-p="'+p+'" x="'+x+'" y="'+(29 - h / 2)+'" width="21" height="'+h+'" rx="4"/><text x="'+(x + 10.5)+'" y="33.2">'+p+'</text>';
+      x += 23; return r;
+    }).join('')+'</svg>';
+}
+function livePlatesHTML(nm, w){
+  const x = +w, bar = gearBar(nm);
+  if(bar === null || !(x > 0)) return '';
+  if(!gearLoadable(nm, x)){
+    const nr = gearNear(nm, x);
+    return '<p><b>'+x+' lb can\u2019t be made with your plates</b>Nearest '+(nr.lo > 0 ? nr.lo+(nr.hi !== nr.lo ? ' or ' : '') : '')+(nr.hi !== nr.lo ? nr.hi : '')+'.</p>';
+  }
+  const pc = plateCalc(x, bar);
+  if(!pc || pc.plates.length > PLATE_DRAW_MAX) return '';
+  return plateSVG(pc.plates)+'<p><b>'+x+' lb</b>'+(pc.plates.length ? 'one side shown' : bar ? 'the empty bar' : 'no plates')+'</p>';
+}
+function livePlatesTick(){
+  const el = document.getElementById('livePlates'), w = document.getElementById('dockW'), ex = live && live.exercises[liveActiveIdx];
+  if(!el || !w || !ex) return;
+  const h = livePlatesHTML(ex.name, parseFloat(w.value));
+  if(el.getAttribute('data-w') === w.value) return;
+  el.setAttribute('data-w', w.value); el.innerHTML = h;
+}
+/* The row of the set just logged lights once. It is added after the repaint and never drawn into it, so a later repaint
+   cannot replay it. Nothing here under reduced motion: the row and its tick already say it. */
+function liveSetPop(i){
+  if(prefersReducedMotion()) return;
+  const r = document.querySelectorAll('#liveex-'+i+' .lset.logged'), el = r[r.length - 1];
+  if(el) el.classList.add('just');
+}
 function liveLogText(w, r){ return (+w > 0 && +r > 0) ? 'Log '+(+w)+' × '+(+r) : 'Log set'; }
 function liveLogLabel(){
   const b = document.getElementById('liveLogBtn'); if(!b) return;
   const w = document.getElementById('dockW'), r = document.getElementById('dockR');
   b.textContent = liveLogText(w ? parseFloat(w.value) : NaN, r ? parseInt(r.value, 10) : NaN);
+  livePlatesTick();
 }
 /* PR watch: the fewest reps at the called weight that would beat his best e1RM, shown only when it
    is within one rep of the top of the range -- a target he could actually hit tonight. */
@@ -13580,7 +13632,7 @@ function liveMusclesHTML(){
    - The score is computed when read (sessionScore()), never stored, like predResolve(): a stored number would lose
      to an older snapshot on a pull. It feeds nothing: not the agents, the Standards, the engine or the plan.
    ============================================================ */
-const LFB_KEYS = {ghost:'live.ghost', pace:'live.ghostPace', e1rm:'live.e1rm', plan:'live.plan', score:'live.score', rest:'live.restNudge'};
+const LFB_KEYS = {ghost:'live.ghost', pace:'live.ghostPace', e1rm:'live.e1rm', plan:'live.plan', score:'live.score', rest:'live.restNudge', plates:'live.plates'};
 const LFB_PACE_EVEN_MIN = 2;        // within this many minutes of the last session reads "on its pace"
 const LFB_SPARK_N = 6;              // clean sessions on the e1RM chip's sparkline, before today's point
 const LFB_SCORE_W = {done:50, call:30, eff:20};   // his plan's starting weights (completion, prescription, effort)
@@ -13967,6 +14019,7 @@ function lfbCardHTML(){
     row('pace', 'Pace line', 'Minutes ahead of or longer than that session. Never a race: rest as long as the set needs.')+
     row('e1rm', 'e1RM chip', 'In the rest card: the set as an estimated 1RM, against your best and last time, with the PR watch.')+
     row('rest', 'Rest nudge', 'One quiet line from CHARLIE when a rest runs well past its target (about 1.5 times). A clock, not a race.')+
+    row('plates', 'Plates drawn', 'What to load on each side for the weight in the box, on lifts that take plates.')+
     row('plan', 'Plan of Record line', 'Which of this week’s priorities today’s session counts toward, and after, what it met.')+
     row('score', 'Session score', 'Out of 100 after a session, for following its own plan. On the summary and the Log.')+'</div>';
 }
@@ -14206,6 +14259,7 @@ function liveExHTML(ex,i){
          '<input id="dockR" class="lv3-in" inputmode="numeric" placeholder="'+adv.lo+'\u2013'+adv.hi+'" value="'+(adv.aim||'')+'" oninput="liveLogLabel()">'+
          stp('dockR', 1, 'One rep more')+'</div></div>'+
        '</div>';
+  if(lfbOn('plates') && isPlateLift(ex.name)) h += '<div class="lv-plates" id="livePlates" data-w="'+(adv.w||'')+'">'+livePlatesHTML(ex.name, adv.w)+'</div>';
   h += '<div class="efftog lv3-eff" id="dockEff">'+
        ['easy','solid','grind','fail'].map(e=>'<button data-e="'+e+'" class="'+(liveDockEff===e?'sel e-'+e:'')+'" onclick="pickEff(\''+e+'\')">'+e+'</button>').join('')+
        '</div>';
@@ -14500,6 +14554,7 @@ function logLiveSet(i){
     startRest(smartRestSecs(ex).secs, i);
   }
   renderLive();
+  liveSetPop(i);
   smoothScroll(document.getElementById('liveex-'+i), 'center');
 }
 

@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6189 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6211 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -187,7 +187,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
-| LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()` |
+| LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()`; the plates `livePlatesHTML()`, `plateSVG()`; the set just logged `liveSetPop()` |
 | Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `nutTierCal()`, `nutTierPro()` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
 | Holds | `holdBlocks()`, `holdOn()`, `holdAdd()` / `holdCancel()`, `stdHeldBy()`, `holdContextLine()`, `holdCardHTML()`, `awayRun()`, `awayClean()` |
@@ -1110,6 +1110,14 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - The bodyweight chart has no session behind a point and offers none.
 - **`hmDrivers()` uses `hmMusclesFor()`'s credit, so the sessions listed add up to the muscle's number.** The suite checks it per muscle.
 
+**The plates drawn, and the set just logged** (`lfbOn('plates')`, per device, on; built 2026-12-17, `v6m`)
+- **The drawing follows the weight in the box, not the call**, from `plateCalc()`: one side, heaviest at the collar, a number on every
+  plate. `livePlatesTick()` patches its own slot from `liveLogLabel()`; nothing is repainted and the slot's height is held.
+- **A weight his plates cannot make is never drawn as a nearby one**: it names the neighbours (`gearNear()`; under the bar, only the bar).
+- It says "one side shown", never "165 lb each side". Over `PLATE_DRAW_MAX` plates a side, and off a plate lift, nothing is drawn.
+- **The set just logged lights once** (`liveSetPop()`, a class put on after the repaint, so a repaint cannot replay it). Nothing under
+  reduced motion, and nothing is added to the set.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1124,3 +1132,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 A rest or travel week on the plan is REST on every date | built 2026-12-15 (`v6j`), no switch |
 | V6 section 12 #6, section 13 priority: the projection at a rep range, when an experiment should finish, a 40-day limit | built 2026-12-17 (`v6k`), no switch |
 | V6 section 12 #5, section 13 #1: a heatmap muscle and a chart point open the sessions behind them | built 2026-12-17 (`v6l`), no switch |
+| V6 section 13 #6 and #7: the plates drawn on LIVE, the set just logged lights once | built 2026-12-17 (`v6m`), a per-device switch for the plates |
