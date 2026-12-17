@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-17-v6k">
+<meta name="ironhub-build" content="2026-12-17-v6l">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,7 +153,12 @@
   /* Weekly Volume Heatmap (V6): a row per muscle, the ideal zone drawn on the bar and the reason under it. */
   .hm{display:flex; flex-direction:column; gap:4px;}
   .hm-row{padding:9px 12px 10px; border-radius:12px; background:var(--panel2);}
-  .hm-top{display:flex; align-items:baseline; gap:8px;}
+  .hm-top{display:flex; align-items:baseline; gap:8px; width:100%; padding:0; border:none; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+  .hm-top{min-height:30px;} .hm-row{position:relative;} .hm-top::after{content:''; position:absolute; inset:0;}   /* the whole card is the tap */
+  .hm-src{position:relative; z-index:1; display:flex; flex-direction:column; gap:2px; margin-top:8px; border-top:1px solid var(--line); padding-top:4px;}
+  .hm-ses{display:block; width:100%; min-height:44px; padding:7px 0; border:none; background:none; color:var(--text); font:inherit; text-align:left;}
+  button.hm-ses{cursor:pointer;}
+  .hm-ses b{font-weight:600; font-size:14px;} .hm-ses span{display:block; font-size:12.5px; line-height:1.35; color:var(--muted);}
   .hm-g{flex:1 1 auto; min-width:0; font-family:var(--disp); font-weight:600; font-size:16px; letter-spacing:.03em; text-transform:uppercase; color:var(--text);}
   .hm-n{font-family:var(--disp); font-weight:700; font-size:20px; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text);}
   .hm-n small{font-family:var(--body); font-weight:400; font-size:12px; color:var(--muted);}
@@ -163,7 +168,7 @@
   .hm-track u{position:absolute; top:0; bottom:0; background:var(--zone); opacity:.5; text-decoration:none;}
   .hm-track i{position:absolute; left:0; top:3px; height:4px; border-radius:2px; background:var(--text);}
   .hm-why{font-size:12.5px; line-height:1.35; color:var(--muted);}
-  .hm-row.hm-cnt{display:flex; align-items:baseline; gap:8px; padding:7px 12px;}
+  .hm-row.hm-cnt{padding:7px 12px;}
   .hm-row.hm-cnt .hm-g{font-size:14px; color:var(--muted);}
   .hm-key{display:inline-block; width:18px; height:8px; border-radius:3px; background:var(--zone); opacity:.5; vertical-align:1px;}
 
@@ -1805,6 +1810,7 @@
   .ck-tip{position:absolute; transform:translate(-50%, -100%); pointer-events:none; padding:5px 9px; border-radius:9px;
     background:var(--base); box-shadow:0 4px 14px rgba(0,0,0,.45); white-space:nowrap; display:flex; flex-direction:column; align-items:center; line-height:1.2;}
   .ck-tip[hidden]{display:none;}
+  .ck-open{min-height:44px; display:flex; align-items:center; font-size:12.5px; color:var(--dim);} .ck-open .btn{min-height:44px;}
   .ck-tip b{font-family:var(--disp); font-size:17px; color:var(--text); letter-spacing:.02em;}
   .ck-tip span{font-size:11px; color:var(--dim);}
   /* the key under a fan chart (fanLegendHTML) */
@@ -5169,6 +5175,43 @@ function hmMusclesFor(name){
   }
   return {p:p, s:s};
 }
+/* What went into one muscle's number (V6, 2026-12-17): each session with how many of its sets counted and from which
+   lifts, newest first. hmVolume()'s own credit (hmMusclesFor(), a helper at half), so the rows add up to the total. */
+function hmCredit(nm, g){ const m = hmMusclesFor(nm); return (m.p.indexOf(g) >= 0 ? 1 : 0) + (m.s.indexOf(g) >= 0 ? 0.5 : 0); }
+function hmDrivers(g, from, to){
+  const out = [];
+  const row = function(base, list){
+    const lifts = list.map(function(x){ const c = hmCredit(x.nm, g); return {nm:x.nm, n:x.n, c:c, sets:x.n * c}; }).filter(function(x){ return x.sets > 0; });
+    if(lifts.length) out.push(Object.assign(base, {lifts:lifts, sets:lifts.reduce(function(a, x){ return a + x.sets; }, 0)}));
+  };
+  (S.logs || []).forEach(function(l){ if(l && l.date >= from && l.date <= to) row({id:l.id, date:l.date, day:l.day || ''}, (l.entries || []).map(function(e){ return {nm:e.exercise, n:(e.sets || []).length}; })); });
+  (S.practice || []).forEach(function(p){ if(p && p.date >= from && p.date <= to) row({id:null, date:p.date, day:'Bench Practice'}, [{nm:p.lift, n:(p.sets || []).length}]); });
+  return out.sort(function(a, b){ return b.date.localeCompare(a.date); });
+}
+let hmOpen = '';   // the one muscle that is open; here and not on the node, because the tab repaints itself
+function hmTap(el){
+  const g = el && el.getAttribute('data-g'), box = el && el.closest('.hm');
+  if(!g || !box) return;
+  hmOpen = hmOpen === g ? '' : g;
+  const d = document.createElement('div'); d.innerHTML = heatmapHTML();
+  const nw = d.querySelector('.hm'); if(!nw) return;
+  box.replaceWith(nw);
+  const b = Array.prototype.find.call(nw.querySelectorAll('.hm-top'), function(x){ return x.getAttribute('data-g') === g; });
+  if(b) b.focus({preventScroll:true});
+}
+function hmSrcHTML(g, win){
+  if(hmOpen !== g) return '';
+  const rows = hmDrivers(g, win.from, win.to), n1 = function(x){ return Math.round(x * 10) / 10; };
+  if(!rows.length){
+    const last = hmLastMain(g, win.to);
+    return '<div class="hm-src"><p class="small">No sets in these '+win.n+' days. '+(last ? 'Last trained as the main muscle on '+esc(fmtDate(last))+'.' : 'Never logged as the main muscle.')+'</p></div>';
+  }
+  return '<div class="hm-src">'+rows.map(function(r){
+    const body = '<b>'+esc(homeShortDate(r.date))+' \u00b7 '+esc(r.day)+' \u00b7 '+n1(r.sets)+' set'+(r.sets === 1 ? '' : 's')+(r.id === null ? '' : ' \u203a')+'</b>'+
+      '<span>'+esc(r.lifts.map(function(x){ return x.nm+' '+n1(x.sets)+(x.c === 0.5 ? ' (half of '+x.n+')' : ''); }).join(', '))+'</span>';
+    return r.id === null ? '<div class="hm-ses">'+body+'</div>' : '<button type="button" class="hm-ses" data-id="'+esc(String(r.id))+'" onclick="logGo(this.getAttribute(\'data-id\'))">'+body+'</button>';
+  }).join('')+'</div>';
+}
 /* Sets per group from day to day, a secondary muscle at half. Bench Practice counts, as it always has here. */
 function hmVolume(from, to){
   const vol = {}; HM_GROUPS.concat(HM_COUNTED).forEach(function(g){ vol[g] = 0; });
@@ -5258,14 +5301,14 @@ function heatmapHTML(){
   if(z.note) html += '<p class="small">'+esc(z.note)+'</p>';
   z.rows.forEach(function(r){
     const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
-    html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><div class="hm-top"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span>'+
-      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl || 'not judged')+'</span></div>'+
+    html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span>'+
+      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl || 'not judged')+'</span></button>'+
       '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
-      (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+'</div>';
+      (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+hmSrcHTML(r.g, z.win)+'</div>';
   });
-  z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></div>'; });
+  z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></button>'+hmSrcHTML(r.g, z.win)+'</div>'; });
   const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' ordinary rotations' : 'the guide alone, until there are '+VZ_MIN_BACK+' ordinary rotations to compare with';
-  html += '</div><p class="small" style="margin-top:8px"><span class="hm-key"></span> Blue is the ideal zone. It starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
+  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. It starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
     VZ_SMALL.join(', ').toLowerCase()+'), moves with '+weeks+', and only ever comes down for recovery or a long gap. '+
     (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+
     ' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.</p>';
@@ -6058,7 +6101,7 @@ function weeklyVolumeCard(){
    that open to their sets. Open and filter state are module-scoped, so the 30-second repaint keeps
    them. Screenshot import and manual entry fold to the bottom with their ids unchanged. ---- */
 const LOG_HEAT_WEEKS = 8, LOG_ROWS = 30;
-let logFilter = 'all', logOpen = {};
+let logFilter = 'all', logOpen = {}, logPin = null;   // logPin: a session opened from a chart, shown however old it is
 function logPRsOn(l){
   const names = (l.entries || []).map(function(e){ return e.exercise; });
   return (S.prHistory || []).filter(function(p){ return p && p.date === l.date && names.indexOf(p.exercise) >= 0; });
@@ -6095,7 +6138,17 @@ function logChipsHTML(){
     return '<button type="button" class="lv-chip'+(logFilter === k ? ' on' : '')+'" onclick="logSetFilter(\''+esc(k)+'\')">'+(k === 'all' ? 'All' : k === 'pr' ? 'PRs' : esc(k))+'</button>';
   }).join('')+'</div>';
 }
-function logSetFilter(k){ logFilter = k || 'all'; renderLog(); }
+function logSetFilter(k){ logFilter = k || 'all'; logPin = null; renderLog(); }
+/* Open one session in the Log, from a chart or the heatmap (V6, 2026-12-17). It only navigates. */
+function logGo(id){
+  const l = (S.logs || []).find(function(x){ return x && String(x.id) === String(id); });
+  if(!l) return false;
+  logFilter = 'all'; logPin = l.id; logOpen[l.id] = true;
+  if(MODE !== 'review') setMode('review');
+  showReviewTab('log');
+  smoothScroll(document.querySelector('#log [data-log="'+l.id+'"]'), 'center');
+  return true;
+}
 function logToggle(id){ logOpen[id] = !logOpen[id]; renderLog(); }
 function logRowHTML(l){
   const sets = (l.entries || []).reduce(function(t, e){ return t + (e.sets || []).length; }, 0);
@@ -6108,7 +6161,7 @@ function logRowHTML(l){
   if(l.home) bits.push('home');
   const off = logOff(l);
   if(off) bits.push('not counted');
-  let h = '<button type="button" class="lg-row" aria-expanded="'+open+'" onclick="logToggle('+l.id+')">'+
+  let h = '<button type="button" class="lg-row" data-log="'+l.id+'" aria-expanded="'+open+'" onclick="logToggle('+l.id+')">'+
     '<span class="lg-tick" style="background:'+dayColor(l.day)+'"></span>'+
     '<span class="lg-b"><span class="lg-d">'+esc(fmtDate(l.date))+'</span><b>'+esc(l.day+(l.dayName || dayName(l.day) ? ' \u00b7 '+(l.dayName || dayName(l.day)) : ''))+'</b><span>'+esc(bits.join(' \u00b7 '))+'</span></span>'+
     '<span class="lg-r">'+lfbLogScoreHTML(l)+(prs.length ? '<span class="str-chip" style="color:var(--amber)">PR \u00d7'+prs.length+'</span>' : '')+
@@ -6147,7 +6200,7 @@ function renderLog(){
   try{ html += bpCardHTML('log'); }catch(e){ console.warn('bench practice card failed', e); }
   html += logChipsHTML();
   const all = [...S.logs].sort((a,b)=>b.date.localeCompare(a.date));
-  const shown = all.filter(function(l){ return logFilter === 'all' ? true : logFilter === 'pr' ? logPRsOn(l).length > 0 : l.day === logFilter; }).slice(0, LOG_ROWS);
+  const shown = all.filter(function(l){ return logFilter === 'all' ? true : logFilter === 'pr' ? logPRsOn(l).length > 0 : l.day === logFilter; }).filter(function(l, i){ return i < LOG_ROWS || l.id === logPin; });
   if(!all.length) html += '<p class="small">No sessions yet. Your first log starts the engine — recommendations and projections all build from here.</p>';
   else if(!shown.length) html += '<p class="small" style="color:var(--dim)">Nothing matches that filter.</p>';
   html += '<section class="lg-list" aria-label="History, '+all.length+' sessions">'+shown.map(logRowHTML).join('')+'</section>';
@@ -6983,7 +7036,8 @@ function renderProgress(){
       '<div class="stat"><div class="v '+(slopeWk>0.05?'up':slopeWk<-0.05?'dn':'fl')+'">'+(slopeWk>=0?'+':'')+slopeWk.toFixed(1)+'</div><div class="l">lb / week'+(capped?' (capped)':'')+'</div></div>'+
       '<div class="stat"><div class="v" style="font-size:14px;line-height:1.9">'+esc(projTxt)+'</div><div class="l">next milestone</div></div></div>';
     html += '<div class="card flat" style="padding:0;border:none">'+milestoneBarGraphic(barCur, cfg.milestones)+'</div>';
-    html += '<div class="card">'+lineChart(pts, dayColorForLift(lift))+'</div>';
+    const hk = 'e1|'+lift;
+    html += '<div class="card">'+(pts.length > 1 ? ckHovWrap(hk, lineChart(pts, dayColorForLift(lift), {hover:hk, unit:'lb', ex:lift})) : lineChart(pts, dayColorForLift(lift)))+'</div>';
   }
   el.innerHTML = html;
 }
@@ -7275,7 +7329,7 @@ function lineChart(pts, color, opts){
     if(t1 - t0 >= 14*86400000) svg += ckText((L+R)/2, H-8, fmtDate(ckUtcKey((t0+t1)/2)), {anchor:'middle'});
     svg += '<line class="ck-hx" x1="0" x2="0" y1="'+T+'" y2="'+B+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3" visibility="hidden"/>'+
       '<circle class="ck-hd" cx="0" cy="0" r="5.5" fill="'+color+'" stroke="var(--text)" stroke-width="2" visibility="hidden"/>';
-    _ckHov[hov] = {W:W, H:H, L:L, R:R, T:T, B:B, t0:t0, t1:t1, unit:opts.unit || '',
+    _ckHov[hov] = {W:W, H:H, L:L, R:R, T:T, B:B, t0:t0, t1:t1, unit:opts.unit || '', ex:opts.ex || '',
       pts:xy.map((p,i)=>({x:p[0], y:p[1], date:pts[i].date, v:pts[i].v}))};
   }
   return svg+'</svg>';
@@ -7290,7 +7344,42 @@ const _ckHov = {};
 function ckHovWrap(key, svg, brushFn){
   return '<div class="ck-hov" data-hov="'+esc(key)+'"'+(brushFn ? ' data-brush="'+esc(brushFn)+'"' : '')+
     ' onpointerdown="ckHovDown(event,this)" onpointermove="ckHovMove(event,this)" onpointerup="ckHovUp(event,this)"'+
-    ' onpointerleave="ckHovLeave(event,this)" onpointercancel="ckHovEnd(this)">'+svg+'<div class="ck-tip" hidden></div></div>';
+    ' onpointerleave="ckHovLeave(event,this)" onpointercancel="ckHovEnd(this)">'+svg+'<div class="ck-tip" hidden></div></div>'+ckOpenHTML(key);
+}
+/* ---- opening the session behind a point (V6, 2026-12-17) ----
+   For a chart of one lift's sessions (opts.ex): a line under the chart that becomes "Open <date>" once a point is read.
+   It sits OUTSIDE the pointer box, so reaching for it cannot move the point, and what was read is kept here and not on the
+   node, because the tab repaints itself every 30 s. The bodyweight chart has no session behind a point and gets none. */
+const _ckSel = {};
+function ckOpenHTML(key){
+  const d = _ckHov[key], sel = _ckSel[key];
+  if(!d || !d.ex) return '';
+  return '<div class="ck-open" data-ck="'+esc(key)+'">'+((sel && sel.ex === d.ex) ? ckOpenBtn(sel.date) : 'Tap a point to read it and open that session.')+'</div>';
+}
+function ckOpenBtn(date){ return '<button type="button" class="btn ghost sm" data-d="'+esc(date)+'" onclick="ckOpenGo(this)">Open '+esc(fmtDate(date))+' \u203a</button>'; }
+function ckOpenSet(wrap, d, p){
+  const key = wrap.getAttribute('data-hov'), o = wrap.nextElementSibling;
+  if(!d.ex || !o || !o.classList.contains('ck-open')) return;
+  const was = _ckSel[key];
+  if(was && was.ex === d.ex && was.date === p.date && o.querySelector('button')) return;
+  _ckSel[key] = {ex:d.ex, date:p.date};
+  o.innerHTML = ckOpenBtn(p.date);
+}
+/* The session a point stands for: that day's, with that lift, by the rules e1rmSeries() plots by. Two on one day: the better. */
+function ckSession(ex, date){
+  let best = null, top = 0;
+  (S.logs || []).forEach(function(l){
+    if(!l || l.date !== date || l.deload || logOff(l)) return;
+    const e = (l.entries || []).find(function(z){ return z.exercise === ex; });
+    const v = e ? Math.max.apply(null, [0].concat((e.sets || []).map(function(st){ return epley(+st.w || 0, +st.r || 0); }))) : 0;
+    if(v > top){ top = v; best = l; }
+  });
+  return best;
+}
+function ckOpenGo(el){
+  const o = el && el.closest('.ck-open'), d = o && _ckHov[o.getAttribute('data-ck')];
+  const l = d ? ckSession(d.ex, el.getAttribute('data-d')) : null;
+  if(l) logGo(l.id); else if(o) o.textContent = 'That session is no longer in the log.';
 }
 /* Where the pointer is, in the chart's own units. */
 function ckHovAt(ev, wrap){
@@ -7323,6 +7412,7 @@ function ckHovShow(a, wrap){
     tip.style.left = Math.max(44, Math.min(a.r.width - 44, p.x * sx)).toFixed(0)+'px';
     tip.style.top = Math.max(0, p.y * sy - 12).toFixed(0)+'px';
   }
+  ckOpenSet(wrap, a.d, p);
   return p;
 }
 function ckHovDown(ev, wrap){
@@ -22595,8 +22685,8 @@ function strHeroHTML(){
     const cw = ckW();
     // The hero draws the clean version (2026-10-21): the forecast grows out of the trend line, the range is the band
     // alone, week-long marks sit on one lane over the plot, and the dates are short. The numbers are the same.
-    h += anFanChartSVG(res, cw, ckH(cw, 232), {histDays:STR_HIST_DAYS, marks:marks, modDates:mod, noMeter:true,
-      fromFit:true, bandOnly:true, rail:true, shortDates:true});
+    h += ckHovWrap('fan|hero', anFanChartSVG(res, cw, ckH(cw, 232), {hover:'fan|hero', histDays:STR_HIST_DAYS, marks:marks, modDates:mod, noMeter:true,
+      fromFit:true, bandOnly:true, rail:true, shortDates:true}));
     h += ckMarkKeyHTML(marks, from);
     if(isMaxed(nm)) h += '<p class="str-say">At the machine\u2019s top, so there is no weight to forecast. Progress here is reps.</p>';
     else {
@@ -23881,6 +23971,14 @@ function anFanChartSVG(res, w, h, opts){
     s += ckText(mx+32, my+6, 'R\u00b2 '+res.r2.toFixed(2)+' \u00b7 '+res.conf, {size:fs(10.5)});
   }
 
+  // opts.hover: his real sessions can be read point by point, with lineChart()'s own handlers. Never the forecast: that
+  // is the band and the tiles under it. Without it the chart draws exactly as before.
+  if(opts.hover && hist.length){
+    s += '<line class="ck-hx" x1="0" x2="0" y1="'+top+'" y2="'+(h-24)+'" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3" visibility="hidden"/>'+
+      '<circle class="ck-hd" cx="0" cy="0" r="5.5" fill="var(--muted)" stroke="var(--text)" stroke-width="2" visibility="hidden"/>';
+    _ckHov[opts.hover] = {W:w, H:h, L:L, R:R, T:top, B:h-24, t0:t0, t1:t1, unit:(opts.unit || ' lb').trim(), ex:res.ex || '',
+      pts:hist.map(function(p){ return {x:px(p.date), y:py(p.v), date:p.date, v:p.v}; })};
+  }
   // x-axis labels: window start, today, horizon end
   if(hist.length) s += ckText(px(hist[0].date), h-6, xLabel(hist[0].date), {anchor:'start', size:fs(11)});
   s += ckText(px(todayKey()), h-6, 'today', {anchor:'middle', size:fs(11), weight:600, fill:'var(--muted)'});
@@ -23927,7 +24025,7 @@ function anEnsembleCardHTML(){
       o.label+(m ? '<small>'+(m.hi > m.lo ? m.lo+'\u2013'+m.hi : '1RM')+'</small>' : '')+'</button>';
   }).join('')+'</div>';
   const ew = ckW(true);
-  h += anEnsembleChartSVG(res, ew, ckH(ew, 230), atReps ? {unit:' lb \u00d7 '+rr.lo} : {});
+  h += ckHovWrap('fan|ens', anEnsembleChartSVG(res, ew, ckH(ew, 230), atReps ? {hover:'fan|ens', unit:' lb \u00d7 '+rr.lo} : {hover:'fan|ens'}));
   h += fanLegendHTML(AN_ENS_PCTS.map(pc=>{
     const last = res.series[pc.p][res.series[pc.p].length-1];
     // The high end comes from the e1RM itself, not from the rounded low end.

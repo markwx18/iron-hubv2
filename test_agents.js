@@ -23140,7 +23140,7 @@ setTimeout(async () => {
     ok('line: the low end of the range, with the high end beside it', JSON.stringify(tiles(c0)) === JSON.stringify(['10', '50', '90'].map(p => ({v: Math.round(Math.round(end(p) / (1 + 8 / 30) * 10) / 10), s: '× 8 · ' + Math.round(end(p) / (1 + 10 / 30)) + ' × 10'}))), JSON.stringify(tiles(c0)));
     ok('label: one top set, an estimate, and what the band leaves out', /One top set at 8 to 10 reps, not a weight for every set/.test(c0) && /leaves out the formula’s own error/.test(c0) && / lb × 8</.test((c0.match(/<svg[\s\S]*?<\/svg>/) || [''])[0]));
     const c1 = card('1');
-    ok('1RM: the chart is the e1RM chart, byte for byte, with none of the rep wording', c1.indexOf(ev("anFanChartSVG(anEnsembleFor('Zz Row',182), ckW(true), ckH(ckW(true), 230))")) > 0 && !/ens-note/.test(c1) && /Logged e1RM/.test(c1) && tiles(c1)[1].v === Math.round(end('50')) && tiles(c1)[1].s === '');
+    ok('1RM: the chart is the e1RM chart, byte for byte, with none of the rep wording', c1.indexOf(ev("anFanChartSVG(anEnsembleFor('Zz Row',182), ckW(true), ckH(ckW(true), 230), {hover:'fan|ens'})")) > 0 && !/ens-note/.test(c1) && /Logged e1RM/.test(c1) && tiles(c1)[1].v === Math.round(end('50')) && tiles(c1)[1].s === '');
     const c8 = card('8-12'), c12 = card('12-15'), c3 = card('3-6');
     ok('each choice is the same forecast at its own reps', [[c3, 3], [c8, 8], [c12, 12]].every(([h, r]) => Math.abs(tiles(h)[1].v - end('50') / (1 + r / 30)) <= 0.6), [c3, c8, c12].map(h => tiles(h)[1].v).join());
 
@@ -23224,6 +23224,100 @@ setTimeout(async () => {
     ok('V6 projection and experiment finish section', false, e.stack);
   } finally {
     ev("try{ var g = window.__prG; if(window.__prF) anEnsembleFor = window.__prF; if(window.__prSD) scheduledDayFor = window.__prSD; if(window.__prLO) logOff = window.__prLO; anEnsembleEx = g.ex; anEnsembleRange = g.rg; anEnsembleReps = g.rp; todayKey = g.tk; expSessions = g.es; mesoWeekAt = g.wk; mesoRotationDayFor = g.ro; mesoApprovedSplitFor = g.ap; exRepMode = g.rm; isFormFocus = g.ff; S = JSON.parse(window.__prS); Object.keys(window).filter(function(k){ return /^__pr/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
+  }
+
+  // ============================================================
+  console.log('\n=== V6: A CHART POINT AND A HEATMAP MUSCLE OPEN THE SESSIONS BEHIND THEM ===');
+  // ============================================================
+  try {
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')')), D = s => { const d = w.document.createElement('div'); d.innerHTML = s; return d; };
+    ev("window.__tpS = JSON.stringify(S); window.__tpG = {tk:todayKey, sd:scheduledDayFor, ho:holdOn, ex:anEnsembleEx, rp:anEnsembleReps, rg:anEnsembleRange, lf:logFilter, lo:logOpen, lp:logPin, hm:hmOpen, mode:MODE, tab:activeMainTab, sub:activeReviewTab};");
+    ev("todayKey = function(){ return '2026-12-17'; }; scheduledDayFor = function(){ return 'REST'; }; holdOn = function(){ return null; };");
+    // 45 sessions, two days apart, so the oldest are past the Log's 30 rows. Offsets fixed, so the line is not a line.
+    ev(`(function(){
+      var off = [0, 4, -3, 5, -2, 1, -4]; S.logs = []; S.sessionMeta = []; S.practice = []; S.deload = null; S.meso = {template:null, active:null};
+      for(var i = 0; i < 45; i++) S.logs.push({id:1e12 + i, date:mesoAddDays('2026-12-16', -2 * (44 - i)), day:'D1', entries:[
+        {exercise:'Barbell Bench Press', sets:[{w:150 + i + off[i % 7], r:6}, {w:120, r:8}]}]});
+      S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-12-01', pattern:['D1','D2','D3','REST','D4','D5','D6','REST']};
+    })();`);
+
+    // --- opening a session in the Log ---
+    ev("setMode('review'); showMainTab('progress', 'strength'); logFilter = 'D9';");
+    const old = 1e12 + 2, row = id => ev("(function(){ var r = document.querySelector('#log [data-log=\"" + id + "\"]'); return r ? r.getAttribute('aria-expanded') : null; })()");
+    const sA = ev('JSON.stringify(S)');
+    ok('log: a session past the thirty rows opens, with the filter off, and nothing is written', ev('logGo(' + old + ')') === true && row(old) === 'true' && ev('activeReviewTab') === 'log' && ev("document.querySelectorAll('#log .lg-row').length") === 31 && ev('JSON.stringify(S)') === sA, row(old) + ' ' + ev('activeReviewTab'));
+    ok('log: choosing a filter drops the old one again', (ev("logSetFilter('all')"), row(old)) === null && ev("document.querySelectorAll('#log .lg-row').length") === 30);
+    ok('log: an id that is gone opens nothing and moves nothing', (ev("showMainTab('progress', 'strength')"), ev('logGo(5)')) === false && ev('activeReviewTab') === 'strength');
+    ev("setMode('live')"); ok('log: from LIVE it comes back to the review screens', ev('logGo(' + (1e12 + 44) + ')') === true && ev('MODE') === 'review' && row(1e12 + 44) === 'true');
+
+    // --- the fan charts ---
+    ev("anEnsembleEx = 'Barbell Bench Press'; anEnsembleReps = '1'; anEnsembleRange = 84; showMainTab('progress', 'strength'); renderAnPred();");
+    const svgs = "document.querySelectorAll('#an_pred .ck-hov')";
+    ok('fan: both can be read, each with its own line under it', ev(svgs + '.length') === 2 && ev("document.querySelectorAll('#an_pred .ck-hov + .ck-open').length") === 2 && ev("[].every.call(document.querySelectorAll('#an_pred .ck-open'), function(o){ return !o.querySelector('button'); })") === true);
+    const strip = h => h.replace(/<line class="ck-hx"[^>]*\/?>(<\/line>)?/, '').replace(/<circle class="ck-hd"[^>]*\/?>(<\/circle>)?/, '');
+    const res = "anEnsembleFor('Barbell Bench Press', 84)", plain = ev('anFanChartSVG(' + res + ', 380, 230)'), hov = ev('anFanChartSVG(' + res + ", 380, 230, {hover:'fan|zz'})");
+    ok('fan: without the option it draws as before; with it, only the hidden marker is added', !/ck-hx/.test(plain) && /ck-hx/.test(hov) && strip(hov) === plain);
+    const pts = J("_ckHov['fan|zz'].pts"), hist = J(res + '.hist');
+    ok('fan: only his own sessions can be read, never the forecast', pts.every(p => hist.some(q => q.date === p.date && q.v === p.v)) && pts[pts.length - 1].date === '2026-12-16', pts.length + '');
+    ev("window.__tpBox = function(k){ var b = document.querySelector('#an_pred .ck-hov[data-hov=\"' + k + '\"]'), d = _ckHov[k]; b.querySelector('svg').getBoundingClientRect = function(){ return {left:0, top:0, width:d.W, height:d.H}; }; return b; };");
+    const P = J("_ckHov['fan|ens'].pts"), tap = (k, x) => ev("(function(){ var b = __tpBox('" + k + "'); ckHovDown({clientX:" + x + ", pointerId:1, pointerType:'touch'}, b); ckHovUp({clientX:" + x + ", pointerId:1, pointerType:'touch'}, b); })()");
+    const btn = k => ev("(function(){ var o = document.querySelector('#an_pred .ck-open[data-ck=\"" + k + "\"] button'); return o ? o.textContent + '|' + o.getAttribute('data-d') : ''; })()");
+    tap('fan|ens', P[5].x + 1);
+    ok('fan: a tap shows the point and offers its session', btn('fan|ens') === 'Open ' + ev("fmtDate('" + P[5].date + "')") + ' ›|' + P[5].date && btn('fan|hero') === '' && ev("document.querySelector('#an_pred .ck-hov[data-hov=\"fan|ens\"] .ck-tip b').textContent") === P[5].v + ' lb', btn('fan|ens'));
+    ev("ckHovMove({clientX:" + P[9].x + ", pointerId:1, pointerType:'touch'}, __tpBox('fan|ens'));");
+    ok('fan: dragging moves it along', btn('fan|ens').split('|')[1] === P[9].date);
+    ev('renderAnPred();');
+    ok('fan: the tab repainting itself keeps what he read', btn('fan|ens').split('|')[1] === P[9].date);
+    ev("_ckSel['fan|ens'].ex = 'Another Lift'; renderAnPred();");
+    ok('fan: another lift starts clean', btn('fan|ens') === '');
+    ev("anEnsembleReps = '8-12'; renderAnPred();"); tap('fan|ens', P[9].x);
+    ok('fan: at a rep range the point reads in that weight, and names the reps', /^[\d.]+ lb × 8$/.test(ev("document.querySelector('#an_pred .ck-hov[data-hov=\"fan|ens\"] .ck-tip b').textContent")));
+    ev("ckOpenGo(document.querySelector('#an_pred .ck-open[data-ck=\"fan|ens\"] button'));");
+    ok('fan: the button opens that day in the Log', ev('activeReviewTab') === 'log' && row(J('S.logs').find(l => l.date === P[9].date).id) === 'true');
+
+    // --- which session a point is ---
+    ev("S.logs.push({id:7, date:'2026-12-16', day:'D2', entries:[{exercise:'Barbell Bench Press', sets:[{w:90, r:5}]}]}, {id:8, date:'2026-12-16', day:'D2', entries:[{exercise:'Cable Fly', sets:[{w:900, r:5}]}]}, {id:9, date:'2026-12-16', day:'D2', deload:true, entries:[{exercise:'Barbell Bench Press', sets:[{w:900, r:5}]}]});");
+    ok('point: the session with that lift, the better of two, never a deload', J("ckSession('Barbell Bench Press', '2026-12-16')").id === 1e12 + 44 && ev("ckSession('Barbell Bench Press', '2026-12-17')") === null);
+    ev("window.__tpLO = logOff; logOff = function(l){ return l.id === " + (1e12 + 44) + "; };");
+    ok('point: nor one he said does not count', J("ckSession('Barbell Bench Press', '2026-12-16')").id === 7); ev('logOff = window.__tpLO;');
+    ev("S.logs = S.logs.filter(function(l){ return l.id > 9; });");
+
+    // --- the Overview lines and the bodyweight chart ---
+    ev("showMainTab('progress', 'progress'); renderProgress();");
+    const k1 = 'e1|Barbell Bench Press';
+    ok('overview: each lift\'s line can be read and opened too', ev("!!document.querySelector('#progress .ck-hov[data-hov=\"" + k1 + "\"] + .ck-open')") === true && J("_ckHov['" + k1 + "']").ex === 'Barbell Bench Press');
+    ev("S.weights = [{date:'2026-12-01', w:180}, {date:'2026-12-05', w:181}, {date:'2026-12-09', w:180.5}];");
+    ok('bodyweight: a weigh-in has no session, so nothing is offered', !/ck-open/.test(ev("ckHovWrap('bw', lineChart([{date:'2026-12-01', v:180}, {date:'2026-12-05', v:181}], '#fff', {hover:'bw', unit:'lb'}), 'bwViewSet')")));
+
+    // ---- the heatmap ----
+    ev(`S.logs = [
+      {id:21, date:'2026-12-10', day:'D1', entries:[{exercise:'Cable Fly', sets:[{w:1,r:9},{w:1,r:9},{w:1,r:9}]}, {exercise:'Barbell Bench Press', sets:[{w:1,r:9},{w:1,r:9}]}]},
+      {id:22, date:'2026-12-14', day:'D4', entries:[{exercise:'Barbell Bench Press', sets:[{w:1,r:9},{w:1,r:9},{w:1,r:9},{w:1,r:9},{w:1,r:9}]}, {exercise:'Cable Row', sets:[{w:1,r:9}]}]},
+      {id:23, date:'2026-11-20', day:'D5', entries:[{exercise:'Calf Press', sets:[{w:1,r:9}]}, {exercise:'Cable Fly', sets:[{w:1,r:9}]}]}];
+      S.practice = [{id:'p1', date:'2026-12-12', lift:'Barbell Bench Press', sets:[{w:1,r:9},{w:1,r:9}]}]; hmOpen = '';`);
+    const z = J("volZones('2026-12-17')"), drv = g => J("hmDrivers('" + g + "','" + z.win.from + "','" + z.win.to + "')");
+    ok('fixture: the window holds two sessions and a practice, and not the November one', z.win.from > '2026-11-20' && drv('Chest').length === 3, JSON.stringify(z.win));
+    ok('heatmap: for every muscle the sessions listed add up to its number', z.rows.concat(z.counted).every(r => Math.abs(drv(r.g).reduce((a, x) => a + x.sets, 0) - r.sets) < 0.051) && z.rows.filter(r => r.sets > 0).length >= 4);
+    ok('heatmap: newest first, each lift with its share', drv('Chest').map(x => x.date).join() === '2026-12-14,2026-12-12,2026-12-10' && JSON.stringify(drv('Triceps')[0].lifts) === JSON.stringify([{nm: 'Barbell Bench Press', n: 5, c: 0.5, sets: 2.5}]), JSON.stringify(drv('Triceps')[0]));
+    ev("showMainTab('progress', 'progress'); renderProgress();");
+    const top = g => "[].find.call(document.querySelectorAll('#progress .hm-top'), function(b){ return b.getAttribute('data-g') === '" + g + "'; })";
+    const src = () => ev("[].map.call(document.querySelectorAll('#progress .hm-src'), function(x){ return x.textContent; }).join('|')");
+    ok('heatmap: closed to start, every muscle a button', ev("document.getElementById('progress').classList.contains('on')") && src() === '' && ev("document.querySelectorAll('#progress button.hm-top[aria-expanded=\"false\"]').length") === 14);
+    const s2 = ev('JSON.stringify(S)'); ev('hmTap(' + top('Triceps') + ')');
+    ok('heatmap: a tap lists the sessions, says what counted half, and writes nothing', /^Dec 14 · D4 · 2\.5 sets ›Barbell Bench Press 2\.5 \(half of 5\)/.test(src()) && ev(top('Triceps') + ".getAttribute('aria-expanded')") === 'true' && ev('document.activeElement === ' + top('Triceps')) === true && ev('JSON.stringify(S)') === s2, src());
+    ev('renderProgress();'); ok('heatmap: it stays open when the tab repaints itself', /^Dec 14/.test(src()));
+    ev('hmTap(' + top('Chest') + ')');
+    ok('heatmap: one open at a time; practice is listed and is not a link', src().split('|').length === 1 && /Dec 12 · Bench Practice · 2 sets(?! ›)/.test(src()) && ev("document.querySelectorAll('#progress .hm-src button').length") === 2, src());
+    ev('hmTap(' + top('Calves') + ')'); ok('heatmap: a muscle with none says when it last was', /No sets in these 8 days\. Last trained as the main muscle on .*Nov 20/.test(src()), src());
+    ev('hmTap(' + top('Quads') + ')'); ok('heatmap: or that it never has been', /Never logged as the main muscle/.test(src()), src());
+    ev('hmTap(' + top('Quads') + ')'); ok('heatmap: tapping it again closes it', src() === '');
+    ev('hmTap(' + top('Traps') + ')'); ok('heatmap: a counted muscle opens too', /Cable Row 0\.5 \(half of 1\)/.test(src()), src());
+    ev('hmTap(' + top('Chest') + ")"); ev("document.querySelector('#progress .hm-src button').click();");
+    ok('heatmap: a session opens in the Log', ev('activeReviewTab') === 'log' && row(22) === 'true');
+  } catch (e) {
+    ok('V6 tap-through section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__tpG; if(window.__tpLO) logOff = window.__tpLO; todayKey = g.tk; scheduledDayFor = g.sd; holdOn = g.ho; anEnsembleEx = g.ex; anEnsembleReps = g.rp; anEnsembleRange = g.rg; logFilter = g.lf; logOpen = g.lo; logPin = g.lp; hmOpen = g.hm; S = JSON.parse(window.__tpS); delete _ckHov['fan|zz']; setMode(g.mode); if(g.mode === 'review') showMainTab(g.tab, g.sub); S = JSON.parse(window.__tpS); Object.keys(window).filter(function(k){ return /^__tp/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

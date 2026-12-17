@@ -4331,3 +4331,17 @@ fit unless its first session is the day it starts; the card says so.
 
 Tests: "V6: THE PROJECTION AT A REP RANGE..." (40 assertions). 42 mutants, all red. Two older tests were tied to the limit's constant
 or lost the number 28 from their name. Measured at 393 and 320 in both looks: no overflow. No engine code changed.
+
+### V6: the sessions behind a point and a muscle (2026-12-17, `v6l`)
+
+Stage 2 of four. The plan asked for "tap a point on e1RM or bodyweight to open that session; drag to scrub". Bodyweight already had the
+scrub, and a weigh-in has no session, so it was left alone (his yes). The e1RM charts got the same handlers (`ckHovWrap()`) and a line
+under the chart that turns into "Open Thu, Nov 5". It is a separate button because opening on the tap itself would make a scrub
+impossible, and it is outside the pointer box because reaching for it would otherwise move the point.
+
+Nothing could open a session in the Log from elsewhere, so `logGo()` is new: the Log shows thirty rows, and a point can be older than
+that, so the session is pinned. On the heatmap a muscle's card opens the sessions in its window, each lift with what it counted for
+("Barbell Bench Press 2.5 (half of 5)"), because half credit is exactly what makes a number look wrong. The first version's tap area was
+the 30px title row; the whole card is the target now.
+
+Tests: "V6: A CHART POINT AND A HEATMAP MUSCLE..." (29 assertions). 27 mutants, all red. Measured at 393 and 320 in both looks.

@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6160 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6189 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -175,7 +175,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
 | The projection at a rep range (V6) | `anEnsembleCardHTML()`, `AN_REPS`, `anRepsFor()`, `anEnsembleAtReps()` (a copy), `epleyW()`, `anRepsFarNote()` |
 | Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expFinish()` / `expFinishHTML()`, `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
-| Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()` |
+| Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()`; the sessions behind a muscle `hmDrivers()`, `hmTap()` |
 | The cadence (V6) | `agRunNightOn()`, `agNightDue()`, `agNextCheck()`, `agNightOffNote()`, `agBriefDayOn()` |
 | Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
 | Backup status (V6) | `syncHealth()` (the one reader), `syncNote()`, `syncNoteSet()`, `SYNC_FAIL_N` / `SYNC_FAIL_MS`, `syncNotifItems()` |
@@ -209,6 +209,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | One lift, several names (V6) | `exFamilyKey()`, `exSameLift()`, `exFamilyTrained()`, `exAcceptAdd()`, `exAliasNote()`, `agSharpNearAdd()`, `agSwapClash()`, `invInSplitAs()`, `EX_FAM_CHEST_FLY`, `EX_FAM_REF`; the editor's `exDupeKey()` |
 | Folds and prefs | `subSection()`, `rawFold()`, `uiPref()`, `notifItems()` |
 | The look and depth | `uiLook()`, `lookOn()`, `lookApply()`, `lookSet()`, `stdWordFor()`, `stdLightsTick()`, `stdCellsHTML()`, `alertRowsFor()`, `alertBandTick()`, `lookChromeTick()`, `sqLaneOrder()`, `lookGaugesHTML()`, `DEPTH_TAGS`, `depthTagApply()`, `techEvidenceHTML()` |
+| Opening a session (V6) | `logGo()` (from anywhere), `ckSession()`, `ckOpenHTML()` / `ckOpenGo()` |
 | Charts | the chart kit: `ckText()`, `ckPath()`, `ckMarks()`, `ckW()`; `anFanChartSVG()`, `lineChart()` |
 
 **Agent system:** four agents: ZULU (lead), CHARLIE (the supervisor: consistency and overall
@@ -1100,6 +1101,15 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
   own split. It says "won't finish in time" when the sessions run out first, and nothing at all when it cannot be read. No prompt has it.
 - **`EXP_MAX_DAYS` is 40** (his yes, 2026-12-17; it was 28). He trains most lifts once in 8 days: check any limit against that.
 
+**The sessions behind a point and a muscle** (built 2026-12-17, `v6l`; no switch: read-only, free, no prompt)
+- **`logGo(id)` is the one way to open a session from another screen.** It clears the filter, pins the row past `LOG_ROWS`, opens and
+  scrolls to it. It writes nothing. Choosing a filter drops the pin.
+- **An e1RM chart can be read point by point (`opts.hover`), his own sessions only, never the forecast.** Without the option
+  `anFanChartSVG()` draws byte for byte as before. The "Open" line sits outside the pointer box, and what was read is in `_ckSel`.
+- `ckSession()` picks a point's session by `e1rmSeries()`'s own rules: never a deload or an uncounted one. Keep the two in step.
+- The bodyweight chart has no session behind a point and offers none.
+- **`hmDrivers()` uses `hmMusclesFor()`'s credit, so the sessions listed add up to the muscle's number.** The suite checks it per muscle.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1113,3 +1123,4 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 The Workout Schedule Doc removed, replaced by the training calendar | built 2026-12-13 (`v6i`), no switch |
 | V6 A rest or travel week on the plan is REST on every date | built 2026-12-15 (`v6j`), no switch |
 | V6 section 12 #6, section 13 priority: the projection at a rep range, when an experiment should finish, a 40-day limit | built 2026-12-17 (`v6k`), no switch |
+| V6 section 12 #5, section 13 #1: a heatmap muscle and a chart point open the sessions behind them | built 2026-12-17 (`v6l`), no switch |

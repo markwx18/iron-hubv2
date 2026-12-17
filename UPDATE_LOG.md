@@ -750,3 +750,9 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Experiments show a finish date**, worked out from your schedule, with rest days, trips and deloads taken out. If a test can't
   finish in time, it says so.
 - **Experiments can now run 40 days, up from 28.** You train most lifts once every 8 days, so some tests could never have finished.
+
+## Tap to see the sessions behind a number (Dec 17)
+
+- **Weekly Volume:** tap a muscle and it lists the sessions that made its number, and what each lift counted for. Tap a session to open it in the Log.
+- **Strength charts:** drag along the line to read any session, then tap "Open" under the chart to see that workout. Only your real sessions can be read, not the forecast.
+- Nothing about your targets changed.
