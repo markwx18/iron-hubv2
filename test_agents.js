@@ -10565,7 +10565,7 @@ setTimeout(async () => {
     ok('stop: his stop archives it (the cool-down applies) and the range goes back', ev('S.experiments.active') === null && ev('S.experiments.history[0].status') === 'stopped' && ev('S.experiments.lastEnded') === ev('todayKey()') && ev("exRepMode('Zz Exp Curl').hi") === xrm.hi);
 
     // --- an experiment that cannot finish closes as inconclusive ---
-    ev("S.experiments.lastEnded = ''; expStart({template:'sleep', lift:null, range:null, sessions:4, hypothesis:" + JSON.stringify(hyp) + "}); S.experiments.active.startedAt = mesoAddDays(todayKey(), -30);");
+    ev("S.experiments.lastEnded = ''; expStart({template:'sleep', lift:null, range:null, sessions:4, hypothesis:" + JSON.stringify(hyp) + "}); S.experiments.active.startedAt = mesoAddDays(todayKey(), -(EXP_MAX_DAYS + 1));");
     const inc = ev('expTick()');
     ok('deadline: after ' + ev('EXP_MAX_DAYS') + ' days without enough clean sessions it closes as inconclusive', inc && inc.status === 'inconclusive');
 
@@ -18332,7 +18332,7 @@ setTimeout(async () => {
     ok('a stopped trial is read up to where it stopped: sessions logged afterwards are not part of it', J('swtTrials()[0]').res === null);
     ok('the cool-down holds for a trial too', /cool-down/.test(J("swtStartMine('Cable Row', 'Row Machine')").error || ''));
     ev("__sb(); swtStartMine('Cable Row', 'Row Machine'); window.__sday = mesoAddDays('2026-12-14', EXP_MAX_DAYS + 1);");
-    ok('28 days at most: it closes as inconclusive, with a row, and the split is back', J('expTick()').status === 'inconclusive' && J('S.swapTrials[0]').status === 'inconclusive' && ev('activeSplitObj() === S.split') === true && ev('swtPending()') === null);
+    ok('a limit on days: it closes as inconclusive, with a row, and the split is back', J('expTick()').status === 'inconclusive' && J('S.swapTrials[0]').status === 'inconclusive' && ev('activeSplitObj() === S.split') === true && ev('swtPending()') === null);
 
     // ---- who may start one ----
     ev('__sb()');
@@ -23104,6 +23104,126 @@ setTimeout(async () => {
     ok('rest week section', false, e.stack);
   } finally {
     ev("try{ S = JSON.parse(window.__rwS); delete window.__rwS; }catch(e){}");
+  }
+
+  // ============================================================
+  console.log('\n=== V6: THE PROJECTION AT A REP RANGE, AND WHEN AN EXPERIMENT SHOULD FINISH ===');
+  // ============================================================
+  try {
+    const J = s => JSON.parse(ev('JSON.stringify(' + s + ')')), near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
+    ev("window.__prS = JSON.stringify(S); window.__prG = {ex:anEnsembleEx, rg:anEnsembleRange, rp:anEnsembleReps, tk:todayKey, es:expSessions, wk:mesoWeekAt, ro:mesoRotationDayFor, ap:mesoApprovedSplitFor, rm:exRepMode, ff:isFormFocus};");
+    ok('formula: epleyW() undoes epley() at every rep count', [1, 3, 6, 8, 12, 15].every(r => near(ev('epleyW(epley(185,' + r + '),' + r + ')'), 185)));
+    ok('formula: his own example, 94 is about 74 for 8 and 67 for 12', Math.round(ev('epleyW(94,8)')) === 74 && Math.round(ev('epleyW(94,12)')) === 67);
+
+    // --- a lift with real noise: fixed offsets, rising, trained for sets of 8 to 10 ---
+    ev("todayKey = function(){ return '2026-12-17'; };");
+    ev(`(function(){
+      var off = [0, 4, -3, 5, -2, 1, -4, 6, 0, -3], reps = [9, 8, 10, 8, 9, 10, 8, 9, 8, 9];
+      S.logs = []; S.sessionMeta = [];
+      for(var i = 0; i < 10; i++){
+        S.logs.push({id:1e12 + i, date:mesoAddDays('2026-09-26', i * 8), day:'D1', entries:[
+          {exercise:'Zz Row', sets:[{w:100 + 2.5 * i + off[i], r:reps[i]}, {w:80, r:8}]},
+          {exercise:'Zz Flat', sets:[{w:100 + off[i], r:reps[i]}]},
+          {exercise:'Hanging Leg Raise', sets:[{w:1, r:12 + i % 4}]}]});
+      }
+    })();`);
+    ev("anEnsembleEx = 'Zz Row'; anEnsembleRange = 182; anEnsembleReps = 'mine'; isFormFocus = function(){ return false; }; exRepMode = function(){ return {lo:8, hi:10}; };");
+    const card = k => { ev('anEnsembleReps = ' + JSON.stringify(k) + ';'); return ev('anEnsembleCardHTML()'); };
+    const seg = h => { const d = w.document.createElement('div'); d.innerHTML = h; return d; };
+    const tiles = h => [...seg(h).querySelectorAll('.fan-k')].map(t => ({v: +t.querySelector('b').firstChild.textContent, s: (t.querySelector('.fan-k-s') || {textContent: ''}).textContent.replace(/\u00a0/g, ' ')}));
+    const e1 = J("anEnsembleFor('Zz Row', 182)"), end = p => e1.series[p][e1.series[p].length - 1].v;
+    ok('fixture: the lift rises, with noise in it', e1.ok && e1.perWeek > 0.5 && e1.r2 < 0.95 && e1.sd > 1, JSON.stringify([e1.perWeek, e1.r2, e1.sd]));
+
+    const c0 = card('mine'), b0 = [...seg(c0).querySelectorAll('.ens-seg button')];
+    ok('choice: five, one chosen, his own range first and named', b0.length === 5 && b0.filter(b => b.getAttribute('aria-checked') === 'true').length === 1 && b0[0].className === 'on' && b0[0].textContent === 'Mine8–10', b0.map(b => b.textContent).join('|'));
+    ok('choice: nothing chosen yet opens on his own range', /let anEnsembleReps = 'mine';/.test(html));
+    ok('line: the low end of the range, with the high end beside it', JSON.stringify(tiles(c0)) === JSON.stringify(['10', '50', '90'].map(p => ({v: Math.round(Math.round(end(p) / (1 + 8 / 30) * 10) / 10), s: '× 8 · ' + Math.round(end(p) / (1 + 10 / 30)) + ' × 10'}))), JSON.stringify(tiles(c0)));
+    ok('label: one top set, an estimate, and what the band leaves out', /One top set at 8 to 10 reps, not a weight for every set/.test(c0) && /leaves out the formula’s own error/.test(c0) && / lb × 8</.test((c0.match(/<svg[\s\S]*?<\/svg>/) || [''])[0]));
+    const c1 = card('1');
+    ok('1RM: the chart is the e1RM chart, byte for byte, with none of the rep wording', c1.indexOf(ev("anFanChartSVG(anEnsembleFor('Zz Row',182), ckW(true), ckH(ckW(true), 230))")) > 0 && !/ens-note/.test(c1) && /Logged e1RM/.test(c1) && tiles(c1)[1].v === Math.round(end('50')) && tiles(c1)[1].s === '');
+    const c8 = card('8-12'), c12 = card('12-15'), c3 = card('3-6');
+    ok('each choice is the same forecast at its own reps', [[c3, 3], [c8, 8], [c12, 12]].every(([h, r]) => Math.abs(tiles(h)[1].v - end('50') / (1 + r / 30)) <= 0.6), [c3, c8, c12].map(h => tiles(h)[1].v).join());
+
+    const at = J("anEnsembleAtReps(anEnsembleFor('Zz Row',182), 8)"), k = 30 / 38;
+    ok('scale: the points, the fit, the spread and today all move by the one constant', near(at.cur, e1.cur * k, 0.001) && near(at.sd, e1.sd * k, 0.001) && near(at.reg.slope, e1.reg.slope * k, 1e-6) && near(at.reg.intercept, e1.reg.intercept * k, 1e-6) &&
+      at.hist.every((p, i) => near(p.v, e1.hist[i].v * k, 0.051) && p.date === e1.hist[i].date) && at.series[90].every((p, i) => near(p.v, e1.series[90][i].v * k, 0.051)) && at.r2 === e1.r2);
+    ok('scale: on a copy. The forecast the app stores and scores is still the e1RM', ev("(function(){ var r = anEnsembleFor('Zz Row',182), a = JSON.stringify(r); anEnsembleAtReps(r, 12); return a === JSON.stringify(r); })()") === true && (ev("anEnsembleReps = '12-15'"), JSON.stringify(J("anEnsembleFor('Zz Row',182)")) === JSON.stringify(e1)));
+    const eta = h => [...seg(h).querySelectorAll('.an-eta .mono')].map(x => x.textContent), m8 = eta(c8);
+    ok('milestones: whole 5 lb steps of the weight shown, each naming its reps', m8.length >= 2 && m8.every(x => /^\d*[05] lb × 8$/.test(x)) && parseInt(m8[0]) > at.cur && parseInt(m8[0]) - at.cur <= 5 && eta(c1).every(x => /^\d+ lb$/.test(x)), m8.join() + ' / ' + eta(c1).join());
+    // A slope just over the flat line in e1RM sits under it once scaled: the verdict must not depend on the unit.
+    ev("window.__prF = anEnsembleFor; anEnsembleFor = function(a, b){ var r = window.__prF(a, b); if(r.ok) r.perWeek = 0.17; return r; };");
+    const f1 = /holding flat/.test(card('1')), f12 = /holding flat/.test(card('12-15'));
+    ev("anEnsembleFor = window.__prF; delete window.__prF;");
+    ok('flat is judged on the lift, not on the unit it is shown in', !f1 && !f12);
+
+    // --- rough, and only when it is ---
+    ok('reps done: the set behind each recent e1RM, its median', ev("anRepsDone('Zz Row')") === 9 && ev("anRepsDone('Zz Nothing')") === null, ev("anRepsDone('Zz Row')") + '');
+    ok('rough: said 4 or more reps outside what he has been doing, for a 1RM too, and not nearer', /ens-far/.test(c1) && !/ens-far/.test(c0) && !/ens-far/.test(c8) && !/ens-far/.test(c12) && !/ens-far/.test(c3), [c1, c0, c8, c12, c3].map(h => /ens-far/.test(h)).join());
+    ev("S.logs.slice(-6).forEach(function(l){ l.entries[0].sets.forEach(function(s){ s.r = 16 + l.id % 2; }); });");
+    ok('rough: light sets of 16 make 3 to 6 rough as well', /around 17 reps/.test(card('3-6')) && !/ens-far/.test(card('12-15')), (card('3-6').match(/around \d+ reps/) || [''])[0]);
+    ev("S.logs.forEach(function(l){ l.entries[0].sets.push({w:400, r:1, rm:1}); });");
+    ok('rough: a 1RM test is not how he trains it', ev("anRepsDone('Zz Row')") > 12, ev("anRepsDone('Zz Row')") + '');
+    ev("[0, 1, 2, 3, 4, 5].forEach(function(i){ S.logs.push({id:2e12 + i, date:mesoAddDays('2026-12-08', i), day:'D1', deload:i < 3, entries:[{exercise:'Zz Row', sets:[{w:50, r:4}]}]}); }); window.__prLO = logOff; logOff = function(l){ return l.id >= 2e12 + 3; };");
+    ok('rough: nor is a deload week, nor a session he said does not count', ev("anRepsDone('Zz Row')") > 12, ev("anRepsDone('Zz Row')") + '');
+    ev("logOff = window.__prLO;");
+
+    // --- whose range ---
+    ev("exRepMode = window.__prG.rm; isFormFocus = function(){ return true; };");
+    ok('mine: a Form Focus lift uses Form Focus\'s own range', JSON.stringify(J("anRepsFor('Zz Row','mine')")) === JSON.stringify(J('formRange()')));
+    ev("isFormFocus = function(){ return false; }; exRepMode = function(){ return {lo:3, hi:6}; };");
+    ok('mine: a strength lift opens on 3 to 6', J("anRepsFor('Zz Row','mine')").lo === 3 && /Mine<small>3–6/.test(card('mine')));
+    ok('choice: an unknown one falls back to his own, never to a guess', (ev("anEnsembleChangeReps('99')"), ev('anEnsembleReps')) === 'mine' && (ev("anEnsembleChangeReps('8-12')"), ev('anEnsembleReps')) === '8-12');
+    ev("anEnsembleEx = 'Hanging Leg Raise';");
+    ok('a lift logged at a placeholder load has no choice and no conversion', !/ens-seg/.test(card('8-12')) && !/ens-note/.test(card('8-12')) && /<svg/.test(card('8-12')));
+    ev("anEnsembleEx = 'Zz Row';");
+    const sB = ev('JSON.stringify(S)'); card('mine'); card('12-15');
+    ok('it only reads', ev('JSON.stringify(S)') === sB);
+
+    // ---- when an experiment should finish ----
+    // D1 falls on Dec 14, 22, 30, Jan 7, 15, 23. Today is Thursday Dec 17, a rest day.
+    ev(`S = JSON.parse(window.__prS); S.logs = []; S.deload = null; S.holds = []; S.schedTemp = []; S.overrideDay = null;
+      S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-12-14', pattern:['D1','D2','D3','REST','D4','D5','D6','REST']};
+      S.split = {D1:{name:'a', exercises:['Zz Curl']}, D2:{name:'b', exercises:['Zz Press']}, D3:{name:'c', exercises:['Zz Squat']}, D4:{name:'d', exercises:['Zz Press']}, D5:{name:'e', exercises:['Zz Row']}, D6:{name:'f', exercises:['Zz Raise']}};
+      window.__prC = 1; window.__prW = null; window.__prA = null;
+      mesoWeekAt = function(d){ return window.__prW ? window.__prW(d) : null; }; mesoRotationDayFor = function(d){ return window.__prA ? window.__prA(d) : null; }; mesoApprovedSplitFor = function(w){ return w && w.split || null; };
+      expSessions = function(){ var a = [{id:1, date:'2026-12-14', state:'excluded'}, {id:2, date:'2026-12-14', state:'unanswered'}]; for(var i = 0; i < window.__prC; i++) a.push({id:3 + i, date:'2026-12-14', state:'clean'}); return a; };
+      window.__prX = function(o){ return Object.assign({id:'x1', template:'repRange', lift:'Zz Curl', range:'high', requiredSessions:4, startedAt:'2026-12-14', startedAtMs:1, status:'running', hypothesis:'h'}, o || {}); };`);
+    const fin = (o) => J('expFinish(__prX(' + JSON.stringify(o || {}) + '))');
+    const txt = (o, s) => { const d = w.document.createElement('div'); d.innerHTML = ev('expFinishHTML(__prX(' + JSON.stringify(o || {}) + '),' + !!s + ')'); return d.textContent; };
+    ok('finish: three more of a lift he trains once a cycle', fin().date === '2027-01-07' && fin().last === '2027-01-23', JSON.stringify(fin()));
+    ok('finish: a lift on two days gets there sooner, and a whole-session test sooner still', fin({lift: 'Zz Press'}).date === '2026-12-26' && fin({template: 'mealTiming', lift: null}).date === '2026-12-20', fin({lift: 'Zz Press'}).date + ' ' + fin({template: 'mealTiming', lift: null}).date);
+    ok('finish: said on the card with its own last day, and short on the chip', /Expected to finish about Jan 7, if every session counts\. It closes on Jan 23/.test(txt()) && txt({}, true) === ' · about Jan 7', txt());
+    // The old limit was 28 days. These are the two cases that could never finish under it.
+    ev('window.__prC = 0;');
+    ok('limit: a first session 8 days off still leaves room for four', fin().date === '2027-01-15' && ev("daysBetween('2026-12-14','2027-01-15')") > 28);
+    ok('limit: ...and for one left out on the way', fin({requiredSessions: 5}).date === '2027-01-23');
+    ok('late: when the sessions run out first it says so, with the count', fin({requiredSessions: 6}).date === null && /Won’t finish in time\. It needs 6 more sessions, and the schedule has 5 before it closes on Jan 23/.test(txt({requiredSessions: 6})) && /won’t finish in time/.test(txt({requiredSessions: 6}, true)), txt({requiredSessions: 6}));
+    ok('late: a lift no longer in the split has none ahead', /has none before/.test(txt({lift: 'Zz Gone'})));
+    ev('window.__prC = 3;');
+    ok('today: counts while it is ahead of him, not once it is trained', (ev("todayKey = function(){ return '2026-12-22'; }"), fin().date) === '2026-12-22' && (ev("S.logs = [{id:5, date:'2026-12-22', day:'D1', entries:[{exercise:'Zz Curl', sets:[{w:1, r:1}]}]}]"), fin().date) === '2026-12-30');
+    ev("S.logs = []; todayKey = function(){ return '2026-12-17'; };");
+    ok('held: a trip with no gym is skipped, one with a gym is not', (() => {
+      const hold = g => { ev("S.holds = [{id:'h|1', at:1, kind:'trip', from:'2026-12-20', to:'2026-12-27', gym:'" + g + "', note:''}]"); return [ev("!!holdOn('2026-12-22')"), fin().date]; };
+      const a = hold('none'), b = hold('hotel'); ev('S.holds = []'); return a[0] && b[0] && a[1] === '2026-12-30' && b[1] === '2026-12-22'; })());
+    ev("window.__prW = function(d){ return d >= '2026-12-21' && d <= '2026-12-27' ? {type:'rest'} : null; };");
+    ok('a rest week on the plan is skipped', fin().date === '2026-12-30', fin().date);
+    ev("window.__prW = function(d){ return d >= '2026-12-21' && d <= '2026-12-27' ? {type:'deload'} : null; };");
+    ok('a deload day is skipped: its session would be left out', fin().date === '2026-12-30', fin().date);
+    ev("window.__prW = function(d){ return d >= '2026-12-21' && d <= '2027-01-03' ? {type:'str', split:{S1:{exercises:['Zz Bench']}, S2:{exercises:['Zz Curl', 'Zz Stand']}}} : null; }; window.__prA = function(d){ return d === '2026-12-21' ? 'S1' : d === '2026-12-24' ? 'S2' : (d > '2026-12-21' && d <= '2027-01-03') ? 'REST' : null; };");
+    ok('a strength block brings its own days and lifts', fin().date === '2026-12-24', fin().date);
+    ok('a swap trial: the stand-in counts in a block, the old lift does not', fin({template: 'swapTrial', lift: 'Zz Curl', to: 'Zz Other'}).date === '2027-01-07' && fin({template: 'swapTrial', lift: 'Zz Nope', to: 'Zz Stand'}).date === '2026-12-24');
+    ev('window.__prW = null; window.__prA = null;');
+    ok('a swap trial: in his own split the old lift\'s day is the stand-in\'s', fin({template: 'swapTrial', lift: 'Zz Curl', to: 'Zz Other'}).date === '2026-12-22');
+    ok('nothing left to do, or nothing to read: no date at all', (ev('window.__prC = 4'), txt()) === '' && (ev("window.__prC = 3; scheduledDayFor = (function(f){ window.__prSD = f; return function(){ throw new Error('x'); }; })(scheduledDayFor)"), txt()) === '');
+    ev('scheduledDayFor = window.__prSD;');
+    ev('S.experiments = {active:__prX(), history:[], declined:{}, lastEnded:""};');
+    const s1 = ev('JSON.stringify(S)'), chipT = seg(ev('expChipHTML()')).textContent, cardT = seg(ev('expCardHTML()')).textContent;
+    ok('both places show it, and drawing it writes nothing', /3 of 4 sessions · about Dec 22/.test(chipT) && /Expected to finish about Dec 22/.test(cardT) && ev('JSON.stringify(S)') === s1, chipT);
+    ok('the agents are told what they were told before', !/finish|about Dec/.test(ev('expContextLine()')));
+  } catch (e) {
+    ok('V6 projection and experiment finish section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__prG; if(window.__prF) anEnsembleFor = window.__prF; if(window.__prSD) scheduledDayFor = window.__prSD; if(window.__prLO) logOff = window.__prLO; anEnsembleEx = g.ex; anEnsembleRange = g.rg; anEnsembleReps = g.rp; todayKey = g.tk; expSessions = g.es; mesoWeekAt = g.wk; mesoRotationDayFor = g.ro; mesoApprovedSplitFor = g.ap; exRepMode = g.rm; isFormFocus = g.ff; S = JSON.parse(window.__prS); Object.keys(window).filter(function(k){ return /^__pr/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

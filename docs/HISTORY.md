@@ -4305,3 +4305,29 @@ Without `RETIRED_SETTINGS`, a device with an old secret, or an old backup restor
 
 What the calendar does not carry over: the green and red marks for a day done or missed. The app's own Log and the Showing up
 Standard hold that. Tests: "THE SCHEDULE DOC IS GONE" (6), the Settings checks moved to the calendar; 6 mutants, all red.
+
+### V6: a rest week on the plan is a rest week (2026-12-15, `v6j`)
+
+Week 11 of his plan was marked rest / travel and the schedule still said D1 and D2: `scheduledDayFor()` knew strength blocks and
+one-week changes, and read every other segment as the plain order. `schedRestWeekOn()` makes each date of a `rest` segment REST.
+Tests: 3 assertions, with a check that the order would otherwise have trained him that week. It shipped with no tag, no update-log
+entry and no rule in CLAUDE.md; all three were added on 2026-12-17.
+
+### V6: the projection at a rep range, and when an experiment should finish (2026-12-17, `v6k`)
+
+His plan's sections 12 and 13 (`IRON_HUB_V6_REMAINING.md`), stage 1 of four. He took the defaults offered with the review.
+
+**The projection.** The plan asked for 1RM, 3-5, 8-12 and 12-15. The app trains none of those by name: a strength lift is 3 to 6, a
+strength block's accessories 6 to 8, a banded lift 8 to 10. So 3-5 became 3-6, and "Mine" was added in front and made the default. A
+range needs one line, and it follows the low end: 94 lb reads 74 for 8 with 67 for 12 beside it. The band cannot show the formula's
+own error, so the card says that, and calls the number rough well away from the reps he really does. That note is on the 1RM too.
+Two traps: a trend of 0.17 lb a week is rising as an e1RM and "flat" once scaled to 15 reps, and the stored four-week forecasts come
+from the same function the card uses, so the scaling has to be on a copy.
+
+**The end date.** The plan asked for a date beside "N of M sessions". Working it out showed that some tests could never finish: at one
+session every 8 days, four sessions with the first 5 or more days off end after day 28, and so does any four-session test that loses
+one. The limit went to 40 days. A six-session swap trial (only DELTA can ask for one, behind a paid switch that is off) still does not
+fit unless its first session is the day it starts; the card says so.
+
+Tests: "V6: THE PROJECTION AT A REP RANGE..." (40 assertions). 42 mutants, all red. Two older tests were tied to the limit's constant
+or lost the number 28 from their name. Measured at 393 and 320 in both looks: no overflow. No engine code changed.

@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6117 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6160 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -173,7 +173,8 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Progression | `recommend()` and `classifyDecision()` (two trees, kept in step), `buildOneLiveExercise()`, `intraAdvice()` |
 | Heavy slots | `slotScope()`, `histSlotDay()`, `_slotDayForce`, `historyFor(…, {slot:true})`, `dataFixAddSlots()` |
 | The strength rules (V6) | `strRulesOn()`, `strMissRun()`, `strMissLeft()`, `strMissHint()`, `strAccOn()`, `strRangeTxt()`, `strPurposeLine()`, `strAheadLiftText()`, `STR_RAT_OLD`, `STR_MISS_RUN`, `STR_ACC_LO` / `STR_ACC_HI` |
-| Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
+| The projection at a rep range (V6) | `anEnsembleCardHTML()`, `AN_REPS`, `anRepsFor()`, `anEnsembleAtReps()` (a copy), `epleyW()`, `anRepsFarNote()` |
+| Experiments | `EXP_TEMPLATES`, `expRunning()` (the one reader), `expFinish()` / `expFinishHTML()`, `expClash()`, `expCooling()`, `expValidate()`, `expStart()`, `expEnd()`, `expTick()`, `expOverlapNote()` |
 | Volume heatmap (V6) | `volZones()` (the one read), `hmMusclesFor()`, `HM_FINE`, `hmWindow()`, `hmRecovery()`, `VZ_*`, `heatmapHTML()` |
 | The cadence (V6) | `agRunNightOn()`, `agNightDue()`, `agNextCheck()`, `agNightOffNote()`, `agBriefDayOn()` |
 | Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
@@ -344,6 +345,8 @@ Each has an entry in HISTORY.md under the same bold phrase.
   flags through `exSlotsFor()` (the split in force, else the permanent split).
 - **Generating a split is not scheduling it.** Blocks reach the calendar only through
   `mesoRotationDayFor()`. There are no date overrides (removed in V4); the one bounded exception is a one-week change (below).
+- **A rest week on the plan schedules nothing** (`schedRestWeekOn()`, inside `scheduledDayFor()`): every date in a `rest` segment is
+  REST, over the cycle or weekday map and under a one-week change. The anchor never moves, so the order carries on by date after it.
 - **The deload in force is not always `S.deload`.** Ask `deloadWindow()` / `deloadActive()`.
 - **A deload he ended early is over everywhere**: ask by date (`mesoDeloadOn()`, `mesoPhaseOn()`).
 - **The fatigue norm is his usual training week**, so a deload week is not part of it.
@@ -1085,6 +1088,18 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - **The script writes only to the calendar it made, found by its saved id, and only to events it tagged.** A malformed list is
   refused whole (half a list would delete the other half). It adds `BATCH` events a request and reports `left`.
 
+**The projection at a rep range, and when an experiment should finish** (built 2026-12-17, `v6k`; no switch: read-only, free, no prompt)
+- **There is one formula, and `epleyW()` is it backwards.** The rep view is the e1RM fan times a constant, worked out when drawn on a
+  COPY (`anEnsembleAtReps()`). `anEnsembleFor()` always returns e1RM: `predTick()` stores it and the prediction record is scored on it.
+- **The line follows the low end of the range**, the high end is printed beside it, milestones are 5 lb steps of the weight shown, and
+  "holding flat" is judged on the e1RM whatever the unit. With 1RM chosen the chart is the old one, byte for byte.
+- **It is one top set, never a prescription, and it says so**, with the band's limit (his noise, not the formula's error). It is called
+  rough when the range is `AN_REPS_FAR` reps or more from his recent top sets, 1RM included. A placeholder load gets no choice.
+- "Mine" is the engine's own range (`formRange()` or `exRepMode()`), asked each time. Never a second copy of a range.
+- **`expFinish()` is worked out when read and never stored**: the schedule ahead, less rest, held and deload days, with a strength block's
+  own split. It says "won't finish in time" when the sessions run out first, and nothing at all when it cannot be read. No prompt has it.
+- **`EXP_MAX_DAYS` is 40** (his yes, 2026-12-17; it was 28). He trains most lifts once in 8 days: check any limit against that.
+
 | Stage | Status |
 |---|---|
 | V6 item 4 The strength rules: two misses before a strength lift drops, accessories 6 to 8 in a strength block, the purpose line, the miss hint | built 2026-12-13 (`v6a`), off until he turns it on |
@@ -1096,3 +1111,5 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 section 11 Backup status, why this weight, the calls over time, a warm-up his gear can make | built 2026-12-13 (`v6g`), no switch |
 | V6 his answers: a session fitted to his minutes, CHARLIE's suggestion around a trip, the training calendar months ahead | built 2026-12-13 (`v6h`), no switch; the live calendar is off until he connects it |
 | V6 The Workout Schedule Doc removed, replaced by the training calendar | built 2026-12-13 (`v6i`), no switch |
+| V6 A rest or travel week on the plan is REST on every date | built 2026-12-15 (`v6j`), no switch |
+| V6 section 12 #6, section 13 priority: the projection at a rep range, when an experiment should finish, a 40-day limit | built 2026-12-17 (`v6k`), no switch |

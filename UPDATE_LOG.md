@@ -734,3 +734,19 @@ This costs less: about half the nightly calls, and fewer briefs.
 
 - The app no longer writes to your Workout Schedule Google Doc. The training calendar replaces it. The doc itself is untouched.
 - Settings shows the calendar's connection where the doc's used to be.
+
+## Rest weeks really rest (Dec 15)
+
+- A rest or travel week on your plan now shows every day as a rest day. Before this, the schedule still listed D1, D2 and so on.
+- Your rotation picks up by date after it, as it would have anyway.
+
+## Your projection at any rep range, and when a test ends (Dec 17)
+
+- **Pick a rep range on the projection** (Progress → Strength): Mine, 1RM, 3–6, 8–12 or 12–15. "Mine" is what that lift trains now,
+  and it's where the card opens.
+- The line shows the weight for the low end of the range, with the high end beside it. Milestones use that weight too.
+- **It's one top set, estimated from your e1RM.** It isn't what LIVE will ask for. If the range is far from the reps you've been
+  doing, the card calls it a rough estimate.
+- **Experiments show a finish date**, worked out from your schedule, with rest days, trips and deloads taken out. If a test can't
+  finish in time, it says so.
+- **Experiments can now run 40 days, up from 28.** You train most lifts once every 8 days, so some tests could never have finished.
