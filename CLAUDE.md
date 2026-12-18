@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6260 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6267 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -1113,6 +1113,11 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - `ckSession()` picks a point's session by `e1rmSeries()`'s own rules: never a deload or an uncounted one. Keep the two in step.
 - The bodyweight chart has no session behind a point and offers none.
 - **`hmDrivers()` uses `hmMusclesFor()`'s credit, so the sessions listed add up to the muscle's number.** The suite checks it per muscle.
+
+**Bulk quality counts every lift** (`anBqLifts()`, `v6p`, 2026-12-18; no switch: read-only, no prompt)
+- **Every lift with enough data is in the index, and the strength number is the MEDIAN** (`anBqMedian()`), the headline and the chart
+  line both. Never cap the list by session count again: the top five turned his verdict round. RAPID reads this verdict.
+- A lift with any placeholder or bodyweight load in the window (`anBqNoLoad()`) is left out and named on screen.
 
 **The plates drawn, and the set just logged** (`lfbOn('plates')`, per device, on; built 2026-12-17, `v6m`)
 - **The drawing follows the weight in the box, not the call**, from `plateCalc()`: one side, heaviest at the collar, a number on every

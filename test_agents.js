@@ -3932,6 +3932,27 @@ setTimeout(async () => {
     ok('the dual chart omits it when the range never reaches zero', above.indexOf('stroke-dasharray') < 0);
     ok('the dual chart refuses a single-point series',
       /not enough points/.test(ev("anDualSpark([{date:'2026-01-01',v:0}],[{date:'2026-01-01',v:0},{date:'2026-01-08',v:1}],300,74,'a','b')")));
+    // --- every lift counts, the middle one decides, and a placeholder load is left out ---
+    const beforeMany = ev('JSON.stringify(S.logs)');
+    ev("S.logs = [];");
+    const gains = [-20, -10, 0, 8, 10, 12, 80];           // percent over the window; median 8, mean 11.4, top five differ
+    gains.forEach((g, k) => seedLift('BQ Many ' + k, i => 200 + i * (2 * g / 10)));
+    seedLift('BQ Dips', () => 0.5);
+    seedLift('BQ Belted', i => i < 5 ? 0.5 : 45);
+    seedLift('Hanging Leg Raise', i => 10 + i);
+    B = ev('anBulkQuality(12)');
+    ok('every lift with enough data is in the index, not five', B.lifts.length === 7, B.lifts.length);
+    ok('the strength number is the middle lift, not the average', Math.abs(B.stPct - 8) < 0.01, B.stPct);
+    ok('the spread counts up, down and flat', B.spread.up === 4 && B.spread.down === 2 && B.spread.level === 1, JSON.stringify(B.spread));
+    ok('a lift with any placeholder or bodyweight load is left out and named',
+      JSON.stringify(B.noLoad) === JSON.stringify(['BQ Belted', 'BQ Dips', 'Hanging Leg Raise']), JSON.stringify(B.noLoad));
+    ok('the chart line ends on the middle lift too', Math.abs(B.stLine[B.stLine.length - 1].v - 8) < 0.01, JSON.stringify(B.stLine.slice(-1)));
+    ev('anBqWeeks = 12; renderAnBulkQuality()');
+    const many = w.document.getElementById('an_dev').innerHTML;
+    ok('the lift list is folded, with every lift in it', /data-pref="open.bqLifts"/.test(many) && many.indexOf('BQ Many 6') >= 0 && many.indexOf('BQ Many 0') >= 0);
+    ok('the view says the spread and what was left out', many.indexOf('4 up · 2 down · 1 flat') >= 0 && many.indexOf('no weight to compare: BQ Belted, BQ Dips') >= 0, many.slice(0, 600));
+    ev('S.logs = ' + beforeMany + ';');
+
     // x is mapped by DATE, not by position in the array. Bodyweight and lifting rarely cover
     // the same weeks, so an index-mapped chart would stretch a short series across the full
     // width and put the two lines out of register. The fixture is deliberately non-uniform:

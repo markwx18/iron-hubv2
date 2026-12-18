@@ -780,3 +780,12 @@ This costs less: about half the nightly calls, and fewer briefs.
 - Both now count your **split week**, from its first day, not the last 8 days. A strength block counts as its own week, and on a rest week you see the last week you trained.
 - Muscles your remaining sessions will cover read **on track** instead of low.
 - The 3D map uses the same sets and zones as the heatmap, so calves, forearms and traps are no longer mixed into other muscles.
+
+---
+
+## Bulk quality counts every lift (Dec 18)
+
+- **All your lifts with enough data are in the index** (4+ sessions over 3+ weeks), not just the five you log most.
+- The strength number is the **middle lift**, so one unusual result can't swing it.
+- It shows how many lifts are up, down and flat, with the full list in a fold.
+- Lifts with no real weight logged, like dips and hanging leg raises, are left out and named.

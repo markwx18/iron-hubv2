@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-18-v6o">
+<meta name="ironhub-build" content="2026-12-18-v6p">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23718,14 +23718,37 @@ function rdCheckinsHTML(){
 const AN_BQ_WINDOWS = [8, 12, 24];
 let anBqWeeks = 12;
 /* Per-lift trend inside the window. Change is read off the fitted line rather than
-   first-vs-last points, so one bad session at either end can't define the whole verdict. */
-function anBqLifts(startKey){
-  const counts = {};
+   first-vs-last points, so one bad session at either end can't define the whole verdict.
+   Every lift with enough data is in the index. It was the five most-logged until 2026-12-18, and two isolation lifts
+   among those five could turn the verdict round on their own. */
+const AN_BQ_PLACEHOLDER_LB = 2;   // 0.5 or 1 lb is how a bodyweight set is logged, not a load
+const AN_BQ_FLAT_PCT = 0.5;       // a lift moving less than this over the window counts as flat
+function anBqMedian(vals){
+  const v = vals.slice().sort((a,b)=>a-b), n = v.length;
+  return n ? (v[(n-1)>>1] + v[n>>1])/2 : 0;
+}
+/* Lifts with a session in the window logged at no real load. Their e1RM is a rep count in disguise (or stands still at
+   1), and one that later took weight would read as a gain of thousands of percent. */
+function anBqNoLoad(startKey){
+  const out = {};
   S.logs.forEach(l=>{
     if(l.deload || logOff(l) || l.date < startKey) return;
-    l.entries.forEach(e=>{ counts[e.exercise] = (counts[e.exercise]||0)+1; });
+    l.entries.forEach(e=>{
+      const top = Math.max(0, ...(e.sets||[]).map(s=>+s.w||0));
+      if(isBodyweight(e.exercise) || ((e.sets||[]).length && top <= AN_BQ_PLACEHOLDER_LB)) out[e.exercise] = true;
+    });
   });
-  return Object.keys(counts).map(ex=>{
+  return out;
+}
+function anBqLifts(startKey){
+  const names = {};
+  S.logs.forEach(l=>{
+    if(l.deload || logOff(l) || l.date < startKey) return;
+    l.entries.forEach(e=>{ names[e.exercise] = true; });
+  });
+  const noLoad = anBqNoLoad(startKey);
+  return Object.keys(names).map(ex=>{
+    if(noLoad[ex]) return null;
     const pts = e1rmSeries(ex).filter(p=>p.date>=startKey);
     if(pts.length < 4) return null;
     const span = (new Date(pts[pts.length-1].date)-new Date(pts[0].date))/86400000;
@@ -23735,7 +23758,7 @@ function anBqLifts(startKey){
     if(start <= 0) return null;
     return {ex, pts, n:pts.length, span, start, end,
             pct: 100*(end-start)/start, perWeek: reg.slope*7};
-  }).filter(Boolean).sort((a,b)=>b.n-a.n).slice(0,5);
+  }).filter(Boolean).sort((a,b)=>b.pct-a.pct);
 }
 function anBqWeekGrid(startKey){
   const out = [];
@@ -23760,7 +23783,7 @@ function anBqSeries(startKey, lifts){
       const p = L.pts.filter(x=>x.date<=end).pop();
       if(p && L.pts[0].v>0) vals.push(100*(p.v-L.pts[0].v)/L.pts[0].v);
     });
-    if(vals.length) stLine.push({date:end, v:vals.reduce((a,c)=>a+c,0)/vals.length});
+    if(vals.length) stLine.push({date:end, v:anBqMedian(vals)});
   });
   return {bwLine, stLine};
 }
@@ -23787,7 +23810,11 @@ function anBulkQuality(weeks){
   const span = (new Date(bw[bw.length-1].date)-new Date(bw[0].date))/86400000;
   const bwStart = reg.intercept, bwEnd = reg.intercept + reg.slope*span;
   const bwLb = bwEnd - bwStart, bwPct = 100*bwLb/bwStart, bwPerWeek = reg.slope*7;
-  const stPct = lifts.reduce((a,l)=>a+l.pct,0)/lifts.length;
+  // The middle lift, not the average: one new machine can read +80% and would otherwise carry the whole verdict.
+  const stPct = anBqMedian(lifts.map(l=>l.pct));
+  const up = lifts.filter(l=>l.pct > AN_BQ_FLAT_PCT).length, down = lifts.filter(l=>l.pct < -AN_BQ_FLAT_PCT).length;
+  const spread = {up, down, level: lifts.length-up-down};
+  const noLoad = Object.keys(anBqNoLoad(startKey)).sort();
   // A ratio against a bodyweight change of roughly zero is meaningless, so those windows
   // get their own branch instead of a number that would divide by noise.
   const flat = Math.abs(bwPct) < 0.2, losing = bwPct <= -0.2;
@@ -23796,7 +23823,7 @@ function anBulkQuality(weeks){
             : ratio >= 2   ? 'strong'
             : ratio >= 1   ? 'good'
             : ratio >= 0.5 ? 'even' : 'weak';
-  return Object.assign({ok:true, weeks, startKey, lifts, bw, bwLb, bwPct, bwPerWeek, bwStart, bwEnd,
+  return Object.assign({ok:true, weeks, startKey, lifts, spread, noLoad, bw, bwLb, bwPct, bwPerWeek, bwStart, bwEnd,
                         stPct, ratio, flat, losing, key},
                        anBqSeries(startKey, lifts));
 }
@@ -23857,13 +23884,14 @@ function renderAnBulkQuality(){
       '<div><div class="small" style="color:var(--dim)">Bodyweight</div>'+
         '<div class="mono" style="font-size:17px;color:var(--violet)">'+sign(r.bwLb)+' lb</div>'+
         '<div class="small mono" style="color:var(--muted)">'+sign(r.bwPct)+'%</div></div>'+
-      '<div><div class="small" style="color:var(--dim)">Strength (e1RM)</div>'+
+      '<div><div class="small" style="color:var(--dim)">Strength (middle lift)</div>'+
         '<div class="mono" style="font-size:17px;color:var(--amber)">'+sign(r.stPct)+'%</div>'+
         '<div class="small mono" style="color:var(--muted)">'+r.lifts.length+' lift'+(r.lifts.length===1?'':'s')+'</div></div>'+
       (r.ratio!=null ? '<div><div class="small" style="color:var(--dim)">Ratio</div>'+
         '<div class="mono" style="font-size:17px;color:'+v.col+'">'+(Math.round(r.ratio*100)/100)+'×</div>'+
         '<div class="small mono" style="color:var(--muted)">per 1% bw</div></div>' : '')+
     '</div>'+
+    '<p class="small mono" style="margin-top:10px">Lifts: '+r.spread.up+' up · '+r.spread.down+' down · '+r.spread.level+' flat</p>'+
     '<p class="small" style="margin-top:10px">'+
     (r.key==='strong' ? 'Strength is climbing about '+(Math.round(r.ratio*10)/10)+'× faster than bodyweight in percentage terms. The surplus is going somewhere useful.'
      : r.key==='good' ? 'Strength is gaining faster than the scale. That’s the shape a lean bulk is supposed to have.'
@@ -23880,16 +23908,19 @@ function renderAnBulkQuality(){
       '<span class="small mono" style="color:var(--violet)">— bodyweight</span>'+
       '<span class="small mono" style="color:var(--amber)">— strength index</span>'+
     '</div>'+
-    '<p class="small" style="margin-top:8px;color:var(--dim)">Percent change from the start of the window. The strength index is the average of the lifts below.</p></div>';
+    '<p class="small" style="margin-top:8px;color:var(--dim)">Percent change from the start of the window. The strength index is the middle value of the lifts below.</p></div>';
   // per-lift breakdown, so the aggregate above is auditable rather than a black box
   h += '<div class="card"><div class="k">Lifts in the index</div>';
+  let rows = '';
   const mag = Math.max(...r.lifts.map(l=>Math.abs(l.pct)), 1);
   r.lifts.forEach(l=>{
-    h += anBarRow(l.ex, 100*Math.abs(l.pct)/mag,
+    rows += anBarRow(l.ex, 100*Math.abs(l.pct)/mag,
       sign(l.pct)+'% · '+sign(l.perWeek)+' lb/wk · '+l.n+' sessions',
       l.pct>=0 ? 'var(--amber)' : 'var(--red)');
   });
-  h += '<p class="small" style="margin-top:10px;color:var(--dim)">Trend fitted across the window, not first-vs-last, so one bad session can’t define the number. Deload weeks are excluded.</p></div>';
+  h += subSection('Every lift in the index', rows, false, {summary: r.lifts.length+' lift'+(r.lifts.length===1?'':'s'), pref:'bqLifts'});
+  h += '<p class="small" style="margin-top:10px;color:var(--dim)">Every lift with 4+ sessions across 3+ weeks in this window. Each trend is fitted across the window, not first-vs-last, so one bad session can’t define it. Deload weeks are excluded.'+
+    (r.noLoad.length ? ' Left out, no weight to compare: '+esc(r.noLoad.join(', '))+'.' : '')+'</p></div>';
   // rate of gain against the band the Bulk investigator already uses — context, not a prescription
   h += '<div class="card"><div class="k">Rate of gain</div>'+
     '<p class="small"><span class="mono" style="color:var(--violet);font-size:15px">'+sign(r.bwPerWeek)+' lb/week</span> '+

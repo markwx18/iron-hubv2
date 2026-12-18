@@ -4239,6 +4239,13 @@ showed all of Back). The heatmap counted a rolling rotation, which on Dec 18 (a 
 mixed the block with the end of the week before it. The window is now the split week, what is still scheduled counts toward
 "on track", and the map draws the heatmap's rows. Discord keeps its four status values, so the Worker needs no deploy.
 
+### V6: bulk quality counts every lift (2026-12-18, `v6p`)
+
+He asked for more than five lifts in the index. It averaged the five most-logged, and on his Dec 17 backup those read -3.0%
+over 12 weeks ("the scale is moving faster than the bar") while the middle of all 28 qualifying lifts read +3.7% against
++2.9% bodyweight. Cutting at 8 or 12 lifts gave -4.1% and -0.6%, so no cap was stable. The median is used because one lift
+can read +87% (calf raises over 24 weeks). Dips and hanging leg raises are logged at a placeholder load and are left out.
+
 ### V6 stage F: the cadence, the rest nudge, the hold check (2026-12-13, `v6f`)
 
 His plan, section 10. The plan said to change the workflow cron too; there is none. The Cloudflare clock dispatches and the
