@@ -772,3 +772,11 @@ This costs less: about half the nightly calls, and fewer briefs.
   that shows where you sit against your target band.
 - **Rest-day check-in** (Today, rest days only): tap soreness and energy. Sleep comes from WHOOP when it has it. It's only a record and changes none of
   your targets. If you train anyway, LIVE still asks its usual questions.
+
+---
+
+## The muscle map and the volume heatmap agree (Dec 18)
+
+- Both now count your **split week**, from its first day, not the last 8 days. A strength block counts as its own week, and on a rest week you see the last week you trained.
+- Muscles your remaining sessions will cover read **on track** instead of low.
+- The 3D map uses the same sets and zones as the heatmap, so calves, forearms and traps are no longer mixed into other muscles.

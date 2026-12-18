@@ -4231,6 +4231,14 @@ it is closest to ECHO's violet, which is not on this card.
 
 Tests: "V6: THE WEEKLY VOLUME HEATMAP" (39 assertions, the first this card has had). 36 mutants, all red. 393 and 320: no overflow.
 
+### V6: the split week, and one read for the muscle map (2026-12-18, `v6o`)
+
+His report: the weekly map disagreed with the new heatmap, and the heatmap no longer followed the split week. The map still
+counted the split week to date against the old 6 and 10 set cut-offs, on the nine broad groups (calves counted nowhere, traps
+showed all of Back). The heatmap counted a rolling rotation, which on Dec 18 (a rest week after a three-day strength block)
+mixed the block with the end of the week before it. The window is now the split week, what is still scheduled counts toward
+"on track", and the map draws the heatmap's rows. Discord keeps its four status values, so the Worker needs no deploy.
+
 ### V6 stage F: the cadence, the rest nudge, the hold check (2026-12-13, `v6f`)
 
 His plan, section 10. The plan said to change the workflow cron too; there is none. The Cloudflare clock dispatches and the

@@ -4404,7 +4404,7 @@ setTimeout(async () => {
 
     // Primary counts a full set, secondary counts half. Bench is primary Chest and
     // secondary Triceps, so one exercise proves both halves of the rule at once.
-    const wk = ev('weekStartKey()');
+    const wk = ev('hmWindow(todayKey(), 0).from');
     ev('S.logs = [];');
     ev("S.logs.push({date:'" + wk + "', entries:[{exercise:'Barbell Bench Press', sets:[{w:135,r:5},{w:135,r:5},{w:135,r:5},{w:135,r:5}]}]});");
     const chest = ev('bmViewerData("weekly").find(r=>r.key==="chest").volume');
@@ -4417,21 +4417,12 @@ setTimeout(async () => {
     const chestAfter = ev('bmViewerData("weekly").find(r=>r.key==="chest").volume');
     ok('volume ignores logs before the week window', chestAfter === 4, 'chest=' + chestAfter);
 
-    // Threshold table: 0 -> off, <6 -> red, <10 -> yellow, >=10 -> green.
+    // The weekly map draws the heatmap's own levels (2026-12-18): no thresholds of its own.
     const setsJSON = n => JSON.stringify(Array.from({ length: n }, () => ({ w: 135, r: 5 })));
-    const chestStatus = n => {
-      ev('S.logs = [];');
-      ev("S.logs.push({date:'" + wk + "', entries:[{exercise:'Pec Deck Fly', sets:" + setsJSON(n) + "}]});");
-      return ev('bmViewerData("weekly").find(r=>r.key==="chest").status');
-    };
-    ev('S.logs = [];');
-    ok('no volume reads as not-trained',
-       ev('bmViewerData("weekly").find(r=>r.key==="chest").status') === 'off');
-    ok('5 sets reads as neglected', chestStatus(5) === 'red');
-    ok('6 sets crosses into maintaining', chestStatus(6) === 'yellow');
-    ok('9 sets still maintaining', chestStatus(9) === 'yellow');
-    ok('10 sets reads as progressing', chestStatus(10) === 'green');
-    ok('18 sets stays progressing', chestStatus(18) === 'green');
+    ok('every weekly status is the heatmap level for that muscle, at any volume', [0, 3, 9, 14, 30].every(n => {
+      ev('S.logs = [];'); if (n) ev("S.logs.push({date:todayKey(), entries:[{exercise:'Pec Deck Fly', sets:" + setsJSON(n) + "}]});");
+      return ev("(function(){ var z = volZones(todayKey()), r = z.rows.find(function(x){ return x.g === 'Chest'; }), m = bmViewerData('weekly').find(function(x){ return x.key === 'chest'; }); return m.volume === r.sets && m.status === (r.lvl ? BM_LVL[r.lvl] : r.sets > 0 ? 'counted' : 'off'); })()");
+    }));
 
     // recovery mode keys off days since the group was last trained.
     // Build the key the way todayKey() does — LOCAL date parts. toISOString() is
@@ -4515,7 +4506,7 @@ setTimeout(async () => {
     ok('fallback still draws the posterior muscle groups',
        w.document.querySelectorAll('#bmback-progress .bm-mgrp').length >= 8);
     ok('fallback keeps all four modes', sec.querySelectorAll('.bm-modes button').length === 4);
-    ok('fallback keeps the legend', sec.querySelectorAll('.bm-legend .bm-sw').length === 4);
+    ok('fallback keeps the legend', sec.querySelectorAll('.bm-legend .bm-sw').length === 7);
     ok('fallback marks state as 2D so mode switches use the SVG path',
        ev('bmState.progress.three') === false);
 
@@ -20024,7 +20015,7 @@ setTimeout(async () => {
     ok('css: every rule of the look is scoped under html[data-look="gunmetal"], bar four that only hide its own elements', loose.length === 0, JSON.stringify(loose.slice(0, 5)));
     ok('css: the four unscoped rules only hide or lay out the look\'s own elements', BASE_OK.every(s => sels.indexOf(s) >= 0));
     ok('css: the look names nothing inside the 3D viewer or the muscle maps', !/bm3d|bm-|canvas|\.muscle|BM_C/.test(blk));
-    ok('css: the muscle model\'s colours are the ones they were', JSON.stringify(J('BM_C')) === JSON.stringify({green:'#3a9e6e', yellow:'#c9952a', red:'#c04040', off:'#39424e'}));
+    ok('css: the muscle model\'s colours are the ones they were', ['green:#3a9e6e', 'yellow:#c9952a', 'red:#c04040', 'off:#39424e'].every(p => J('BM_C')[p.split(':')[0]] === p.split(':')[1]));
     ok('css: the Gunmetal tokens he picked', /--base:#11151A;/.test(blk) && /--panel:#19212A;/.test(blk) && /--amber:#8EC5FF;/.test(blk) && /--bad:#E0527A;/.test(blk) && !/--good:|--warn:|--cyan:|--violet:/.test(blk));
     const root = cssAll.slice(cssAll.indexOf(':root{'), cssAll.indexOf('}', cssAll.indexOf('--accent:var(--amber)')));
     ok('css: the old look\'s tokens are untouched', /--base:#16110E;/.test(root) && /--amber:#F28A3A;/.test(root) && /--bad:#D2476B;/.test(root) && /--r-card:18px;/.test(root) && !/--grind/.test(root));
@@ -22629,16 +22620,16 @@ setTimeout(async () => {
   }
 
   console.log('\n=== V6: THE WEEKLY VOLUME HEATMAP: SIX LEVELS, AN IDEAL ZONE PER MUSCLE, THE REASON BESIDE IT (2026-12-13) ===');
-  // His plan, item 2. Read-only and free. The clock is pinned to 2026-12-14; the week is 7 days (weekday schedule).
+  // His plan, item 2. Read-only and free. The clock is pinned to 2026-12-14, the last day of a 7-day split week.
   try {
     w.__hzS = ev('JSON.stringify(S)');
     ev("window.__hzG = {tk: todayKey, sdf: scheduledDayFor, rec: stdRecovery, hold: holdOn, vz: volZones, ce: console.error};");
     const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
     const q = s => JSON.stringify(s);
     const T = '2026-12-14', D = n => ev("mesoAddDays('2026-12-14', " + (-n) + ')');
-    ev("todayKey = function(){ return '2026-12-14'; }; scheduledDayFor = function(){ return 'D1'; }; holdOn = function(d){ return window.__hzH ? window.__hzH.indexOf(d) >= 0 : null; }; window.__hzR = {days:0, under:0}; stdRecovery = function(){ return window.__hzR; };" +
-       "S.scheduleMode = 'dow'; S.schedule = {0:'D1',1:'D1',2:'D1',3:'D1',4:'D1',5:'D1',6:'D1'}; S.practice = []; S.readiness = []; S.holds = []; S.meso = {template:null, active:null};");
-    // Rotations ending yesterday (Dec 13), then 7 days each. Uneven on purpose: 12, 9, 15 chest sets before this one.
+    ev("todayKey = function(){ return '2026-12-14'; }; scheduledDayFor = function(){ return 'REST'; }; holdOn = function(d){ return window.__hzH ? window.__hzH.indexOf(d) >= 0 : null; }; window.__hzR = {days:0, under:0}; stdRecovery = function(){ return window.__hzR; };" +
+       "S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:'2026-12-08', pattern:['D1','D1','D1','D1','D1','D1','D1']}; S.overrideDay = null; S.practice = []; S.readiness = []; S.holds = []; S.meso = {template:null, active:null};");
+    // This split week is Dec 8 to 14, then 7 days each behind it. Uneven on purpose: 12, 9, 15 chest sets before this one.
     let id = 1765000000000;
     const log = (ago, ents, more) => Object.assign({id: id += 1000, date: D(ago), day: 'D1', entries: ents.map(e => ({exercise: e[0], sets: Array.from({length: e[1]}, (_, i) => ({w: 100, r: 10 - i % 3, e: 'solid'}))}))}, more || {});
     const past = [log(9, [['Cable Fly', 7], ['Leg Press', 4]]), log(12, [['Cable Fly', 5]]), log(17, [['Cable Fly', 9], ['Leg Press', 6]]), log(24, [['Cable Fly', 8], ['Cable Fly', 7], ['Leg Press', 3]])];
@@ -22660,12 +22651,34 @@ setTimeout(async () => {
     ev("S.practice = [{id:'zp1', date:'" + D(2) + "', lift:'Barbell Bench Press', sets:[{w:100, r:5}, {w:100, r:5}]}];");
     ok('credit: Bench Practice is load, so it counts here as it always has', J("hmVolume('" + D(7) + "','" + D(1) + "')").Chest === 6); ev('S.practice = [];');
 
-    // --- the window ---
-    ok('window: one full rotation, ending yesterday while today is still to train', (() => { const x = J("hmWindow('2026-12-14', 0)"); return x.from === D(7) && x.to === D(1) && x.n === 7; })());
-    set([log(0, [['Cable Fly', 3]])]);
-    ok('window: once today is logged it ends today', J("hmWindow('2026-12-14', 0)").to === T && J("hmWindow('2026-12-14', 1)").to === D(7));
-    set([]); ev("scheduledDayFor = function(){ return 'REST'; };");
-    ok('window: a rest day ends today', J("hmWindow('2026-12-14', 0)").to === T); ev("scheduledDayFor = function(){ return 'D1'; };");
+    // --- the window: his split week, not a rolling stretch ---
+    const win = (d, i) => J("hmWindow('" + d + "', " + (i || 0) + ')');
+    ok('window: the split week from its first day, counted up to the day asked', (() => { const x = win(T); const y = win(D(3)); return x.from === D(6) && x.to === T && x.through === T && x.n === 7 && y.from === D(6) && y.through === D(3); })(), q([win(T), win(D(3))]));
+    ok('window: the day a new pass starts it starts again, and the pass before is the one behind it', win('2026-12-15').from === '2026-12-15' && win('2026-12-15').through === '2026-12-15' && win('2026-12-15', 1).from === D(6) && win('2026-12-15', 1).through === T);
+    set([log(7, [['Cable Fly', 9]])], []);
+    ok('window: last week\'s sets are not this week\'s', row('Chest').sets === 0);
+    ev("S.meso = {template:null, active:{weeks:[{n:1, type:'str', blockId:'b', startKey:'" + D(6) + "', endKey:'" + D(4) + "'}, {n:2, type:'rest', startKey:'" + D(3) + "', endKey:'" + T + "'}], splits:{b:{status:'approved', rotation:['S1','S2','S3','REST','REST'], split:{}}}}};");
+    ok('window: on a rest week it is the last split week before it, a strength block running its own pass', (() => { const x = win(T); return x.rest === true && x.kind === 'str' && x.from === D(6) && x.to === D(4) && x.through === D(4) && x.n === 5; })(), q(win(T)));
+    ok('window: a block cuts off the ordinary pass before it', (() => { const x = win(D(7)); return x.kind === 'split' && x.to === D(7); })(), q(win(D(7))));
+    ev("S.meso = {template:null, active:{weeks:[{n:1, type:'str', blockId:'b', startKey:'" + D(3) + "', endKey:'" + D(1) + "'}], splits:{b:{status:'approved', rotation:['S1','S2','S3','REST','REST'], split:{}}}}};");
+    ok('window: a block starting mid-pass ends the ordinary pass the day before it', win(D(5)).from === D(6) && win(D(5)).to === D(4), q(win(D(5))));
+    ev("S.meso = {template:null, active:{weeks:[{n:1, type:'rest', startKey:'" + D(3) + "', endKey:'" + T + "'}], splits:{}}};");
+    ok('card: the rest week says which week it is showing', /your last split week, .*before the rest week/.test(ev('heatmapHTML()')));
+    ev('S.meso = {template:null, active:null};');
+
+    // --- what is still scheduled counts ---
+    const old = [log(60, [['Leg Press', 1]])];
+    set([], old); ev("scheduledDayFor = function(){ return 'D1'; }; window.__hzSp = S.split; S.split = {D1:{name:'t', exercises:[{name:'Cable Fly', sets:12}]}};");
+    let due = row('Chest');
+    ok('planned: a muscle today still covers reads on track, not untouched', due.sets === 0 && due.planned === 12 && due.lvl === 'due' && due.why[0] === '12 more planned' && /hm-l due">on track</.test(ev('heatmapHTML()')), q(due));
+    ev("S.split.D1.exercises[0].sets = 3;"); ok('planned: not enough to reach the zone, so it says where the week will end', row('Chest').lvl === 'minimal', q(row('Chest')));
+    set([log(0, [['Cable Row', 3]])], old); ok('planned: once today is logged nothing more is coming from it', row('Chest').planned === 0 && row('Chest').lvl === 'untouched');
+    set([], old); ev("S.split.D1.exercises[0].sets = 12;");
+    ok('muscle map: the same number, level and words as the heatmap', (() => { const c = J("bmViewerData('weekly')").find(x => x.key === 'chest'); return c.volume === 0 && c.status === 'due' && c.level === 'on track'; })());
+    set([log(2, [['Cable Fly', 13], ['Seated Calve Raises', 8], ['Dumbbell Shrug', 3]])], []);
+    ok('muscle map: calves and traps are their own, not quads and back', (() => { const v = J("bmViewerData('weekly')"), g = k => v.find(x => x.key === k); return g('calves').volume === 8 && g('quads').volume === 0 && g('traps').volume === 3 && g('traps').status === 'counted' && g('lats').volume === 0; })(), q(J("bmViewerData('weekly')").map(x => [x.key, x.volume, x.status])));
+    ok('muscle map: the legend follows the mode', /Ideal/.test(ev("bmLegendHTML('weekly')")) && /Climbing/.test(ev("bmLegendHTML('progress')")) && !/Progressing/.test(ev("bmLegendHTML('weekly')")));
+    ev("S.split = window.__hzSp; delete window.__hzSp; scheduledDayFor = function(){ return 'REST'; };");
 
     // --- the zone ---
     set([log(2, [['Cable Fly', 13]])]);
@@ -22700,7 +22713,7 @@ setTimeout(async () => {
     // --- a long gap ---
     const p3 = [log(12, [['Cable Fly', 15]]), log(16, [['Cable Fly', 15]]), log(23, [['Cable Fly', 15]])];
     set([log(2, [['Cable Row', 4]])], p3); r = row('Chest');
-    ok('gap: a muscle not trained for ten days or more is eased back in, with the days', r.hi === 15 && /for 11 days: zone lowered to ease back in/.test(r.why[0]), q(r));
+    ok('gap: a muscle not trained for ten days or more is eased back in, with the days', r.hi === 15 && /for 12 days: zone lowered to ease back in/.test(r.why[0]), q(r));
     set([log(2, [['Cable Row', 4]])], p2); ok('gap: eight days is not a gap', !/ease back in/.test(row('Chest').why.join()));
     set([log(2, [['Cable Row', 4]])], p3.concat([log(60, [['Reverse Barbell Wrist Curl', 3]])])); ok('gap: one he stopped training weeks ago is not "coming back"', !/ease back in/.test(row('Forearms').why.join()), q(row('Forearms')));
     ok('property: over every input the zone never passes the guide and is never thinner than four sets', (() => { for (const R of [{days: 0, under: 0}, {days: 7, under: 6}]) for (const P of [p2, p3, past, []]) { ev('window.__hzR = ' + q(R) + ';'); set([log(2, [['Cable Fly', 6], ['Barbell Back Squat', 3]])], P);
@@ -23295,6 +23308,7 @@ setTimeout(async () => {
       {id:22, date:'2026-12-14', day:'D4', entries:[{exercise:'Barbell Bench Press', sets:[{w:1,r:9},{w:1,r:9},{w:1,r:9},{w:1,r:9},{w:1,r:9}]}, {exercise:'Cable Row', sets:[{w:1,r:9}]}]},
       {id:23, date:'2026-11-20', day:'D5', entries:[{exercise:'Calf Press', sets:[{w:1,r:9}]}, {exercise:'Cable Fly', sets:[{w:1,r:9}]}]}];
       S.practice = [{id:'p1', date:'2026-12-12', lift:'Barbell Bench Press', sets:[{w:1,r:9},{w:1,r:9}]}]; hmOpen = '';`);
+    ev("S.scheduleMode = 'cycle'; S.cycleSchedule.anchor = '2026-12-10'; S.meso = {template:null, active:null};");
     const z = J("volZones('2026-12-17')"), drv = g => J("hmDrivers('" + g + "','" + z.win.from + "','" + z.win.to + "')");
     ok('fixture: the window holds two sessions and a practice, and not the November one', z.win.from > '2026-11-20' && drv('Chest').length === 3, JSON.stringify(z.win));
     ok('heatmap: for every muscle the sessions listed add up to its number', z.rows.concat(z.counted).every(r => Math.abs(drv(r.g).reduce((a, x) => a + x.sets, 0) - r.sets) < 0.051) && z.rows.filter(r => r.sets > 0).length >= 4);
@@ -23308,7 +23322,7 @@ setTimeout(async () => {
     ev('renderProgress();'); ok('heatmap: it stays open when the tab repaints itself', /^Dec 14/.test(src()));
     ev('hmTap(' + top('Chest') + ')');
     ok('heatmap: one open at a time; practice is listed and is not a link', src().split('|').length === 1 && /Dec 12 · Bench Practice · 2 sets(?! ›)/.test(src()) && ev("document.querySelectorAll('#progress .hm-src button').length") === 2, src());
-    ev('hmTap(' + top('Calves') + ')'); ok('heatmap: a muscle with none says when it last was', /No sets in these 8 days\. Last trained as the main muscle on .*Nov 20/.test(src()), src());
+    ev('hmTap(' + top('Calves') + ')'); ok('heatmap: a muscle with none says when it last was', /No sets in this split week\. Last trained as the main muscle on .*Nov 20/.test(src()), src());
     ev('hmTap(' + top('Quads') + ')'); ok('heatmap: or that it never has been', /Never logged as the main muscle/.test(src()), src());
     ev('hmTap(' + top('Quads') + ')'); ok('heatmap: tapping it again closes it', src() === '');
     ev('hmTap(' + top('Traps') + ')'); ok('heatmap: a counted muscle opens too', /Cable Row 0\.5 \(half of 1\)/.test(src()), src());

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-17-v6n">
+<meta name="ironhub-build" content="2026-12-18-v6o">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -163,9 +163,10 @@
   .hm-n{font-family:var(--disp); font-weight:700; font-size:20px; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text);}
   .hm-n small{font-family:var(--body); font-weight:400; font-size:12px; color:var(--muted);}
   .hm-l{flex:0 0 84px; text-align:right; font-family:var(--disp); font-weight:700; font-size:14px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); white-space:nowrap;}
-  .hm-l.low,.hm-l.minimal{color:var(--warn);} .hm-l.ideal{color:var(--zone);} .hm-l.high{color:var(--amber);} .hm-l.over{color:var(--bad);}
+  .hm-l.due{color:var(--muted);} .hm-l.low,.hm-l.minimal{color:var(--warn);} .hm-l.ideal{color:var(--zone);} .hm-l.high{color:var(--amber);} .hm-l.over{color:var(--bad);}
   .hm-track{position:relative; height:10px; border-radius:5px; background:var(--line); margin:8px 0 6px; overflow:hidden;}
   .hm-track u{position:absolute; top:0; bottom:0; background:var(--zone); opacity:.5; text-decoration:none;}
+  .hm-track s{position:absolute; left:0; top:3px; height:4px; border-radius:2px; background:var(--text); opacity:.35; text-decoration:none;}
   .hm-track i{position:absolute; left:0; top:3px; height:4px; border-radius:2px; background:var(--text);}
   .hm-why{font-size:12.5px; line-height:1.35; color:var(--muted);}
   .hm-row.hm-cnt{padding:7px 12px;}
@@ -5158,13 +5159,12 @@ function weekStartKey(){
 }
 /* ============================================================
    THE WEEKLY VOLUME HEATMAP (V6, his plan item 2)
-   Sets per muscle over his last full rotation, and an ideal zone for each that moves with his own training.
+   Sets per muscle over his split week, and an ideal zone for each that moves with his own training.
    - ONE result, volZones(): worked out when read, pure, never stored. No call, and no prompt reads it.
    - HM_GROUPS is the heatmap's own list. MUSCLE_GROUPS stays nine: it is in a nightly prompt, a data tool, the split
      generator and the muscle map, and musclesFor() is in the security boundary (agSharpNear()). Neither is changed here.
    - An input only ever LOWERS a zone or leaves it. Nothing raises one above the guide the heatmap has always shown.
-   - It judges a full rotation ending today (or yesterday, until today's session is logged), so a new week does not
-     start every muscle at "untouched".
+   - It judges his split week (hmPassAt()), counting what is still scheduled, so day 2 is not read as neglect.
    ============================================================ */
 const HM_GROUPS = ['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Abs','Quads','Hamstrings','Glutes','Calves'];
 // Trained mostly as a helper in other lifts: their sets are counted and shown, and no zone is claimed for them.
@@ -5184,7 +5184,8 @@ const HM_FINE = [
   {re:/\bdeadlift|\brdl\b|\bromanian\b/, s:['Lower Back']},
   {re:/\bsquat|\blunge|\bstep[- ]?ups?\b|\bsumo\b/, s:['Adductors']}
 ];
-const VZ_LEVELS = ['untouched','minimal','low','ideal','high','over'];
+const VZ_LEVELS = ['untouched','minimal','low','due','ideal','high','over'];
+const VZ_WORD = {due:'on track'};          // the one level whose word is not its key
 const VZ_GUIDE = {lo:10, hi:20};           // sets per 7 days: the guide this heatmap has always printed
 const VZ_GUIDE_SMALL = {lo:6, hi:20};      // and its old "solid" line, for muscles that also work in other lifts
 const VZ_SMALL = ['Forearms','Abs','Calves'];
@@ -5232,10 +5233,10 @@ function hmTap(el){
 }
 function hmSrcHTML(g, win){
   if(hmOpen !== g) return '';
-  const rows = hmDrivers(g, win.from, win.to), n1 = function(x){ return Math.round(x * 10) / 10; };
+  const rows = hmDrivers(g, win.from, win.through), n1 = function(x){ return Math.round(x * 10) / 10; };
   if(!rows.length){
-    const last = hmLastMain(g, win.to);
-    return '<div class="hm-src"><p class="small">No sets in these '+win.n+' days. '+(last ? 'Last trained as the main muscle on '+esc(fmtDate(last))+'.' : 'Never logged as the main muscle.')+'</p></div>';
+    const last = hmLastMain(g, win.through);
+    return '<div class="hm-src"><p class="small">No sets in this split week. '+(last ? 'Last trained as the main muscle on '+esc(fmtDate(last))+'.' : 'Never logged as the main muscle.')+'</p></div>';
   }
   return '<div class="hm-src">'+rows.map(function(r){
     const body = '<b>'+esc(homeShortDate(r.date))+' \u00b7 '+esc(r.day)+' \u00b7 '+n1(r.sets)+' set'+(r.sets === 1 ? '' : 's')+(r.id === null ? '' : ' \u203a')+'</b>'+
@@ -5255,12 +5256,60 @@ function hmVolume(from, to){
   (S.practice || []).forEach(function(p){ if(p && p.date >= from && p.date <= to) add(p.lift, (p.sets || []).length); });
   return vol;
 }
-/* The window: one full rotation, ending today once today is settled (a session logged, or a rest day), else yesterday. */
+/* The window is his SPLIT WEEK (2026-12-18, his report: the rolling rotation mixed two weeks): one pass through the
+   split, from its first day. A strength block runs its own pass, a plan segment (block, rest week, deload) ends the
+   ordinary pass it cuts into, and on a rest week the card shows the last split week before it, not an empty one. */
+function hmPassAt(day){
+  let d = day, rest = false;
+  for(let k = 0; k < 8; k++){
+    const w = mesoWeekAt(d);
+    if(!w || w.type !== 'rest') break;
+    d = mesoAddDays(w.startKey, -1); rest = true;
+  }
+  const w = mesoWeekAt(d), pos = mesoRotationPos(d), cyc = scheduleMode() === 'cycle';
+  const n = pos ? pos.len : cyc ? (cyclePattern().length || 7) : 7;
+  let from = mesoAddDays(d, -(pos ? pos.n - 1 : cyc ? cyclePosition(d) : daysBetween(weekKeyOf(d), d)));
+  let to = mesoAddDays(from, n - 1);
+  let kind = pos ? 'str' : 'split';
+  if(w && (pos || w.type === 'deload')){
+    if(!pos) kind = 'deload';
+    if(from < w.startKey) from = w.startKey;
+    if(to > w.endKey) to = w.endKey;
+  } else {
+    const a = mesoState().active;
+    ((a && a.weeks) || []).forEach(function(s){
+      if(!(s.type === 'rest' || s.type === 'deload' || mesoRotationDayFor(s.startKey))) return;
+      if(s.endKey < d && s.endKey >= from) from = mesoAddDays(s.endKey, 1);
+      if(s.startKey > d && s.startKey <= to) to = mesoAddDays(s.startKey, -1);
+    });
+  }
+  return {from:from, to:to, n:n, kind:kind, rest:rest};
+}
+/* i = 0 is the split week the day is in; 1, 2... the ones before it. `through` is the last date counted. */
 function hmWindow(endKey, i){
-  const n = anlFoxDays();
-  const done = (S.logs || []).some(function(l){ return l && l.date === endKey; }) || scheduledDayFor(endKey) === 'REST';
-  const to = mesoAddDays(endKey, (done ? 0 : -1) - n * (i || 0));
-  return {from:mesoAddDays(to, -(n - 1)), to:to, n:n};
+  let p = hmPassAt(endKey);
+  for(let k = 0; k < (i || 0); k++) p = hmPassAt(mesoAddDays(p.from, -1));
+  p.through = p.to > endKey ? endKey : p.to;
+  return p;
+}
+/* Sets the schedule still has coming in this split week, so day 2 does not read as a week of neglect. Today's count
+   until something is logged today; a rest or held day adds nothing. */
+function hmPlanned(win, day){
+  const vol = {}; HM_GROUPS.concat(HM_COUNTED).forEach(function(g){ vol[g] = 0; });
+  if(win.rest) return vol;
+  const done = (S.logs || []).some(function(l){ return l && l.date === day; });
+  for(let d = done ? mesoAddDays(day, 1) : day; d <= win.to; d = mesoAddDays(d, 1)){
+    const k = d === todayKey() ? currentDayKey() : scheduledDayFor(d);
+    if(!k || k === 'REST' || holdOn(d)) continue;
+    const blk = mesoRotationDayFor(d) ? mesoApprovedSplitFor(mesoWeekAt(d)) : null;
+    const split = blk || (baseSplitObj() === S.split ? activeSplitObj() : S.split);
+    (((split || {})[k] || {}).exercises || []).forEach(function(x){
+      const m = hmMusclesFor(exName(x)), sets = (x && typeof x === 'object' && x.sets) ? x.sets : 3;
+      m.p.forEach(function(g){ if(vol[g] != null) vol[g] += sets; });
+      m.s.forEach(function(g){ if(vol[g] != null) vol[g] += sets * 0.5; });
+    });
+  }
+  return vol;
 }
 function hmLastMain(g, to){
   let d = '';
@@ -5285,19 +5334,20 @@ function hmRecovery(endKey){
 /* THE read. {win, judged, note, rec, rows:[{g, sets, usual, lo, hi, lvl, why[]}], counted:[{g, sets}]} */
 function volZones(endKey){
   const day = endKey || todayKey(), win = hmWindow(day, 0), logs = S.logs || [];
-  const dl = function(w){ return logs.some(function(l){ return l && l.deload && l.date >= w.from && l.date <= w.to; }); };
-  const away = function(w){ for(let d = w.from; d <= w.to; d = mesoAddDays(d, 1)) if(holdOn(d)) return true; return false; };
-  const now = hmVolume(win.from, win.to), past = [];
-  for(let i = 1; i <= VZ_BACK; i++){
+  const dl = function(w){ return logs.some(function(l){ return l && l.deload && l.date >= w.from && l.date <= w.through; }); };
+  const away = function(w){ for(let d = w.from; d <= w.through; d = mesoAddDays(d, 1)) if(holdOn(d)) return true; return false; };
+  const now = hmVolume(win.from, win.through), plan = hmPlanned(win, day), past = [];
+  // His usual: whole split weeks of the same kind behind this one. A cut-short, deload or held one is left out.
+  for(let i = 1; i <= VZ_BACK * 3 && past.length < VZ_BACK; i++){
     const w = hmWindow(day, i);
-    if(dl(w) || away(w)) continue;
-    const v = hmVolume(w.from, w.to);
+    if(w.kind !== win.kind || w.n !== win.n || daysBetween(w.from, w.to) !== w.n - 1 || dl(w) || away(w)) continue;
+    const v = hmVolume(w.from, w.through);
     if(HM_GROUPS.some(function(g){ return v[g] > 0; })) past.push(v);
   }
   const out = {win:win, judged:true, note:'', rec:hmRecovery(day), usualOf:past.length, rows:[], counted:[]};
-  if(away(win)){ out.judged = false; out.note = 'These '+win.n+' days include held days, so no muscle is judged.'; }
-  else if(dl(win)){ out.judged = false; out.note = 'A deload session is in these '+win.n+' days, so no muscle is judged.'; }
-  else if(!logs.some(function(l){ return l && l.date >= win.from && l.date <= win.to; }) && !past.length){ out.judged = false; out.note = 'No sessions to read yet.'; }
+  if(away(win)){ out.judged = false; out.note = 'This split week includes held days, so no muscle is judged.'; }
+  else if(win.kind === 'deload' || dl(win)){ out.judged = false; out.note = 'This split week is a deload, so no muscle is judged.'; }
+  else if(!logs.some(function(l){ return l && l.date <= win.through; })){ out.judged = false; out.note = 'No sessions to read yet.'; }
   const r1 = function(x){ return Math.round(x * 10) / 10; };
   HM_GROUPS.forEach(function(g){
     const b = VZ_SMALL.indexOf(g) >= 0 ? VZ_GUIDE_SMALL : VZ_GUIDE, why = [], sets = r1(now[g]);
@@ -5311,13 +5361,17 @@ function volZones(endKey){
     }
     const cuts = [];
     if(out.rec.low) cuts.push(out.rec.why+': zone lowered');
-    const last = hmLastMain(g, win.to), gap = last ? daysBetween(last, win.to) : 0;
+    const last = hmLastMain(g, win.through), gap = last ? daysBetween(last, win.through) : 0;
     if(last && gap >= VZ_GAP_DAYS && gap <= VZ_GAP_MAX) cuts.push('not trained as the main muscle for '+gap+' days: zone lowered to ease back in');
     cuts.forEach(function(){ lo *= 1 - VZ_CUT; hi *= 1 - VZ_CUT; });
     lo = Math.round(lo); hi = Math.max(Math.round(hi), lo + VZ_MIN_WIDTH);
+    // Under the zone, what is still scheduled counts: "due" if that reaches it, else where the week will end.
+    const planned = r1(plan[g]), end = sets + planned;
     let lvl = null;
-    if(out.judged) lvl = sets <= 0 ? 'untouched' : sets < lo * VZ_MINIMAL ? 'minimal' : sets < lo ? 'low' : sets <= hi ? 'ideal' : sets <= hi * VZ_OVER ? 'high' : 'over';
-    out.rows.push({g:g, sets:sets, usual:usual == null ? null : r1(usual), lo:lo, hi:hi, lvl:lvl, why:cuts.concat(why)});
+    if(out.judged) lvl = sets >= lo ? (sets <= hi ? 'ideal' : sets <= hi * VZ_OVER ? 'high' : 'over') :
+      (planned > 0 && end >= lo) ? 'due' : end <= 0 ? 'untouched' : end < lo * VZ_MINIMAL ? 'minimal' : 'low';
+    out.rows.push({g:g, sets:sets, planned:planned, usual:usual == null ? null : r1(usual), lo:lo, hi:hi, lvl:lvl,
+      why:(planned > 0 ? [planned+' more planned'] : []).concat(cuts, why)});
   });
   HM_COUNTED.forEach(function(g){ out.counted.push({g:g, sets:r1(now[g])}); });
   return out;
@@ -5328,18 +5382,19 @@ function heatmapHTML(){
   let z;
   try{ z = volZones(todayKey()); }
   catch(e){ console.error('volZones', e); return head('not available')+'<p class="small" data-fail="1">The volume zones could not be worked out, so nothing is judged here.</p>'; }
-  let html = head('your last '+z.win.n+' days, '+fmtDate(z.win.from)+' to '+fmtDate(z.win.to)+' \u00b7 secondary muscles count half')+'<div class="hm">';
+  const w = z.win, span = fmtDate(w.from)+' to '+fmtDate(w.to);
+  let html = head((w.rest ? 'your last split week, '+span+', before the rest week' : (w.kind === 'str' ? 'this strength block week, ' : 'this split week, ')+span)+' \u00b7 secondary muscles count half')+'<div class="hm">';
   if(z.note) html += '<p class="small">'+esc(z.note)+'</p>';
   z.rows.forEach(function(r){
-    const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
+    const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets + r.planned), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
     html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span>'+
-      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl || 'not judged')+'</span></button>'+
-      '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
+      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl ? VZ_WORD[r.lvl] || r.lvl : 'not judged')+'</span></button>'+
+      '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+(r.planned ? '<s style="width:'+pc(r.sets + r.planned)+'%"></s>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
       (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+hmSrcHTML(r.g, z.win)+'</div>';
   });
   z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></button>'+hmSrcHTML(r.g, z.win)+'</div>'; });
-  const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' ordinary rotations' : 'the guide alone, until there are '+VZ_MIN_BACK+' ordinary rotations to compare with';
-  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. It starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
+  const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' split weeks like this one' : 'the guide alone, until there are '+VZ_MIN_BACK+' split weeks like this one to compare with';
+  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. A faint bar is what is still scheduled; "on track" means it gets you there. The zone starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
     VZ_SMALL.join(', ').toLowerCase()+'), moves with '+weeks+', and only ever comes down for recovery or a long gap. '+
     (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+
     ' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.</p>';
@@ -8557,11 +8612,11 @@ function discordView(){
     v.status = {readiness: readinessNow(), streak: streakDays(), today: t, upcoming: up, pending: agPending().length};
   }catch(e){ v.status = null; }
   try{
-    const byBroad = {};
-    bmViewerData('weekly').forEach(g=>{ if(!byBroad[g.broad]) byBroad[g.broad] = {group:g.broad, sets:g.volume, status:g.status}; });
+    const byBroad = {}, wk = bmWeek(), sq = {zone:'green', due:'yellow', yellow:'yellow', high:'red', red:'red', counted:'yellow', off:'off'};
+    MUSCLE_GROUPS.forEach(g=>{ const r = wk[g]; if(r) byBroad[g] = {group:g, sets:r.sets, status:sq[r.lvl ? BM_LVL[r.lvl] : r.sets > 0 ? 'counted' : 'off']}; });
     const lw = lastCompletedWeekRange();
     const last = weeklyVolumeByGroup(lw.start, lw.end);
-    v.week = {start: weekStartKey(), lastStart: lw.start, lastEnd: lw.end,
+    v.week = {start: hmWindow(today, 0).from, lastStart: lw.start, lastEnd: lw.end,
       groups: MUSCLE_GROUPS.map(g=>Object.assign({group:g, sets:0, status:'off'}, byBroad[g]||{}, {lastSets: last[g]||0}))};
   }catch(e){ v.week = null; }
   /* V5 stage 11: the Standards, the Desk, the Plan of Record and time away, for the Worker's /ironhub standards, desk,
@@ -15071,8 +15126,14 @@ const BM_GROUPS = ['chest','traps','frontDelts','sideDelts','rearDelts','biceps'
 const BM_LABELS = {chest:'Chest',traps:'Trapezius',frontDelts:'Front delts',sideDelts:'Side delts',rearDelts:'Rear delts',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Obliques',lats:'Lats',lowerBack:'Lower back',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',calves:'Calves'};
 /* map fine heatmap groups -> V1 broad groups */
 const BM_TO_BROAD = {chest:'Chest',traps:'Back',frontDelts:'Shoulders',sideDelts:'Shoulders',rearDelts:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Biceps',abs:'Abs',obliques:'Abs',lats:'Back',lowerBack:'Back',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',calves:'Quads'};
-const BM_C = {green:'#3a9e6e',yellow:'#c9952a',red:'#c04040',off:'#39424e'};
-const BM_OP = {green:.92,yellow:.86,red:.86,off:.34};
+const BM_TO_HM = {chest:'Chest',traps:'Traps',frontDelts:'Shoulders',sideDelts:'Shoulders',rearDelts:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Abs',lats:'Back',lowerBack:'Lower Back',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',calves:'Calves'};
+const BM_C = {green:'#3a9e6e',yellow:'#c9952a',red:'#c04040',off:'#39424e',zone:'#3F8FEA',due:'#4a6d99',high:'#e0762f',counted:'#8b93a3'};
+const BM_LEGEND_WEEK = [['zone','Ideal'],['due','On track'],['yellow','Low'],['high','High'],['red','Over'],['counted','Counted only'],['off','Untouched']];
+const BM_LEGEND = {today:[['green','Primary'],['yellow','Secondary'],['off','Not in session']], recovery:[['green','Recovered'],['yellow','Recovering'],['red','Needs rest'],['off','Not trained']], progress:[['green','Climbing'],['yellow','Holding'],['red','Declining'],['off','No data']]};
+function bmLegendHTML(mode){
+  return (BM_LEGEND[mode] || BM_LEGEND_WEEK).map(function(x){ return '<span><span class="bm-sw" style="background:'+BM_C[x[0]]+'"></span>'+x[1]+'</span>'; }).join('');
+}
+const BM_OP = {zone:.92,due:.86,high:.9,counted:.7,green:.92,yellow:.86,red:.86,off:.34};
 let bmState = {}; // container -> {mode, selected}
 
 function bmTrainedDays(broad){
@@ -15082,14 +15143,19 @@ function bmTrainedDays(broad){
     if(hit){ const d=daysBetween(l.date, todayKey()); if(d>=0 && d<best) best=d; } });
   return best;
 }
-function bmWeeklyVol(broad){
-  const wk = weekStartKey();
-  let v=0;
-  S.logs.filter(l=>l.date>=wk).forEach(l=>l.entries.forEach(e=>{const m=musclesFor(e.exercise); const n=e.sets.length;
-    if(m.p.includes(broad)) v+=n; if(m.s.includes(broad)) v+=n*0.5;}));
-  const pv = {}; pv[broad] = 0; practiceVolInto(pv, wk, '9999-12-31');
-  return v + pv[broad];
+/* The weekly map IS the heatmap (2026-12-18, his report: the two disagreed): the same split week, credit and zones. */
+function bmWeeklyVol(group){
+  const w = hmWindow(todayKey(), 0);
+  return hmVolume(w.from, w.through)[group] || 0;
 }
+function bmWeek(){
+  const out = {};
+  try{ const z = volZones(todayKey()); z.rows.concat(z.counted).forEach(function(r){ out[r.g] = r; }); }
+  catch(e){ console.error('volZones', e); }
+  return out;
+}
+// A counted muscle, or a week that is not judged, has no level: its sets are shown as counted and nothing more.
+const BM_LVL = {untouched:'off', minimal:'yellow', low:'yellow', due:'due', ideal:'zone', high:'high', over:'red'};
 function bmProgress(broad){
   // green if any exercise hitting this group improved e1RM in last ~4wks, yellow if flat, red if declining, off if no data
   // walk every exercise actually logged (not just the hardcoded EX_MUSCLES keys) so keyword-fallback
@@ -15107,7 +15173,7 @@ function bmProgress(broad){
   if(!any) return 'off';
   if(improved) return 'green'; if(declined) return 'red'; return 'yellow';
 }
-function bmStatusFor(mode, key){
+function bmStatusFor(mode, key, week){
   const broad = BM_TO_BROAD[key];
   if(!broad) return 'off';
   if(mode==='today'){
@@ -15117,7 +15183,9 @@ function bmStatusFor(mode, key){
     return st;
   }
   if(mode==='weekly'){
-    const v=bmWeeklyVol(broad); if(v<=0) return 'off'; if(v<6) return 'red'; if(v<10) return 'yellow'; return 'green';
+    const r = (week || bmWeek())[BM_TO_HM[key]];
+    if(!r) return 'off';
+    return r.lvl ? BM_LVL[r.lvl] : r.sets > 0 ? 'counted' : 'off';
   }
   if(mode==='recovery'){
     const d=bmTrainedDays(broad); if(d===Infinity) return 'off'; if(d<2) return 'red'; if(d<4) return 'yellow'; return 'green';
@@ -15133,14 +15201,16 @@ function bmStatus(container, key){ return bmStatusFor(bmState[container].mode, k
    the two can never drift apart, and the numbers behind the colouring stay
    testable in jsdom where WebGL does not exist. */
 function bmViewerData(mode){
+  const week = bmWeek();
   return BM_GROUPS.map(function(key){
-    const broad = BM_TO_BROAD[key];
+    const broad = BM_TO_BROAD[key], row = week[BM_TO_HM[key]];
     return {
       key: key,
       label: BM_LABELS[key],
       broad: broad,
-      status: bmStatusFor(mode, key),
-      volume: bmWeeklyVol(broad),        // weekly sets: primary 1.0, secondary 0.5
+      status: bmStatusFor(mode, key, week),
+      volume: row ? row.sets : 0,        // split-week sets: primary 1.0, secondary 0.5
+      level: row && row.lvl ? VZ_WORD[row.lvl] || row.lvl : '',
       daysSince: bmTrainedDays(broad),   // Infinity when never trained
       exercises: bmExercisesFor(key)
     };
@@ -15186,7 +15256,7 @@ function bodyMapInner(mode, container){
      : bmBodies2DHTML(container);
   h += '<div class="bm-tip" id="bmtip-'+container+'">Tap a muscle for top exercises</div>';
   h += '<div class="bm-excard" id="bmex-'+container+'"><div class="t"><span id="bmext-'+container+'"></span><button onclick="bmCloseCard(\''+container+'\')" style="background:none;border:none;color:var(--dim);font-size:17px;cursor:pointer">×</button></div><div id="bmexlist-'+container+'"></div></div>';
-  h += '<div class="bm-legend"><span><span class="bm-sw" style="background:#3a9e6e"></span>Progressing</span><span><span class="bm-sw" style="background:#c9952a"></span>Maintaining</span><span><span class="bm-sw" style="background:#c04040"></span>Neglected</span><span><span class="bm-sw" style="background:#39424e"></span>Not trained</span></div>';
+  h += '<div class="bm-legend" id="bmlegend-'+container+'">'+bmLegendHTML(mode)+'</div>';
   return h;
 }
 function initBodyMap(container){
@@ -15195,6 +15265,7 @@ function initBodyMap(container){
 }
 function bmSetMode(container, m){
   bmState[container].mode=m;
+  const lg = document.getElementById('bmlegend-'+container); if(lg) lg.innerHTML = bmLegendHTML(m);
   document.querySelectorAll('#bmmodes-'+container+' button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   if(bmState[container].three) bm3dApply(container); else bmRender(container);
   if(bmState[container].selected) bmShowCard(container, bmState[container].selected);
@@ -15250,7 +15321,9 @@ function bmRender(container){
   bmHighlight(container);
 }
 const BM_DESC={green:{weekly:'solid volume',today:'primary target',recovery:'fully recovered',progress:'climbing'},yellow:{weekly:'moderate volume',today:'secondary',recovery:'recovering',progress:'maintaining'},red:{weekly:'under-trained',today:'',recovery:'needs rest',progress:'stalling'},off:{weekly:'not trained',today:'not in session',recovery:'not recently trained',progress:'no data yet'}};
-function bmHover(container,k){ const st=bmStatus(container,k); const mode=bmState[container].mode; document.getElementById('bmtip-'+container).textContent=BM_LABELS[k]+' — '+(BM_DESC[st][mode]||'')+' · tap for exercises'; }
+function bmHover(container,k){ const st=bmStatus(container,k); const mode=bmState[container].mode; let txt = (BM_DESC[st] || {})[mode] || '';
+  if(mode === 'weekly'){ const r = bmViewerData(mode).find(function(x){ return x.key === k; }); txt = r.volume+' sets'+(r.level ? ', '+r.level : ''); }
+  document.getElementById('bmtip-'+container).textContent=BM_LABELS[k]+' — '+txt+' · tap for exercises'; }
 function bmClearHover(container){ const el=document.getElementById('bmtip-'+container); if(el) el.textContent=bmState[container].selected?BM_LABELS[bmState[container].selected]:'Tap a muscle for top exercises'; }
 function bmClickMuscle(container,k){ if(bmState[container].selected===k){ bmCloseCard(container); return; } bmState[container].selected=k; bmShowCard(container,k); bmHighlight(container); }
 function bmShowCard(container,k){
@@ -15343,7 +15416,7 @@ const BM3D_BODY = [
 /* Hardcoded, matching BM_C and bmRender's skin tone exactly -- there is only
    one theme now, so there is nothing to read from CSS custom properties. */
 function bm3dColors(){
-  return { green:'#3a9e6e', yellow:'#c9952a', red:'#c04040', off:'#39424e', skin:'#2a3140' };
+  return Object.assign({}, BM_C, {skin:'#2a3140'});
 }
 
 function bm3dInit(container){

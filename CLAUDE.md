@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6255 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6263 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -1032,10 +1032,13 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
 - **An input only lowers a zone or leaves it**, never above the guide: his usual (`VZ_BACK` ordinary rotations, a deload or
   held one left out), recovery (`stdRecovery()`, so a provisional WHOOP reading never counts; check-ins when there is no
   WHOOP), a gap of `VZ_GAP_DAYS` to `VZ_GAP_MAX` days.
-- It judges a full rotation ending today (yesterday until today is logged), so a new week never starts at "untouched". A
-  deload or held days in it: the sets are shown, nothing is judged.
+- **The window is his split week** (`hmPassAt()`, `v6o`, 2026-12-18; it was a rolling rotation): one pass from its first day. A
+  strength block runs its own pass, a block, rest week or deload cuts off the ordinary one, and a rest week shows the last split
+  week before it. Sets still scheduled count (`hmPlanned()`): under the zone but covered reads "on track", so day 2 is not neglect.
+  Usual is the earlier whole split weeks of the same kind. A deload or held days in it: the sets are shown, nothing is judged.
 - **Traps, lower back and adductors are counted, not judged** (`HM_COUNTED`). Replay the levels before moving a `VZ_*`.
-- The muscle map keeps its own four colours and its own week, so the two can differ.
+- **The weekly muscle map is the same read** (`bmWeek()`, `v6o`): same week, sets, credit and level; its legend follows the mode.
+  Never give the map its own thresholds again. The other three modes are unchanged, and so are the model's four old colours.
 
 **Every other night, and training mornings only** (his call, built 2026-12-13, `v6f`; no switch: it lowers spend)
 - **`agNightDue()` is the one answer to "is tonight a check night"**, asked by both gates (`agMaybeAutoRun()`, and again
