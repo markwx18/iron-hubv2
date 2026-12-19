@@ -54,6 +54,12 @@ function briefDaysAll(){ ev("if(!window.__bdReal) window.__bdReal = agBriefDayOn
 function briefDaysReal(){ ev("if(window.__bdReal){ agBriefDayOn = window.__bdReal; delete window.__bdReal; }"); }
 if(ev("typeof agBriefDayOn") === 'function') briefDaysAll();
 
+/* V7: the warm-up step stands in front of the lift cards. The older LIVE sections test those cards, so the step is
+   stubbed off for them (the path with its switch off), and the V7 section turns it back on. */
+function warmStepOff(){ ev("if(!window.__wsReal) window.__wsReal = warmStepOn; warmStepOn = function(){ return false; };"); }
+function warmStepReal(){ ev("if(window.__wsReal){ warmStepOn = window.__wsReal; delete window.__wsReal; }"); }
+if(ev("typeof warmStepOn") === 'function') warmStepOff();
+
 /* Freeze the HOUR for one call under test, and hold it frozen until that call is DONE.
    Six copies of this used to live inline, and every one of them restored the real clock on the
    synchronous return -- which is wrong for the two functions it is most used on. Both
@@ -23518,6 +23524,142 @@ setTimeout(async () => {
     ok('V6 stage 4 section', false, e.stack);
   } finally {
     ev("try{ var g = window.__t4G; if(window.__t4cd) currentDayKey = window.__t4cd; todayKey = g.tk; live = g.live; lookOn = g.look; rcDraft = g.rc; stdOpen = g.so; logOpen = g.lo; logPin = g.lp; logFilter = g.lf; S = JSON.parse(window.__t4S); setMode(g.mode); if(g.mode === 'review') showMainTab(g.tab, g.sub); save = g.sv; S = JSON.parse(window.__t4S); Object.keys(window).filter(function(k){ return /^__t4/.test(k); }).forEach(function(k){ delete window[k]; }); }catch(e){}");
+  }
+
+  /* ===== V7: THE WARM-UP STEP AND THE GEAR LIST ===== */
+  try {
+    const J = e => JSON.parse(ev('JSON.stringify(' + e + ')'));
+    const q = s => ev("document.querySelectorAll('" + s + "').length");
+    const txt = () => ev("document.getElementById('liveBody').textContent");
+    warmStepReal();
+    ev("window.__wm = {S:JSON.stringify(S), tk:todayKey, live:live, ms:mesoState, mb:mesoActiveStrBlockId, cd:currentDayKey}; todayKey = function(){ return '2026-12-17'; };");
+    ev("S = JSON.parse(JSON.stringify(DEFAULT_STATE)); S.split = {D1:{name:'Push', exercises:[{name:'Barbell Bench Press', inc:5, repMode:'str'}, {name:'Barbell Back Squat', inc:10, repMode:'str'}, {name:'Romanian Deadlift', inc:5}, {name:'Deadlift', inc:5}, {name:'Lateral Raise', inc:5}]}};");
+    ev("S.logs = [{id:1, date:'2026-12-09', day:'D1', entries:[['Barbell Bench Press',185],['Barbell Back Squat',225],['Romanian Deadlift',185],['Deadlift',275],['Lateral Raise',20]].map(function(x){ return {exercise:x[0], sets:[{w:x[1],r:4},{w:x[1],r:4},{w:x[1],r:4}]}; })}];");
+    const start = () => ev("live = null; clearLiveDraft(); setMode('live'); _startLiveNow('D1');");
+
+    ok('warm-up: the switch is on by default, and free', ev("ovOn('warmupStep')") === true && ev('OV.warmupStep.paid') === false);
+    start();
+    ok('warm-up: a new session opens on it, with no lift card and no end-and-save button', q('#liveBody .wm-timer') === 1 && q('#liveBody .liveex') === 0 && !/End & save/.test(txt()) && !/Add exercise/.test(txt()));
+    ok('warm-up: the finish estimate is still in the header, and the session clock is not shown yet', q('#liveBody #sbFin') === 1 && /finish about/.test(ev("document.getElementById('sbFin').textContent")) && q('#liveBody #sbClock') === 0);
+    ok('warm-up: the steps default to the day’s pattern', J("warmSteps('D1', 'push')").length === 4 && q('#liveBody .wm-step') === 4);
+    ok('warm-up: a ramp for the first strength lift only', q('#liveBody .warmup-ramp') === 1 && /Barbell Bench Press · ramp to/.test(txt()) && !/Barbell Back Squat · ramp to/.test(txt()));
+    ev('warmTick(0);');
+    ok('warm-up: a step ticks, and the tick is in the saved draft', q('#liveBody .wm-step.on') === 1 && J('loadLiveDraft().warm.tick')['0'] === true);
+    ev('warm1RMToggle();');
+    ok('warm-up: testing a 1RM drops the ramp', q('#liveBody .warmup-ramp .rm-step') === 0 && /brings its own/.test(txt()));
+    ev('warm1RMToggle();');
+
+    ev('live.warm.at = Date.now() - 60000;');
+    ok('timer: counts down by the wall clock', J('warmClockText().t') === '4:00' || J('warmClockText().t') === '3:59');
+    ev('live.warm.at = Date.now() - 310000; renderLive();');
+    ok('timer: past zero it counts up and never moves him on', /^\+0:1/.test(J('warmClockText().t')) && q('#liveBody .wm-timer') === 1);
+    ev('warmCountToggle();');
+    ok('timer: the stopwatch counts from zero', /^5:1/.test(J('warmClockText().t')));
+    ev('warmCountToggle();');
+    ev("live.warm.at = Date.now() - 60000; document.getElementById('warmClock').textContent = 'x'; updateSessionBar();");
+    ok('timer: the one-second tick moves it', /^(4:00|3:59)$/.test(ev("document.getElementById('warmClock').textContent")));
+    ok('warm-up: a reload comes back to it', J('loadLiveDraft().warm').end === null);
+
+    ev('window.__wmAt = Date.now() - 900000; live.startedAt = __wmAt; live.warm.at = __wmAt; warmFinish(false);');
+    ok('start lifting: the lifts appear and the warm-up is gone', q('#liveBody .liveex') >= 5 && q('#liveBody .wm-timer') === 0);
+    ok('start lifting: startedAt is left alone', ev('live.startedAt === __wmAt'));
+    ok('start lifting: the header stops saying he is warming up', ev('liveStage()') === 'Building');
+    ok('start lifting: the clock counts from the end of the warm-up, not from the check-in', /^00:0/.test(ev("document.getElementById('sbClock').textContent")), ev("document.getElementById('sbClock').textContent"));
+    ok('lift card: the first strength lift has no build-up line (the warm-up ramped it)', q('#liveBody #liveex-0 .wm-later') === 0);
+    ev('focusLiveEx(1);');
+    ok('lift card: a later strength lift lists its build-up sets', /Build up first:.*lb × 5, then .*lb × 3/.test(ev("document.querySelector('#liveex-1 .wm-later').textContent")));
+    ev('focusLiveEx(0);');
+    ev("live.exercises[0].sets = [{w:185, r:4, ts:Date.now()}]; endLiveSession();");
+    let rec = J('S.logs[S.logs.length-1]');
+    ok('log: a finished warm-up records its seconds', rec.warmup && rec.warmup.sec >= 899 && rec.warmup.sec <= 903 && !rec.warmup.skipped, JSON.stringify(rec.warmup));
+
+    start(); ev('warmFinish(true);');
+    ok('skip: one tap shows the lifts', q('#liveBody .liveex') >= 5);
+    ev("live.exercises[0].sets = [{w:185, r:4, ts:Date.now()}]; endLiveSession();");
+    rec = J('S.logs[S.logs.length-1]');
+    ok('log: a skipped warm-up says so', rec.warmup && rec.warmup.skipped === true && rec.warmup.sec === undefined);
+    ok('log: sessionMods reads it, and it does not make the session a shaped one', J('sessionMods(S.logs[S.logs.length-1])').warmup.skipped === true && J('sessionMods(S.logs[S.logs.length-1])').session === false);
+
+    // home and deload go straight to the lifts
+    ev("S.homeToday = {date:todayKey()};"); start();
+    ok('home: no warm-up, and no old card either', q('#liveBody .wm-timer') === 0 && q('#liveBody .liveex') >= 1 && q('#liveBody .card.warmup') === 0 && !ev('live.warm'));
+    ev("S.homeToday = null; S.deload = {startedAt:todayKey(), until:'2026-12-23'};"); start();
+    ok('deload: no warm-up', ev('deloadActive()') === true && q('#liveBody .wm-timer') === 0 && !ev('live.warm'));
+    ev('S.deload = null;');
+
+    // the old card, both places, and the switch off
+    ev("currentDayKey = function(){ return 'D1'; }; live = null; clearLiveDraft(); document.getElementById('liveBody').innerHTML = ''; setMode('review'); showMainTab('today'); renderToday();");
+    ok('old card: gone from Today with the switch on', q('.card.warmup') === 0);
+    ev("S.overhaul = {warmupStep:false}; renderToday();");
+    ok('switch off: the old card is back on Today', q('.card.warmup') === 1);
+    ev("document.querySelectorAll('.card.warmup').forEach(function(e){ e.remove(); });"); start();
+    ok('switch off: LIVE opens on the lifts with the old card', q('#liveBody .wm-timer') === 0 && q('#liveBody .card.warmup') === 1 && q('#liveBody .liveex') >= 5);
+    ok('switch off: three gear items, no chips on the card', J('gearItems()').length === 3 && q('#liveBody .wm-gear') === 0 && J("liftGear('Barbell Bench Press')").join() === 'wraps');
+    ev("S.gearKit = {lifts:{}}; live.exercises[0].sets = [{w:185, r:4}]; endLiveSession();");
+    rec = J('S.logs[S.logs.length-1]');
+    ok('switch off: nothing new on the log', rec.warmup === undefined && rec.entries[0].gear === undefined);
+    ev('delete S.overhaul; delete S.gearKit;');
+
+    // defaults
+    const G = n => J("liftGear('" + n + "')");
+    ok('gear: straps on the Romanian deadlift, barbell row and weighted pull-ups', ['Romanian Deadlift', 'Barbell Row', 'Weighted Pull-Ups'].every(n => G(n).includes('straps') && !G(n).includes('chalk')));
+    ok('gear: chalk where straps are not', ['Deadlift', 'Pull-Ups', 'Dumbbell Row'].every(n => G(n).includes('chalk') && !G(n).includes('straps')));
+    ok('gear: elbow sleeves are their own item, on the presses that list them', G('Barbell Bench Press').includes('elbow') && !G('Barbell Bench Press').includes('sleeves') && G('Lateral Raise').length === 0);
+
+    // ticking off and recording
+    start();
+    ok('gear: the warm-up lists only what today’s lifts use', ev("[].map.call(document.querySelectorAll('#liveBody .wm-gearrow button'), function(b){ return b.getAttribute('data-gear'); }).join()") === J("gearItems().map(function(x){ return x[0]; }).filter(function(id){ return live.exercises.some(function(e){ return liftGear(e.name).indexOf(id) >= 0; }); })").join());
+    ev("warmGearToggle(document.querySelector('#liveBody .wm-gearrow [data-gear=\"elbow\"]')); warmFinish(false);");
+    ok('gear: unticked on the warm-up is off the lift card', ev("document.querySelector('#liveex-0 .wm-gear [data-gear=\"elbow\"]').getAttribute('aria-pressed')") === 'false' && ev("document.querySelector('#liveex-0 .wm-gear [data-gear=\"wraps\"]').getAttribute('aria-pressed')") === 'true');
+    ev("focusLiveEx(2); liveGearTap(2, document.querySelector('#liveex-2 [data-gear=\"straps\"]'));");
+    ok('gear: a tap on the card takes it off for this session only', J('gearSessionIds(live.exercises[2])').indexOf('straps') < 0 && J("liftGear('Romanian Deadlift')").indexOf('straps') >= 0);
+    ev("[0,2,4].forEach(function(i){ live.exercises[i].sets = [{w:100, r:5, ts:Date.now()}]; }); endLiveSession();");
+    rec = J('S.logs[S.logs.length-1]');
+    const by = {}; rec.entries.forEach(e => by[e.exercise] = e.gear);
+    ok('log: gear is kept per lift, by name, with what he took off left out', by['Barbell Bench Press'].includes('Wrist Wraps') && !by['Barbell Bench Press'].includes('Elbow Sleeves') && !(by['Romanian Deadlift'] || []).includes('Lift Straps'), JSON.stringify(by));
+    ok('log: a lift with no gear has no gear key', by['Lateral Raise'] === undefined);
+    ev('window.__wmL = logOpen[S.logs[S.logs.length-1].id]; logOpen[S.logs[S.logs.length-1].id] = true;');
+    ok('log: the Log row shows it', /Gear: [^<]*Wrist Wraps/.test(ev('logRowHTML(S.logs[S.logs.length-1])')));
+    ev('logOpen[S.logs[S.logs.length-1].id] = false;');
+
+    // gear and warm-up settings change no prescription
+    const rx = () => ev("JSON.stringify(['Romanian Deadlift','Barbell Bench Press'].map(function(n){ const e = buildOneLiveExercise(n, null); return [e.targetW, e.lo, e.hi, e.planned]; }))");
+    const before = rx(); ev("S.gearKit = {lifts:{'Romanian Deadlift':[]}}; S.warmup = {days:{D1:{mins:20, steps:['x']}}};");
+    ok('gear and warm-up settings change no prescription', rx() === before);
+    ev('delete S.gearKit; delete S.warmup;');
+
+    // settings
+    ev('warmEd = null; renderSettings();');
+    ok('settings: the card is there', q('#wmSteps') === 1 && q('#wmLift') === 1);
+    ev("warmEd.mins = '45'; warmEdSave();");
+    ok('settings: minutes out of range are refused, not cut', ev('S.warmup === undefined') && /Not saved/.test(ev("document.getElementById('wmMsg').textContent")));
+    ev("warmEd.mins = '7'; warmEd.text = new Array(14).join('a\\n'); warmEdSave();");
+    ok('settings: too many steps are refused', ev('S.warmup === undefined'));
+    ev("warmEd.text = 'Treadmill\\n\\n <b>Bands</b> '; warmEdSave();");
+    ok('settings: a day keeps its own steps and minutes', J("warmSteps('D1','push')").join('|') === 'Treadmill|<b>Bands</b>' && ev("warmMins('D1')") === 7);
+    start();
+    ok('settings: the warm-up shows them, as text', q('#liveBody .wm-step') === 2 && q('#liveBody .wm-step b') === 0 && /left of 7:00/.test(txt()));
+    ev('warmEd = null; renderSettings(); warmEdReset();');
+    ok('settings: the default steps come back', J("warmSteps('D1','push')").length === 4 && ev("warmMins('D1')") === 5);
+
+    ev("gearNewTxt = 'Neck Harness'; gearAdd(); gearEdPick('Lateral Raise'); gearSetLift({getAttribute:function(){ return gearAdded()[0].id; }});");
+    ok('settings: an item he adds can be put on a lift', J("liftGear('Lateral Raise').map(gearLabel)").join() === 'Neck Harness');
+    ev("gearNewTxt = 'neck harness'; gearAdd();");
+    ok('settings: the same name is not added twice', J('gearAdded()').length === 1);
+    ev("gearRemove({getAttribute:function(){ return gearAdded()[0].id; }});");
+    ok('settings: removing it takes it off every lift', J('gearAdded()').length === 0 && J('S.gearKit.lifts["Lateral Raise"]').length === 0);
+    ev("S.gearKit = {lifts:{Deadlift:['belt']}}; exRenameEverywhere('Deadlift', 'Conventional Deadlift');");
+    ok('rename: his gear list moves with the lift', J("liftGear('Conventional Deadlift')").join() === 'belt' && ev("S.gearKit.lifts.Deadlift === undefined"));
+
+    // a strength block keeps its own steps
+    ev("mesoState = function(){ return {active:{startKey:'2026-12-14', weeks:[{type:'str', blockId:1, startKey:'2026-12-14', endKey:'2026-12-20'}], splits:{1:{status:'approved', split:{D1:{name:'Heavy', exercises:[{name:'Barbell Bench Press', repMode:'str'}]}}}}}}; }; mesoActiveStrBlockId = function(){ return 1; };");
+    ok('block: a strength-block day has its own key, even under the same day name', ev("warmKeyFor('D1')") === 'b:2026-12-14:1:D1');
+    ok('block: Settings lists both', J('warmDayList().map(function(d){ return d.key; })').join() === 'D1,b:2026-12-14:1:D1');
+  } catch (e) {
+    ok('V7 warm-up section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__wm; mesoState = g.ms; mesoActiveStrBlockId = g.mb; currentDayKey = g.cd; todayKey = g.tk; S = JSON.parse(g.S); live = g.live; clearLiveDraft(); warmEd = null; }catch(e){}");
+    warmStepOff();
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6267 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6318 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -891,6 +891,24 @@ motion", and a fast-gain amber.
 | 12 The engine's second pass: a passed-up jump becomes a smaller step or a rep target, a stall needs the plateau watch, the engine's record | built 2026-11-13 (`v5m`), the rules off until he has read the replay |
 
 ---
+
+## V7 (started 2026-12-19)
+
+V7 builds carry a `v7` suffix. The stage rules above apply.
+
+**The warm-up step and gear** (`ovOn('warmupStep')`, free, on; read it through `warmStepOn()`; built 2026-12-19, `v7a`)
+- **It stands in front of the lift cards**: until he starts or skips it (`warmOpen()`), `renderLive()` draws no lift card and no End button.
+  It replaces the old warm-up card on LIVE and Today. Off, both are as in `v6p` and nothing new is logged.
+- **`live.startedAt` never moves** (the draft's age and the unended-session recovery read it). Only the on-screen clock starts at
+  `live.warm.end`. Session length is still first set to last set, and the finish estimate is unchanged.
+- **The timer is the wall clock and never moves him on**: past zero it counts up.
+- **Home and deload sessions have none** (`warmApplies()`), and no old card either. A strength block's days keep their own steps
+  (`warmKeyFor()`); every other day is its day key.
+- **One strength lift is ramped on the warm-up**; a later one lists its build-up sets on its card (`warmLaterHTML()`). 1RM mode is untouched.
+- **Gear is a record, never an input** (`liftGear()`, `gearSessionIds()`): stored per entry by NAME (`entries[i].gear`), shown in the Log.
+  Nothing in the engine reads it. Straps and chalk are never both a default on one lift (his call). Making gear change a
+  prescription needs its own switch, his yes and a replay.
+- **A test of LIVE's lift cards runs with the step stubbed off** (`warmStepOff()` in the suite; the V7 section calls `warmStepReal()`).
 
 ## V6 (started 2026-12-13)
 

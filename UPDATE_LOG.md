@@ -789,3 +789,12 @@ This costs less: about half the nightly calls, and fewer briefs.
 - The strength number is the **middle lift**, so one unusual result can't swing it.
 - It shows how many lifts are up, down and flat, with the full list in a fold.
 - Lifts with no real weight logged, like dips and hanging leg raises, are left out and named.
+
+---
+
+## A real warm-up screen, and your gear (Dec 19)
+
+- After the check-in you get a **warm-up screen**: a timer, your steps to tick off, the ramp sets and today’s gear. The lifts stay hidden until you tap **Start lifting** or **Skip warm-up**. The session clock starts then.
+- It replaces the old warm-up card. Home and deload days go straight to the lifts.
+- **Gear**: wraps, belt, knee sleeves, elbow sleeves, straps and chalk, ticked per lift and shown in the Log. It never changes a weight.
+- Set your steps, timer and which gear goes with which lift in **Settings → Warm-up & Gear**. There’s an off switch with the other switches.

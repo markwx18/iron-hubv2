@@ -4394,3 +4394,24 @@ Had it been an ordinary check-in, "Train anyway" that evening would have skipped
 so two sore rest days would have lightened the next session. Both skip it now, each with a test that an ordinary low check-in does move them.
 
 Tests: "V6: TRAINING WEEKS..." (44 assertions). 35 mutants, all red. Measured at 393 and 320 in both looks.
+
+## V7
+
+### V7: the warm-up step and gear (2026-12-19, `v7a`)
+
+His reason: he skipped the warm-up card basically every time, so he wanted a step he has to finish or skip before the lifts show.
+The plan first set the session clock to start after the warm-up; moving `startedAt` would have broken the draft's age and the
+recover-stale match, so only the display moved. Session-length stats already ran first set to last set, so they never included
+warm-up. The first draft's projected start time was dropped; the projected finish stayed as it was.
+
+**One strength lift is ramped on the warm-up.** The old card also gave each later strength lift two feeder sets; they moved to
+that lift's card rather than being lost.
+
+**Gear is a record, never an input.** Straps and chalk are never both a default on one lift: he said they need not share if both
+is redundant. It is stored by name, so an item he removes still reads in the Log. The new defaults were picked by the build, not
+by him, and are editable.
+
+Stage C (saving the ticked steps, the duration in the summary) was not asked for and is not built.
+
+Tests: "V7: THE WARM-UP STEP AND THE GEAR LIST". 22 mutants, 21 red; the survivor was the switch-off guard in `gearDefaults()`,
+which `liftGear()`'s filter already covers. Measured at 393 and 320.

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-18-v6p">
+<meta name="ironhub-build" content="2026-12-19-v7a">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -718,6 +718,27 @@
   .meso-prop-day{display:flex; gap:8px; align-items:flex-start;}
   .meso-prop-dk{font-family:var(--mono); font-size:10px; color:var(--dim); letter-spacing:.08em; padding-top:4px; flex:none; width:64px;}
   .meso-prop-dk i{display:block; font-style:normal; font-size:9px; color:var(--line2); letter-spacing:.05em;}
+  .wm-timer{text-align:center;}
+  .wm-k{font-family:var(--disp); font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
+  .wm-clock{font-family:var(--disp); font-weight:700; font-size:64px; line-height:1.1; color:var(--amber); font-variant-numeric:tabular-nums;}
+  .wm-btns{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:12px;}
+  .wm-btns input{flex:1; min-width:0;}
+  .wm-end{margin:14px 0 8px;}
+  .wm-link{background:none; border:none; color:var(--muted); font-size:12.5px; text-decoration:underline; padding:12px 8px 0; cursor:pointer;}
+  .wm-step{display:flex; gap:10px; align-items:flex-start; width:100%; min-height:44px; text-align:left; background:none; border:none; border-bottom:1px solid var(--line); color:var(--text); font:inherit; font-size:14px; line-height:1.4; padding:11px 0; cursor:pointer;}
+  .wm-step span{color:var(--cyan); flex:none; width:16px;}
+  .wm-step.on{color:var(--dim);}
+  .warmup-ramp .warmup-steps .rm-step{flex-wrap:wrap; row-gap:3px;}
+  .warmup-ramp .warmup-steps .rm-w{flex:1; min-width:0;}
+  .warmup-ramp .warmup-steps .rm-rest{min-width:42px;}
+  .warmup-ramp .warmup-steps .rm-mid{flex:1 0 100%;}
+  .wm-note{margin-top:8px; color:var(--dim);}
+  .wm-gearrow{display:flex; align-items:center; gap:10px; margin-top:8px;}
+  .wm-gearrow .lv-chip{flex:none;}
+  .wm-gearrow span{min-width:0; color:var(--dim);}
+  .wm-gear{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:10px 0 0;}
+  .wm-gear-k{font-family:var(--disp); font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);}
+  .wm-later{margin:10px 0 0;}
   .warmup{border-left:3px solid var(--line2); padding:0;}
   .warmup.heavy{border-left-color:var(--amber);}
   .warmup-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px; cursor:pointer;}
@@ -6108,7 +6129,7 @@ function renderToday(){
     '<p class="small" style="margin-top:4px">Targets below are computed from your last sessions. Hit the numbers, type what you actually got, save at the end.</p>'+
     '<p class="small mono" style="margin-top:6px">Effort tag (the <b style="color:var(--text)">\u2013</b> button on each set) \u2014 tap to cycle: <b style="color:#2f6fd0">E</b>asy \u00b7 <b style="color:#3da25f">S</b>olid \u00b7 <b style="color:#dfae36">G</b>rind \u00b7 <b style="color:#d23b3b">F</b>ail. Optional, but it sharpens your next targets.</p></div>';
 
-  html += warmupCardHTML(dk);
+  if(!warmStepOn()) html += warmupCardHTML(dk);
 
   (day.exercises||[]).forEach((exObj,i)=>{
     html += exBlockHTML(i, exObj, tier);
@@ -6334,7 +6355,8 @@ function logRowHTML(l){
   if(open){
     const prNames = prs.map(function(p){ return p.exercise; });
     h += '<div class="lg-open">'+(l.entries || []).map(function(e){
-        return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>';
+        return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>'+
+          (Array.isArray(e.gear) && e.gear.length ? '<p class="small lg-gear" style="color:var(--dim);margin:0 0 4px">Gear: '+esc(e.gear.join(', '))+'</p>' : '');
       }).join('')+
       (off ? '<p class="small" style="color:var(--dim);margin:6px 0 0">Not counted. It still counts as a day you trained and as load, but no target, chart, PR, plateau read or forecast uses its weights.</p>' : '')+
       '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button>'+
@@ -6685,7 +6707,8 @@ function logOff(l){ return !!(l && l.id != null && logOffIds()[l.id]); }
    the newer fields (swapFrom, removed, set rm/p, toggledAt): absent reads as "not recorded". */
 function sessionMods(l){
   const m = {session:false, off:false, deload:false, home:false, coachPlan:false, call:'', toggled:false, skippedCheckIn:false, quick:[],
-             swapped:[], swapFrom:{}, added:[], removed:[], oneRM:[], override:[], callRecover:[], liftDeload:[], todayAdj:[], callDrop:''};
+             swapped:[], swapFrom:{}, added:[], removed:[], oneRM:[], override:[], callRecover:[], liftDeload:[], todayAdj:[], callDrop:'',
+             warmup:null, gear:{}};
   if(!l) return m;
   m.deload = !!l.deload; m.home = !!l.home; m.coachPlan = !!l.coachPlan; m.off = logOff(l);
   if(l.call && !l.call.off && (l.call.call === 'easy' || l.call.call === 'recover')) m.call = l.call.call;
@@ -6703,6 +6726,9 @@ function sessionMods(l){
   m.callDrop = typeof l.callDrop === 'string' ? l.callDrop : '';
   m.todayAdj = Array.isArray(l.todayAdj) ? l.todayAdj.slice() : [];
   (l.entries || []).forEach(function(e){ if((e.sets || []).some(function(s){ return s && s.rm; })) m.oneRM.push(e.exercise); });
+  // V7: recorded only. Neither makes a session or a lift "shaped": no reader of strength looks at them.
+  m.warmup = l.warmup || null;
+  (l.entries || []).forEach(function(e){ if(Array.isArray(e.gear)) m.gear[e.exercise] = e.gear.slice(); });
   Object.keys(l.decisions || {}).forEach(function(nm){
     const c = (l.decisions[nm] || {}).code;
     if(c === 'inv-override') m.override.push(nm);
@@ -12186,6 +12212,7 @@ function renderSettings(){
     '<div id="exnWrap" style="margin-top:10px">'+exNameEditorHTML()+'</div></div>';
 
   html += homeEquipmentCardHTML();
+  html += warmSettingsHTML();
   exercises = html; html = '';
 
   html += '<h2>App Version</h2><div class="card">'+
@@ -13230,6 +13257,7 @@ function _startLiveNow(dk){
            callDrop:_drop ? {name:_drop.name, idx:_drop.idx, ex:_drop.ex} : null,
            callOff:false, coachPlan:_cp, skippedCheckIn:(S.readySkipDate === todayKey()) };
   liveActiveIdx = 0;
+  if(warmApplies()) live.warm = {at:live.startedAt, key:warmKeyFor(dk), off:{}, tick:{}, end:null};
   saveLiveDraft();
   renderLive();
 }
@@ -13660,14 +13688,22 @@ function renderLive(){
   h += '<div class="sessionbar lv-head"><div class="lv-head-t"><span class="sb-day">'+esc(live.day)+' · '+esc(dayName(live.day)||live.day)+'</span>'+
        '<span class="lv-head-s">'+(_c ? '<span>call: '+esc(String(DC_LABEL[_c]||_c).replace(/ day$/i, '').toLowerCase())+'</span>' : '')+
          '<span class="sb-fin" id="sbFin"></span></span></div>'+
-       '<span class="sb-clock" id="sbClock">00:00</span></div>';
+       (warmOpen() ? '' : '<span class="sb-clock" id="sbClock">00:00</span>')+'</div>';
+  if(warmOpen()){
+    // V7: the warm-up step. No lift card is drawn until he starts or skips it.
+    h += '<div class="lv-subbar">'+liveWakeHTML()+'</div>'+liveAteHTML()+liveCallHTML()+warmScreenHTML();
+    body.innerHTML = h;
+    updateSessionBar();
+    liveWakeApply();
+    return;
+  }
   h += liveProgHTML();
   h += lfbGhostHTML();   // LIVE feedback: '' with its switch off
   h += '<div class="lv-subbar"><span class="lv-stage" id="lvStage"></span>'+_rdChip+'<span class="sb-prog" id="sbProg"></span>'+liveWakeHTML()+'</div>';
   h += lfbPlanLineHTML();
   h += liveAteHTML();
   h += liveCallHTML();
-  h += warmupCardHTML(live.day);
+  if(!warmStepOn()) h += warmupCardHTML(live.day);
   const _exs = live.exercises, _isCur = function(i){ return i === liveActiveIdx && !_exs[i].done; };
   _exs.forEach((ex,i)=>{ if(ex.done) h += liveExHTML(ex,i); });
   _exs.forEach((ex,i)=>{ if(_isCur(i)) h += liveExHTML(ex,i); });
@@ -13748,7 +13784,8 @@ function liveProgHTML(){
 function liveStage(){
   if(!live) return '';
   const exs = live.exercises, cur = exs[liveActiveIdx];
-  if(!exs.some(function(e){ return (e.sets || []).length; })) return 'Warming up';
+  // V7: once the warm-up step has ended, the header no longer says he is warming up.
+  if(!exs.some(function(e){ return (e.sets || []).length; })) return (live.warm && live.warm.end) ? 'Building' : 'Warming up';
   const left = exs.filter(function(e){ return !e.done; });
   if(left.length <= 1) return 'Finishing';
   if(cur && !cur.done && cur.advTag === 'Backoff') return 'Back-off';
@@ -14376,6 +14413,7 @@ function liveExHTML(ex,i){
          (_gl?'<span class="lv4-chip lv-gear">'+esc(_gl)+'</span>':'')+
          '<button type="button" class="lv4-chip why" onclick="whyOpenLive('+i+')">Why this weight</button></div>'+
          bandMarkHTML(ex)+   // V6: where last time sits in the band, and the weight the band earns ('' off a band)
+         liveGearHTML(ex, i)+warmLaterHTML(ex)+   // V7: today's gear, and a later strength lift's build-up sets
        '</div>';
   /* The call for this set. It is the app's own (intraAdvice), not DELTA's, so it is not drawn in
      DELTA's voice: DELTA is the paid agent, and this costs nothing and runs on the phone. */
@@ -14730,7 +14768,10 @@ function finishExercise(i){
 function updateSessionBar(){
   if(!live) return;
   const clk = document.getElementById('sbClock');
-  if(clk){ const s=Math.floor((Date.now()-live.startedAt)/1000); clk.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+  // V7: the clock starts when the warm-up ends. startedAt itself never moves.
+  const t0 = (live.warm && live.warm.end) || live.startedAt;
+  if(warmOpen()){ const c = warmClockText(), a = document.getElementById('warmClock'), b = document.getElementById('warmClockSub'); if(a) a.textContent = c.t; if(b) b.textContent = c.s; }
+  if(clk){ const s=Math.floor((Date.now()-t0)/1000); clk.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
   const prog = document.getElementById('sbProg');
   if(prog){ const done=live.exercises.filter(e=>e.done).length; prog.textContent=done+' / '+live.exercises.length+' done'; }
   const fin = document.getElementById('sbFin');
@@ -14798,7 +14839,13 @@ function liveSetToLog(s){
    lifts, not by today: a deload in force TODAY says nothing about a session trained days before it. */
 function endLiveSession(opts){
   const recovered = !!(opts && opts.recovered);
-  const entries = live.exercises.filter(e=>e.sets.length).map(e=>({exercise:e.name, sets:e.sets.map(liveSetToLog)}));
+  const entries = live.exercises.filter(e=>e.sets.length).map(function(e){
+    const o = {exercise:e.name, sets:e.sets.map(liveSetToLog)};
+    // V7: gear by name, so an item he later removes still reads. A record only: nothing prescribes from it.
+    const g = warmStepOn() ? gearSessionIds(e).map(gearLabel).filter(Boolean) : [];
+    if(g.length) o.gear = g;
+    return o;
+  });
   if(!entries.length){ live=null; clearLiveDraft(); renderLive(); return; }
   const before = snapshotPRs();
   const prsBefore = {};
@@ -14871,6 +14918,8 @@ function endLiveSession(opts){
     });
   // When he last ate before it (meal timing, 2026-10-05). Copied as two plain fields, never the live object.
   if(live.ate && mtLabel(live.ate.b)) logRec.ate = {b:live.ate.b, at:+live.ate.at || null};
+  // V7: how long the warm-up took, or that he skipped it. Not part of any prescription.
+  if(live.warm && live.warm.end) logRec.warmup = live.warm.skipped ? {skipped:true} : {sec:Math.max(0, Math.round((live.warm.end - live.warm.at) / 1000))};
   try{ logRec.scheduled = scheduledDayFor(logRec.date); }catch(e){}
   S.logs.push(stampRec(logRec));
   save();
@@ -15774,9 +15823,9 @@ function exInfoCardHTML(name){
   (mus.s||[]).forEach(m=>h+='<span class="pill">'+esc(m)+'</span>');
   h+='</div>';
   h+='<div class="exinfo-sec"><div class="exinfo-h">Setup</div><p class="small">'+esc(info.setup)+'</p></div>';
-  const g=gearFor(name);
+  const g=gearFor(name), worn = warmStepOn() ? liftGear(name) : null;   // V7: his list for this lift
   h+='<div class="exinfo-sec"><div class="exinfo-h">Gear</div><div class="exinfo-gear">'+
-    GEAR_ITEMS.map(function(it){ const on=g[it[0]];
+    gearItems().map(function(it){ const on = worn ? worn.indexOf(it[0]) >= 0 : g[it[0]];
       return '<div class="gear-item'+(on?'':' no')+'"><span>'+(on?'✓':'✗')+'</span>'+esc(it[1])+'</div>'; }).join('')+
     '</div></div>';
   h+='<div class="exinfo-sec"><div class="exinfo-h">Cues</div>'+info.cues.map(c=>'<div class="exinfo-cue"><span>\u2713</span>'+esc(c)+'</div>').join('')+'</div>';
@@ -16132,6 +16181,20 @@ function warmupPlanFor(dk){
     accessories: accs, gear: gearFor(lead.name), lead: lead.name
   };
 }
+function warmRampHTML(r){
+  let h = '';
+    h += '<div class="warmup-steps">';
+    r.steps.forEach(st=>{
+      h += '<div class="rm-step'+(st.work?' attempt':'')+'">'+
+        '<div class="rm-w">'+(st.w==='Bar'?'Bar':esc(st.w)+'<span class="rm-lb">lb</span>')+'</div>'+
+        '<div class="rm-reps">×'+esc(st.reps)+'</div>'+
+        '<div class="rm-rest">'+esc(st.rest)+'</div>'+
+        '<div class="rm-mid"><div class="rm-label">'+esc(st.label)+(st.pct>0&&!st.work?' · '+Math.round(st.pct*100)+'%':'')+(st.gear?' <span class="rm-gear">'+esc(st.gear)+'</span>':'')+'</div>'+
+          (st.note?'<div class="rm-note">'+esc(st.note)+'</div>':'')+'</div></div>';
+    });
+    h += '</div>';
+  return h;
+}
 let warmupOpen = null;   // null = follow the block default, true/false = user's choice
 function warmupToggle(){
   warmupOpen = !warmupIsOpen();
@@ -16168,16 +16231,7 @@ function warmupCardHTML(dk){
   h += plan.prep.map(p=>'<div class="exinfo-cue"><span>✓</span>'+esc(p)+'</div>').join('');
   plan.ramps.forEach((r,i)=>{
     h += '<div class="exinfo-h" style="margin-top:14px">'+esc(r.name)+' · ramp to '+esc(r.top)+' lb</div>';
-    h += '<div class="warmup-steps">';
-    r.steps.forEach(st=>{
-      h += '<div class="rm-step'+(st.work?' attempt':'')+'">'+
-        '<div class="rm-w">'+(st.w==='Bar'?'Bar':esc(st.w)+'<span class="rm-lb">lb</span>')+'</div>'+
-        '<div class="rm-reps">×'+esc(st.reps)+'</div>'+
-        '<div class="rm-rest">'+esc(st.rest)+'</div>'+
-        '<div class="rm-mid"><div class="rm-label">'+esc(st.label)+(st.pct>0&&!st.work?' · '+Math.round(st.pct*100)+'%':'')+(st.gear?' <span class="rm-gear">'+esc(st.gear)+'</span>':'')+'</div>'+
-          (st.note?'<div class="rm-note">'+esc(st.note)+'</div>':'')+'</div></div>';
-    });
-    h += '</div>';
+    h += warmRampHTML(r);
   });
   if(plan.unknown.length){
     h += '<p class="small" style="margin-top:12px;color:var(--amber)">No ramp for '+esc(plan.unknown.join(', '))+
@@ -16192,6 +16246,278 @@ function warmupCardHTML(dk){
       ? 'Gear for '+esc(plan.lead)+': <b style="color:var(--cyan)">'+esc(gearTxt)+'</b>. Put it on for the primer, not before — warming up in a belt defeats the point.'
       : 'No belt, wraps, or sleeves needed for '+esc(plan.lead)+' today.')+'</div>';
   h += '</div></div>';
+  return h;
+}
+
+/* ---- V7: the warm-up step and the gear list (2026-12-19, his plan "LIVE warm-up and gear") ----
+   He skipped the old warm-up card nearly every time, so this replaces it with a step of its own: after the check-in,
+   and the lifts are not drawn until he starts or skips. It changes no prescription. The session's startedAt is left
+   alone (it identifies the draft and the unended-session recovery); only the on-screen clock starts later, at
+   live.warm.end. A home session and a deload go straight to the lifts. Off, the old card is back as it was. */
+OV.warmupStep = {label:'Warm-up screen and gear', paid:false, note:'After the check-in: a warm-up with a timer, your steps, the ramp and today’s gear. The lifts stay hidden until you start or skip it. Off, the old warm-up card comes back.'};
+function warmStepOn(){ return ovOn('warmupStep'); }
+const GEAR_MORE = [['elbow','Elbow Sleeves'],['straps','Lift Straps'],['chalk','Liquid Chalk']];
+const GEAR_ADD_MAX = 10, GEAR_NAME_MAX = 24;
+const WARM_MINS = 5, WARM_MINS_MAX = 30, WARM_STEPS_MAX = 12, WARM_STEP_CHARS = 90;
+function gearKit(){ const k = S.gearKit; return (k && typeof k === 'object') ? k : {}; }
+function gearAdded(){
+  return (Array.isArray(gearKit().added) ? gearKit().added : []).filter(function(g){
+    return g && /^g\d+$/.test(String(g.id)) && typeof g.label === 'string' && g.label; });
+}
+function gearItems(){
+  return warmStepOn() ? GEAR_ITEMS.concat(GEAR_MORE, gearAdded().map(function(g){ return [g.id, g.label]; })) : GEAR_ITEMS;
+}
+function gearLabel(id){ const it = gearItems().find(function(x){ return x[0] === id; }); return it ? it[1] : ''; }
+/* The starting list. Straps and chalk never both: straps already take the grip out of a lift (his call). */
+function gearDefaults(name){
+  const g = gearFor(name), n = String(name || '').toLowerCase();
+  const out = ['wraps','belt','sleeves'].filter(function(k){ return g[k]; });
+  if(!warmStepOn()) return out;
+  if(/\bjm press\b|\bskull|\btriceps? extension|\bdips?\b|\bbench press\b/.test(n)) out.push('elbow');
+  if(/\bweighted pull.?ups?\b|\bbarbell row\b|\bpendlay\b|\bromanian\b|\brdl\b/.test(n)) out.push('straps');
+  else if(/\bdeadlifts?\b|\bpull.?ups?\b|\bchin.?ups?\b|\b(dumbbell|db) row\b|\bshrugs?\b|\bfarmer/.test(n)) out.push('chalk');
+  return out;
+}
+function gearKey(name){ return exFamilyKey(name) || String(name || ''); }
+function liftGear(name){
+  const by = gearKit().lifts || {}, k = gearKey(name);
+  const ids = (Object.prototype.hasOwnProperty.call(by, k) && Array.isArray(by[k])) ? by[k] : gearDefaults(name);
+  const have = gearItems().map(function(x){ return x[0]; });
+  return have.filter(function(id){ return ids.indexOf(id) >= 0; });
+}
+/* What this lift is wearing today: his tap on the card, else its list less what he unticked on the warm-up. */
+function gearSessionIds(ex){
+  const by = (live && live.gearBy) || {};
+  if(Object.prototype.hasOwnProperty.call(by, ex.name) && Array.isArray(by[ex.name])) return by[ex.name];
+  const off = (live && live.warm && live.warm.off) || {};
+  return liftGear(ex.name).filter(function(id){ return !off[id]; });
+}
+
+/* Each strength block's days keep their own steps; every other day is its day key. */
+function warmBlockDays(){
+  const a = mesoState().active; if(!a) return [];
+  const t = todayKey(), out = [], seen = {};
+  (a.weeks || []).forEach(function(w){
+    if(!w || w.type !== 'str' || w.endKey < t || seen[w.blockId]) return;
+    seen[w.blockId] = 1;
+    const rec = (a.splits || {})[w.blockId]; if(!rec || !rec.split) return;
+    Object.keys(rec.split).forEach(function(dk){
+      out.push({key:'b:'+a.startKey+':'+w.blockId+':'+dk, day:rec.split[dk], block:true,
+                label:'Strength block, '+homeShortDate(w.startKey)+' · '+dk+' '+(rec.split[dk].name || '')});
+    });
+  });
+  return out;
+}
+function warmDayList(){
+  return Object.keys(S.split).map(function(dk){ return {key:dk, day:S.split[dk], block:false, label:dk+' · '+(S.split[dk].name || '')}; })
+    .concat(warmBlockDays());
+}
+function warmKeyFor(dk){
+  const b = mesoActiveStrBlockId();
+  if(b != null){
+    const a = mesoState().active, rec = a && (a.splits || {})[b];
+    if(rec && rec.split && rec.split[dk]) return 'b:'+a.startKey+':'+b+':'+dk;
+  }
+  return dk;
+}
+function warmCfg(key){
+  const days = (S.warmup && S.warmup.days) || {};
+  return Object.prototype.hasOwnProperty.call(days, key) ? (days[key] || {}) : {};
+}
+function warmSteps(key, pattern){
+  const c = warmCfg(key);
+  if(Array.isArray(c.steps)) return c.steps.filter(function(s){ return typeof s === 'string' && s; });
+  return WARM_PREP[pattern] || WARM_PREP.push;
+}
+function warmMins(key){
+  const m = warmCfg(key).mins;
+  return (Number.isInteger(m) && m >= 1 && m <= WARM_MINS_MAX) ? m : WARM_MINS;
+}
+
+/* ---- in LIVE ---- */
+function warmApplies(){
+  return !!(live && warmStepOn() && !live.home && !deloadActive() && !live.exercises.every(function(e){ return e._deload; }));
+}
+function warmOpen(){ return !!(live && live.warm && !live.warm.end && warmStepOn()); }
+function warmFinish(skip){
+  if(!warmOpen()) return;
+  live.warm.end = Date.now();
+  if(skip) live.warm.skipped = true;
+  saveLiveDraft(); renderLive();
+  smoothScroll(document.getElementById('liveex-'+liveActiveIdx), 'center');
+}
+function warmTick(i){ if(!warmOpen()) return; live.warm.tick[i] = !live.warm.tick[i]; saveLiveDraft(); renderLive(); }
+function warm1RMToggle(){ if(!warmOpen()) return; live.warm.rm = !live.warm.rm; saveLiveDraft(); renderLive(); }
+function warmGearToggle(el){
+  if(!warmOpen()) return;
+  const id = el.getAttribute('data-gear'); live.warm.off[id] = !live.warm.off[id];
+  saveLiveDraft(); renderLive();
+}
+function liveGearTap(i, el){
+  const ex = live && live.exercises[i]; if(!ex) return;
+  const id = el.getAttribute('data-gear'), cur = gearSessionIds(ex).slice(), at = cur.indexOf(id);
+  if(at >= 0) cur.splice(at, 1); else cur.push(id);
+  (live.gearBy || (live.gearBy = {}))[ex.name] = cur;
+  saveLiveDraft(); renderLive();
+}
+/* By the wall clock, so it is right after the app was closed. It never moves him on: past zero it counts up. */
+function warmClockText(now){
+  const secs = Math.max(0, Math.floor(((now || Date.now()) - live.warm.at) / 1000)), goal = warmMins(live.warm.key) * 60;
+  const f = function(s){ return Math.floor(s/60)+':'+String(s % 60).padStart(2, '0'); };
+  if(uiPref()['warm.count'] === 'up') return {t:f(secs), s:(secs >= goal ? 'past your ' : 'of ')+f(goal)};
+  return secs < goal ? {t:f(goal - secs), s:'left of '+f(goal)} : {t:'+'+f(secs - goal), s:'Time’s up. Start when you’re ready.'};
+}
+function warmCountToggle(){ uiPrefSet('warm.count', uiPref()['warm.count'] === 'up' ? 'down' : 'up'); renderLive(); }
+function warmChip(on, label, attrs){
+  return '<button type="button" class="lv-chip'+(on ? ' on' : '')+'" aria-pressed="'+!!on+'" '+attrs+'>'+(on ? '✓ ' : '')+esc(label)+'</button>';
+}
+function warmScreenHTML(){
+  let plan = null;
+  try{ plan = warmupPlanFor(live.day); }catch(e){ plan = null; }
+  const w = live.warm, c = warmClockText(), up = uiPref()['warm.count'] === 'up';
+  let h = '<div class="card wm-timer"><div class="wm-k">Warm-up</div>'+
+    '<div class="wm-clock" id="warmClock">'+esc(c.t)+'</div><div class="small" id="warmClockSub">'+esc(c.s)+'</div>'+
+    '<div class="wm-btns"><button type="button" class="btn primary" onclick="warmFinish(false)">Start lifting</button>'+
+    '<button type="button" class="btn ghost" onclick="warmFinish(true)">Skip warm-up</button></div>'+
+    '<button type="button" class="wm-link" onclick="warmCountToggle()">'+(up ? 'Count down instead' : 'Use a stopwatch')+'</button></div>';
+  const steps = warmSteps(w.key, plan && plan.pattern);
+  if(steps.length) h += '<div class="card"><div class="exinfo-h">Steps</div>'+steps.map(function(s, i){
+      return '<button type="button" class="wm-step'+(w.tick[i] ? ' on' : '')+'" aria-pressed="'+!!w.tick[i]+'" onclick="warmTick('+i+')">'+
+             '<span aria-hidden="true">'+(w.tick[i] ? '✓' : '○')+'</span>'+esc(s)+'</button>';
+    }).join('')+'</div>';
+  const r = plan && plan.ramps[0];
+  if(r){
+    h += '<div class="card warmup-ramp"><div class="exinfo-h">'+esc(r.name)+' · ramp to '+esc(r.top)+' lb</div>'+
+      warmChip(w.rm, 'Testing 1RM today', 'onclick="warm1RMToggle()"')+
+      (w.rm ? '<p class="small">Ramp off: the 1RM test on the lift card brings its own.</p>'
+            : warmRampHTML(r)+'<p class="small wm-note">Warm-up sets are a guide and are never logged.</p>')+'</div>';
+  } else if(plan && plan.unknown.length){
+    h += '<div class="card"><p class="small">No ramp for '+esc(plan.unknown[0])+': no logged history yet, so work up in small jumps.</p></div>';
+  }
+  const by = {};
+  live.exercises.forEach(function(ex){ liftGear(ex.name).forEach(function(id){ (by[id] || (by[id] = [])).push(ex.name); }); });
+  const items = gearItems().filter(function(it){ return by[it[0]]; });
+  if(items.length) h += '<div class="card"><div class="exinfo-h">Gear for today</div>'+items.map(function(it){
+      return '<div class="wm-gearrow">'+warmChip(!w.off[it[0]], it[1], 'data-gear="'+esc(it[0])+'" onclick="warmGearToggle(this)"')+
+             '<span class="small">'+esc(by[it[0]].join(', '))+'</span></div>';
+    }).join('')+'<p class="small wm-note">Belt and wraps go on for the last ramp set, not before.</p></div>';
+  h += '<div class="wm-btns wm-end"><button type="button" class="btn primary block" onclick="warmFinish(false)">Start lifting</button>'+
+       '<button type="button" class="btn ghost" onclick="endLiveSessionConfirm()">Cancel session</button></div>';
+  return h;
+}
+/* On the lift card: its gear, and for a later strength lift the two build-up sets the old card listed. */
+function liveGearHTML(ex, i){
+  if(!warmStepOn()) return '';
+  const on = gearSessionIds(ex), def = liftGear(ex.name);
+  const show = gearItems().filter(function(it){ return def.indexOf(it[0]) >= 0 || on.indexOf(it[0]) >= 0; });
+  if(!show.length) return '';
+  return '<div class="wm-gear" role="group" aria-label="Gear"><span class="wm-gear-k">Gear</span>'+show.map(function(it){
+    return warmChip(on.indexOf(it[0]) >= 0, it[1], 'data-gear="'+esc(it[0])+'" onclick="liveGearTap('+i+',this)"');
+  }).join('')+'</div>';
+}
+function warmLaterHTML(ex){
+  if(!warmStepOn() || !live || !live.warm || (ex.sets || []).length) return '';
+  let r = null;
+  try{ r = warmupPlanFor(live.day).ramps.slice(1).find(function(x){ return x.name === ex.name; }); }catch(e){ r = null; }
+  const st = r ? r.steps.filter(function(s){ return !s.work; }) : [];
+  if(!st.length) return '';
+  return '<p class="small wm-later"><b>Build up first:</b> '+st.map(function(s){
+    return esc(s.w)+(typeof s.w === 'number' ? ' lb' : '')+' × '+esc(s.reps); }).join(', then ')+'</p>';
+}
+
+/* ---- Settings ---- */
+let warmEd = null, warmEdMsg = '', gearEdLift = '', gearNewTxt = '', gearEdMsg = '';   // drafts: a repaint must not eat them
+function warmPatternOf(d){
+  const list = (d.day && d.day.exercises) || [];
+  const lead = list.find(function(x){ return d.block ? (typeof x === 'object' && x.repMode === 'str') : isStrMode(exName(x)); }) || list[0];
+  return (lead && mesoPattern(exName(lead))) || 'push';
+}
+function warmDraftFor(d){ return {key:d.key, text:warmSteps(d.key, warmPatternOf(d)).join('\n'), mins:String(warmMins(d.key))}; }
+function warmEdPick(key){
+  const d = warmDayList().find(function(x){ return x.key === key; }); if(!d) return;
+  warmEd = warmDraftFor(d); warmEdMsg = ''; renderSettings();
+}
+function warmEdSave(){
+  if(!warmEd) return;
+  const mins = /^\s*\d+\s*$/.test(warmEd.mins) ? +warmEd.mins : 0;
+  const steps = String(warmEd.text).split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+  // Refused, never cut to fit: a list silently shortened is one he thinks he saved.
+  if(mins < 1 || mins > WARM_MINS_MAX) warmEdMsg = 'Not saved. Minutes: 1 to '+WARM_MINS_MAX+'.';
+  else if(steps.length > WARM_STEPS_MAX || steps.some(function(s){ return s.length > WARM_STEP_CHARS; }))
+    warmEdMsg = 'Not saved. Up to '+WARM_STEPS_MAX+' steps of '+WARM_STEP_CHARS+' characters.';
+  else {
+    if(!S.warmup || typeof S.warmup !== 'object') S.warmup = {};
+    (S.warmup.days || (S.warmup.days = {}))[warmEd.key] = {steps:steps, mins:mins};
+    save(); warmEdMsg = 'Saved.';
+  }
+  renderSettings();
+}
+function warmEdReset(){
+  if(!warmEd) return;
+  const key = warmEd.key;
+  if(S.warmup && S.warmup.days){ delete S.warmup.days[key]; save(); }
+  warmEd = null; warmEdPick(key); warmEdMsg = 'Back to the default steps.'; renderSettings();
+}
+function gearEdit(){
+  if(!S.gearKit || typeof S.gearKit !== 'object') S.gearKit = {};
+  if(!Array.isArray(S.gearKit.added)) S.gearKit.added = [];
+  if(!S.gearKit.lifts || typeof S.gearKit.lifts !== 'object') S.gearKit.lifts = {};
+  return S.gearKit;
+}
+function gearEdPick(nm){ gearEdLift = nm; renderSettings(); }
+function gearSetLift(el){
+  const nm = gearEdLift, id = el.getAttribute('data-gear'); if(!nm) return;
+  const cur = liftGear(nm).slice(), at = cur.indexOf(id);
+  if(at >= 0) cur.splice(at, 1); else cur.push(id);
+  const k = gearEdit(), def = gearDefaults(nm);
+  if(cur.length === def.length && def.every(function(x){ return cur.indexOf(x) >= 0; })) delete k.lifts[gearKey(nm)];
+  else k.lifts[gearKey(nm)] = cur;
+  save(); renderSettings();
+}
+function gearAdd(){
+  const label = String(gearNewTxt || '').trim();
+  const taken = gearItems().some(function(x){ return x[1].toLowerCase() === label.toLowerCase(); });
+  if(!label || label.length > GEAR_NAME_MAX) gearEdMsg = 'A name of up to '+GEAR_NAME_MAX+' characters.';
+  else if(taken) gearEdMsg = 'That one is already on the list.';
+  else if(gearAdded().length >= GEAR_ADD_MAX) gearEdMsg = 'That is the most you can add: '+GEAR_ADD_MAX+'.';
+  else { gearEdit().added.push({id:'g'+Date.now(), label:label}); save(); gearNewTxt = ''; gearEdMsg = ''; }
+  renderSettings();
+}
+function gearRemove(el){
+  const id = el.getAttribute('data-gear'), k = gearEdit();
+  k.added = k.added.filter(function(g){ return g.id !== id; });
+  Object.keys(k.lifts).forEach(function(n){ k.lifts[n] = k.lifts[n].filter(function(x){ return x !== id; }); });
+  save(); renderSettings();
+}
+function gearLiftNames(){
+  const out = [];
+  warmDayList().forEach(function(d){ ((d.day && d.day.exercises) || []).forEach(function(x){
+    const n = exName(x); if(n && out.indexOf(n) < 0) out.push(n); }); });
+  return out.sort();
+}
+function warmSettingsHTML(){
+  if(!warmStepOn()) return '';
+  const days = warmDayList(), lifts = gearLiftNames();
+  if(!days.length) return '';
+  if(!warmEd || !days.some(function(d){ return d.key === warmEd.key; })) warmEd = warmDraftFor(days[0]);
+  if(lifts.indexOf(gearEdLift) < 0) gearEdLift = lifts[0] || '';
+  const opt = function(v, label, sel){ return '<option value="'+esc(v)+'"'+(sel ? ' selected' : '')+'>'+esc(label)+'</option>'; };
+  let h = '<h2>Warm-up &amp; Gear</h2><div class="card"><label>Warm-up for</label><select id="wmDay" onchange="warmEdPick(this.value)">'+
+    days.map(function(d){ return opt(d.key, d.label, d.key === warmEd.key); }).join('')+'</select>'+
+    '<label style="margin-top:10px">Steps, one per line</label><textarea id="wmSteps" rows="6" oninput="warmEd.text=this.value">'+esc(warmEd.text)+'</textarea>'+
+    '<label style="margin-top:10px">Timer (minutes)</label><input id="wmMins" inputmode="numeric" value="'+esc(warmEd.mins)+'" oninput="warmEd.mins=this.value">'+
+    '<div class="wm-btns"><button type="button" class="btn sm" onclick="warmEdSave()">Save</button>'+
+    '<button type="button" class="btn sm ghost" onclick="warmEdReset()">Use the default steps</button> <span class="small" id="wmMsg">'+esc(warmEdMsg)+'</span></div></div>';
+  const has = gearEdLift ? liftGear(gearEdLift) : [];
+  h += '<div class="card"><label>Gear for</label><select id="wmLift" onchange="gearEdPick(this.value)">'+
+    lifts.map(function(n){ return opt(n, n, n === gearEdLift); }).join('')+'</select>'+
+    '<div class="wm-gear">'+gearItems().map(function(it){
+      return warmChip(has.indexOf(it[0]) >= 0, it[1], 'data-gear="'+esc(it[0])+'" onclick="gearSetLift(this)"'); }).join('')+'</div>'+
+    '<label style="margin-top:10px">Add a gear item</label><div class="wm-btns"><input id="wmGearNew" maxlength="'+GEAR_NAME_MAX+'" value="'+esc(gearNewTxt)+'" oninput="gearNewTxt=this.value">'+
+    '<button type="button" class="btn sm" onclick="gearAdd()">Add</button></div>'+
+    (gearEdMsg ? '<p class="small">'+esc(gearEdMsg)+'</p>' : '')+
+    gearAdded().map(function(g){ return '<p class="small">'+esc(g.label)+' <button type="button" class="btn sm ghost" data-gear="'+esc(g.id)+'" onclick="gearRemove(this)">Remove</button></p>'; }).join('')+
+    '</div>';
   return h;
 }
 
@@ -16586,6 +16912,13 @@ function exRenameEverywhere(oldName, newName){
     }
     if(hit) stampRec(l);
   });
+
+  // V7: his gear list for this lift moves with the name
+  { const by = S.gearKit && S.gearKit.lifts, from = gearKey(oldName), to = gearKey(newName);
+    if(by && from !== to && Object.prototype.hasOwnProperty.call(by, from)){
+      if(!Object.prototype.hasOwnProperty.call(by, to)) by[to] = by[from];
+      delete by[from]; touched++;
+    } }
 
   // 3. PR history, then de-duplicate on the sync merge key this rename can make collide
   if(Array.isArray(S.prHistory)){
