@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6318 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6324 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -904,6 +904,8 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **The timer is the wall clock and never moves him on**: past zero it counts up.
 - **Home and deload sessions have none** (`warmApplies()`), and no old card either. A strength block's days keep their own steps
   (`warmKeyFor()`); every other day is its day key.
+- **What was ticked is saved as its words** (`warmup.done`, `warmup.of`, `v7b`), so editing the list later changes no past session.
+  `warmLineHTML()` is the one line for the session summary and the Log, empty for a session with no warm-up step.
 - **One strength lift is ramped on the warm-up**; a later one lists its build-up sets on its card (`warmLaterHTML()`). 1RM mode is untouched.
 - **Gear is a record, never an input** (`liftGear()`, `gearSessionIds()`): stored per entry by NAME (`entries[i].gear`), shown in the Log.
   Nothing in the engine reads it. Straps and chalk are never both a default on one lift (his call). Making gear change a

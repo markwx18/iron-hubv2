@@ -798,3 +798,4 @@ This costs less: about half the nightly calls, and fewer briefs.
 - It replaces the old warm-up card. Home and deload days go straight to the lifts.
 - **Gear**: wraps, belt, knee sleeves, elbow sleeves, straps and chalk, ticked per lift and shown in the Log. It never changes a weight.
 - Set your steps, timer and which gear goes with which lift in **Settings → Warm-up & Gear**. There’s an off switch with the other switches.
+- Your ticked warm-up steps are now saved. The session summary and the Log show how long the warm-up took and how many steps you ticked, or that you skipped it.

@@ -23580,6 +23580,25 @@ setTimeout(async () => {
     ok('log: a skipped warm-up says so', rec.warmup && rec.warmup.skipped === true && rec.warmup.sec === undefined);
     ok('log: sessionMods reads it, and it does not make the session a shaped one', J('sessionMods(S.logs[S.logs.length-1])').warmup.skipped === true && J('sessionMods(S.logs[S.logs.length-1])').session === false);
 
+    // stage C: the ticks and the length, saved and shown
+    const facts = () => ev("document.getElementById('sumFacts').textContent");
+    start(); ev('warmTick(0); warmTick(2); warmTick(3); warmTick(3); live.warm.at = Date.now() - 372000; warmFinish(false);');
+    ev("live.exercises[0].sets = [{w:185, r:4, ts:Date.now()}]; endLiveSession();");
+    rec = J('S.logs[S.logs.length-1]');
+    const dflt = J("warmSteps('D1', 'push')");
+    ok('ticks: the steps left ticked are saved as their words, with how many there were', rec.warmup.of === 4 && JSON.stringify(rec.warmup.done) === JSON.stringify([dflt[0], dflt[2]]), JSON.stringify(rec.warmup));
+    ok('summary: how long the warm-up took and how much of it was ticked', /Warm-up 6:1\d · 2 of 4 steps ticked/.test(facts()), facts());
+    ev('closeSummary(); logOpen[S.logs[S.logs.length-1].id] = true;');
+    ok('log: the open row says the same', /lg-warm[^>]*>Warm-up <b>6:1\d<\/b> · 2 of 4 steps ticked/.test(ev('logRowHTML(S.logs[S.logs.length-1])')));
+    ev("S.warmup = {days:{D1:{steps:['New one']}}};");
+    ok('ticks: editing the list later changes nothing already saved', J('S.logs[S.logs.length-1].warmup.done').length === 2 && /2 of 4/.test(ev('logRowHTML(S.logs[S.logs.length-1])')));
+    ev('delete S.warmup; logOpen[S.logs[S.logs.length-1].id] = false;');
+    start(); ev('warmTick(1); warmFinish(true); live.exercises[0].sets = [{w:185, r:4, ts:Date.now()}]; endLiveSession();');
+    ok('summary: a skipped warm-up says skipped', /Warm-up skipped/.test(facts()) && !/steps ticked/.test(facts()) && J('S.logs[S.logs.length-1].warmup.done').length === 1);
+    ev("closeSummary(); S.homeToday = {date:todayKey()};"); start(); ev('live.exercises[0].sets = [{w:185, r:4, ts:Date.now()}]; endLiveSession();');
+    ok('summary: a session with no warm-up step says nothing about one', !/Warm-up/.test(facts()) && ev('S.logs[S.logs.length-1].warmup === undefined') && ev('warmLineHTML(undefined)') === '');
+    ev('closeSummary(); S.homeToday = null;');
+
     // home and deload go straight to the lifts
     ev("S.homeToday = {date:todayKey()};"); start();
     ok('home: no warm-up, and no old card either', q('#liveBody .wm-timer') === 0 && q('#liveBody .liveex') >= 1 && q('#liveBody .card.warmup') === 0 && !ev('live.warm'));

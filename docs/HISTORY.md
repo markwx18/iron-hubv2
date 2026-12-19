@@ -4411,7 +4411,8 @@ that lift's card rather than being lost.
 is redundant. It is stored by name, so an item he removes still reads in the Log. The new defaults were picked by the build, not
 by him, and are editable.
 
-Stage C (saving the ticked steps, the duration in the summary) was not asked for and is not built.
+Stage C (saving the ticked steps, the duration in the summary) was built the same day when he asked for it (`v7b`). The
+Log's open row carries the same line, so the routine can be checked across sessions and not only as one closes.
 
 Tests: "V7: THE WARM-UP STEP AND THE GEAR LIST". 22 mutants, 21 red; the survivor was the switch-off guard in `gearDefaults()`,
 which `liftGear()`'s filter already covers. Measured at 393 and 320.

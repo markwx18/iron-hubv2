@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-19-v7a">
+<meta name="ironhub-build" content="2026-12-19-v7b">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6358,6 +6358,7 @@ function logRowHTML(l){
         return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>'+
           (Array.isArray(e.gear) && e.gear.length ? '<p class="small lg-gear" style="color:var(--dim);margin:0 0 4px">Gear: '+esc(e.gear.join(', '))+'</p>' : '');
       }).join('')+
+      (warmLineHTML(l.warmup) ? '<p class="small lg-warm" style="color:var(--dim);margin:6px 0 0">'+warmLineHTML(l.warmup)+'</p>' : '')+
       (off ? '<p class="small" style="color:var(--dim);margin:6px 0 0">Not counted. It still counts as a day you trained and as load, but no target, chart, PR, plateau read or forecast uses its weights.</p>' : '')+
       '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button>'+
         '<button class="btn ghost sm" onclick="logOffToggle('+l.id+')">'+(off ? 'Count it again' : 'Doesn’t count')+'</button>'+
@@ -14919,7 +14920,10 @@ function endLiveSession(opts){
   // When he last ate before it (meal timing, 2026-10-05). Copied as two plain fields, never the live object.
   if(live.ate && mtLabel(live.ate.b)) logRec.ate = {b:live.ate.b, at:+live.ate.at || null};
   // V7: how long the warm-up took, or that he skipped it. Not part of any prescription.
-  if(live.warm && live.warm.end) logRec.warmup = live.warm.skipped ? {skipped:true} : {sec:Math.max(0, Math.round((live.warm.end - live.warm.at) / 1000))};
+  if(live.warm && live.warm.end){
+    logRec.warmup = live.warm.skipped ? {skipped:true} : {sec:Math.max(0, Math.round((live.warm.end - live.warm.at) / 1000))};
+    if(live.warm.of > 0){ logRec.warmup.of = live.warm.of; logRec.warmup.done = live.warm.done.slice(); }
+  }
   try{ logRec.scheduled = scheduledDayFor(logRec.date); }catch(e){}
   S.logs.push(stampRec(logRec));
   save();
@@ -14995,6 +14999,7 @@ function sessionSummary(log){
   else if(out.skipped >= 2) out.flag = {kind:'skipped', text:out.skipped+' planned sets skipped.'};
   // A lift taken lighter than the sessions before it, with nothing that explains it: asked once (his plan §1).
   try{ out.drops = sessionDrops(log); }catch(e){ out.drops = []; }
+  if(log && log.warmup) out.warmup = log.warmup;   // V7: so he can see whether the routine is followed
   return out;
 }
 function sessionMetaFor(logId){
@@ -15061,6 +15066,7 @@ function showSummary(d){
   _sumLogId = d.logId || null;
   const sm = d.sum || null;
   const facts = [];
+  if(sm && sm.warmup){ const wl = warmLineHTML(sm.warmup); if(wl) facts.push(wl); }
   if(sm && sm.felt) facts.push('Effort <b>RPE '+sm.felt.rpe+'</b> \u00b7 target '+sm.felt.lo+'\u2013'+sm.felt.hi);
   // Sets against the plan are the big number now (summaryHeroHTML), so they are not repeated here.
   const he = document.getElementById('sumHero'); if(he) he.innerHTML = summaryHeroHTML(d);
@@ -16339,8 +16345,27 @@ function warmApplies(){
   return !!(live && warmStepOn() && !live.home && !deloadActive() && !live.exercises.every(function(e){ return e._deload; }));
 }
 function warmOpen(){ return !!(live && live.warm && !live.warm.end && warmStepOn()); }
+/* Stage C: the ticked steps are kept as their words, so editing the list later cannot change what a session says. */
+function warmKeepTicks(){
+  let plan = null;
+  try{ plan = warmupPlanFor(live.day); }catch(e){ plan = null; }
+  const steps = warmSteps(live.warm.key, plan && plan.pattern);
+  live.warm.of = steps.length;
+  live.warm.done = steps.filter(function(s, i){ return !!live.warm.tick[i]; });
+}
+/* One line for the session summary and the Log. '' for a session that had no warm-up step. */
+function warmLineHTML(w){
+  if(!w) return '';
+  if(w.skipped) return 'Warm-up <b>skipped</b>';
+  if(!(+w.sec >= 0)) return '';
+  const s = Math.round(+w.sec);
+  let out = 'Warm-up <b>'+Math.floor(s / 60)+':'+String(s % 60).padStart(2, '0')+'</b>';
+  if(+w.of > 0 && Array.isArray(w.done)) out += ' · '+w.done.length+' of '+(+w.of)+' steps ticked';
+  return out;
+}
 function warmFinish(skip){
   if(!warmOpen()) return;
+  warmKeepTicks();
   live.warm.end = Date.now();
   if(skip) live.warm.skipped = true;
   saveLiveDraft(); renderLive();
