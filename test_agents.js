@@ -23539,7 +23539,7 @@ setTimeout(async () => {
 
     ok('warm-up: the switch is on by default, and free', ev("ovOn('warmupStep')") === true && ev('OV.warmupStep.paid') === false);
     start();
-    ok('warm-up: a new session opens on it, with no lift card and no end-and-save button', q('#liveBody .wm-timer') === 1 && q('#liveBody .liveex') === 0 && !/End & save/.test(txt()) && !/Add exercise/.test(txt()));
+    ok('warm-up: a new session opens on it, with no lift card and no end-and-save button', q('#liveBody .wm-top') === 1 && q('#liveBody .liveex') === 0 && !/End & save/.test(txt()) && !/Add exercise/.test(txt()));
     ok('warm-up: the finish estimate is still in the header, and the session clock is not shown yet', q('#liveBody #sbFin') === 1 && /finish about/.test(ev("document.getElementById('sbFin').textContent")) && q('#liveBody #sbClock') === 0);
     ok('warm-up: the steps default to the day’s pattern', J("warmSteps('D1', 'push')").length === 4 && q('#liveBody .wm-step') === 4);
     ok('warm-up: a ramp for the first strength lift only', q('#liveBody .warmup-ramp') === 1 && /Barbell Bench Press · ramp to/.test(txt()) && !/Barbell Back Squat · ramp to/.test(txt()));
@@ -23549,19 +23549,13 @@ setTimeout(async () => {
     ok('warm-up: testing a 1RM drops the ramp', q('#liveBody .warmup-ramp .rm-step') === 0 && /brings its own/.test(txt()));
     ev('warm1RMToggle();');
 
-    ev('live.warm.at = Date.now() - 60000;');
-    ok('timer: counts down by the wall clock', J('warmClockText().t') === '4:00' || J('warmClockText().t') === '3:59');
-    ev('live.warm.at = Date.now() - 310000; renderLive();');
-    ok('timer: past zero it counts up and never moves him on', /^\+0:1/.test(J('warmClockText().t')) && q('#liveBody .wm-timer') === 1);
-    ev('warmCountToggle();');
-    ok('timer: the stopwatch counts from zero', /^5:1/.test(J('warmClockText().t')));
-    ev('warmCountToggle();');
-    ev("live.warm.at = Date.now() - 60000; document.getElementById('warmClock').textContent = 'x'; updateSessionBar();");
-    ok('timer: the one-second tick moves it', /^(4:00|3:59)$/.test(ev("document.getElementById('warmClock').textContent")));
+    ev('live.warm.at = Date.now() - 900000; renderLive(); updateSessionBar();');
+    ok('warm-up: no timer on it, however long it takes', q('#liveBody #warmClock') === 0 && q('#liveBody #sbClock') === 0 && !/\d+:\d\d(?! ?[AP]M)|stopwatch|count down|Time.s up/i.test(ev("document.querySelector('#liveBody .wm-top').textContent")));
+    ok('warm-up: and it never moves him on', q('#liveBody .wm-top') === 1 && q('#liveBody .liveex') === 0);
     ok('warm-up: a reload comes back to it', J('loadLiveDraft().warm').end === null);
 
     ev('window.__wmAt = Date.now() - 900000; live.startedAt = __wmAt; live.warm.at = __wmAt; warmFinish(false);');
-    ok('start lifting: the lifts appear and the warm-up is gone', q('#liveBody .liveex') >= 5 && q('#liveBody .wm-timer') === 0);
+    ok('start lifting: the lifts appear and the warm-up is gone', q('#liveBody .liveex') >= 5 && q('#liveBody .wm-top') === 0);
     ok('start lifting: startedAt is left alone', ev('live.startedAt === __wmAt'));
     ok('start lifting: the header stops saying he is warming up', ev('liveStage()') === 'Building');
     ok('start lifting: the clock counts from the end of the warm-up, not from the check-in', /^00:0/.test(ev("document.getElementById('sbClock').textContent")), ev("document.getElementById('sbClock').textContent"));
@@ -23601,9 +23595,9 @@ setTimeout(async () => {
 
     // home and deload go straight to the lifts
     ev("S.homeToday = {date:todayKey()};"); start();
-    ok('home: no warm-up, and no old card either', q('#liveBody .wm-timer') === 0 && q('#liveBody .liveex') >= 1 && q('#liveBody .card.warmup') === 0 && !ev('live.warm'));
+    ok('home: no warm-up, and no old card either', q('#liveBody .wm-top') === 0 && q('#liveBody .liveex') >= 1 && q('#liveBody .card.warmup') === 0 && !ev('live.warm'));
     ev("S.homeToday = null; S.deload = {startedAt:todayKey(), until:'2026-12-23'};"); start();
-    ok('deload: no warm-up', ev('deloadActive()') === true && q('#liveBody .wm-timer') === 0 && !ev('live.warm'));
+    ok('deload: no warm-up', ev('deloadActive()') === true && q('#liveBody .wm-top') === 0 && !ev('live.warm'));
     ev('S.deload = null;');
 
     // the old card, both places, and the switch off
@@ -23612,7 +23606,7 @@ setTimeout(async () => {
     ev("S.overhaul = {warmupStep:false}; renderToday();");
     ok('switch off: the old card is back on Today', q('.card.warmup') === 1);
     ev("document.querySelectorAll('.card.warmup').forEach(function(e){ e.remove(); });"); start();
-    ok('switch off: LIVE opens on the lifts with the old card', q('#liveBody .wm-timer') === 0 && q('#liveBody .card.warmup') === 1 && q('#liveBody .liveex') >= 5);
+    ok('switch off: LIVE opens on the lifts with the old card', q('#liveBody .wm-top') === 0 && q('#liveBody .card.warmup') === 1 && q('#liveBody .liveex') >= 5);
     ok('switch off: three gear items, no chips on the card', J('gearItems()').length === 3 && q('#liveBody .wm-gear') === 0 && J("liftGear('Barbell Bench Press')").join() === 'wraps');
     ev("S.gearKit = {lifts:{}}; live.exercises[0].sets = [{w:185, r:4}]; endLiveSession();");
     rec = J('S.logs[S.logs.length-1]');
@@ -23643,23 +23637,22 @@ setTimeout(async () => {
 
     // gear and warm-up settings change no prescription
     const rx = () => ev("JSON.stringify(['Romanian Deadlift','Barbell Bench Press'].map(function(n){ const e = buildOneLiveExercise(n, null); return [e.targetW, e.lo, e.hi, e.planned]; }))");
-    const before = rx(); ev("S.gearKit = {lifts:{'Romanian Deadlift':[]}}; S.warmup = {days:{D1:{mins:20, steps:['x']}}};");
+    const before = rx(); ev("S.gearKit = {lifts:{'Romanian Deadlift':[]}}; S.warmup = {days:{D1:{steps:['x']}}};");
     ok('gear and warm-up settings change no prescription', rx() === before);
     ev('delete S.gearKit; delete S.warmup;');
 
     // settings
     ev('warmEd = null; renderSettings();');
     ok('settings: the card is there', q('#wmSteps') === 1 && q('#wmLift') === 1);
-    ev("warmEd.mins = '45'; warmEdSave();");
-    ok('settings: minutes out of range are refused, not cut', ev('S.warmup === undefined') && /Not saved/.test(ev("document.getElementById('wmMsg').textContent")));
-    ev("warmEd.mins = '7'; warmEd.text = new Array(14).join('a\\n'); warmEdSave();");
+    ok('settings: there is no timer length to set', q('#wmMins') === 0);
+    ev("warmEd.text = new Array(14).join('a\\n'); warmEdSave();");
     ok('settings: too many steps are refused', ev('S.warmup === undefined'));
     ev("warmEd.text = 'Treadmill\\n\\n <b>Bands</b> '; warmEdSave();");
-    ok('settings: a day keeps its own steps and minutes', J("warmSteps('D1','push')").join('|') === 'Treadmill|<b>Bands</b>' && ev("warmMins('D1')") === 7);
+    ok('settings: a day keeps its own steps', J("warmSteps('D1','push')").join('|') === 'Treadmill|<b>Bands</b>');
     start();
-    ok('settings: the warm-up shows them, as text', q('#liveBody .wm-step') === 2 && q('#liveBody .wm-step b') === 0 && /left of 7:00/.test(txt()));
+    ok('settings: the warm-up shows them, as text', q('#liveBody .wm-step') === 2 && q('#liveBody .wm-step b') === 0);
     ev('warmEd = null; renderSettings(); warmEdReset();');
-    ok('settings: the default steps come back', J("warmSteps('D1','push')").length === 4 && ev("warmMins('D1')") === 5);
+    ok('settings: the default steps come back', J("warmSteps('D1','push')").length === 4);
 
     ev("gearNewTxt = 'Neck Harness'; gearAdd(); gearEdPick('Lateral Raise'); gearSetLift({getAttribute:function(){ return gearAdded()[0].id; }});");
     ok('settings: an item he adds can be put on a lift', J("liftGear('Lateral Raise').map(gearLabel)").join() === 'Neck Harness');

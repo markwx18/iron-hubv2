@@ -4438,3 +4438,7 @@ Tests: "V7: A REST WEEK IS NOT A MISS OR A DELOAD DUE". 18 mutants, all red.
 
 He meant the time of day ("Time of day I train"). `v7d` removed the minutes chips built on the wrong reading and put the Fuel
 Planner's time on the LIVE start screen. "Short on time" inside a session is unchanged.
+
+**No timer on the warm-up** (`v7e`, 2026-12-21). He asked for it: "I don't want it to feel rushed. All else can stay the same."
+The countdown, the stopwatch link and the minutes setting went. `warmup.sec` is still saved (check-in to "Start lifting") and shown
+afterwards. A stored `S.warmup.days[k].mins` is ignored.

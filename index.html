@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-21-v7d">
+<meta name="ironhub-build" content="2026-12-21-v7e">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -718,13 +718,11 @@
   .meso-prop-day{display:flex; gap:8px; align-items:flex-start;}
   .meso-prop-dk{font-family:var(--mono); font-size:10px; color:var(--dim); letter-spacing:.08em; padding-top:4px; flex:none; width:64px;}
   .meso-prop-dk i{display:block; font-style:normal; font-size:9px; color:var(--line2); letter-spacing:.05em;}
-  .wm-timer{text-align:center;}
+  .wm-top{text-align:center;}
   .wm-k{font-family:var(--disp); font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
-  .wm-clock{font-family:var(--disp); font-weight:700; font-size:64px; line-height:1.1; color:var(--amber); font-variant-numeric:tabular-nums;}
   .wm-btns{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:12px;}
   .wm-btns input{flex:1; min-width:0;}
   .wm-end{margin:14px 0 8px;}
-  .wm-link{background:none; border:none; color:var(--muted); font-size:12.5px; text-decoration:underline; padding:12px 8px 0; cursor:pointer;}
   .wm-step{display:flex; gap:10px; align-items:flex-start; width:100%; min-height:44px; text-align:left; background:none; border:none; border-bottom:1px solid var(--line); color:var(--text); font:inherit; font-size:14px; line-height:1.4; padding:11px 0; cursor:pointer;}
   .wm-step span{color:var(--cyan); flex:none; width:16px;}
   .wm-step.on{color:var(--dim);}
@@ -14791,7 +14789,6 @@ function updateSessionBar(){
   const clk = document.getElementById('sbClock');
   // V7: the clock starts when the warm-up ends. startedAt itself never moves.
   const t0 = (live.warm && live.warm.end) || live.startedAt;
-  if(warmOpen()){ const c = warmClockText(), a = document.getElementById('warmClock'), b = document.getElementById('warmClockSub'); if(a) a.textContent = c.t; if(b) b.textContent = c.s; }
   if(clk){ const s=Math.floor((Date.now()-t0)/1000); clk.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
   const prog = document.getElementById('sbProg');
   if(prog){ const done=live.exercises.filter(e=>e.done).length; prog.textContent=done+' / '+live.exercises.length+' done'; }
@@ -16292,7 +16289,7 @@ OV.warmupStep = {label:'Warm-up screen and gear', paid:false, note:'After the ch
 function warmStepOn(){ return ovOn('warmupStep'); }
 const GEAR_MORE = [['elbow','Elbow Sleeves'],['straps','Lift Straps'],['chalk','Liquid Chalk']];
 const GEAR_ADD_MAX = 10, GEAR_NAME_MAX = 24;
-const WARM_MINS = 5, WARM_MINS_MAX = 30, WARM_STEPS_MAX = 12, WARM_STEP_CHARS = 90;
+const WARM_STEPS_MAX = 12, WARM_STEP_CHARS = 90;
 function gearKit(){ const k = S.gearKit; return (k && typeof k === 'object') ? k : {}; }
 function gearAdded(){
   return (Array.isArray(gearKit().added) ? gearKit().added : []).filter(function(g){
@@ -16363,11 +16360,6 @@ function warmSteps(key, pattern){
   if(Array.isArray(c.steps)) return c.steps.filter(function(s){ return typeof s === 'string' && s; });
   return WARM_PREP[pattern] || WARM_PREP.push;
 }
-function warmMins(key){
-  const m = warmCfg(key).mins;
-  return (Number.isInteger(m) && m >= 1 && m <= WARM_MINS_MAX) ? m : WARM_MINS;
-}
-
 /* ---- in LIVE ---- */
 function warmApplies(){
   return !!(live && warmStepOn() && !live.home && !deloadActive() && !live.exercises.every(function(e){ return e._deload; }));
@@ -16413,26 +16405,17 @@ function liveGearTap(i, el){
   (live.gearBy || (live.gearBy = {}))[ex.name] = cur;
   saveLiveDraft(); renderLive();
 }
-/* By the wall clock, so it is right after the app was closed. It never moves him on: past zero it counts up. */
-function warmClockText(now){
-  const secs = Math.max(0, Math.floor(((now || Date.now()) - live.warm.at) / 1000)), goal = warmMins(live.warm.key) * 60;
-  const f = function(s){ return Math.floor(s/60)+':'+String(s % 60).padStart(2, '0'); };
-  if(uiPref()['warm.count'] === 'up') return {t:f(secs), s:(secs >= goal ? 'past your ' : 'of ')+f(goal)};
-  return secs < goal ? {t:f(goal - secs), s:'left of '+f(goal)} : {t:'+'+f(secs - goal), s:'Time’s up. Start when you’re ready.'};
-}
-function warmCountToggle(){ uiPrefSet('warm.count', uiPref()['warm.count'] === 'up' ? 'down' : 'up'); renderLive(); }
 function warmChip(on, label, attrs){
   return '<button type="button" class="lv-chip'+(on ? ' on' : '')+'" aria-pressed="'+!!on+'" '+attrs+'>'+(on ? '✓ ' : '')+esc(label)+'</button>';
 }
 function warmScreenHTML(){
   let plan = null;
   try{ plan = warmupPlanFor(live.day); }catch(e){ plan = null; }
-  const w = live.warm, c = warmClockText(), up = uiPref()['warm.count'] === 'up';
-  let h = '<div class="card wm-timer"><div class="wm-k">Warm-up</div>'+
-    '<div class="wm-clock" id="warmClock">'+esc(c.t)+'</div><div class="small" id="warmClockSub">'+esc(c.s)+'</div>'+
+  const w = live.warm;
+  // No timer here (his call, 2026-12-21: a clock made the warm-up feel rushed). Its length is still recorded.
+  let h = '<div class="card wm-top"><div class="wm-k">Warm-up</div>'+
     '<div class="wm-btns"><button type="button" class="btn primary" onclick="warmFinish(false)">Start lifting</button>'+
-    '<button type="button" class="btn ghost" onclick="warmFinish(true)">Skip warm-up</button></div>'+
-    '<button type="button" class="wm-link" onclick="warmCountToggle()">'+(up ? 'Count down instead' : 'Use a stopwatch')+'</button></div>';
+    '<button type="button" class="btn ghost" onclick="warmFinish(true)">Skip warm-up</button></div></div>';
   const steps = warmSteps(w.key, plan && plan.pattern);
   if(steps.length) h += '<div class="card"><div class="exinfo-h">Steps</div>'+steps.map(function(s, i){
       return '<button type="button" class="wm-step'+(w.tick[i] ? ' on' : '')+'" aria-pressed="'+!!w.tick[i]+'" onclick="warmTick('+i+')">'+
@@ -16485,22 +16468,20 @@ function warmPatternOf(d){
   const lead = list.find(function(x){ return d.block ? (typeof x === 'object' && x.repMode === 'str') : isStrMode(exName(x)); }) || list[0];
   return (lead && mesoPattern(exName(lead))) || 'push';
 }
-function warmDraftFor(d){ return {key:d.key, text:warmSteps(d.key, warmPatternOf(d)).join('\n'), mins:String(warmMins(d.key))}; }
+function warmDraftFor(d){ return {key:d.key, text:warmSteps(d.key, warmPatternOf(d)).join('\n')}; }
 function warmEdPick(key){
   const d = warmDayList().find(function(x){ return x.key === key; }); if(!d) return;
   warmEd = warmDraftFor(d); warmEdMsg = ''; renderSettings();
 }
 function warmEdSave(){
   if(!warmEd) return;
-  const mins = /^\s*\d+\s*$/.test(warmEd.mins) ? +warmEd.mins : 0;
   const steps = String(warmEd.text).split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
   // Refused, never cut to fit: a list silently shortened is one he thinks he saved.
-  if(mins < 1 || mins > WARM_MINS_MAX) warmEdMsg = 'Not saved. Minutes: 1 to '+WARM_MINS_MAX+'.';
-  else if(steps.length > WARM_STEPS_MAX || steps.some(function(s){ return s.length > WARM_STEP_CHARS; }))
+  if(steps.length > WARM_STEPS_MAX || steps.some(function(s){ return s.length > WARM_STEP_CHARS; }))
     warmEdMsg = 'Not saved. Up to '+WARM_STEPS_MAX+' steps of '+WARM_STEP_CHARS+' characters.';
   else {
     if(!S.warmup || typeof S.warmup !== 'object') S.warmup = {};
-    (S.warmup.days || (S.warmup.days = {}))[warmEd.key] = {steps:steps, mins:mins};
+    (S.warmup.days || (S.warmup.days = {}))[warmEd.key] = {steps:steps};
     save(); warmEdMsg = 'Saved.';
   }
   renderSettings();
@@ -16558,7 +16539,6 @@ function warmSettingsHTML(){
   let h = '<h2>Warm-up &amp; Gear</h2><div class="card"><label>Warm-up for</label><select id="wmDay" onchange="warmEdPick(this.value)">'+
     days.map(function(d){ return opt(d.key, d.label, d.key === warmEd.key); }).join('')+'</select>'+
     '<label style="margin-top:10px">Steps, one per line</label><textarea id="wmSteps" rows="6" oninput="warmEd.text=this.value">'+esc(warmEd.text)+'</textarea>'+
-    '<label style="margin-top:10px">Timer (minutes)</label><input id="wmMins" inputmode="numeric" value="'+esc(warmEd.mins)+'" oninput="warmEd.mins=this.value">'+
     '<div class="wm-btns"><button type="button" class="btn sm" onclick="warmEdSave()">Save</button>'+
     '<button type="button" class="btn sm ghost" onclick="warmEdReset()">Use the default steps</button> <span class="small" id="wmMsg">'+esc(warmEdMsg)+'</span></div></div>';
   const has = gearEdLift ? liftGear(gearEdLift) : [];
