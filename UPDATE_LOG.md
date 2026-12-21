@@ -799,3 +799,13 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Gear**: wraps, belt, knee sleeves, elbow sleeves, straps and chalk, ticked per lift and shown in the Log. It never changes a weight.
 - Set your steps, timer and which gear goes with which lift in **Settings → Warm-up & Gear**. There’s an off switch with the other switches.
 - Your ticked warm-up steps are now saved. The session summary and the Log show how long the warm-up took and how many steps you ticked, or that you skipped it.
+
+---
+
+## Rest weeks, a simpler muscle model, and your time on Live (Dec 21)
+
+- A **rest week** no longer counts as missed sessions on the Overall Verdict or the Winter Arc. The verdict reads your last 7 days outside the rest.
+- A rest on the plan of **2 days or more now replaces a deload**: nothing suggests one while it’s on or coming up within a week, and the deload signals start fresh after it.
+- The **muscle model** shows three colors: under, on target, above (grey is not judged). The list below it still has the full detail.
+- Heatmap rows now show **done and still to come**, so a 0-set muscle reads “on track” or “plan short” based on what’s scheduled.
+- On Live, pick your **workout time** (20, 30, 45 or 60 min) before you start and the session is fitted to it.

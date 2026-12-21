@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-19-v7b">
+<meta name="ironhub-build" content="2026-12-21-v7c">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2389,6 +2389,10 @@
   .rt-over{margin-top:8px; font-size:13px; line-height:1.4; color:var(--muted); text-align:center;}
   .lv-quick{display:flex; flex-wrap:wrap; gap:7px; margin:12px 16px 4px;}
   .lv-fit{margin:4px 16px 14px; line-height:1.45;}
+  .lv-time{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0 0;}
+  .lv-time>.small{grid-column:1/-1; color:var(--muted);}
+  .lv-time .lv-chip{padding:8px 0; white-space:nowrap;}
+  .lv-time+.lv-fit{margin:8px 0 0;}
   .lv-fit-c{align-items:center; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--line);}
   .lv-fit-c>.small{flex:1 0 100%;}
   .lv-chip{min-height:40px; padding:8px 13px; border:none; border-radius:12px; background:var(--panel2); color:var(--text);
@@ -5392,7 +5396,7 @@ function volZones(endKey){
     if(out.judged) lvl = sets >= lo ? (sets <= hi ? 'ideal' : sets <= hi * VZ_OVER ? 'high' : 'over') :
       (planned > 0 && end >= lo) ? 'due' : end <= 0 ? 'untouched' : end < lo * VZ_MINIMAL ? 'minimal' : 'low';
     out.rows.push({g:g, sets:sets, planned:planned, usual:usual == null ? null : r1(usual), lo:lo, hi:hi, lvl:lvl,
-      why:(planned > 0 ? [planned+' more planned'] : []).concat(cuts, why)});
+      why:cuts.concat(why)});
   });
   HM_COUNTED.forEach(function(g){ out.counted.push({g:g, sets:r1(now[g])}); });
   return out;
@@ -5408,14 +5412,16 @@ function heatmapHTML(){
   if(z.note) html += '<p class="small">'+esc(z.note)+'</p>';
   z.rows.forEach(function(r){
     const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets + r.planned), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
-    html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span>'+
-      '<span class="hm-l '+(r.lvl || '')+'">'+(r.lvl ? VZ_WORD[r.lvl] || r.lvl : 'not judged')+'</span></button>'+
+    // With sets still scheduled, say both numbers, and judge the plan in two words: "on track" or "plan short".
+    const word = !r.lvl ? 'not judged' : (r.planned > 0 && (r.lvl === 'minimal' || r.lvl === 'low')) ? 'plan short' : VZ_WORD[r.lvl] || r.lvl;
+    html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+(r.planned ? ' <small>done \u00b7 '+r.planned+' to come</small>' : ' <small>sets</small>')+'</span>'+
+      '<span class="hm-l '+(r.lvl || '')+'">'+word+'</span></button>'+
       '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+(r.planned ? '<s style="width:'+pc(r.sets + r.planned)+'%"></s>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
       (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+hmSrcHTML(r.g, z.win)+'</div>';
   });
   z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></button>'+hmSrcHTML(r.g, z.win)+'</div>'; });
   const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' split weeks like this one' : 'the guide alone, until there are '+VZ_MIN_BACK+' split weeks like this one to compare with';
-  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. A faint bar is what is still scheduled; "on track" means it gets you there. The zone starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
+  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. A faint bar is what is still scheduled. With sets to come, "on track" means they get you to the zone and "plan short" means they will not. The zone starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
     VZ_SMALL.join(', ').toLowerCase()+'), moves with '+weeks+', and only ever comes down for recovery or a long gap. '+
     (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+
     ' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.</p>';
@@ -6816,20 +6822,30 @@ function strengthScore(){
   const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
   return {available:true, score:avg/3, notes, ratios}; // normalize 0-1
 }
+/* The last 7 days he was not on a rest segment, judged day by day by stdDay(), so a rest week, a hold or a day with a
+   reason is a miss here exactly when it is one on Showing up: nowhere. Rest-segment days are stepped over, so a rest week
+   leaves the reading where it stood instead of emptying it. Today counts only once it is logged. It used to count the
+   weekday map (wrong on the rotating cycle) against distinct days trained, so a deliberate rest week read "largely
+   inactive". */
 function consistencyScore(){
-  const scheduled = Object.values(S.schedule).filter(v=>v!=='REST').length; // out of 7 weekday slots
-  if(scheduled===0) return {available:false};
-  const expectedPerWeek = scheduled; // distinct weekdays trained, scaled to a week
-  const cut = new Date(Date.now()-6*86400000);
-  const cutKey = dateKeyOf(cut);
-  const distinctDays = new Set(S.logs.filter(l=>l.date>=cutKey).map(l=>l.date)).size;
-  const ratio = Math.min(1, distinctDays/expectedPerWeek);
+  const by = logsByDate(), t = todayKey();
+  let d = by[t] ? t : mesoAddDays(t, -1), planned = 0, done = 0, seen = 0, rest = false;
+  for(let i = 0; seen < 7 && i < 90; i++, d = mesoAddDays(d, -1)){
+    if(schedRestWeekOn(d)){ rest = true; continue; }
+    seen++;
+    const st = stdDay(by, d).st;
+    if(st === 'done' || st === 'miss') planned++;
+    if(st === 'done' || st === 'extra') done++;
+  }
+  if(!planned) return {available:false, note:'nothing planned in the last 7 days'};
+  const ratio = Math.min(1, done/planned);
   let note;
   if(ratio>=0.9) note='right on schedule';
   else if(ratio>=0.6) note='mostly on schedule';
   else if(ratio>=0.3) note='missing sessions';
   else note='largely inactive this week';
-  return {available:true, score:ratio, note, distinctDays, expectedPerWeek};
+  if(rest) note+=', rest week left out';
+  return {available:true, score:ratio, note, distinctDays:done, expectedPerWeek:planned};
 }
 /* ONE bodyweight rate — see bulkRate(). This used to run its own raw first-vs-last weigh-in
    over 28 days, which is exactly the fourth estimator bulkRate() was written to retire: the
@@ -6959,7 +6975,7 @@ function progressStatusCardHTML(pre){
   h += '<div class="stat"><div class="v" style="color:'+(r.st.available?(r.st.score>=0.75?'var(--good)':r.st.score>=0.3?'var(--warn)':'var(--bad)'):'var(--dim)')+'">'+(r.st.available?Math.round(r.st.score*100)+'%':'\u2014')+'</div>'+
     '<div class="l">strength trend</div>'+(r.st.available?'<div class="s">'+esc(r.st.notes.join(', '))+'</div>':'<div class="s">no e1RM data yet</div>')+'</div>';
   h += '<div class="stat"><div class="v" style="color:'+(r.co.available?(r.co.score>=0.75?'var(--good)':r.co.score>=0.3?'var(--warn)':'var(--bad)'):'var(--dim)')+'">'+(r.co.available?r.co.distinctDays+'/'+r.co.expectedPerWeek:'\u2014')+'</div>'+
-    '<div class="l">sessions this week</div>'+(r.co.available?'<div class="s">'+esc(r.co.note)+'</div>':'<div class="s">no schedule set</div>')+'</div>';
+    '<div class="l">sessions, last 7 days</div><div class="s">'+esc(r.co.note || 'no schedule set')+'</div></div>';
   h += '<div class="stat"><div class="v" style="color:'+(r.bu.available?(r.bu.score>=0.75?'var(--good)':r.bu.score>=0.3?'var(--warn)':'var(--bad)'):'var(--dim)')+'">'+(r.bu.available?(r.bu.rate>=0?'+':'')+r.bu.rate.toFixed(2)+' lb/wk':'\u2014')+'</div>'+
     '<div class="l">bulk rate</div>'+(r.bu.available?'<div class="s">'+esc(r.bu.note)+'</div>':'<div class="s">log weight a few times</div>')+'</div>';
   h += '</div><p class="small" style="margin-top:10px">Blended from strength trend (50%), training consistency (30%), and bulk rate (20%) \u2014 whichever you have data for. Recalculates every time you open this tab.</p></div>';
@@ -7029,7 +7045,7 @@ function nextLevelCardHTML(pre){
     } else if(weakest.key==='consistency'){
       const {distinctDays:dd, expectedPerWeek:ep} = r.co;
       if(r.tier==='none'){
-        actions.push('You\u2019re hitting '+(dd||0)+' of '+(ep||6)+' scheduled sessions this week. At your training age, showing up is the single most important variable \u2014 every missed session is a missed adaptation stimulus.');
+        actions.push('You\u2019re hitting '+(dd||0)+' of '+(ep||6)+' scheduled sessions in the last 7 days. At your training age, showing up is the single most important variable \u2014 every missed session is a missed adaptation stimulus.');
         actions.push('D1 (bench) and D3 (squat) are the two you can\u2019t afford to miss. Everything else can slide before those two.');
         actions.push('If scheduling is the issue, consider which days are genuinely hard to hit and adjust the schedule in Settings rather than leaving them as ghost sessions.');
       } else if(r.tier==='slow'){
@@ -13260,7 +13276,10 @@ function _startLiveNow(dk){
   liveActiveIdx = 0;
   if(warmApplies()) live.warm = {at:live.startedAt, key:warmKeyFor(dk), off:{}, tick:{}, end:null};
   saveLiveDraft();
+  const _mins = livePickedMins();
+  _livePick = null;
   renderLive();
+  if(_mins) liveFit(_mins);
 }
 /* Which lift an all-out day leaves out: the last accessory he has not started. Never a compound, never a
    deload, 1RM test or swapped-in lift, and never a session cut below 3 lifts. -1 when there is none. */
@@ -13762,7 +13781,22 @@ function liveBriefHTML(){
       return '<div class="lv-brief-l"><span>'+esc(l.name)+'</span><b>'+(l.w ? l.w+' × '+l.lo+'–'+l.hi : '')+'</b></div>';
     }).join('')+
     (pw ? '<p class="small lv-prw-line">'+SUM_TROPHY+' PR watch · '+esc(pw.txt)+'</p>' : '')+
-    '<p class="small" style="color:var(--muted)">'+shape.lifts+' lifts · '+shape.sets+' sets'+(shape.mins ? ' · about '+shape.mins+' min' : '')+'</p></div>';
+    '<p class="small" style="color:var(--muted)">'+shape.lifts+' lifts · '+shape.sets+' sets'+(shape.mins ? ' · about '+shape.mins+' min' : '')+'</p>'+
+    liveTimeHTML()+'</div>';
+}
+/* How long he has, picked before Start (his report, 2026-12-21: the control was only inside a running session, under the
+   lift). It only remembers the choice; _startLiveNow() hands it to liveFit(), the same fit as "Short on time", with the
+   same one-tap undo. It lasts the day and is used once. */
+let _livePick = null;   // {day, mins}: module-scoped, so the 30 s repaint keeps it
+function livePickedMins(){ return _livePick && _livePick.day === todayKey() ? _livePick.mins : 0; }
+function livePickTime(m){ _livePick = FIT_MINS.indexOf(m) >= 0 ? {day:todayKey(), mins:m} : null; renderLive(); }
+function liveTimeHTML(){
+  const on = livePickedMins();
+  return '<div class="lv-quick lv-time" role="group" aria-label="Workout time"><span class="small">Workout time</span>'+
+    [0].concat(FIT_MINS).map(function(m){
+      return '<button type="button" class="lv-chip'+(on === m ? ' on' : '')+'" aria-pressed="'+(on === m)+'" onclick="livePickTime('+m+')">'+(m ? m+' min' : 'Full')+'</button>';
+    }).join('')+'</div>'+
+    (on ? '<p class="small lv-fit">The session is fitted to '+on+' min of lifting when you start. One tap undoes it.</p>' : '');
 }
 /* One segment per planned set, a gap between lifts: done, the one he is on, still to do, and planned
    sets a finished lift never got (dimmed, so a short session is visible as one). */
@@ -15183,7 +15217,7 @@ const BM_LABELS = {chest:'Chest',traps:'Trapezius',frontDelts:'Front delts',side
 const BM_TO_BROAD = {chest:'Chest',traps:'Back',frontDelts:'Shoulders',sideDelts:'Shoulders',rearDelts:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Biceps',abs:'Abs',obliques:'Abs',lats:'Back',lowerBack:'Back',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',calves:'Quads'};
 const BM_TO_HM = {chest:'Chest',traps:'Traps',frontDelts:'Shoulders',sideDelts:'Shoulders',rearDelts:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Abs',lats:'Back',lowerBack:'Lower Back',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',calves:'Calves'};
 const BM_C = {green:'#3a9e6e',yellow:'#c9952a',red:'#c04040',off:'#39424e',zone:'#3F8FEA',due:'#4a6d99',high:'#e0762f',counted:'#8b93a3'};
-const BM_LEGEND_WEEK = [['zone','Ideal'],['due','On track'],['yellow','Low'],['high','High'],['red','Over'],['counted','Counted only'],['off','Untouched']];
+const BM_LEGEND_WEEK = [['yellow','Under'],['zone','On target'],['red','Above'],['off','Not judged']];
 const BM_LEGEND = {today:[['green','Primary'],['yellow','Secondary'],['off','Not in session']], recovery:[['green','Recovered'],['yellow','Recovering'],['red','Needs rest'],['off','Not trained']], progress:[['green','Climbing'],['yellow','Holding'],['red','Declining'],['off','No data']]};
 function bmLegendHTML(mode){
   return (BM_LEGEND[mode] || BM_LEGEND_WEEK).map(function(x){ return '<span><span class="bm-sw" style="background:'+BM_C[x[0]]+'"></span>'+x[1]+'</span>'; }).join('');
@@ -15209,8 +15243,10 @@ function bmWeek(){
   catch(e){ console.error('volZones', e); }
   return out;
 }
-// A counted muscle, or a week that is not judged, has no level: its sets are shown as counted and nothing more.
-const BM_LVL = {untouched:'off', minimal:'yellow', low:'yellow', due:'due', ideal:'zone', high:'high', over:'red'};
+// The model shows three levels (his call, 2026-12-21: six colours could not be read off it); the rows above keep the six,
+// and each of the six falls in one of the three. A counted muscle, or a week that is not judged, has no level: grey.
+const BM_LVL = {untouched:'yellow', minimal:'yellow', low:'yellow', due:'zone', ideal:'zone', high:'red', over:'red'};
+const BM_LVL_WORD = {yellow:'under', zone:'on target', red:'above'};
 function bmProgress(broad){
   // green if any exercise hitting this group improved e1RM in last ~4wks, yellow if flat, red if declining, off if no data
   // walk every exercise actually logged (not just the hardcoded EX_MUSCLES keys) so keyword-fallback
@@ -15240,7 +15276,7 @@ function bmStatusFor(mode, key, week){
   if(mode==='weekly'){
     const r = (week || bmWeek())[BM_TO_HM[key]];
     if(!r) return 'off';
-    return r.lvl ? BM_LVL[r.lvl] : r.sets > 0 ? 'counted' : 'off';
+    return r.lvl ? BM_LVL[r.lvl] : 'off';
   }
   if(mode==='recovery'){
     const d=bmTrainedDays(broad); if(d===Infinity) return 'off'; if(d<2) return 'red'; if(d<4) return 'yellow'; return 'green';
@@ -15265,7 +15301,7 @@ function bmViewerData(mode){
       broad: broad,
       status: bmStatusFor(mode, key, week),
       volume: row ? row.sets : 0,        // split-week sets: primary 1.0, secondary 0.5
-      level: row && row.lvl ? VZ_WORD[row.lvl] || row.lvl : '',
+      level: row && row.lvl ? BM_LVL_WORD[BM_LVL[row.lvl]] : '',
       daysSince: bmTrainedDays(broad),   // Infinity when never trained
       exercises: bmExercisesFor(key)
     };
@@ -15982,13 +16018,14 @@ function bwProjectionCardHTML(){
 
 /* ===================== 5. DELOAD DETECTION ===================== */
 function deloadCheck(){
+  if(restBreakNear()) return {severity:'clear', score:0, reasons:[]};
   const reasons=[]; let score=0;
   const mains=['Barbell Bench Press','Barbell Back Squat'];
   // Signals 1 and 2 read only sessions since the last deload ended. A stall or a run of grinders
   // from before it is what the deload was for; counting it afterwards had the forecast say "about
   // 1-2 weeks" the day his Oct 10-15 deload ended, on bench sessions from September, with his load
   // ratio at 0.19. Right after a deload these signals start empty and rebuild from new sessions.
-  const _since = lastDeloadEndKey();
+  const _since = lastBreakEndKey();
   const _after = function(d){ return !_since || d > _since; };
   // 1) main lift e1RM flat/declining over last 4 sessions
   mains.forEach(ex=>{
@@ -16008,7 +16045,7 @@ function deloadCheck(){
   //    passes 6 once and never resets, so from his seventh week on the score carried a permanent
   //    +1 whether or not he had just deloaded.
   const weeks=new Set(S.logs.filter(l=>!l.deload && _after(l.date)).map(l=>weekKeyOf(l.date)));
-  if(weeks.size>=6){ reasons.push(weeks.size+(_since ? ' training weeks since your last deload ('+fmtDate(_since)+')' : ' training weeks with no deload on record')); score+=1; }
+  if(weeks.size>=6){ reasons.push(weeks.size+(_since ? ' training weeks since your last deload or rest ('+fmtDate(_since)+')' : ' training weeks with no deload on record')); score+=1; }
   let severity = score>=4 ? 'recommend' : score>=2 ? 'watch' : 'clear';
   return {severity, score, reasons};
 }
@@ -16017,6 +16054,11 @@ function deloadCardHTML(){
     return '<div class="card" style="border-left:3px solid var(--violet)"><div class="chart-h" style="margin-bottom:4px">Fatigue check <span class="pill" style="border-color:var(--violet);color:var(--violet)">Deloading</span></div>'+
       '<p class="small">Deload week is active through '+fmtDate(deloadWindow().until)+'. Sessions this week are auto-lightened and excluded from your progression and trend charts.</p>'+
       '<div style="margin-top:10px"><button class="btn ghost sm" onclick="endDeloadWeek()">End deload early</button></div></div>';
+  }
+  const _rb = restBreakNear();
+  if(_rb){
+    return '<div class="card" style="border-left:3px solid var(--cyan)"><div class="chart-h" style="margin-bottom:4px">Fatigue check <span class="pill" style="border-color:var(--cyan-dim);color:var(--cyan)">Rest</span></div>'+
+      '<p class="small">'+esc(restBreakText(_rb))+'</p></div>';
   }
   // Deload alerts off: no Recommend or Watch until the date he picked, and the way back on.
   const _q = deloadQuietUntil();
@@ -17586,6 +17628,35 @@ function lastDeloadEndKey(){
   (S.logs||[]).forEach(function(l){ if(l && l.deload) take(l.date); });
   return best;
 }
+/* A rest segment on the plan stands in for a deload (his call, 2026-12-21: "have a full rest segment be a replacement of
+   a deload week"). While one of REST_AS_DELOAD_DAYS or more is on or close, nothing suggests a deload, and the deload
+   signals start again after it, as they do after a deload. A deload he starts himself, or a planned one, still runs. */
+const REST_AS_DELOAD_DAYS = 2, REST_NEAR_DAYS = 7;
+function restBreaks(){
+  try{
+    const a = mesoState().active;
+    return ((a && a.weeks) || []).filter(function(w){ return w && w.type === 'rest' && daysBetween(w.startKey, w.endKey) + 1 >= REST_AS_DELOAD_DAYS; });
+  }catch(e){ return []; }
+}
+/* The rest segment in force, or starting within `ahead` days; null otherwise. */
+function restBreakNear(ahead){
+  const t = todayKey(), lim = mesoAddDays(t, ahead === undefined ? REST_NEAR_DAYS : ahead);
+  return restBreaks().find(function(w){ return w.endKey >= t && w.startKey <= lim; }) || null;
+}
+function restBreakText(w){
+  return (w.startKey <= todayKey() ? 'A rest stretch is on through '+fmtDate(w.endKey) : 'A rest stretch starts '+fmtDate(w.startKey))+
+    '. It stands in for a deload, so none is suggested.';
+}
+/* The last day of the most recent deload OR rest segment: where the deload signals start counting from. */
+function lastBreakEndKey(){
+  const t = todayKey(); let best = lastDeloadEndKey();
+  restBreaks().forEach(function(w){
+    if(w.startKey > t) return;
+    const k = w.endKey <= t ? w.endKey : t;
+    if(!best || k > best) best = k;
+  });
+  return best;
+}
 function startDeloadWeek(untilOverride, startOverride){
   let until = untilOverride;
   // Six calendar days on, not six times 24 hours: started in the first hour of Nov 1 (DST ends), now + 144 h was
@@ -18371,7 +18442,7 @@ function investigateLift(nm){
     severity='orange'; title=nm+' trending down';
     findings.push('Mild decline over recent sessions \u2014 could be fatigue, sleep, or accumulated grinding.');
     // While deload alerts are off (deloadQuietUntil()) the flag offers the light reset instead.
-    if(hardPct!=null && hardPct>=40 && !deloadQuietUntil()){
+    if(hardPct!=null && hardPct>=40 && !deloadQuietUntil() && !restBreakNear()){
       fix={label:'Start deload week', desc:'High grind density plus a downward trend is the classic overreach signature. A deload week ('+'~60% loads) usually restores the trend within 1\u20132 weeks after.', type:'deload', payload:{}};
     } else {
       const baseW = invLastWorkingWeight(nm);
@@ -18393,7 +18464,7 @@ function investigateLift(nm){
     }
     severity='yellow'; title=nm+' flat';
     findings.push('No meaningful movement in either direction for '+Math.round(spanWks)+'+ weeks.');
-    if(hardPct!=null && hardPct>=50){
+    if(hardPct!=null && hardPct>=50 && !restBreakNear()){
       fix={label:'Start deload week', desc:'Flat trend with heavy grinding \u2014 recovery is likely the limiter. Deload, then push again.', type:'deload', payload:{}};
     } else {
       findings.push('Effort tags don\u2019t show excessive grinding \u2014 this may just need more food, sleep, or patience. No forced fix recommended; the progression engine will hold weight until reps climb.');
@@ -18528,6 +18599,7 @@ function invApplyFix(id){
   } else if(fx.type==='liftReset'){
     invState().overrides[fx.payload.name] = invResetRecord(fx.payload.w, fx.payload.days, 'Investigation');
   } else if(fx.type==='deload'){
+    if(restBreakNear()){ alert(restBreakText(restBreakNear())); return; }
     startDeloadWeek();
   } else if(fx.type==='addEx'){
     const dk = invLightestDayFor(fx.payload.group);
@@ -21156,7 +21228,7 @@ function mesoCoachContext(){
     if(w.type==='hyp')    s += '- Goal this block is volume and size. e1RM holding flat here is normal and NOT a problem.\n';
     if(w.type==='str')    s += '- Goal this block is absolute strength. e1RM should climb; accessories are intentionally trimmed.\n';
     if(w.type==='deload') s += '- Deload week: loads ~60%, well shy of failure. Do not push intensity.\n';
-    if(w.type==='rest')   s += '- Rest/travel week: nothing scheduled. Do not prescribe training.\n';
+    if(w.type==='rest')   s += '- Rest/travel week: nothing scheduled. Do not prescribe training. It stands in for a deload: do not suggest one.\n';
   }
   if(nd && ndIn!=null) s += '- Next deload: '+(ndIn===0?'this week':'in '+ndIn+' week'+(ndIn===1?'':'s'))+'.\n';
   const ms = (typeof mesoActiveSplit==='function') ? mesoActiveSplit() : null;
@@ -21887,13 +21959,14 @@ function fatigueIndex(endKey){
   const acute = anStrainBetween(mesoAddDays(e,-6), e);
   // Weekly windows ending the day before the acute one starts, so no day counts in both.
   const deloadDays = (S.logs || []).filter(function(l){ return l && l.deload; }).map(function(l){ return l.date; });
-  const weeks = [];
+  const weeks = [], rests = restBreaks();
   for(let i = 1; i <= FI_NORM_LOOKBACK && weeks.length < FI_NORM_WEEKS; i++){
     const b = mesoAddDays(e, -7*i), a = mesoAddDays(b, -6);
     if(deloadDays.some(function(d){ return d >= a && d <= b; })) continue;
+    if(rests.some(function(r){ return r.startKey <= b && r.endKey >= a; })) continue;
     weeks.push(anStrainBetween(a, b));
   }
-  if(weeks.length < FI_NORM_MIN) return {ok:false, reason:'Rebuilding your norm: it needs 2 recent training weeks with no deload in them.'};
+  if(weeks.length < FI_NORM_MIN) return {ok:false, reason:'Rebuilding your norm: it needs 2 recent training weeks with no deload or rest in them.'};
   const chronic = weeks.reduce(function(t, x){ return t + x; }, 0) / weeks.length;
   if(chronic < 4) return {ok:false, reason:'Needs about a month of logged training to establish your baseline.'};
   let ratio = acute/chronic;
@@ -21945,7 +22018,7 @@ function deloadQuietBtnHTML(){
            : '<button class="btn sm ghost" onclick="deloadQuietSet(true)">Quiet for 8 weeks</button>';
 }
 function fatigueSuggestsDeload(){
-  if(deloadQuietUntil()) return null;
+  if(deloadQuietUntil() || restBreakNear()) return null;
   const fi = fatigueIndex();
   if(!fi.ok || (fi.status!=='overreached' && !(fi.status==='high' && fi.lowDays>=2))) return null;
   if(deloadActive()) return null;
@@ -22819,8 +22892,8 @@ function pwProgramCheck(rows){
     if(rr.length >= 7 && under >= 3) bits.push(under+' of '+rr.length+' days 15+ under your usual recovery');
   }catch(e){}
   try{
-    const ld = lastDeloadEndKey();
-    if(ld && !deloadQuietUntil()){ const wk = Math.floor(daysBetween(ld, t) / 7); if(wk >= DELOAD_TYPICAL_WEEKS[0]) bits.push(wk+' weeks since the last deload'); }
+    const ld = lastBreakEndKey();
+    if(ld && !deloadQuietUntil() && !restBreakNear()){ const wk = Math.floor(daysBetween(ld, t) / 7); if(wk >= DELOAD_TYPICAL_WEEKS[0]) bits.push(wk+' weeks since the last deload or rest'); }
   }catch(e){}
   return bits.length ? 'Program check: '+bits.join('; ')+'. Likely factors, not proven.' : '';
 }
@@ -23336,9 +23409,9 @@ function pxMean(a){ const v = a.filter(function(x){ return typeof x === 'number'
    is present; it describes, and never brings a deload nearer on its own. */
 const DELOAD_TYPICAL_WEEKS = [8, 12];
 function deloadForecast(){
-  if(deloadActive()) return null;
+  if(deloadActive() || restBreakNear()) return null;
   const t = todayKey();
-  const since = lastDeloadEndKey();
+  const since = lastBreakEndKey();
   const weeksSince = since ? Math.floor((Date.parse(t) - Date.parse(since)) / (7*86400000)) : null;
   // Deload alerts off (deloadQuietUntil): no signal is read, so nothing can say "due". A planned meso
   // deload is still his plan and is still reported, so the Today tile and the bell can count down to it.
@@ -23590,7 +23663,8 @@ function intelSummary(){
   try{ const f = deloadForecast();
     if(f && f.quiet) L.push('Deload: '+deloadQuietAgentLine(f.until)+(f.weeksSince !== null ? ' Last deload ended '+f.weeksSince+' weeks ago.' : ''));
     else if(f) L.push('Deload forecast: '+f.text+(f.weeksSince !== null ? ' Last deload ended '+f.weeksSince+' weeks ago.' : ''));
-    else if(deloadActive()) L.push('Deload: in one now.'); }catch(e){}
+    else if(deloadActive()) L.push('Deload: in one now.');
+    else if(restBreakNear()) L.push('Deload: none. '+restBreakText(restBreakNear())+' Do not suggest one.'); }catch(e){}
   try{ const br = bulkRate(4);
     if(br) L.push('Bodyweight: '+sg(br.rate, 2)+' lb/wk over '+br.weeks+' weeks ('+bulkBand(br.rate)+'; lean-bulk band '+BULK_LO+'\u2013'+BULK_HI+'), now '+br.cur+' lb.'); }catch(e){}
   try{ const since = mesoAddDays(t, -14);
@@ -26936,7 +27010,7 @@ function wpFilterProposals(list, week){
   return (Array.isArray(list) ? list : []).filter(function(pr){
     const fx = pr && pr.fix;
     if(!fx || WP_FIXES.indexOf(fx.type) < 0) return false;
-    if(fx.type === 'deload') return !deloadActive() && !plannedDeload;
+    if(fx.type === 'deload') return !deloadActive() && !plannedDeload && !restBreakNear(AG_DELOAD_NEAR_DAYS);
     const nm = fx.payload && fx.payload.exercise ? (agResolveExName(fx.payload.exercise) || fx.payload.exercise) : '';
     if(invOverrideFor(nm)) return false;
     return !invActiveFlags().some(function(fl){ return fl.key === 'lift:'+nm; });
@@ -28022,6 +28096,8 @@ function agResetCeiling(name){
    a week while an experiment starts under it), and agRejectReason() names the rule that fired. */
 function agDeloadBlock(){
   if(deloadActive()) return 'a deload is already in force';
+  const _rb = restBreakNear(AG_DELOAD_NEAR_DAYS);
+  if(_rb) return 'a rest stretch '+(_rb.startKey <= todayKey() ? 'is on' : 'starts '+fmtDate(_rb.startKey))+', and it stands in for a deload';
   // His call (2026-10-21): the prompt says so, and this is the guarantee.
   const _dq = deloadQuietUntil();
   if(_dq) return 'he turned deload alerts off until '+fmtDate(_dq)+' (he can turn them back on, or start one himself, from the Fatigue card)';
@@ -31241,7 +31317,10 @@ function watchPts(r, endKey){
     const ws = (S.weights || []).filter(function(x){ return x && x.date >= a && x.date <= b && +x.lbs > 0; });
     return ws.length >= WATCH_BW_MIN ? Math.round(ws.reduce(function(s, x){ return s + (+x.lbs); }, 0) / ws.length * 10) / 10 : null;
   });
-  if(r.series === 'sessions') return weeks(function(a, b){ return (S.logs || []).filter(function(l){ return l && l.date >= a && l.date <= b; }).length; });
+  if(r.series === 'sessions') return weeks(function(a, b){
+    if(planDays(a, b).some(schedRestWeekOn)) return null;   // a rest week is not a low week
+    return (S.logs || []).filter(function(l){ return l && l.date >= a && l.date <= b; }).length;
+  });
   if(r.series === 'cals' || r.series === 'protein')
     return (S.nutrition || []).filter(function(n){ return inWin(n) && n.date < t && +n[r.series] > 0; }).sort(byDate).map(function(n){ return {date:n.date, v:+n[r.series]}; });
   const wf = {recovery:'recovery', sleep:'sleepHours'}[r.series];
@@ -31521,6 +31600,7 @@ function planVerdict(p, row, asOf){
       out.v = got >= need ? 'met' : !over ? 'open' : got >= Math.ceil(need * PLAN_PARTLY) ? 'partly' : 'missed';
     };
     if(c.type === 'sessions'){
+      if(planDays(from, to).some(schedRestWeekOn)){ out.v = 'held'; out.note = 'A rest week is in this window, so it is not judged.'; return out; }
       const days = {};
       (S.logs || []).forEach(function(l){ if(l && inWin(l.date)) days[l.date] = 1; });
       count(Object.keys(days).length, c.n);
@@ -33605,7 +33685,14 @@ function waProgress(key){
   // Expected by the end of YESTERDAY: today is not over, and its session may still be ahead of him. Counting today
   // as elapsed read "behind, ~1 by now" from the moment the arc went live -- 7:30 PM on day 1, a quarter of an
   // hour before his workout (found 2026-10-10). A session logged today still counts toward `sessions`.
-  const expected = Math.round(Math.max(0, days.elapsed - 1)/7 * (w.sessionTarget||WA_DEFAULT_SESSIONS));
+  // A rest week, a hold and a day he gave a reason for are not days the target runs on (2026-12-21).
+  let off = 0, rest = 0;
+  for(let i = 0; i < days.elapsed - 1; i++){
+    const d = mesoAddDays(w.start, i), rw = schedRestWeekOn(d);
+    if(rw) rest++;
+    if(rw || holdOn(d) || (ovOn('standards') && dayReasonFor('show', d))) off++;
+  }
+  const expected = Math.round(Math.max(0, days.elapsed - 1 - off)/7 * (w.sessionTarget||WA_DEFAULT_SESSIONS));
   /* Bodyweight goes through bulkRate()/bulkBand() and nothing else. There is ONE lb/wk rate in
      this app and one set of bands; a fifth would be a surface quoting a number the Bulk tab
      contradicts. */
@@ -33625,7 +33712,7 @@ function waProgress(key){
   // weekly averages, and a target he typed in must not vanish while that is true.
   return {phase:phase, start:w.start, end:w.end, days:days, sessions:sessions, bwTarget:w.bwTarget||null,
           sessionTarget:w.sessionTarget||WA_DEFAULT_SESSIONS, expected:expected,
-          onPace: sessions >= expected, bw:bw, goals:waGoals()};
+          onPace: sessions >= expected, restDays:rest, bw:bw, goals:waGoals()};
 }
 /* One line for the agent prompts, built the way mesoCoachContext() is: a pure string, no call. */
 function waContext(key){
@@ -33738,7 +33825,7 @@ function waCardHTML(key){
         '<div class="dt-s">of '+p.days.total+' \u2014 '+pct+'% in, '+p.days.left+' left</div></div>'+
       '<div class="dash-tile"><div class="dt-l">Sessions</div>'+
         '<div class="dt-v" style="color:'+(p.onPace?'var(--cyan)':'var(--warn)')+'">'+p.sessions+'</div>'+
-        '<div class="dt-s">'+(p.onPace?'on pace':'behind \u2014 ~'+p.expected+' by now')+'</div></div>'+
+        '<div class="dt-s">'+(p.onPace?'on pace':'behind \u2014 ~'+p.expected+' by now')+(p.restDays ? ' \u00b7 rest week not counted' : '')+'</div></div>'+
       '<div class="dash-tile"><div class="dt-l">Bodyweight</div>'+
         '<div class="dt-v">'+(p.bw?p.bw.cur:'\u2014')+'</div>'+
         '<div class="dt-s">'+(p.bw

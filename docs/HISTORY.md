@@ -4416,3 +4416,22 @@ Log's open row carries the same line, so the routine can be checked across sessi
 
 Tests: "V7: THE WARM-UP STEP AND THE GEAR LIST". 22 mutants, 21 red; the survivor was the switch-off guard in `gearDefaults()`,
 which `liftGear()`'s filter already covers. Measured at 393 and 320.
+
+**A rest week, three levels, his time on LIVE** (2026-12-21, `v7c`). His five notes.
+
+**The rest week.** `v6j` made `scheduledDayFor()` return REST inside a rest segment, so every reader of it was already right.
+The two he saw were the two that counted on their own: `consistencyScore()` used the weekday map (also wrong on the rotating
+cycle) and `waProgress()` used days elapsed / 7. The first fix emptied the verdict's sessions tile during a rest week; on screen
+that left strength alone to set the tier, so it now steps over rest days instead.
+
+**The deload.** His words: "Have a full rest segment be a replacement of a deload week", then "make it so it doesn't suggest a
+deload when a rest is active for a couple days". Two days was read from "a couple". The load norm change also moves today's
+call after a rest (a zero week no longer drags the norm down, so the first days back read less "overreached"). No engine replay
+was run: there was no copy of his state in this session, and it can only differ where a rest segment exists.
+
+**0 sets, three different words.** Intended (scheduled sets count), but the row gave no sign of it: now both numbers show.
+
+**"I do not see the set workout time."** Read as the fit to his minutes, which lived only inside a running session, under the
+active lift and behind the warm-up step. Not the clock time in the Fuel Planner; unconfirmed when built.
+
+Tests: "V7: A REST WEEK IS NOT A MISS OR A DELOAD DUE". 18 mutants, all red.

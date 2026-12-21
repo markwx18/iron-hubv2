@@ -4533,7 +4533,7 @@ setTimeout(async () => {
     ok('fallback still draws the posterior muscle groups',
        w.document.querySelectorAll('#bmback-progress .bm-mgrp').length >= 8);
     ok('fallback keeps all four modes', sec.querySelectorAll('.bm-modes button').length === 4);
-    ok('fallback keeps the legend', sec.querySelectorAll('.bm-legend .bm-sw').length === 7);
+    ok('fallback keeps the legend', sec.querySelectorAll('.bm-legend .bm-sw').length === 4);
     ok('fallback marks state as 2D so mode switches use the SVG path',
        ev('bmState.progress.three') === false);
 
@@ -22697,14 +22697,14 @@ setTimeout(async () => {
     const old = [log(60, [['Leg Press', 1]])];
     set([], old); ev("scheduledDayFor = function(){ return 'D1'; }; window.__hzSp = S.split; S.split = {D1:{name:'t', exercises:[{name:'Cable Fly', sets:12}]}};");
     let due = row('Chest');
-    ok('planned: a muscle today still covers reads on track, not untouched', due.sets === 0 && due.planned === 12 && due.lvl === 'due' && due.why[0] === '12 more planned' && /hm-l due">on track</.test(ev('heatmapHTML()')), q(due));
+    ok('planned: a muscle today still covers reads on track, not untouched', due.sets === 0 && due.planned === 12 && due.lvl === 'due' && /0 <small>done · 12 to come<\/small>[\s\S]*?hm-l due">on track</.test(ev('heatmapHTML()')), q(due));
     ev("S.split.D1.exercises[0].sets = 3;"); ok('planned: not enough to reach the zone, so it says where the week will end', row('Chest').lvl === 'minimal', q(row('Chest')));
     set([log(0, [['Cable Row', 3]])], old); ok('planned: once today is logged nothing more is coming from it', row('Chest').planned === 0 && row('Chest').lvl === 'untouched');
     set([], old); ev("S.split.D1.exercises[0].sets = 12;");
-    ok('muscle map: the same number, level and words as the heatmap', (() => { const c = J("bmViewerData('weekly')").find(x => x.key === 'chest'); return c.volume === 0 && c.status === 'due' && c.level === 'on track'; })());
+    ok('muscle map: the same number as the heatmap, its level in one of three words', (() => { const c = J("bmViewerData('weekly')").find(x => x.key === 'chest'); return c.volume === 0 && c.status === 'zone' && c.level === 'on target'; })());
     set([log(2, [['Cable Fly', 13], ['Seated Calve Raises', 8], ['Dumbbell Shrug', 3]])], []);
-    ok('muscle map: calves and traps are their own, not quads and back', (() => { const v = J("bmViewerData('weekly')"), g = k => v.find(x => x.key === k); return g('calves').volume === 8 && g('quads').volume === 0 && g('traps').volume === 3 && g('traps').status === 'counted' && g('lats').volume === 0; })(), q(J("bmViewerData('weekly')").map(x => [x.key, x.volume, x.status])));
-    ok('muscle map: the legend follows the mode', /Ideal/.test(ev("bmLegendHTML('weekly')")) && /Climbing/.test(ev("bmLegendHTML('progress')")) && !/Progressing/.test(ev("bmLegendHTML('weekly')")));
+    ok('muscle map: calves and traps are their own, not quads and back', (() => { const v = J("bmViewerData('weekly')"), g = k => v.find(x => x.key === k); return g('calves').volume === 8 && g('quads').volume === 0 && g('traps').volume === 3 && g('traps').status === 'off' && g('lats').volume === 0; })(), q(J("bmViewerData('weekly')").map(x => [x.key, x.volume, x.status])));
+    ok('muscle map: the legend follows the mode', /On target/.test(ev("bmLegendHTML('weekly')")) && /Climbing/.test(ev("bmLegendHTML('progress')")) && !/Progressing/.test(ev("bmLegendHTML('weekly')")));
     ev("S.split = window.__hzSp; delete window.__hzSp; scheduledDayFor = function(){ return 'REST'; };");
 
     // --- the zone ---
@@ -23679,6 +23679,114 @@ setTimeout(async () => {
   } finally {
     ev("try{ var g = window.__wm; mesoState = g.ms; mesoActiveStrBlockId = g.mb; currentDayKey = g.cd; todayKey = g.tk; S = JSON.parse(g.S); live = g.live; clearLiveDraft(); warmEd = null; }catch(e){}");
     warmStepOff();
+  }
+
+  /* ===== V7: A REST WEEK IS NOT A MISS OR A DELOAD DUE; THREE LEVELS ON THE MODEL; HIS TIME ON LIVE (v7c) ===== */
+  try {
+    ev("window.__rw = {S: JSON.stringify(S), tk: todayKey, cd: currentDayKey, live: live, fi: fatigueIndex}; todayKey = function(){ return '2027-02-17'; }; currentDayKey = function(){ return 'D1'; }; live = null;");
+    const J = (x) => JSON.parse(ev('JSON.stringify(' + x + ')'));
+    // Trains Monday to Friday on the weekday map, from Jan 4 to Feb 7; then a rest segment Feb 8 to 17 (today).
+    ev("S.scheduleMode = 'dow'; S.schedule = {1:'D1',2:'D2',3:'D3',4:'D4',5:'D5',6:'REST',0:'REST'}; S.schedTemp = []; S.holds = []; S.dayReasons = []; S.deload = null; S.deloadQuiet = null; S.fatigueDismissed = null; S.readiness = []; S.practice = [];" +
+       "S.logs = []; for(var i = 0; i < 42; i++){ var d = mesoAddDays('2026-12-28', i), w = new Date(d+'T12:00:00').getDay(); if(w === 0 || w === 6) continue; var n = [3,4,3,5,4][i % 5]; var sets = []; for(var k = 0; k < n; k++) sets.push({w:185 + (i % 3) * 5, r:6, e:'solid', ef:60});" +
+       " S.logs.push({id:'rw'+i, date:d, day:'D'+w, entries:[{exercise:'Barbell Bench Press', sets:sets}]}); }");
+    const plan = (from, to) => ev("S.meso = {active:{startKey:'2027-01-04', weeks:[{type:'rest', blockId:'r', n:1, startKey:'" + from + "', endKey:'" + to + "', days:1}], splits:{}}};");
+    ev('S.meso = {active:null};');
+    const bare = J('consistencyScore()');
+    ok('rest: control, without a rest segment the empty week reads as missed', bare.available && bare.distinctDays === 0 && bare.expectedPerWeek === 5 && /inactive/.test(bare.note), JSON.stringify(bare));
+    plan('2027-02-08', '2027-02-17');
+    const rw = J('consistencyScore()');
+    ok('rest: a rest week is stepped over, so the week before it is what is judged', rw.available && rw.distinctDays === 5 && rw.expectedPerWeek === 5 && /rest week left out/.test(rw.note), JSON.stringify(rw));
+    ok('rest: the verdict card says so', /rest week left out/.test(ev('progressStatusCardHTML()')));
+    plan('2027-02-13', '2027-02-17');
+    const part = J('consistencyScore()');
+    ok('rest: days before the rest are still judged, misses and all', part.expectedPerWeek === 5 && part.distinctDays === 0, JSON.stringify(part));
+    ev("S.logs.push({id:'rwx', date:'2027-02-12', day:'D5', entries:[]});");
+    ok('rest: and a session in them counts', J('consistencyScore()').distinctDays === 1);
+    ev('S.logs.pop();');
+
+    // Winter Arc
+    ev("S.winterArc = {start:'2027-01-04', end:'2027-04-01', sessionTarget:5, bwTarget:null, custom:true};");
+    ev('S.meso = {active:null};');
+    const waBare = J("waProgress('2027-02-17')");
+    plan('2027-02-08', '2027-02-17');
+    const waRest = J("waProgress('2027-02-17')");
+    ok('rest: the arc does not expect sessions for the rest days', waBare.expected === Math.round(44 / 7 * 5) && waRest.expected === Math.round(35 / 7 * 5), waBare.expected + ', ' + waRest.expected);
+    ok('rest: the arc card is on pace and says the rest is not counted', waRest.onPace === true && /rest week not counted/.test(ev("waCardHTML('2027-02-17')")));
+    ev("S.holds = [{id:'h1', kind:'sick', gym:'none', from:'2027-01-11', to:'2027-01-17', at:1, t:1}];");
+    ok('rest: nor for held days', J("waProgress('2027-02-17')").expected === Math.round(28 / 7 * 5), String(J("waProgress('2027-02-17')").expected) + ' ' + ev('JSON.stringify(holdBlocks())'));
+    ev('S.holds = [];');
+
+    // a rest stretch stands in for a deload
+    ev("fatigueIndex = function(){ return {ok:true, status:'overreached', ratio:1.7, lowDays:0, acute:30, chronic:18}; };");
+    ev('S.meso = {active:null};');
+    ok('deload: control, an overreached week suggests one', ev('fatigueSuggestsDeload() !== null') && ev('agDeloadBlock()') === '');
+    plan('2027-02-15', '2027-02-21');
+    ok('deload: nothing is suggested while a rest is on', ev('fatigueSuggestsDeload()') === null && ev('deloadForecast()') === null && ev('deloadCheck().severity') === 'clear' && ev('fatigueBannerHTML()') === '');
+    ok('deload: the fatigue card says why', /stands in for a deload/.test(ev('deloadCardHTML()')));
+    ok('deload: an agent is refused one, with the reason', /rest stretch is on/.test(ev('agDeloadBlock()')));
+    ok('deload: the week plan cannot propose one', J("wpFilterProposals([{fix:{type:'deload', payload:{}}}], '2027-03-08')").length === 0);
+    plan('2027-02-17', '2027-02-17');
+    ok('deload: a single rest day is not a stretch', ev('restBreakNear()') === null && ev('fatigueSuggestsDeload() !== null'));
+    plan('2027-02-17', '2027-02-18');
+    ok('deload: two days are', ev('restBreakNear() !== null') && ev('fatigueSuggestsDeload()') === null);
+    plan('2027-02-20', '2027-02-24');
+    ok('deload: with a rest a few days off, the fatigue check lists no signal', J('deloadCheck()').reasons.length === 0, JSON.stringify(J('deloadCheck()')));
+    plan('2027-02-27', '2027-03-05');   // 10 days out
+    ok('deload: a rest further off than a week leaves the screens alone, and still stops an agent', ev('fatigueSuggestsDeload() !== null') && /rest stretch starts/.test(ev('agDeloadBlock()')));
+    plan('2027-02-08', '2027-02-12');
+    ok('deload: afterwards the signals start again from the rest', ev('lastDeloadEndKey()') === null && ev('lastBreakEndKey()') === '2027-02-12');
+    ok('deload: and weeks of training before it are not counted', !J('deloadCheck()').reasons.some(function (r) { return /training weeks/.test(r); }), JSON.stringify(J('deloadCheck()')));
+    ev('S.meso = {active:null};');
+    ok('deload: control, without the rest those weeks count', J('deloadCheck()').reasons.some(function (r) { return /training weeks with no deload/.test(r); }));
+
+    // the load norm
+    ev('fatigueIndex = window.__rw.fi;');
+    ev('S.meso = {active:null};');
+    const fiBare = J("fatigueIndex('2027-02-21')");
+    plan('2027-02-08', '2027-02-14');
+    const fiRest = J("fatigueIndex('2027-02-21')");
+    ok('load: a rest week is not part of his usual week', fiRest.ok && fiBare.ok && fiRest.chronic > fiBare.chronic, JSON.stringify([fiBare, fiRest]));
+
+    // sessions a week: the watch and the Plan of Record
+    plan('2027-02-08', '2027-02-10');
+    const pts = J("watchPts({series:'sessions', day:'2027-01-25'}, '2027-02-17')").map(function (p) { return p.date; });
+    ok('watch: a week with rest in it is not read as a low week', pts.join() === '2027-01-31,2027-02-07', pts.join());
+    const pv = J("planVerdict({standard:'show', check:{type:'sessions', n:5}, byDate:'2027-02-14'}, {week:'2027-02-08'}, '2027-02-17')");
+    ok('plan: a sessions target over a rest week is held, not missed', pv.v === 'held', JSON.stringify(pv));
+
+    // the muscle model shows three levels
+    ok('model: the six levels fall in three', J('VZ_LEVELS.map(function(l){ return BM_LVL[l]; })').join() === 'yellow,yellow,yellow,zone,zone,red,red');
+    ok('model: the legend is the three and not-judged', J('BM_LEGEND_WEEK.map(function(x){ return x[1]; })').join() === 'Under,On target,Above,Not judged');
+    ev('S.meso = {active:null};');
+    const words = J("bmViewerData('weekly').map(function(x){ return x.level; }).filter(Boolean)");
+    ok('model: a tap names one of the three', words.length > 0 && words.every(function (x) { return ['under', 'on target', 'above'].indexOf(x) >= 0; }), words.join());
+
+    // the rows at 0 sets
+    ev("window.__rwVz = volZones; volZones = function(){ var row = function(g, sets, planned, lvl){ return {g:g, sets:sets, planned:planned, lo:7, hi:11, lvl:lvl, why:[]}; }; return {win:{from:'2027-02-15', to:'2027-02-21', rest:false, kind:'split'}, judged:true, note:'', rec:{}, usualOf:0, counted:[], rows:[row('Back',0,20,'due'), row('Forearms',0,1.5,'minimal'), row('Abs',0,6,'low'), row('Calves',2,0,'low')]}; };");
+    const hm = ev('heatmapHTML()');
+    ev('volZones = window.__rwVz;');
+    ok('rows: at 0 sets the plan is on track or short, and says what is to come', /0 <small>done · 20 to come<\/small>[\s\S]*?>on track</.test(hm) && (hm.match(/>plan short</g) || []).length === 2, hm.slice(0, 600));
+    ok('rows: with nothing to come the level keeps its word', /2 <small>sets<\/small>[\s\S]*?>low</.test(hm));
+
+    // his time, picked on LIVE before he starts
+    ev("S.logs = S.logs.filter(function(l){ return l.date !== '2027-02-17'; }); S.meso = {active:null}; S.readySkipDate = '2027-02-17';" +
+       "S.split = {D1:{name:'Push', exercises:[{name:'Barbell Bench Press'},{name:'Incline Dumbbell Press'},{name:'Lateral Raise'},{name:'Tricep Pushdown'},{name:'Chest Fly Machine'},{name:'Overhead Tricep Extension'}]}}; _livePick = null; live = null; clearLiveDraft();");
+    ok('time: LIVE offers it before the session starts', /Workout time/.test(ev('liveBriefHTML()')) && /30 min/.test(ev('liveBriefHTML()')));
+    ev('livePickTime(20);');
+    ok('time: the choice shows, and nothing has started', ev('live === null') && ev('livePickedMins()') === 20 && /fitted to 20 min/.test(ev('liveBriefHTML()')));
+    ev('livePickTime(33);');
+    ok('time: a number that is not on the list is Full', ev('livePickedMins()') === 0);
+    ev("livePickTime(20); _startLiveNow('D1');");
+    const q = J("(live.quick || []).filter(function(x){ return x.k === 'short'; })");
+    ok('time: the session starts fitted to it', q.length === 1 && q[0].fit === 20 && ev('livePickedMins()') === 0, JSON.stringify(q));
+    ev('liveShortOnTime();');
+    ok('time: one tap puts it all back', J("(live.quick || []).filter(function(x){ return x.k === 'short'; })").length === 0 && ev('live.exercises.length') === 6);
+    ev("live = null; clearLiveDraft(); _startLiveNow('D1');");
+    ok('time: it is used once', J("(live.quick || []).filter(function(x){ return x.k === 'short'; })").length === 0);
+  } catch (e) {
+    ok('V7 rest week section', false, e.stack);
+  } finally {
+    ev("try{ var g = window.__rw; fatigueIndex = g.fi; currentDayKey = g.cd; todayKey = g.tk; S = JSON.parse(g.S); live = g.live; clearLiveDraft(); _livePick = null; }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
