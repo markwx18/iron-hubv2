@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-21-v7c">
+<meta name="ironhub-build" content="2026-12-21-v7d">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2389,12 +2389,9 @@
   .rt-over{margin-top:8px; font-size:13px; line-height:1.4; color:var(--muted); text-align:center;}
   .lv-quick{display:flex; flex-wrap:wrap; gap:7px; margin:12px 16px 4px;}
   .lv-fit{margin:4px 16px 14px; line-height:1.45;}
-  .lv-time{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0 0;}
-  .lv-time>.small{grid-column:1/-1; color:var(--muted);}
-  .lv-time .lv-chip{padding:8px 0; white-space:nowrap;}
-  .lv-time+.lv-fit{margin:8px 0 0;}
-  .lv-fit-c{align-items:center; margin-bottom:14px; padding-top:10px; border-top:1px solid var(--line);}
-  .lv-fit-c>.small{flex:1 0 100%;}
+  .lv-when{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; color:var(--muted); font-size:13px;}
+  .lv-when{white-space:nowrap;}
+  .lv-when input{width:auto; min-width:130px; min-height:40px; flex:none; margin:0; padding:8px 12px; border:1px solid var(--line2); border-radius:12px; background:var(--panel2); color:var(--text); color-scheme:dark; font:inherit; font-size:16px;}
   .lv-chip{min-height:40px; padding:8px 13px; border:none; border-radius:12px; background:var(--panel2); color:var(--text);
     font-size:13px; font-weight:600; cursor:pointer;}
   .lv-chip.on{background:color-mix(in srgb, var(--warn) 18%, transparent); color:var(--warn);}
@@ -12982,7 +12979,14 @@ function welcomeHTML(){
   const homeToggle = '<button class="btn ghost sm" style="margin-top:8px'+(homeOn?';color:var(--good);border-color:var(--good);font-weight:800':'')+'" onclick="toggleHomeToday()" title="Substitutes/skips per exercise from the split editor, rounds weights to your home dumbbells/kettlebells, and keeps Investigation from misreading a lighter session as a decline.">'+
     (homeOn?'✓ Training at home today':'Train at home today')+'</button>';
   return '<div class="welcome"><div class="greet">'+greetWord()+', <span class="accent">'+esc(name)+'</span></div>'+
-    '<div class="submsg">'+sub+'</div>'+coachPlanBannerHTML()+'<div class="wcta">'+cta+'</div>'+homeToggle+'</div>';
+    '<div class="submsg">'+sub+'</div>'+coachPlanBannerHTML()+'<div class="wcta">'+cta+'</div>'+homeToggle+liveWhenHTML()+'</div>';
+}
+/* The time of day he trains, seen and set where he starts a session (his report, 2026-12-21: it was only in the Fuel
+   Planner). It is the same setting and the same writer, so fuel timing and the calendar follow it. The write never
+   repaints LIVE: iOS fires change while the picker is still open. */
+function liveWhenHTML(){
+  fuelInit();
+  return '<label class="lv-when">Workout time<input type="time" id="liveWorkTime" value="'+esc(S.fuel.workoutTime || '')+'" onchange="setFuelWorkoutTime(this.value)"></label>';
 }
 
 /* ===================== LIVE SESSION ENGINE ===================== */
@@ -13276,10 +13280,7 @@ function _startLiveNow(dk){
   liveActiveIdx = 0;
   if(warmApplies()) live.warm = {at:live.startedAt, key:warmKeyFor(dk), off:{}, tick:{}, end:null};
   saveLiveDraft();
-  const _mins = livePickedMins();
-  _livePick = null;
   renderLive();
-  if(_mins) liveFit(_mins);
 }
 /* Which lift an all-out day leaves out: the last accessory he has not started. Never a compound, never a
    deload, 1RM test or swapped-in lift, and never a session cut below 3 lifts. -1 when there is none. */
@@ -13781,22 +13782,7 @@ function liveBriefHTML(){
       return '<div class="lv-brief-l"><span>'+esc(l.name)+'</span><b>'+(l.w ? l.w+' × '+l.lo+'–'+l.hi : '')+'</b></div>';
     }).join('')+
     (pw ? '<p class="small lv-prw-line">'+SUM_TROPHY+' PR watch · '+esc(pw.txt)+'</p>' : '')+
-    '<p class="small" style="color:var(--muted)">'+shape.lifts+' lifts · '+shape.sets+' sets'+(shape.mins ? ' · about '+shape.mins+' min' : '')+'</p>'+
-    liveTimeHTML()+'</div>';
-}
-/* How long he has, picked before Start (his report, 2026-12-21: the control was only inside a running session, under the
-   lift). It only remembers the choice; _startLiveNow() hands it to liveFit(), the same fit as "Short on time", with the
-   same one-tap undo. It lasts the day and is used once. */
-let _livePick = null;   // {day, mins}: module-scoped, so the 30 s repaint keeps it
-function livePickedMins(){ return _livePick && _livePick.day === todayKey() ? _livePick.mins : 0; }
-function livePickTime(m){ _livePick = FIT_MINS.indexOf(m) >= 0 ? {day:todayKey(), mins:m} : null; renderLive(); }
-function liveTimeHTML(){
-  const on = livePickedMins();
-  return '<div class="lv-quick lv-time" role="group" aria-label="Workout time"><span class="small">Workout time</span>'+
-    [0].concat(FIT_MINS).map(function(m){
-      return '<button type="button" class="lv-chip'+(on === m ? ' on' : '')+'" aria-pressed="'+(on === m)+'" onclick="livePickTime('+m+')">'+(m ? m+' min' : 'Full')+'</button>';
-    }).join('')+'</div>'+
-    (on ? '<p class="small lv-fit">The session is fitted to '+on+' min of lifting when you start. One tap undoes it.</p>' : '');
+    '<p class="small" style="color:var(--muted)">'+shape.lifts+' lifts · '+shape.sets+' sets'+(shape.mins ? ' · about '+shape.mins+' min' : '')+'</p></div>';
 }
 /* One segment per planned set, a gap between lifts: done, the one he is on, still to do, and planned
    sets a finished lift never got (dimmed, so a short session is visible as one). */

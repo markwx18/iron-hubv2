@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6358 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6356 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -922,8 +922,8 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   sessions watch or plan check over a rest week is not judged.
 - **The muscle map shows three levels** (`BM_LVL`, `BM_LVL_WORD`): under, on target, above; grey is not judged. The heatmap
   rows keep the six; with sets still to come a row under its zone reads "on track" or "plan short".
-- **LIVE's "Workout time" chips** (`liveTimeHTML()`) only remember a choice (`_livePick`, today, used once); `_startLiveNow()`
-  hands it to `liveFit()`. It is the same fit and the same undo as "Short on time", never a second one.
+- **"Workout time" on LIVE is the time of day he trains** (`liveWhenHTML()`, `v7d`), not minutes: the Fuel Planner's own
+  setting and writer (`setFuelWorkoutTime()`), on the start screen's welcome card. Its change never repaints LIVE.
 
 ## V6 (started 2026-12-13)
 

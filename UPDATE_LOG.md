@@ -808,4 +808,4 @@ This costs less: about half the nightly calls, and fewer briefs.
 - A rest on the plan of **2 days or more now replaces a deload**: nothing suggests one while it’s on or coming up within a week, and the deload signals start fresh after it.
 - The **muscle model** shows three colors: under, on target, above (grey is not judged). The list below it still has the full detail.
 - Heatmap rows now show **done and still to come**, so a 0-set muscle reads “on track” or “plan short” based on what’s scheduled.
-- On Live, pick your **workout time** (20, 30, 45 or 60 min) before you start and the session is fitted to it.
+- Live’s start screen now shows your **workout time** (the time of day you train), and you can change it there.

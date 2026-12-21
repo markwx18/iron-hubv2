@@ -23768,21 +23768,18 @@ setTimeout(async () => {
     ok('rows: at 0 sets the plan is on track or short, and says what is to come', /0 <small>done · 20 to come<\/small>[\s\S]*?>on track</.test(hm) && (hm.match(/>plan short</g) || []).length === 2, hm.slice(0, 600));
     ok('rows: with nothing to come the level keeps its word', /2 <small>sets<\/small>[\s\S]*?>low</.test(hm));
 
-    // his time, picked on LIVE before he starts
-    ev("S.logs = S.logs.filter(function(l){ return l.date !== '2027-02-17'; }); S.meso = {active:null}; S.readySkipDate = '2027-02-17';" +
-       "S.split = {D1:{name:'Push', exercises:[{name:'Barbell Bench Press'},{name:'Incline Dumbbell Press'},{name:'Lateral Raise'},{name:'Tricep Pushdown'},{name:'Chest Fly Machine'},{name:'Overhead Tricep Extension'}]}}; _livePick = null; live = null; clearLiveDraft();");
-    ok('time: LIVE offers it before the session starts', /Workout time/.test(ev('liveBriefHTML()')) && /30 min/.test(ev('liveBriefHTML()')));
-    ev('livePickTime(20);');
-    ok('time: the choice shows, and nothing has started', ev('live === null') && ev('livePickedMins()') === 20 && /fitted to 20 min/.test(ev('liveBriefHTML()')));
-    ev('livePickTime(33);');
-    ok('time: a number that is not on the list is Full', ev('livePickedMins()') === 0);
-    ev("livePickTime(20); _startLiveNow('D1');");
-    const q = J("(live.quick || []).filter(function(x){ return x.k === 'short'; })");
-    ok('time: the session starts fitted to it', q.length === 1 && q[0].fit === 20 && ev('livePickedMins()') === 0, JSON.stringify(q));
-    ev('liveShortOnTime();');
-    ok('time: one tap puts it all back', J("(live.quick || []).filter(function(x){ return x.k === 'short'; })").length === 0 && ev('live.exercises.length') === 6);
-    ev("live = null; clearLiveDraft(); _startLiveNow('D1');");
-    ok('time: it is used once', J("(live.quick || []).filter(function(x){ return x.k === 'short'; })").length === 0);
+    // the time of day he trains, on the LIVE start screen
+    ev("live = null; clearLiveDraft(); S.fuel = S.fuel || {}; S.fuel.workoutTime = '17:30'; renderLive();");
+    const inp = () => w.document.querySelector('#liveBody #liveWorkTime');
+    ok('when: LIVE shows the time he set', !!inp() && inp().value === '17:30' && /Workout time/.test(inp().parentNode.textContent));
+    ev("window.__rwAt = S.meta && S.meta.changedAt; window.__rwN = 0; window.__rwSv = save; save = function(){ window.__rwN++; };");
+    const node = inp(); node.value = '06:15'; node.onchange();
+    ok('when: setting it there is the Fuel Planner setting, saved', ev('S.fuel.workoutTime') === '06:15' && ev('window.__rwN') === 1);
+    ok('when: and LIVE is not repainted under the picker', inp() === node);
+    ev('save = window.__rwSv;');
+    ev("currentDayKey = function(){ return 'REST'; }; renderLive();");
+    ok('when: it is there on a rest day too', !!inp() && inp().value === '06:15');
+    ev("currentDayKey = function(){ return 'D1'; };");
   } catch (e) {
     ok('V7 rest week section', false, e.stack);
   } finally {

@@ -4435,3 +4435,6 @@ was run: there was no copy of his state in this session, and it can only differ 
 active lift and behind the warm-up step. Not the clock time in the Fuel Planner; unconfirmed when built.
 
 Tests: "V7: A REST WEEK IS NOT A MISS OR A DELOAD DUE". 18 mutants, all red.
+
+He meant the time of day ("Time of day I train"). `v7d` removed the minutes chips built on the wrong reading and put the Fuel
+Planner's time on the LIVE start screen. "Short on time" inside a session is unchanged.
