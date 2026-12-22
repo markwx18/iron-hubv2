@@ -4442,3 +4442,29 @@ Planner's time on the LIVE start screen. "Short on time" inside a session is unc
 **No timer on the warm-up** (`v7e`, 2026-12-21). He asked for it: "I don't want it to feel rushed. All else can stay the same."
 The countdown, the stopwatch link and the minutes setting went. `warmup.sec` is still saved (check-in to "Start lifting") and shown
 afterwards. A stored `S.warmup.days[k].mins` is ignored.
+
+### V7: the rate over finished weeks, requests that leave, folds that close (2026-12-21, `v7f`)
+
+**The rate over finished weeks.** `bulkRate()` fitted a line through Monday-week averages and counted the unfinished week.
+On a Monday one weigh-in was a whole point, a day after the last one, and ECHO read +1.17 lb/wk on 2026-12-21. The plan is
+`IRON_HUB_BULK_RATE_FIX.md`: finished weeks only, 4 weigh-ins to count, "through <Sunday>" wherever shown, and ECHO given the
+14-day daily trend as an early signal that is never grounds alone for a calorie change (an instruction to the model, not a
+check in code; a calorie change still needs his tap). Its replay over 120 days: average day-to-day move 0.101 to 0.038 lb/wk,
+band changes 29 to 11; the price is a lag of up to a week.
+- The Standards' `STD_BW_MIN_WEIGHS` rose from 3 to 4 with it. Left at 3, a three-weigh-in week would have been judged on
+  an older week's rate. The plan's suggested weigh-ins priority is 4 for the same reason. `WATCH_BW_MIN` stays 3 (a weekly
+  average, not a rate). His weigh-ins are 6 or 7 a week, so only the first week of data is thin.
+- Investigation read a missing rate as 0, which is "flat" and offers +250 cal. It now says there is not enough to judge.
+- The chart's range summary ends where the headline does when the range reaches the latest weigh-in.
+- Not changed: `anBulkQuality()` and the calorie-change event line fit their own windows and still include the unfinished week.
+
+**Requests that stayed on screen.** `orgHubRepaint()` skipped a view that held focus. On a desktop a tapped button keeps it,
+so Approve applied and the card stayed until the 30 s repaint, and further taps returned early. Reproduced in Chrome on his
+Dec 17 backup. Now only a focused input holds it back; `agApprove()` / `agReject()` also repaint Today (with Organization off
+nothing did) and draw a stale card away.
+
+**Folds that could not close.** `.sub.open .sub-body` matched every fold inside an open one, so Today's fuel timing, inside
+"Details & raw data", could not be closed. Child selectors.
+
+Tests: "THE BODYWEIGHT RATE OVER FINISHED WEEKS, REQUESTS THAT LEAVE ON THE FIRST TAP, FOLDS THAT CLOSE". 12 mutants, all red.
+Older fixtures with fewer than 4 weigh-ins a week are filled out by `__full()`, which keeps each week's average.

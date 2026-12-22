@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6354 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6377 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -393,6 +393,9 @@ Each has an entry in HISTORY.md under the same bold phrase.
 
 **One source for each number**
 - **One bodyweight rate, and one set of bands**: `bulkRate()` / `bulkBand()`. Do not add a fifth.
+- **The rate is fitted over finished Monday-Sunday weeks with `BW_MIN_WEIGHS` (4) weigh-ins** (`bwRateWeeks()`, 2026-12-21),
+  and is shown with the Sunday it runs to (`bwThrough()`). `cur` is still the newest weekly average. **No rate is never a
+  rate of 0.** `bwEarlyLine()` (the last 14 daily weigh-ins) goes to ECHO only, labelled, never to a card or a verdict.
 - **One intake target, and nothing hardcodes it**: `calTarget()` / `proTarget()`, judged only by
   `nutTierCal()` / `nutTierPro()`.
 - **The plateau watch is on the device, free, never stored, and ONE result**: `plateauRisk()`.
@@ -461,6 +464,9 @@ below): the same token names with other values, scoped under `html[data-look="gu
 - **Card open-state must not live on the DOM node.** The active tab is regenerated every 30 s.
   Open state, drafts and filters are module-scoped; a remembered fold is `subSection(…, {pref})`.
 - **A fold must never hide a failure.** A failure state shows in the folded summary too.
+- **Folds nest, so fold CSS uses child selectors** (`.sub.open > .sub-body`). A descendant selector holds inner folds open.
+- **Only a focused input holds back a repaint**, never a focused button: an answered request must leave on the first tap
+  (`agDecidedRepaint()`, `orgHubRepaint()`).
 - **Mobile is the primary target.** iPhone, one-handed, mid-set. Check 393px and 320px.
 - **Charts go through the chart kit**, drawn at the width they are shown at (`ckW()`). Marks come
   only from real events (`ckEventMarks()`), never from a model.

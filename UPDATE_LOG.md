@@ -810,3 +810,13 @@ This costs less: about half the nightly calls, and fewer briefs.
 - Heatmap rows now show **done and still to come**, so a 0-set muscle reads “on track” or “plan short” based on what’s scheduled.
 - Live’s start screen now shows your **workout time** (the time of day you train), and you can change it there.
 - The warm-up screen no longer has a **timer**.
+
+---
+
+## A steadier bodyweight rate, and buttons that answer (Dec 21)
+
+- The **bodyweight rate** now uses only **finished Monday–Sunday weeks with at least 4 weigh-ins**, so one heavy Monday morning no longer swings it. It says **"through Dec 20"** so you know how far it runs. It can lag by up to a week.
+- A week needs **4 weigh-ins** (it was 3) before the Bulk pace Standard or your plan judges it.
+- **ECHO** also sees your last 14 days of daily weigh-ins, marked as an early signal that isn’t reason enough on its own to change calories.
+- **Approve and Reject** clear the request on the first tap.
+- Folds inside folds close again, including **fuel timing on Today**.

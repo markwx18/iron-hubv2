@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-21-v7e">
+<meta name="ironhub-build" content="2026-12-21-v7f">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -500,9 +500,11 @@
   .sub{margin:12px 0; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:var(--panel);}
   .sub-head{padding:12px 14px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; font-family:var(--disp); font-weight:600; font-size:15px; letter-spacing:.04em; text-transform:uppercase; color:var(--text);}
   .sub-head .chev{transition:transform .2s; color:var(--muted); font-size:13px;}
-  .sub.open .sub-head .chev{transform:rotate(180deg);}
+  /* Child selectors on purpose: folds nest, and a descendant selector held every inner fold open (and its chevron
+     turned) for as long as the outer one was, so Today's fuel timing could not be closed. */
+  .sub.open > .sub-head .chev{transform:rotate(180deg);}
   .sub-body{display:none; padding:0 14px 14px;}
-  .sub.open .sub-body{display:block;}
+  .sub.open > .sub-body{display:block;}
   .chev{display:inline-block;}
 
   /* charts */
@@ -1540,7 +1542,7 @@
   .sub-t{display:flex; flex-direction:column; gap:3px; min-width:0;}
   .sub-sum{font-family:var(--body); font-weight:500; font-size:13px; letter-spacing:0; text-transform:none; color:var(--muted);
     line-height:1.4; overflow-wrap:anywhere;}
-  .sub.open .sub-sum{display:none;}
+  .sub.open > .sub-head .sub-sum{display:none;}
   .sub-sum .sum-bad{color:var(--bad); font-weight:600;}
   .sub-sum .sum-new{color:var(--amber); font-weight:600;}
   /* a group card holds other cards, so it is a header over them rather than a card around them */
@@ -6862,7 +6864,7 @@ function bulkScore(){
     default:       if(rate<=BULK_FAST){ score=0.7; note='gaining faster than ideal'; }
                    else { score=0.4; note='gaining quite fast — likely some fat with it'; }
   }
-  return {available:true, score, note, rate, weeks: br.weeks};
+  return {available:true, score, note, rate, weeks: br.weeks, through: br.through};
 }
 /* ---- the RAPID gate ----
    RAPID is not "a higher blended score", and it cannot be. Every component here caps at 1.0
@@ -6972,7 +6974,7 @@ function progressStatusCardHTML(pre){
   h += '<div class="stat"><div class="v" style="color:'+(r.co.available?(r.co.score>=0.75?'var(--good)':r.co.score>=0.3?'var(--warn)':'var(--bad)'):'var(--dim)')+'">'+(r.co.available?r.co.distinctDays+'/'+r.co.expectedPerWeek:'\u2014')+'</div>'+
     '<div class="l">sessions, last 7 days</div><div class="s">'+esc(r.co.note || 'no schedule set')+'</div></div>';
   h += '<div class="stat"><div class="v" style="color:'+(r.bu.available?(r.bu.score>=0.75?'var(--good)':r.bu.score>=0.3?'var(--warn)':'var(--bad)'):'var(--dim)')+'">'+(r.bu.available?(r.bu.rate>=0?'+':'')+r.bu.rate.toFixed(2)+' lb/wk':'\u2014')+'</div>'+
-    '<div class="l">bulk rate</div>'+(r.bu.available?'<div class="s">'+esc(r.bu.note)+'</div>':'<div class="s">log weight a few times</div>')+'</div>';
+    '<div class="l">bulk rate'+(r.bu.available ? ', '+esc(bwThrough(r.bu)) : '')+'</div>'+(r.bu.available?'<div class="s">'+esc(r.bu.note)+'</div>':'<div class="s">log weight a few times</div>')+'</div>';
   h += '</div><p class="small" style="margin-top:10px">Blended from strength trend (50%), training consistency (30%), and bulk rate (20%) \u2014 whichever you have data for. Recalculates every time you open this tab.</p></div>';
   return h;
 }
@@ -7056,11 +7058,11 @@ function nextLevelCardHTML(pre){
         actions.push('Open Cal AI and check your last 7 days honestly. Are you actually hitting your '+calTarget()+' calorie target most days? One or two big days don\u2019t offset four low ones.');
         actions.push('Protein matters, but total calories matter more for the bulk rate score. If you\u2019re hitting protein but not total cals, add calorie-dense foods (olive oil, nut butters, whole milk, rice) rather than more protein.');
       } else if(rate < BULK_LO){
-        actions.push('You\u2019re gaining at '+rate.toFixed(2)+' lb/wk \u2014 under the '+BULK_LO+'–'+BULK_HI+' lb/wk lean-bulk pocket, so the surplus is not landing hard enough to be worth much.');
+        actions.push('You\u2019re gaining at '+rate.toFixed(2)+' lb/wk ('+bwThrough(r.bu)+') \u2014 under the '+BULK_LO+'–'+BULK_HI+' lb/wk lean-bulk pocket, so the surplus is not landing hard enough to be worth much.');
         actions.push('Add 200\u2013300 calories to your daily target. At your size and training volume, a surplus that looks comfortable on paper disappears fast on a heavy training day, and the scale says this one is not landing.');
       } else if(bulkBand(rate) === 'hot'){
         // Every 'hot' rate gets advice; it used to start at 1.6, leaving 1.0-1.6 with nothing.
-        actions.push('You\u2019re gaining at '+rate.toFixed(2)+' lb/wk \u2014 over the '+BULK_LO+'\u2013'+BULK_HI+' lb/wk pocket. Some of that is fat, which is fine in a bulk, but above ~1 lb/wk the fat gain starts to outpace the muscle gain.');
+        actions.push('You\u2019re gaining at '+rate.toFixed(2)+' lb/wk ('+bwThrough(r.bu)+') \u2014 over the '+BULK_LO+'\u2013'+BULK_HI+' lb/wk pocket. Some of that is fat, which is fine in a bulk, but above ~1 lb/wk the fat gain starts to outpace the muscle gain.');
         actions.push(rate > BULK_FAST ? 'Pull back ~150\u2013200 cal/day. You don\u2019t need to cut, just slow the rate back into the pocket.'
                                       : 'A small trim of ~100 cal/day is enough; this is a nudge, not a correction.');
       }
@@ -7070,7 +7072,7 @@ function nextLevelCardHTML(pre){
   if(components.length>1 && components[1] && components[1].score < 0.5 && components[1].key!==weakest.key){
     const sec = components[1];
     if(sec.key==='bulk' && r.bu.available && r.bu.rate < BULK_LO){
-      actions.push('Secondary gap: bulk rate is also lagging at '+(r.bu.rate<=0?'flat':'+'+r.bu.rate.toFixed(2)+' lb/wk')+'. Strength and consistency alone won\u2019t fully overcome a calorie deficit.');
+      actions.push('Secondary gap: bulk rate is also lagging at '+(r.bu.rate<=0?'flat':'+'+r.bu.rate.toFixed(2)+' lb/wk')+' '+bwThrough(r.bu)+'. Strength and consistency alone won\u2019t fully overcome a calorie deficit.');
     } else if(sec.key==='consistency' && r.co.available){
       actions.push('Secondary gap: consistency at '+(r.co.distinctDays||0)+'/'+(r.co.expectedPerWeek||6)+' sessions. Even one more session per week compounds meaningfully over a month.');
     } else if(sec.key==='strength' && r.st.available){
@@ -7135,6 +7137,37 @@ function bodyweightSeriesSmoothed(){
   });
   return Object.keys(byWeek).sort().map(wk=>({date:byWeek[wk].lastDate, v:Math.round((byWeek[wk].sum/byWeek[wk].n)*10)/10}));
 }
+/* A Monday-Sunday week counts toward the rate only once it is over and has this many weigh-ins (2026-12-21). The
+   unfinished week used to be a point of its own, so one heavy Monday weigh-in moved the rate the next day: ECHO read
+   +1.17 lb/wk off it. */
+const BW_MIN_WEIGHS = 4;
+/* The weekly averages the rate is fitted through: finished weeks only, as of the end of endKey (default: yesterday,
+   so today's week is never in). */
+function bwRateWeeks(endKey){
+  const cut = endKey || mesoAddDays(todayKey(), -1);
+  const days = {};
+  S.weights.forEach(function(x){ if(x && x.date <= cut){ const k = weekKeyOf(x.date); (days[k] = days[k] || {})[x.date] = 1; } });
+  return bodyweightSeriesSmoothed().filter(function(p){
+    const mon = weekKeyOf(p.date);
+    return mesoAddDays(mon, 6) <= cut && !!days[mon] && Object.keys(days[mon]).length >= BW_MIN_WEIGHS;
+  });
+}
+/* "through Dec 20": the Sunday the rate runs to. It can lag by a week, and further after thin weeks, so it is said
+   wherever the figure is. */
+function bwThrough(br){ return br && br.through ? 'through '+homeShortDate(br.through) : ''; }
+/* The last two weeks of daily weigh-ins, for ECHO only: a change the finished weeks cannot show yet. Too noisy for
+   any card or verdict, so it goes nowhere else and says what it is. */
+const BW_EARLY_DAYS = 14, BW_EARLY_MIN = 8;
+function bwEarlyLine(){
+  const t = todayKey(), from = mesoAddDays(t, 1 - BW_EARLY_DAYS);
+  const pts = bodyweightSeries().filter(function(p){ return p.date >= from && p.date <= t && +p.v > 0; });
+  if(pts.length < BW_EARLY_MIN) return '';
+  const reg = linreg(pts);
+  if(!reg || !isFinite(reg.slope)) return '';
+  const r = reg.slope*7;
+  return '\nBODYWEIGHT, EARLY SIGNAL ONLY: the '+pts.length+' daily weigh-ins of the last '+BW_EARLY_DAYS+' days run '+(r >= 0 ? '+' : '')+r.toFixed(2)+
+    ' lb/wk. A few heavy mornings swing this. It is never grounds on its own for a calorie change; judge by the rate over finished weeks.\n';
+}
 /* THE bodyweight rate. Three tabs used to compute this three different ways and then
    disagree with each other in front of him:
      - renderBulk() took raw first-vs-last weigh-in over 28 days (the noisiest possible
@@ -7144,15 +7177,17 @@ function bodyweightSeriesSmoothed(){
    They now all come through here. Regression over WEEKLY AVERAGES, which the projection and
    Investigation already treated as truth -- so this moves renderBulk() up onto the accurate
    method rather than dragging the accurate ones down to it.
-   Returns null when there genuinely is not enough history to say. */
+   Finished weeks only (bwRateWeeks()). "cur" is still the newest weekly average, unfinished week included: it is
+   what he weighs, not how fast it moves. Returns null when there genuinely is not enough history to say. */
 function bulkRate(weeks, endKey){
   // endKey reads the rate as it stood on a past day (the plateau watch's likely causes). Default: now.
   const sm = endKey ? bodyweightSeriesSmoothed().filter(p=>p.date<=endKey) : bodyweightSeriesSmoothed();
-  if(sm.length < 3) return null;
-  const win = sm.slice(-Math.max(2, weeks||4));
+  const done = bwRateWeeks(endKey);
+  if(done.length < 3) return null;
+  const win = done.slice(-Math.max(2, weeks||4));
   const reg = linreg(win);
   if(!reg) return null;
-  return {rate: reg.slope*7, weeks: win.length, cur: sm[sm.length-1].v};
+  return {rate: reg.slope*7, weeks: win.length, cur: sm[sm.length-1].v, through: mesoAddDays(weekKeyOf(win[win.length-1].date), 6)};
 }
 /* The lean-bulk bands, in one place. The old renderBulk() verdict called everything from
    +0.15 up "right in the lean-bulk pocket (0.5-1 lb/week)" -- a band it was plainly below --
@@ -10143,9 +10178,13 @@ function bwRangeSummary(pts){
   let s = '<b>'+esc(homeShortDate(a.date))+(a.date !== b.date ? ' – '+esc(homeShortDate(b.date)) : '')+'</b> · '+pts.length+' weigh-in'+(pts.length === 1 ? '' : 's');
   if(pts.length > 1) s += ' · '+a.v+' → '+b.v+' lb ('+(ch >= 0 ? '+' : '')+ch+') · low '+lo+', high '+hi;
   try{
-    const wk = bodyweightSeriesSmoothed().filter(function(p){ return p.date >= a.date && p.date <= b.date; }).length;
-    const br = wk >= 3 ? bulkRate(wk, b.date) : null;
-    if(br && isFinite(br.rate)) s += ' · '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk over '+br.weeks+' weeks';
+    // A range that reaches the latest weigh-in ends where the headline rate does, so the two agree. An older range
+    // ends on its own last day.
+    const newest = S.weights.reduce(function(m, x){ return x && x.date > m ? x.date : m; }, '');
+    const end = b.date >= newest ? undefined : b.date;
+    const wk = bwRateWeeks(end).filter(function(p){ return p.date >= a.date; }).length;
+    const br = wk >= 3 ? bulkRate(wk, end) : null;
+    if(br && isFinite(br.rate)) s += ' · '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk over '+br.weeks+' weeks '+esc(bwThrough(br));
   }catch(e){}
   return s+'<span class="bw-rng-tip">Drag across the chart to zoom in; tap or hover a point for its weight.</span>';
 }
@@ -10154,8 +10193,8 @@ function bwHeroHTML(w, br){
   const chip = br ? BW_BAND_CHIP[bulkBand(br.rate)] : null;
   let h = '<div class="bw-hero"><span class="cc-eyebrow">'+(!last ? 'Bodyweight' : last.date === t ? 'This morning' : 'Last weigh-in \u00b7 '+esc(homeShortDate(last.date)))+'</span>'+
     '<div class="bw-big"><b>'+(last ? esc(String(last.lbs)) : '\u2014')+'</b><span>lb</span></div>'+
-    (chip ? '<span class="str-chip" style="color:'+chip[1]+'">'+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk \u00b7 '+chip[0]+'</span>'
-          : '<span class="small" style="color:var(--dim)">'+(w.length ? 'A pace needs 3 weeks with a weigh-in.' : 'Log a weigh-in to start.')+'</span>')+'</div>';
+    (chip ? '<span class="str-chip" style="color:'+chip[1]+'">'+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk \u00b7 '+chip[0]+'</span> <span class="small" style="color:var(--dim)">'+esc(bwThrough(br))+'</span>'
+          : '<span class="small" style="color:var(--dim)">'+(w.length ? 'A pace needs 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins each.' : 'Log a weigh-in to start.')+'</span>')+'</div>';
   h += '<div class="bw-log"><div class="field"><label for="wLbs">Log a weigh-in</label><input inputmode="decimal" id="wLbs" placeholder="'+(last ? esc(String(last.lbs)) : '150.5')+'"></div>'+
     '<div class="field"><label for="wDate">Date</label><input type="date" id="wDate" value="'+t+'"></div>'+
     '<button class="btn" onclick="addWeight()">Log</button></div>'+
@@ -10205,7 +10244,7 @@ function renderBulk(){
   if(rate!==null){
     const band = bulkBand(rate);
     const shown = (rate>=0?'+':'')+rate.toFixed(2);
-    const over = ' lb/wk over '+br.weeks+' weeks';
+    const over = ' lb/wk over '+br.weeks+' weeks '+bwThrough(br);
     if(band==='losing')      verdict = '<span class="dn">You are <b>losing</b> weight on a bulk ('+shown+over+'). Add ~300 cal/day now — muscle gain is close to impossible in a deficit.</span>';
     else if(band==='flat')   verdict = '<span class="dn">Scale is flat ('+shown+over+') — the surplus is not landing. Add ~200–300 cal/day (easiest: one more solid meal or a shake) and re-check in 2 weeks.</span>';
     else if(band==='under')  verdict = '<span class="fl">Gaining, but '+shown+over+' is <b>under</b> the 0.5–1 lb/week lean-bulk pocket. Add ~150–250 cal/day to get into the band.</span>';
@@ -18277,15 +18316,14 @@ function investigateBulk(){
   const f = S.fuel||{};
   const cal = f.calTarget||3000, pro = f.proTarget||150;
   const findings = [];
-  if(sm.length < 3){
-    return {severity:null, key:'bulk', title:'Bulk check', findings:['Fewer than 3 weeks of bodyweight data \u2014 not enough to judge a trend yet. Keep weighing in most mornings.'], fix:null};
+  // Shared with renderBulk() and the projection card so all three quote the same number. No rate means too little to
+  // judge: it must never be read as 0, which is "flat" and offers more calories.
+  const br = sm.length ? bulkRate(4) : null;
+  if(!br){
+    return {severity:null, key:'bulk', title:'Bulk check', findings:['Fewer than 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins \u2014 not enough to judge a trend yet. Keep weighing in most mornings.'], fix:null};
   }
-  // Shared with renderBulk() and the projection card so all three quote the same number.
-  const br = bulkRate(4);
-  const rate = br ? br.rate : 0;
-  const cur = br ? br.cur : sm[sm.length-1].v;
-  const nWeeks = br ? br.weeks : sm.slice(-4).length;
-  findings.push('Trailing rate: '+(rate>=0?'+':'')+rate.toFixed(2)+' lb/week (weekly-averaged, last '+nWeeks+' weeks). Current: '+cur.toFixed(1)+' lb.');
+  const rate = br.rate, cur = br.cur;
+  findings.push('Trailing rate: '+(rate>=0?'+':'')+rate.toFixed(2)+' lb/week (weekly-averaged, '+br.weeks+' finished weeks '+bwThrough(br)+'). Current: '+cur.toFixed(1)+' lb.');
   const proFloor = Math.round(cur*0.95); // ~1g/lb guideline
   let severity=null, title='Bulk on track', fix=null;
   // Judged by bulkBand(), the same bands every other surface uses. This had its own: 0.25-0.5
@@ -19966,9 +20004,10 @@ function agRunDataTool(name, inp){
       const sm = bodyweightSeriesSmoothed().slice(-n);
       if(!sm.length) return 'No bodyweight logged yet.';
       const br = bulkRate(4);
+      const unfinished = weekKeyOf(todayKey());
       return 'Weekly-average bodyweight (oldest first):'+'\n'+
-        sm.map(function(x){ return '  week ending '+x.date+': '+x.v+' lb'; }).join('\n')+'\n'+
-        (br ? 'Measured rate over the last '+br.weeks+' weeks: '+(br.rate>=0?'+':'')+br.rate.toFixed(2)+
+        sm.map(function(x){ return '  week ending '+x.date+': '+x.v+' lb'+(weekKeyOf(x.date) === unfinished ? ' (this week, unfinished: not in the rate)' : ''); }).join('\n')+'\n'+
+        (br ? 'Measured rate over '+br.weeks+' finished weeks '+bwThrough(br)+': '+(br.rate>=0?'+':'')+br.rate.toFixed(2)+
               ' lb/week ('+bulkBand(br.rate)+' relative to the 0.5-1 lb/week lean-bulk pocket).'
             : 'Not enough weeks yet to state a rate.');
     }
@@ -22849,7 +22888,7 @@ function pwProgramCheck(rows){
   try{
     const br = bulkRate(4), band = br && isFinite(br.rate) ? bulkBand(br.rate) : null;
     if(band === 'losing' || band === 'flat' || band === 'under')
-      bits.push('bodyweight '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(1)+' lb/wk, '+(band === 'under' ? 'under the 0.5–1.0 band' : band));
+      bits.push('bodyweight '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(1)+' lb/wk '+bwThrough(br)+', '+(band === 'under' ? 'under the 0.5–1.0 band' : band));
   }catch(e){}
   try{
     const rStart = mesoAddDays(t, -28), base = recoveryBaseline(rStart);
@@ -22921,7 +22960,7 @@ function plateauCauses(nm, endKey, days, opts){
     const conf = (band === 'losing' || band === 'flat') ? 'High' : scaleLow && way >= 3 ? 'High' : scaleLow || way >= 3 ? 'Medium' : way >= 2 ? 'Low' : null;
     if(conf){
       const bits = [];
-      if(scaleLow) bits.push('scale '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(1)+' lb/wk, '+(band === 'under' ? 'under the 0.5–1.0 band' : band === 'flat' ? 'flat' : 'losing'));
+      if(scaleLow) bits.push('scale '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(1)+' lb/wk '+bwThrough(br)+', '+(band === 'under' ? 'under the 0.5–1.0 band' : band === 'flat' ? 'flat' : 'losing'));
       if(way >= 2) bits.push(way+' days well under target');
       else if(nut.length >= 5) bits.push('eating about '+Math.round(pxMean(nut.map(function(n){ return +n.cals; })) / 10) * 10+' a day');
       out.push({k:'food', title:way >= 2 ? 'Under-eating' : 'Bodyweight under the band', conf:conf, score:(scaleLow ? 1 : 0) + way / 10, txt:bits.join('; ')});
@@ -23632,7 +23671,7 @@ function intelSummary(){
     else if(deloadActive()) L.push('Deload: in one now.');
     else if(restBreakNear()) L.push('Deload: none. '+restBreakText(restBreakNear())+' Do not suggest one.'); }catch(e){}
   try{ const br = bulkRate(4);
-    if(br) L.push('Bodyweight: '+sg(br.rate, 2)+' lb/wk over '+br.weeks+' weeks ('+bulkBand(br.rate)+'; lean-bulk band '+BULK_LO+'\u2013'+BULK_HI+'), now '+br.cur+' lb.'); }catch(e){}
+    if(br) L.push('Bodyweight: '+sg(br.rate, 2)+' lb/wk over '+br.weeks+' finished weeks '+bwThrough(br)+' ('+bulkBand(br.rate)+'; lean-bulk band '+BULK_LO+'\u2013'+BULK_HI+'), latest weekly average '+br.cur+' lb.'); }catch(e){}
   try{ const since = mesoAddDays(t, -14);
     const rows = (S.nutrition||[]).filter(function(n){ return n && n.date >= since && n.date < t; });
     if(rows.length){ const c = {}, p = {};
@@ -25680,7 +25719,7 @@ function fcPlanText(ask, forAgent){
   if(k === 'bwDate' || k === 'bwAt'){
     if(p && fcNum(p.rate)){
       let br = null; try{ br = bulkRate(4); }catch(e){}
-      return (forAgent ? 'he plans to gain ' : 'Planned ')+p.rate+' lb a week'+(forAgent ? (br ? ' (measured over 4 weeks: '+fcR1(br.rate)+'). The trend line uses his plan.' : '. The trend line uses his plan.') : '');
+      return (forAgent ? 'he plans to gain ' : 'Planned ')+p.rate+' lb a week'+(forAgent ? (br ? ' (measured over finished weeks '+bwThrough(br)+': '+fcR1(br.rate)+'). The trend line uses his plan.' : '. The trend line uses his plan.') : '');
     }
     if(p && fcNum(p.cals)) return (forAgent ? 'he plans to eat about ' : 'Planned ')+p.cals+' cal a day'+(forAgent ? ' (his target is '+calTarget()+'). The trend line does not know what calories do; that part is yours.' : '');
     return forAgent ? 'none given: assume his current pace.' : '';
@@ -25764,7 +25803,7 @@ function fcSubjectData(ask, ctx){
   if(k === 'bwDate' || k === 'bwAt'){
     return 'HIS BODYWEIGHT:\n'+
       part(function(){ return '  weekly averages, newest last (date: lb): '+bodyweightSeriesSmoothed().slice(-12).map(function(p){ return p.date+' '+p.v; }).join(', ')+'\n'; })+
-      part(function(){ const br = bulkRate(4); return br ? '  pace over 4 weeks: '+fcR1(br.rate)+' lb/wk ('+bulkBand(br.rate)+'); his target band is '+BULK_LO+'-'+BULK_HI+' lb/wk\n' : ''; })+
+      part(function(){ const br = bulkRate(4); return br ? '  pace over '+br.weeks+' finished weeks '+bwThrough(br)+': '+fcR1(br.rate)+' lb/wk ('+bulkBand(br.rate)+'); his target band is '+BULK_LO+'-'+BULK_HI+' lb/wk\n' : ''; })+
       part(function(){
         const from = mesoAddDays(t, -14), rows = (S.nutrition||[]).filter(function(x){ return x && x.date >= from && x.date < t && +x.cals > 0; });
         return '  intake target '+calTarget()+' cal and '+proTarget()+' g protein; the last 14 days '+(rows.length ? 'averaged '+Math.round(rows.reduce(function(a, x){ return a + (+x.cals); }, 0) / rows.length)+' cal on '+rows.length+' logged days' : 'have no intake logged')+'\n';
@@ -27480,7 +27519,7 @@ function recapSlides(){
   if(bw.length >= 2){
     const d = Math.round((bw[bw.length-1].lbs - bw[0].lbs) * 10) / 10;
     let pace = '';
-    try{ const br = bulkRate(4); if(br && isFinite(br.rate)) pace = 'Pace now '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk, '+(HOME_BAND_WORD[bulkBand(br.rate)] || bulkBand(br.rate))+'.'; }catch(e){}
+    try{ const br = bulkRate(4); if(br && isFinite(br.rate)) pace = 'Pace now '+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk, '+(HOME_BAND_WORD[bulkBand(br.rate)] || bulkBand(br.rate))+', '+bwThrough(br)+'.'; }catch(e){}
     out.push({k:'bw', kicker:'Bodyweight', big:(d >= 0 ? '+' : '\u2212')+Math.abs(d), unit:'lb this year',
       rows:[[String(bw[0].lbs), fmtDate(bw[0].date)], [String(bw[bw.length-1].lbs), fmtDate(bw[bw.length-1].date)]], note:pace});
   }
@@ -28531,7 +28570,8 @@ function agApplyFix(fx, who){
 }
 function agApprove(pid){
   const p = agState().proposals.find(x=>x.id===pid);
-  if(!p || p.status!=='pending') return;
+  // Already answered, or gone in a pull: the card he tapped is stale, so draw it away rather than ignore him.
+  if(!p || p.status!=='pending'){ agDecidedRepaint(); return; }
   let ok = true;
   // Checked again NOW, not only when it was raised. A proposal can wait up to a week, and in that
   // time the split, the schedule mode or the lift's recent weights can change under it.
@@ -28542,16 +28582,23 @@ function agApprove(pid){
   p.closed = todayKey();
   agLog(p.agent, ok ? 'You approved \u201c'+p.title+'\u201d. '+(p.fix?'Applied: '+agFixSummary(p.fix)+'.':'Noted.')
                     : 'Tried to apply \u201c'+p.title+'\u201d but it did not land'+(p.error?' ('+p.error+')':'')+'. Nothing changed.');
-  save(); setAccent(); renderOps();
+  save(); setAccent(); agDecidedRepaint();
+}
+/* The answered request leaves the screen he answered it on. renderOps() draws the Agents view (and Now, through
+   orgHubRepaint()); Today and the bell are drawn on their own. */
+function agDecidedRepaint(){
+  renderOps();
+  try{ if(activeMainTab === 'home') renderHome(); }catch(e){ console.warn('today repaint failed', e); }
+  try{ renderNotif(); }catch(e){}
 }
 function agReject(pid){
   const p = agState().proposals.find(x=>x.id===pid);
-  if(!p || p.status!=='pending') return;
+  if(!p || p.status!=='pending'){ agDecidedRepaint(); return; }
   p.status='rejected'; p.closed = todayKey();
   // A declined experiment template stays out for EXP_DECLINE_DAYS (expBlockReason).
   if(p.fix && p.fix.type==='experiment' && p.fix.payload && p.fix.payload.template) expState().declined[p.fix.payload.template] = todayKey();
   agLog(p.agent, 'You turned down \u201c'+p.title+'\u201d. I won\u2019t raise it again unless the picture changes.');
-  save(); renderOps();
+  save(); agDecidedRepaint();
 }
 
 /* ============================================================
@@ -29060,6 +29107,7 @@ function chatContext(id){
   const part = function(f){ try{ return f() || ''; }catch(e){ return ''; } };
   return part(coachMemContext)+part(trainingContext)+part(agContext)+part(stdContextLine)+
     ((id === 'delta' || id === 'echo' || id === 'zulu') ? part(intelSummary) : '')+
+    (id === 'echo' ? part(bwEarlyLine) : '')+
     part(function(){ return agEventsLine(id); })+
     part(function(){ return agLiftRefLine(id); })+
     ((id === 'delta' || id === 'zulu') ? part(agFeelLine)+part(agPracticeLine) : '')+
@@ -29514,7 +29562,7 @@ const STD_ICON = {ok:'✓', amber:'▲', red:'✖', nodata:'–', held:'‖'};
 const STD_COL = {ok:'var(--good)', amber:'var(--warn)', red:'var(--bad)', nodata:'var(--dim)', held:'var(--muted)'};
 const STD_RANK = {ok:0, nodata:0, held:0, amber:1, red:2};
 // The defaults, each named once so he can change one without hunting for it.
-const STD_BW_MIN_WEIGHS = 3;      // weigh-ins a week needs before it can be judged
+const STD_BW_MIN_WEIGHS = BW_MIN_WEIGHS;  // weigh-ins a week needs before it can be judged: the rate's own minimum
 const STD_BW_WEEKS = 12;          // completed weeks the bulk level is carried over
 const STD_BW_RED_LOSSES = 2;      // losing weeks that make it red...
 const STD_BW_RED_IN_A_ROW = false; // ...counted across one uncleared spell (false), or only back to back (true)
@@ -30707,6 +30755,7 @@ function agBaseContext(id){
   // recovery" in WORDS only: it still gets no recovery line here (new agent data on a paid prompt is his decision).
   let intel = '';
   if(id==='delta' || id==='echo' || id==='zulu'){ try{ intel = intelSummary(); }catch(e){ intel = ''; } }
+  if(id==='echo'){ try{ intel += bwEarlyLine(); }catch(e){} }
   // The CALENDAR goes to all four (CHARLIE's whole remit is the schedule); his own reads after recent sessions to the
   // two that coach training. Both before DELTA's tail: pdContextLine() stays last, which the cost guard relies on.
   let evl = '';
@@ -31202,7 +31251,7 @@ const WATCH_FIRED_SHOW = 14;       // days a fired watch stays pinned and in the
 const WATCH_OFFER_DAYS = 14;       // days a coach's offer waits for his answer
 const WATCH_TELL_DAYS = 3;         // nights the owning coach is told about a fired watch
 const WATCH_CTX_MAX = 420;         // characters that line may add to one prompt
-const WATCH_BW_MIN = STD_BW_MIN_WEIGHS;   // weigh-ins a week needs before its average is a reading
+const WATCH_BW_MIN = 3;                    // weigh-ins a week needs before its average is a reading (not a rate, so not BW_MIN_WEIGHS)
 const WATCH_OPS = {below:'below', above:'above'};
 // What can be watched: a fixed set the app measures. lo/hi are the range a threshold must sit in (outside is refused,
 // never clamped); `per` is what one reading is; `owner` is the coach told when his own watch fires.
@@ -33666,7 +33715,7 @@ function waProgress(key){
   let bw = null;
   if(br){
     const needed = (w.bwTarget && wksLeft > 0) ? (w.bwTarget - br.cur)/wksLeft : null;
-    bw = {cur:br.cur, rate:br.rate, band:bulkBand(br.rate), target:w.bwTarget||null,
+    bw = {cur:br.cur, rate:br.rate, through:br.through, band:bulkBand(br.rate), target:w.bwTarget||null,
           needed: needed===null ? null : Math.round(needed*100)/100,
           projected: wksLeft>0 ? Math.round((br.cur + br.rate*wksLeft)*10)/10 : br.cur,
           onPace: (w.bwTarget && needed!==null) ? br.rate >= needed : null,
@@ -33690,7 +33739,7 @@ function waContext(key){
   if(p.bwTarget && !p.bw) t += ' Bodyweight target '+p.bwTarget+' lb by '+p.end+' (too few weigh-ins to judge pace).';
   if(p.bw && p.bw.target) t += ' Bodyweight '+p.bw.cur+' lb, target '+p.bw.target+' lb by '+p.end+' ('+
     (p.bw.onPace ? (p.bw.overshoot?'projected to overshoot at '+p.bw.projected+' lb':'on pace')
-                 : 'needs '+p.bw.needed+' lb/wk, currently '+p.bw.rate.toFixed(2))+').';
+                 : 'needs '+p.bw.needed+' lb/wk, currently '+p.bw.rate.toFixed(2)+' '+bwThrough(p.bw))+').';
   return t+' This is a season-long frame, not a training block \u2014 do not propose schedule changes because of it.';
 }
 /* Open-state for the target editor. Module-scoped, not on the DOM node: rerenderActive()
@@ -33797,7 +33846,7 @@ function waCardHTML(key){
         '<div class="dt-s">'+(p.bw
             ? (p.bw.target
                 ? (p.bw.onPace ? (p.bw.overshoot?'clears ':'on pace for ') : 'short of ')+p.bw.target+' lb (proj. '+p.bw.projected+')'
-                : esc(p.bw.rate>=0?'+':'')+p.bw.rate.toFixed(2)+' lb/wk \u00b7 '+esc(p.bw.band))
+                : esc(p.bw.rate>=0?'+':'')+p.bw.rate.toFixed(2)+' lb/wk \u00b7 '+esc(p.bw.band)+' \u00b7 '+esc(bwThrough(p.bw)))
             : (p.bwTarget ? 'target '+p.bwTarget+' lb \u00b7 not enough weigh-ins yet to judge pace'
                           : 'no weigh-ins yet'))+'</div></div>'+
       '</div>';
@@ -33940,7 +33989,7 @@ function todayBodyTile(){
     if(!br || !isFinite(br.rate)) return null;
     const band = bulkBand(br.rate);
     return {big:(br.rate >= 0 ? '+' : '')+br.rate.toFixed(1), rate:br.rate,
-            sub:'lb/wk · '+(band === 'hot' && br.rate > BULK_FAST ? 'well over the band' : (HOME_BAND_WORD[band] || band))};
+            sub:'lb/wk · '+(band === 'hot' && br.rate > BULK_FAST ? 'well over the band' : (HOME_BAND_WORD[band] || band))+' · '+bwThrough(br)};
   }catch(e){ return null; }
 }
 /* One line per agent, each from something that actually happened. "Missed" needs the evidence: its
@@ -34972,7 +35021,9 @@ function orgHubRepaint(){
     const el = document.getElementById(p[0]);
     if(!el || !el.classList.contains('on')) return;
     const a = document.activeElement;
-    if(a && a !== document.body && el.contains(a)) return;
+    // Only typing holds it back. A tapped button keeps focus (on a desktop), and counting that left an answered
+    // request on screen until the next 30 s repaint, with further taps doing nothing (2026-12-21).
+    if(a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '')) return;
     try{ p[1](); }catch(e){ console.warn(p[0]+' repaint failed', e); }
   });
 }
@@ -36318,7 +36369,7 @@ function anlNums(id, r){
     if(id === 'bravo'){
       if(row.rate != null) out.push(['Last completed week', stdRate(row.rate)+' lb/week']);
       const r4 = bulkRate(4, mesoAddDays(weekKeyOf(t), -1));
-      if(r4 && isFinite(r4.rate)) out.push(['Four-week rate', stdRate(r4.rate)+' lb/week']);
+      if(r4 && isFinite(r4.rate)) out.push(['Four-week rate', stdRate(r4.rate)+' lb/week '+bwThrough(r4)]);
       out.push(['Band', BULK_LO+' to '+BULK_HI+' lb/week']);
       const ws = (S.weights || []).filter(function(x){ return x && x.date && +x.lbs > 0 && x.date <= t; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
       if(ws.length) out.push(['Latest weigh-in', (+ws[ws.length - 1].lbs).toFixed(1)+' lb, '+homeShortDate(ws[ws.length - 1].date)]);

@@ -48,6 +48,10 @@ const call = (fn, ...args) => { w.__a = args; return w.eval(fn + '.apply(null, w
 function orgOff(){ ev("if(!window.__orgReal) window.__orgReal = orgOn; orgOn = function(){ return false; };"); }
 function orgBack(){ ev("if(window.__orgReal){ orgOn = window.__orgReal; delete window.__orgReal; }"); }
 
+/* The bodyweight rate counts finished weeks with 4+ weigh-ins (2026-12-21). A fixture that means "one figure a week"
+   is filled out with more days of that week's own average, so its weekly values stay what it wrote. */
+ev("window.__full = function(){ var by = {}; S.weights.forEach(function(x){ var k = weekKeyOf(x.date); (by[k] = by[k] || []).push(x); }); Object.keys(by).forEach(function(k){ var rows = by[k], have = {}; rows.forEach(function(x){ have[x.date] = 1; }); var avg = rows.reduce(function(a, x){ return a + x.lbs; }, 0) / rows.length, last = Object.keys(have).sort().pop(); var days = [0,1,2,3,4,5,6].map(function(i){ return mesoAddDays(k, i); }); days.filter(function(d){ return d < last; }).reverse().concat(days.filter(function(d){ return d > last && d <= todayKey(); })).forEach(function(d){ if(Object.keys(have).length >= 4 || have[d]) return; have[d] = 1; S.weights.push({date: d, lbs: avg}); }); }); };");
+
 /* V6: the brief is written on training days only. The older brief sections run on the real date, so on a rest day every
    one of them would go red: the day gate is stubbed open for them, and the V6 cadence section tests the real one. */
 function briefDaysAll(){ ev("if(!window.__bdReal) window.__bdReal = agBriefDayOn; agBriefDayOn = function(){ return true; };"); }
@@ -409,7 +413,7 @@ setTimeout(async () => {
     ev("window.__wSave = JSON.parse(JSON.stringify(S.weights)); window.__fSave = S.fuel ? JSON.parse(JSON.stringify(S.fuel)) : null;");
     // four Sundays, one per Monday-anchored week so the smoother keeps all four points:
     // 155.2 -> 159.0 over 21 days = +1.267 lb/week (the "slightly hot" band, >1.0 and <=1.5)
-    ev("S.weights = [{date:'2026-07-26',lbs:155.2},{date:'2026-08-02',lbs:156.5},{date:'2026-08-09',lbs:157.7},{date:'2026-08-16',lbs:159.0}];");
+    ev("S.weights = [{date:'2026-07-26',lbs:155.2},{date:'2026-08-02',lbs:156.5},{date:'2026-08-09',lbs:157.7},{date:'2026-08-16',lbs:159.0}]; __full();");
     ev("S.fuel = Object.assign({}, S.fuel||{}, {proTarget:150, calTarget:3200});");
 
     const rate = ev("(function(){var r=linreg(bodyweightSeriesSmoothed().slice(-4)); return r?r.slope*7:0;})()");
@@ -475,7 +479,7 @@ setTimeout(async () => {
   console.log('=== MANUAL INVESTIGATION SURVIVES A SYNC PULL ===');
   try {
     ev("window.__wSave3 = JSON.parse(JSON.stringify(S.weights));");
-    ev("S.weights = [{date:'2026-07-26',lbs:155.2},{date:'2026-08-02',lbs:156.5},{date:'2026-08-09',lbs:157.7},{date:'2026-08-16',lbs:159.0}];");
+    ev("S.weights = [{date:'2026-07-26',lbs:155.2},{date:'2026-08-02',lbs:156.5},{date:'2026-08-09',lbs:157.7},{date:'2026-08-16',lbs:159.0}]; __full();");
     ev("S.meta.changedAt = Date.now() - 100000;");
     ev("window.__manualRemote = {exportedAt: Date.now() - 50000, data: JSON.parse(JSON.stringify(S))};");
 
@@ -2191,6 +2195,7 @@ setTimeout(async () => {
       .forEach(function (r) {
         ev("S.weights.push({date:mesoAddDays('2026-10-16'," + r[0] + "), lbs:" + r[1] + "});");
       });
+    ev('__full()');
     const waBr = ev('bulkRate(4)');
     const waP = ev("waProgress('2026-12-01')");
     ok('control: the seeded weigh-ins really do produce a rate', waBr !== null && waBr.weeks >= 3,
@@ -4569,6 +4574,7 @@ setTimeout(async () => {
         ptPush(ptOff(d), 'Barbell Bench Press', 200 + i * o.bench);
         ptPush(ptOff(d), 'Barbell Back Squat', 300 + i * o.squat);
       });
+      ev('__full()');
       // Six distinct days inside the last week so consistencyScore() reads a full 6/6. A
       // separate lift on purpose: crammed into 6 days it is too short a span to enter
       // anBqLifts(), and too steep to read as anything but 'up' in olSignals().
@@ -9157,7 +9163,7 @@ setTimeout(async () => {
 
     // --- one bodyweight band everywhere ---
     const sundays = ['2026-07-26', '2026-08-02', '2026-08-09', '2026-08-16'];
-    const wk4 = r => ev('S.weights = ' + JSON.stringify(sundays.map((d, i) => ({date: d, lbs: Math.round((158 + r * i) * 100) / 100}))) + ';');
+    const wk4 = r => ev('S.weights = ' + JSON.stringify(sundays.map((d, i) => ({date: d, lbs: Math.round((158 + r * i) * 100) / 100}))) + '; __full();');
     wk4(0.3);
     const ib = ev('investigateBulk()');
     ok('bulk: 0.3 lb/wk is under the pocket in the investigator too, not "on track"',
@@ -9379,7 +9385,7 @@ setTimeout(async () => {
     ev('S.logs = ' + JSON.stringify(il) + ';');
     ev('S.whoop.recovery = {date:todayKey(), score:52, hrv:118, rhr:58}; S.whoop.sleep = {date:todayKey(), hours:6.9, performance:80};');
     ev('S.nutrition = ' + JSON.stringify([1, 2, 3, 4, 5].map(i => ({date: dk(-i), cals: 3650, protein: 155}))) + ';');
-    ev('S.weights = ' + JSON.stringify([...Array(6).keys()].map(i => ({date: dk(-7 * i), lbs: 160 - i * 0.6}))) + ';');
+    ev('S.weights = ' + JSON.stringify([...Array(6).keys()].map(i => ({date: dk(-7 * i), lbs: 160 - i * 0.6}))) + '; __full();');
     const sum = ev('intelSummary()');
     ok('summary: states today\u2019s call, WHOOP against his usual, and how recovery affects him',
        /INTELLIGENCE SUMMARY/.test(sum) && /Today\u2019s call: /.test(sum) && /WHOOP, last 7 days: recovery/.test(sum) && /How recovery affects him/.test(sum), sum.slice(0, 400));
@@ -10329,7 +10335,7 @@ setTimeout(async () => {
     ev('S.logs = ' + JSON.stringify(rows) + ';');
     const wts = [];
     for (let d = 63; d >= 1; d -= 3) wts.push({date: qd(-d), lbs: 170 + (63 - d) * 0.1 + wob[d % 9] * 0.2});
-    ev('S.weights = ' + JSON.stringify(wts) + '; S.predictions = [];');
+    ev('S.weights = ' + JSON.stringify(wts) + '; __full(); S.predictions = [];');
 
     // --- this week's forecasts: made once, deterministic ids ---
     const ca = ev('S.meta.changedAt') || 0;
@@ -12575,11 +12581,11 @@ setTimeout(async () => {
     ev("S.whoop.history.forEach(function(r){ if(r.recovery === 45) r.recovery = 60; }); S.whoop.history[S.whoop.history.length - 1].recovery = 50;");
     ok('factors: one low day is not a slump', C('Zz PW Cause').length === 0, JSON.stringify(C('Zz PW Cause')));
     ev("S.whoop = null;");
-    ev("S.weights = [35, 28, 21, 14, 7].map(function(d){ return {date: mesoAddDays(todayKey(), -d), lbs: 160}; });");
+    ev("S.weights = [35, 28, 21, 14, 7].map(function(d){ return {date: mesoAddDays(todayKey(), -d), lbs: 160}; }); __full();");
     c = C('Zz PW Cause');
     ok('factors: a flat scale on a lean bulk is a High food factor, led by the scale', c.length === 1 && c[0].k === 'food' && c[0].conf === 'High' &&
-       c[0].title === 'Bodyweight under the band' && /^scale \+0\.0 lb\/wk, flat/.test(c[0].txt), JSON.stringify(c));
-    ev("S.weights = [35, 28, 21, 14, 7].map(function(d, i){ return {date: mesoAddDays(todayKey(), -d), lbs: 160 + i * 0.75}; });");
+       c[0].title === 'Bodyweight under the band' && /^scale \+0\.0 lb\/wk through \w+ \d+, flat/.test(c[0].txt), JSON.stringify(c));
+    ev("S.weights = [35, 28, 21, 14, 7].map(function(d, i){ return {date: mesoAddDays(todayKey(), -d), lbs: 160 + i * 0.75}; }); __full();");
     ev("S.nutrition = [1, 2, 3, 4].map(function(d){ return {date: mesoAddDays(todayKey(), -d), cals: calTarget() - 600, protein: 150}; });");
     ok('factors: days under today’s target do not count while the target on those days is unknown', C('Zz PW Cause').length === 0, JSON.stringify(C('Zz PW Cause')));
     ev("S.targetHist = [{id: 'g1', kind: 'cal', from: 3000, to: calTarget(), date: mesoAddDays(todayKey(), -20), by: 'test', t: 1}];");
@@ -12616,7 +12622,7 @@ setTimeout(async () => {
     ev("fatigueIndex = function(){ return {ok: true, ratio: 1.3}; };");
     c = C('Zz PW Stale');
     ok('factors: stale is only by elimination: with real evidence elsewhere it is not offered', !c.some(x => x.k === 'stale') && c.some(x => x.k === 'load'), JSON.stringify(c));
-    ev("S.weights = [35, 28, 21, 14, 7].map(function(d){ return {date: mesoAddDays(todayKey(), -d), lbs: 160}; }); fatigueIndex = function(){ return {ok: true, ratio: 1.6}; };" +
+    ev("S.weights = [35, 28, 21, 14, 7].map(function(d){ return {date: mesoAddDays(todayKey(), -d), lbs: 160}; }); __full(); fatigueIndex = function(){ return {ok: true, ratio: 1.6}; };" +
        "S.whoop = {history: []}; for(var i = 30; i <= 45; i++) S.whoop.history.push({date: mesoAddDays(todayKey(), -i), recovery: 70});" +
        "[45, 45, 70, 45, 70, 45].forEach(function(v, i){ S.whoop.history.push({date: mesoAddDays(todayKey(), -(i + 1)), recovery: v}); });" +
        "weeklyVolumeByGroup = function(a, b){ return b === todayKey() ? {Biceps: 7} : {Biceps: 24}; };");
@@ -12930,7 +12936,7 @@ setTimeout(async () => {
     ok('outcome: holding it on the second session still counts', O('delta', 'liftReset', {name: 'Zz T Late', w: 100, days: 7}, 40) === 'held');
 
     // --- calories: the scale's pace after against before, by distance from the band ---
-    const wts = (from, to, step, startLbs) => ev("for(var d = " + from + "; d >= " + to + "; d -= 7) S.weights.push({date: mesoAddDays(todayKey(), -d), lbs: " + startLbs + " + (" + from + " - d) / 7 * " + step + "});");
+    const wts = (from, to, step, startLbs) => ev("for(var d = " + from + "; d >= " + to + "; d -= 7) S.weights.push({date: mesoAddDays(todayKey(), -d), lbs: " + startLbs + " + (" + from + " - d) / 7 * " + step + "}); __full();");
     wts(75, 47, 0, 160); wts(40, 19, 0.75, 160);
     ok('outcome: a calorie change followed by the scale moving into the band moved it toward', O('echo', 'cal', {delta: 200}, 47) === 'toward');
     ev("S.weights = [];"); wts(75, 47, 0.75, 160); wts(40, 19, 0, 163);
@@ -13809,7 +13815,7 @@ setTimeout(async () => {
        ev("(function(){ var s = document.getElementById('bulk'); var h = s.lastElementChild.querySelector('.sub-head'); return !!h && h.getAttribute('data-pref') === 'open.raw.bulk'; })()"));
     ev("S.weights = S.weights.filter(function(x){ return x.date !== '2026-10-05'; });");
     ev("window.__pfW = JSON.stringify(S.weights); S.weights = S.weights.slice(-5); renderBulk();");
-    ok('weight: under 3 weeks of weigh-ins there is no pace chip, and it says why', !ev("!!document.querySelector('#bulk .bw-hero .str-chip')") && /A pace needs 3 weeks/.test(q('#bulk .bw-hero')));
+    ok('weight: under 3 weeks of weigh-ins there is no pace chip, and it says why', !ev("!!document.querySelector('#bulk .bw-hero .str-chip')") && /A pace needs 3 finished weeks with 4 weigh-ins each/.test(q('#bulk .bw-hero')));
     ev("S.weights = JSON.parse(window.__pfW); delete window.__pfW;");
 
     // ---------- Fuel ----------
@@ -18948,7 +18954,7 @@ setTimeout(async () => {
     // bodyweight on the week: the Standards' own expression
     ev('__7b()');
     plan([{standard:'bulk', check:{type:'bwUp', lb:0.5}, byDate:SUN}]);
-    const WTS = up => "S.weights = [{date:'2026-12-01', lbs:156.8}, {date:'2026-12-03', lbs:156.9}, {date:'2026-12-06', lbs:157.0}, {date:'2026-12-08', lbs:157.0}, {date:'2026-12-10', lbs:157.3}, {date:'2026-12-13', lbs:157.1}, {date:'2026-12-15', lbs:" + (157.0 + up) + "}, {date:'2026-12-17', lbs:" + (157.3 + up) + "}, {date:'2026-12-20', lbs:" + (157.1 + up) + "}];";
+    const WTS = up => "S.weights = [{date:'2026-12-01', lbs:156.8}, {date:'2026-12-02', lbs:156.85}, {date:'2026-12-03', lbs:156.9}, {date:'2026-12-06', lbs:157.0}, {date:'2026-12-08', lbs:157.0}, {date:'2026-12-09', lbs:157.15}, {date:'2026-12-10', lbs:157.3}, {date:'2026-12-13', lbs:157.1}, {date:'2026-12-15', lbs:" + (157.0 + up) + "}, {date:'2026-12-17', lbs:" + (157.3 + up) + "}, {date:'2026-12-18', lbs:" + (471.4 / 3 + up) + "}, {date:'2026-12-20', lbs:" + (157.1 + up) + "}];";
     ev(WTS(0.7)); setDay('2026-12-20');
     ok('bodyweight: not judged until the week is over', V().v === 'open' && /once the week is over/.test(V().note));
     setDay('2026-12-21');
@@ -18959,7 +18965,7 @@ setTimeout(async () => {
     ev(WTS(-0.2));
     ok('bodyweight: a loss is missed', V().v === 'missed' && /−0\.20 lb on the week/.test(V().note));
     ev("S.weights = S.weights.filter(function(x){ return x.date !== '2026-12-17'; });");
-    ok('bodyweight: too few weigh-ins is "not judged", never a miss and never a pass', V().v === 'nodata' && /3 weigh-ins/.test(V().note));
+    ok('bodyweight: too few weigh-ins is "not judged", never a miss and never a pass', V().v === 'nodata' && /4 weigh-ins/.test(V().note));
     ev(WTS(0.7) + " bulkRate = function(){ throw new Error('boom'); };");
     ok('a measure that throws reads "not judged"', V().v === 'nodata' && /could not be worked out/.test(V().note));
     ev("bulkRate = window.__7BR;");
@@ -19046,7 +19052,7 @@ setTimeout(async () => {
     ok('suggest: a flagged lift that is not on the schedule this week is not suggested', sug().join() === 'intake:calDays:5,show:planned,bulk:bwUp:0.5');
     ev("S.split.D1.exercises = [{name:'Barbell Bench Press', inc:5}, 'Cable Row'];");
     w.__7std = stdWith({bulk:{lvl:'amber', kind:'fast', rate:1.9}});
-    ok('suggest: gaining fast is never answered with "gain more"', sug()[0] === 'bulk:weighIns:3');
+    ok('suggest: gaining fast is never answered with "gain more"', sug()[0] === 'bulk:weighIns:4');
     w.__7std = QUIET;
     ev("S.holds = [{id:'h8', from:'2026-12-15', to:'2026-12-17', kind:'trip', gym:'none', note:'', at:1}];");
     ok('suggest: a pillar held today is left out', sug().join() === 'intake:calDays:5');
@@ -19476,6 +19482,7 @@ setTimeout(async () => {
         [['2026-11-16',169.4],['2026-11-18',170.1],['2026-11-20',169.8],['2026-11-23',170.3],['2026-11-25',169.9],['2026-11-27',170.8],
          ['2026-11-30',170.2],['2026-12-02',171.0],['2026-12-04',170.7],['2026-12-07',171.2],['2026-12-09',170.6],['2026-12-11',171.9],['2026-12-13',171.4],
          ['2026-12-14',171.8],['2026-12-15',172.6],['2026-12-17',171.9],['2026-12-18',172.8],['2026-12-20',172.3]].forEach(function(p){ S.weights.push({date:p[0], lbs:p[1]}); });
+        __full();
       };
       window.__9tts = function(){
         window.__9spk = []; window.__9cancel = 0;
@@ -23777,6 +23784,83 @@ setTimeout(async () => {
     ok('V7 rest week section', false, e.stack);
   } finally {
     ev("try{ var g = window.__rw; fatigueIndex = g.fi; currentDayKey = g.cd; todayKey = g.tk; S = JSON.parse(g.S); live = g.live; clearLiveDraft(); _livePick = null; }catch(e){}");
+  }
+
+  /* ===== THE RATE OVER FINISHED WEEKS, ANSWERED REQUESTS LEAVING THE SCREEN, NESTED FOLDS (2026-12-21) ===== */
+  console.log('\n=== THE BODYWEIGHT RATE OVER FINISHED WEEKS, REQUESTS THAT LEAVE ON THE FIRST TAP, FOLDS THAT CLOSE (2026-12-21) ===');
+  try {
+    ev("window.__bwf = {S: JSON.stringify(S), tk: todayKey, main: activeMainTab, sub: activeReviewTab, mode: MODE};");
+    ev("todayKey = function(){ return '2026-12-21'; }; live = null; S.holds = []; S.dayReasons = [];");
+    // Four finished weeks, 0.5 lb a week, seven weigh-ins each; fixed offsets so it is not a ruler.
+    ev("window.__bwfSeed = function(){ var off = [0.3,-0.2,0.1,-0.3,0.2,0,-0.1]; S.weights = []; [['2026-11-23',160],['2026-11-30',160.5],['2026-12-07',161],['2026-12-14',161.5]].forEach(function(w){ for(var i = 0; i < 7; i++) S.weights.push({date: mesoAddDays(w[0], i), lbs: Math.round((w[1] + off[i]) * 10) / 10}); }); };");
+    ev('__bwfSeed()');
+    const J = (x) => JSON.parse(ev('JSON.stringify(' + x + ')'));
+    const before = J('bulkRate(4)');
+    ok('rate: finished weeks, and it says through which Sunday', before && Math.abs(before.rate - 0.5) < 0.01 && before.weeks === 4 && before.through === '2026-12-20', JSON.stringify(before));
+    ev("S.weights.push({date:'2026-12-21', lbs:167});");
+    const heavy = J('bulkRate(4)');
+    ok('rate: a heavy Monday weigh-in moves nothing', heavy.rate === before.rate && heavy.through === '2026-12-20', JSON.stringify(heavy));
+    ok('rate: "cur" is still what he weighs now', heavy.cur === 167, String(heavy.cur));
+    ev("todayKey = function(){ return '2026-12-20'; };");
+    ok('rate: on Sunday the week is not over yet', ev('bulkRate(4)') !== null && J('bulkRate(4)').through === '2026-12-13', JSON.stringify(J('bulkRate(4)')));
+    ev("todayKey = function(){ return '2026-12-21'; };");
+    ev("S.weights = S.weights.filter(function(x){ return x.date < '2026-12-17' || x.date > '2026-12-20'; });");   // 3 left last week
+    const thin = J('bulkRate(4)');
+    ok('rate: a week with three weigh-ins is left out, and the label says so', thin && thin.through === '2026-12-13' && thin.weeks === 3, JSON.stringify(thin));
+    ev("S.weights = S.weights.filter(function(x){ return x.date >= '2026-11-30'; });");
+    ok('rate: under three finished full weeks there is none', ev('bulkRate(4)') === null);
+    const inv = J('investigateBulk()');
+    ok('rate: no rate is not a rate of 0 (Investigation offers no calories)', inv.severity === null && inv.fix === null && /not enough/.test(inv.findings[0]), JSON.stringify(inv));
+
+    ev('__bwfSeed(); S.weights.push({date:"2026-12-21", lbs:167});');
+    ok('shown: the Body tab says through which day', /through Dec 20/.test(ev("renderBulk(); document.querySelector('#bulk .bw-hero').textContent")) && /through Dec 20/.test(ev("document.querySelector('#bulk .bw-verdict').textContent")));
+    const range = ev("bwRangeSummary(S.weights.map(function(x){ return {date:x.date, v:x.lbs}; }))");
+    ok('shown: the chart\'s all-range pace is the headline rate', range.indexOf('+0.50 lb/wk over 4 weeks through Dec 20') >= 0, range);
+    ev("S.weights = S.weights.filter(function(x){ return x.date <= '2026-12-17'; });");   // last week ends on Thursday
+    const range2 = ev("bwRangeSummary(S.weights.map(function(x){ return {date:x.date, v:x.lbs}; }))");
+    ok('shown: a range ending at the latest weigh-in still agrees with the headline', range2.indexOf('through Dec 20') >= 0, range2);
+    ev('__bwfSeed();');
+    ok('agents: the summary says finished weeks and through which day', /over 4 finished weeks through Dec 20/.test(ev('intelSummary()')), ev('intelSummary()').match(/Bodyweight[^\n]*/));
+    ev("S.weights.push({date:'2026-12-21', lbs:167});");
+    const echo = ev("agBaseContext('echo')"), delta = ev("agBaseContext('delta')");
+    ok('early: ECHO is given the two-week daily trend, labelled', /BODYWEIGHT, EARLY SIGNAL ONLY: the 14 daily weigh-ins of the last 14 days run \+\d\.\d\d lb\/wk/.test(echo) && /never grounds on its own for a calorie change/.test(echo), (echo.match(/EARLY SIGNAL[^\n]*/) || [''])[0]);
+    ok('early: nobody else is', !/EARLY SIGNAL/.test(delta) && !/EARLY SIGNAL/.test(ev("chatContext('delta')")));
+    ok('early: ECHO\'s chat has it too', /EARLY SIGNAL/.test(ev("chatContext('echo')")));
+    ev("S.weights = S.weights.slice(-7);");
+    ok('early: too few weigh-ins and nothing is said', ev('bwEarlyLine()') === '');
+
+    // an answered request leaves the screen on the first tap
+    const seed = "agState().proposals = [{id:'bwf1', agent:'echo', title:'Zz Protein One', reasoning:'r', fix:{type:'pro', payload:{to:165}}, status:'pending', created:todayKey(), expires:'2026-12-27'}];";
+    ev(seed + " showReviewTab('hub_now');");
+    const q = () => ev("[].slice.call(document.querySelectorAll('#hub_now .ag-prop button')).length");
+    ok('tap: the request is on Now with its two buttons', q() === 2, String(q()));
+    ev("var b = document.querySelector('#hub_now .ag-prop button'); b.focus(); b.click();");
+    ok('tap: Approve takes it off Now though the button held focus', ev("agState().proposals[0].status") === 'approved' && q() === 0, ev("agState().proposals[0].status") + ' / ' + q());
+    ev(seed + " renderHubNow(); var r = document.querySelectorAll('#hub_now .ag-prop button')[1]; r.focus(); r.click();");
+    ok('tap: and so does Reject', ev("agState().proposals[0].status") === 'rejected' && q() === 0, String(q()));
+    ev(seed + " renderHubNow(); agState().proposals[0].status = 'approved'; document.querySelector('#hub_now .ag-prop button').focus(); agApprove('bwf1');");
+    ok('tap: a stale card is drawn away, not ignored', q() === 0, String(q()));
+    orgOff();
+    ev(seed + " showMainTab('home'); renderHome();");
+    const onHome = () => ev("/Zz Protein One/.test(document.getElementById('home').textContent)");
+    ok('tap: with Organization off the request is on Today', onHome() === true);
+    ev("agApprove('bwf1');");
+    ok('tap: and Approve takes it off Today', onHome() === false);
+    orgBack();
+
+    // folds nest: an open outer fold must not hold an inner one open
+    const css = require('fs').readFileSync(process.env.IRONHUB_HTML || 'iron_hub.html', 'utf8');
+    ev("var d = document.createElement('div'); d.id = 'bwfFold'; d.innerHTML = subSection('Zz Outer', subSection('Zz Inner', '<p>x</p>', false), true); document.body.appendChild(d);");
+    const opens = (css.match(/^\s*\.sub[^{\n]*\.sub-body\{display:block;\}/gm) || []).map(r => r.split('{')[0].trim());
+    const hit = (nth) => opens.some(sel => ev('document.querySelectorAll("#bwfFold .sub-body")[' + nth + '].matches(' + JSON.stringify(sel) + ')'));
+    ok('fold: the open outer one shows', opens.length > 0 && hit(0), JSON.stringify(opens));
+    ok('fold: the closed inner one stays closed', !hit(1), JSON.stringify(opens));
+    ev("document.getElementById('bwfFold').remove();");
+  } catch (e) {
+    ok('rate, request and fold section', false, e.stack);
+  } finally {
+    orgBack();
+    ev("try{ var g = window.__bwf; todayKey = g.tk; S = JSON.parse(g.S); showMainTab(g.main, g.sub); }catch(e){}");
   }
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
