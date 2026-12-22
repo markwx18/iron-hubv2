@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7m">
+<meta name="ironhub-build" content="2026-12-22-v7n">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3029,6 +3029,32 @@ const DEFAULT_STATE = {
   settings: {apiKey:'', repLow:8, repHigh:12, ghToken:'', gistId:'', autoSync:true},
   meta: {changedAt:0, lastSync:0, pushedAt:0}
 };
+/* ---- this device's own storage can refuse a write (V7 stage 2C, 2026-12-22) ----
+   localStorage has a size limit, and at the limit setItem() throws. save() did not catch it, so the throw went up into
+   whatever he had tapped: End session stopped half way (the session in memory, LIVE still open, a second tap saving it
+   twice), a logged set did not appear and was logged again, and a device that was behind could not upload at all, because
+   the pull in front of every push died on the same write (docs/V7_SYNC.md, S3).
+   A refused write now costs only the write. S in memory is what the app runs on and what a push uploads, so nothing
+   else stops. storeFailing() says it happened; syncHealth() and the Inbox say so in words. Never an alert(): this can
+   happen mid-set. What failed is kept in memory only, because it cannot be stored. */
+let _storeFail = {};           // storage key -> {at: the first refusal, n, msg}; an entry goes when that key is next written
+function storeWrite(key, val){
+  try{ localStorage.setItem(key, val); if(_storeFail[key]) delete _storeFail[key]; return true; }
+  catch(e){
+    const was = _storeFail[key];
+    _storeFail[key] = {at:(was && was.at) || Date.now(), n:((was && was.n) || 0) + 1, msg:String((e && (e.name || e.message)) || 'storage error').slice(0, 80)};
+    return false;
+  }
+}
+/* The refusal still standing ({at, n, msg, key}), or null. The state itself before the LIVE draft: it is the one that matters more. */
+function storeFailing(){
+  let out = null;
+  Object.keys(_storeFail).forEach(function(k){
+    const f = _storeFail[k];
+    if(!out || (k === LS_KEY && out.key !== LS_KEY) || (f.at < out.at && out.key !== LS_KEY)) out = {at:f.at, n:f.n, msg:f.msg, key:k};
+  });
+  return out;
+}
 let S = load();
 function load(){
   try{
@@ -3349,7 +3375,7 @@ function save(touch){
     S.meta.changedAt = Date.now();
     schedulePush();
   }
-  localStorage.setItem(LS_KEY, JSON.stringify(S));
+  storeWrite(LS_KEY, JSON.stringify(S));   // never throws: see storeWrite()
 }
 /* The append-only history collections, with a stable key identifying the same logical record on
    every device, the order the collection is normally kept in, and its cap where it has one.
@@ -3378,7 +3404,9 @@ const SYNC_HISTORY = {
   planRecord: {key: r=>'o|'+r.id, ord: r=>String(r.week||'')+'|'+String(r.id||''), cap:()=>PLAN_KEEP},
   letters: {key: r=>'j|'+r.id, ord: r=>String(r.week||'')+'|'+String(r.id||''), cap:()=>VL_KEEP},
   spend:    {key: r=>'$|'+r.id, ord: r=>String(r.day||'')+'|'+String(r.dev||''), cap:()=>SPEND_REC_MAX},
-  targetHist: {key: r=>'g|'+r.id, ord: r=>String(r.date||'')+'|'+String(r.id||''), cap:()=>TARGET_HIST_MAX}
+  targetHist: {key: r=>'g|'+r.id, ord: r=>String(r.date||'')+'|'+String(r.id||''), cap:()=>TARGET_HIST_MAX},
+  // V7: his deletes (tombAdd()). `all`: a tombstone is never "deleted elsewhere", so the stamp rule never drops one.
+  tombs: {key: r=>'d|'+r.id, ord: r=>String(+(r && r.at) || 0).padStart(15, '0')+'|'+String((r && r.id) || ''), cap:()=>TOMB_KEEP, all:true}
 };
 /* Write time of a history record. The merge needs it to tell "the other device has not heard
    about this yet" apart from "some device deliberately deleted this", which are otherwise the
@@ -3390,17 +3418,26 @@ function stampRec(r){ if(r && typeof r === 'object') r.t = Date.now(); return r;
    Records written before stamping existed carry no t and are treated as old, which is exactly
    the pre-existing behaviour: existing history is untouched by this change.
    This is what a stale push can no longer destroy — see the incident note in applyPulled(). */
-function mergeUnseenHistory(local, exportedAt){
-  if(!local || !exportedAt) return 0;
-  return mergeHistoryWhere(local, function(r){ return r.t > exportedAt; });
+function mergeUnseenHistory(local, exportedAt, out){
+  if(!local) return 0;
+  // V7: a copy with no export stamp (a file from before the stamp) says nothing about what was deleted elsewhere, so
+  // no row is carried over, as before. This device's tombstones still are: a delete must not be lost to any pull.
+  if(!exportedAt) return (Array.isArray(local.tombs) && local.tombs.length) ? mergeHistoryWhere({tombs: local.tombs}, function(){ return true; }, out) : 0;
+  return mergeHistoryWhere(local, function(r, coll){ return SYNC_HISTORY[coll].all === true || r.t > exportedAt; }, out);
 }
 /* The one way rows from another copy are added to S: every SYNC_HISTORY collection, a row S lacks by
    key and that keep(row, collection, key) accepts, then the collection's order and cap. A row S
-   already holds is never replaced. Used by the stamp rule above and by syncRecoverOverwritten(). */
-function mergeHistoryWhere(local, keep){
+   already holds is never replaced. Used by the stamp rule above and by syncRecoverOverwritten().
+   V7: `out`, when given, is told how many rows the tombstones took out on the way (out.swept). */
+function mergeHistoryWhere(local, keep, out){
   if(!local || typeof keep !== 'function') return 0;
   let recovered = 0;
-  Object.keys(SYNC_HISTORY).forEach(coll=>{
+  // V7: tombstones first, so a row one of them covers is not put back by this same merge. Then, before any other
+  // collection is touched, the rows they cover go out of S: a check-in he deleted and did again is one key, and the
+  // deleted copy still standing in S would otherwise keep the new one from being added.
+  let ix;
+  ['tombs'].concat(Object.keys(SYNC_HISTORY).filter(c=>c !== 'tombs')).forEach(coll=>{
+    if(coll !== 'tombs' && ix === undefined){ const sw = tombSweep(); if(out) out.swept = (out.swept || 0) + sw; ix = tombIndex(); }
     const mine = local[coll];
     if(!Array.isArray(mine) || !mine.length) return;
     if(!Array.isArray(S[coll])) S[coll] = [];
@@ -3411,6 +3448,7 @@ function mergeHistoryWhere(local, keep){
       if(!r) return;
       let k; try{ k = spec.key(r); }catch(e){ return; }
       if(have[k]) return;
+      if(ix && tombHit(ix, coll, k, r)) return;
       if(!keep(r, coll, k)) return;
       S[coll].push(r); have[k] = 1; recovered++; touched = true;
     });
@@ -3423,6 +3461,73 @@ function mergeHistoryWhere(local, keep){
     if(spec.cap){ const m = spec.cap(); if(S[coll].length > m) S[coll] = spec.desc ? S[coll].slice(0, m) : S[coll].slice(-m); }
   });
   return recovered;
+}
+/* ---- a delete is a row too: tombstones (V7 stage 2C, 2026-12-22) ----
+   A history row deleted on a device that was behind came straight back (docs/V7_SYNC.md, S1): the push's own check
+   applied the newer cloud copy, which still held the row, and the merge only ever adds. The same happened when another
+   device's upload landed late over the delete. "Absent here" cannot say "deleted here", so the delete is written down.
+   - S.tombs (key 'd|'): immutable rows {id, at, coll, key, t}. `key` is the deleted row's own SYNC_HISTORY key. Written
+     by tombAdd(), from the delete itself. A row that fails tombRowOk() is ignored, never repaired.
+   - A tombstone covers a row with that key written AT OR BEFORE the delete (row.t <= at; a row with no stamp is old).
+     A row written after it is a new row: deleting today's check-in and doing it again must keep the new one.
+   - Honoured in the one place rows arrive, mergeHistoryWhere(): once the tombstones are in, every row they cover goes
+     out of S (tombSweep()), and no covered row is added. A pull (applyPulled()), the check before a push and the
+     late-push repair (syncRecoverOverwritten()) all merge through it, so none needs a rule of its own.
+   - A tombstone is never "deleted elsewhere": the stamp rule does not apply to it (`all` in SYNC_HISTORY), so a device
+     that holds one always puts it back into a copy that lacks it. An older build carries S.tombs through a pull and a
+     push untouched (it is part of the snapshot) and simply does not act on it.
+   - S.tombs does not exist until the first delete: a state with none uploads byte for byte as before.
+   - TOMB_KEEP caps the list. A tombstone has work to do only until every device has synced past the delete (a device
+     that pulls drops an old row by the stamp rule anyway), so the newest 500 deletes are far more than that needs. */
+const TOMB_KEEP = 500;
+function tombRowOk(r){
+  return !!(r && typeof r === 'object' && typeof r.id === 'string' && r.id && +r.at > 0 && typeof r.coll === 'string' && r.coll !== 'tombs' &&
+    Object.prototype.hasOwnProperty.call(SYNC_HISTORY, r.coll) && typeof r.key === 'string' && r.key);
+}
+/* {collection: {key: the newest delete of it}} from the rows that pass, or null when there are none. */
+function tombIndex(){
+  const out = {};
+  let any = false;
+  (Array.isArray(S.tombs) ? S.tombs : []).forEach(function(r){
+    if(!tombRowOk(r)) return;
+    const m = out[r.coll] || (out[r.coll] = {});
+    if(!(m[r.key] >= +r.at)) m[r.key] = +r.at;
+    any = true;
+  });
+  return any ? out : null;
+}
+function tombHit(ix, coll, k, r){
+  const at = ix && ix[coll] && ix[coll][k];
+  return !!(at && !((+r.t || 0) > at));
+}
+/* Called by a delete, with the row, BEFORE it is taken out. The caller saves. */
+function tombAdd(coll, row){
+  const spec = SYNC_HISTORY[coll];
+  if(!spec || coll === 'tombs' || !row) return null;
+  let k; try{ k = spec.key(row); }catch(e){ return null; }
+  if(!Array.isArray(S.tombs)) S.tombs = [];
+  const now = Date.now();
+  const t = stampRec({id:'d'+now.toString(36)+Math.random().toString(36).slice(2, 6), at:now, coll:coll, key:k});
+  S.tombs.push(t);
+  if(S.tombs.length > TOMB_KEEP) S.tombs = S.tombs.slice(-TOMB_KEEP);
+  return t;
+}
+/* Take out of S every row a tombstone covers. Returns how many went. */
+function tombSweep(){
+  const ix = tombIndex();
+  if(!ix) return 0;
+  let n = 0;
+  Object.keys(ix).forEach(function(coll){
+    const spec = SYNC_HISTORY[coll];
+    if(!Array.isArray(S[coll]) || !S[coll].length) return;
+    const keep = S[coll].filter(function(r){
+      if(!r) return true;
+      let k; try{ k = spec.key(r); }catch(e){ return true; }
+      return !tombHit(ix, coll, k, r);
+    });
+    if(keep.length !== S[coll].length){ n += S[coll].length - keep.length; S[coll] = keep; }
+  });
+  return n;
 }
 /* Exercises may be stored as strings (legacy) or {name, inc} objects.
    These accessors normalize access everywhere without a destructive migration. */
@@ -5943,6 +6048,7 @@ function painAdd(exercise, level, note){
   return rec;
 }
 function painRemove(id){
+  tombAdd('pain', painState().find(function(p){ return p && p.id === id; }));   // V7: a delete is written down, see tombAdd()
   S.pain = painState().filter(function(p){ return p.id !== id; });
   save();
 }
@@ -6119,6 +6225,7 @@ function saveReadiness(){
   save(); window._rd = {}; renderToday();
 }
 function redoReadiness(){
+  tombAdd('readiness', S.readiness.find(x=>x && x.date===todayKey()));   // V7: see tombAdd(); the check-in he does next is newer, so it stays
   S.readiness = S.readiness.filter(x=>x.date!==todayKey());
   save(); renderToday();
 }
@@ -6517,6 +6624,8 @@ function logOffToggle(id){
 }
 function delLog(id){
   if(!confirm('Delete this session permanently?')) return;
+  // V7: the delete is written down (S.tombs), so a copy another device or an older cloud copy still holds cannot bring it back.
+  tombAdd('logs', S.logs.find(l=>l && l.id===id));
   S.logs = S.logs.filter(l=>l.id!==id); save(); renderLog(); renderProgress();
 }
 function manualForm(){
@@ -6755,6 +6864,7 @@ function bpSave(){
 function bpDelete(el){
   const id = el && el.dataset ? el.dataset.bpId : '';
   if(!id || !confirm('Delete this practice entry?')) return;
+  tombAdd('practice', practiceState().find(function(p){ return p && String(p.id) === id; }));   // V7: see tombAdd()
   S.practice = practiceState().filter(function(p){ return !p || String(p.id) !== id; });
   save();
   bpRepaint();
@@ -8837,8 +8947,12 @@ let _lastPushExportedAt = 0;   // exportedAt stamp of the snapshot this device l
    followed a save (2026-10-10). Its own localStorage key, never S: it is a fact about this device, and
    S.meta arrives from the other device on every pull. */
 const SYNC_SEEN_KEY = 'ironhub:syncseen';
+let _syncSeenMem = 0;          // V7: the watermark in memory, set ONLY while storage refuses it (else every push would re-apply this device's own last upload)
 function syncSeenAt(){
-  try{ const v = +localStorage.getItem(SYNC_SEEN_KEY); if(v > 0) return v; }catch(e){}
+  let v = 0;
+  try{ v = +localStorage.getItem(SYNC_SEEN_KEY) || 0; }catch(e){}
+  if(_syncSeenMem > v) v = _syncSeenMem;
+  if(v > 0) return v;
   // An install from before the key: the last snapshot it confirmed on the gist or consumed from it.
   return (S.meta && +S.meta.pushedAt) || 0;
 }
@@ -8848,9 +8962,120 @@ function syncSeenSet(ms, force){
   try{
     const cur = +localStorage.getItem(SYNC_SEEN_KEY) || 0;
     if(+ms > 0 && (force || +ms > cur)) localStorage.setItem(SYNC_SEEN_KEY, String(+ms));
-  }catch(e){}
+    _syncSeenMem = 0;
+  }catch(e){ if(+ms > 0 && (force || +ms > _syncSeenMem)) _syncSeenMem = +ms; }
 }
-function syncSeenReset(){ try{ localStorage.removeItem(SYNC_SEEN_KEY); }catch(e){} }
+function syncSeenReset(){ _syncSeenMem = 0; try{ localStorage.removeItem(SYNC_SEEN_KEY); }catch(e){} }
+/* ---- an unsent change that a pull replaced is SAID (V7 stage 2C, 2026-12-22) ----
+   Everything in S outside the history collections is replaced whole by a pull, and a history row both sides hold is taken
+   from the cloud copy whatever its stamp says. So a change made on this device while it was behind (offline at the gym,
+   or inside the minute before the tick) was silently put back when the push's own check applied the other device's copy
+   (docs/V7_SYNC.md, S4 and S6). Nothing is merged here, on purpose: a field-level merge is a design of its own. It is
+   detected and said, once, in the Inbox, naming what went back, so he can do it again.
+   - What he sets by hand is SYNC_PARTS. This device keeps a signature of each as of its last sync (a push that landed, or
+     a pull it applied) in its own localStorage key: a fact about this device, never in S. A part is "replaced" when this
+     device changed it since that sync AND the pull left something else. No signature yet (the first sync on this build)
+     says nothing: a field is acted on only when it is genuinely there.
+   - A history row is "replaced" when this device wrote it since its last confirmed upload (the merge's own cutoff), the
+     cloud copy holds the same key, and the two differ. Only the collections in SYNC_EDIT_ROWS, which he edits in place.
+   - The notes are per device, capped (SYNC_REPL_KEEP) and shown for SYNC_REPL_DAYS. They change nothing. */
+const SYNC_BASE_KEY = 'ironhub:syncbase', SYNC_REPL_KEY = 'ironhub:syncrepl', SYNC_REPL_KEEP = 5, SYNC_REPL_DAYS = 7;
+const SYNC_DEVICE_SETTINGS = ['apiKey', 'ghToken', 'gistId', 'autoSync', 'gcalUrl', 'gcalSecret'];   // kept per device by applyPulled(): never "replaced"
+const SYNC_PARTS = [
+  ['split', 'the split', function(s){ return s.split; }],
+  // The cycle only while it is the mode in force: it is filled in with a default the first time it is read.
+  ['schedule', 'the schedule', function(s){ const cyc = s.scheduleMode === 'cycle'; return [cyc ? 'cycle' : 'dow', s.schedule, cyc ? s.cycleSchedule : null]; }],
+  ['targets', 'a calorie or protein target', function(s){ const f = s.fuel || {}; return [f.calTarget, f.proTarget]; }],
+  ['settings', 'a setting', function(s){ const o = Object.assign({}, s.settings || {}); SYNC_DEVICE_SETTINGS.concat(RETIRED_SETTINGS).forEach(function(k){ delete o[k]; }); return o; }],
+  ['switches', 'a switch in Settings', function(s){ return s.overhaul; }]
+];
+const SYNC_EDIT_ROWS = {weights:'a weigh-in', nutrition:'a day\u2019s intake', readiness:'a check-in', sessionMeta:'a session\u2019s feel, note or \u201cdoesn\u2019t count\u201d mark'};
+/* Key order must not matter: the same part comes back from another device, and from an older build. */
+function syncCanon(v){
+  if(v === null || v === undefined) return 'null';
+  if(typeof v !== 'object') return JSON.stringify(v) || 'null';
+  if(Array.isArray(v)) return '['+v.map(syncCanon).join(',')+']';
+  return '{'+Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; }).map(function(k){ return JSON.stringify(k)+':'+syncCanon(v[k]); }).join(',')+'}';
+}
+function syncSig(v){
+  const s = syncCanon(v);
+  let h = 5381;
+  for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36)+'.'+s.length;
+}
+function syncBaseNow(s){
+  const o = {};
+  SYNC_PARTS.forEach(function(p){ try{ o[p[0]] = syncSig(p[2](s || {})); }catch(e){} });
+  return o;
+}
+let _syncBaseMem = null, _syncReplMem = null;   // memory copies, used ONLY while storage refuses the write
+let _syncBaseGen = 0;                           // moves whenever the signature is written: a push must not put back an older one
+function syncBaseGet(){
+  if(_syncBaseMem) return _syncBaseMem;
+  try{ const o = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null; }catch(e){ return null; }
+}
+function syncBaseSet(o){
+  _syncBaseGen++;
+  try{ localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(o)); _syncBaseMem = null; }catch(e){ _syncBaseMem = o; }
+}
+/* A different gist, or none: what this device knew about the old one says nothing about the new. */
+function syncBaseReset(){
+  _syncBaseGen++; _syncBaseMem = null; _syncReplMem = null;
+  try{ localStorage.removeItem(SYNC_BASE_KEY); localStorage.removeItem(SYNC_REPL_KEY); }catch(e){}
+}
+function syncReplNotes(){
+  let a = _syncReplMem;
+  if(!a){ try{ a = JSON.parse(localStorage.getItem(SYNC_REPL_KEY) || '[]'); }catch(e){ a = []; } }
+  const cut = Date.now() - SYNC_REPL_DAYS * 864e5;
+  return (Array.isArray(a) ? a : []).filter(function(x){ return x && +x.at > cut && Array.isArray(x.what) && x.what.length; });
+}
+function syncReplAdd(what){
+  const a = syncReplNotes().concat([{at:Date.now(), what:what.slice(0, 8).map(function(x){ return String(x).slice(0, 120); })}]).slice(-SYNC_REPL_KEEP);
+  try{ localStorage.setItem(SYNC_REPL_KEY, JSON.stringify(a)); _syncReplMem = null; }catch(e){ _syncReplMem = a; }
+}
+/* What a pull just replaced. Called by applyPulled() AFTER the swap and its merge: `localPrev` is the state before it,
+   `base` and `mine` the signatures read before it, `cutoff` the merge's own. Pure but for reading S. */
+function syncReplFind(localPrev, base, mine, cutoff){
+  const what = [];
+  if(base && mine){
+    const now = syncBaseNow(S);
+    SYNC_PARTS.forEach(function(p){
+      const id = p[0];
+      if(typeof base[id] === 'string' && typeof mine[id] === 'string' && mine[id] !== base[id] && now[id] !== mine[id]) what.push(p[1]);
+    });
+  }
+  if(+cutoff > 0) Object.keys(SYNC_EDIT_ROWS).forEach(function(coll){
+    const loc = localPrev && localPrev[coll], spec = SYNC_HISTORY[coll];
+    if(!Array.isArray(loc) || !Array.isArray(S[coll])) return;
+    const bare = function(x){ const o = Object.assign({}, x); delete o.t; return syncCanon(o); };
+    let idx = null;
+    loc.forEach(function(r){
+      if(!r || !(+r.t > cutoff)) return;
+      let k; try{ k = spec.key(r); }catch(e){ return; }
+      if(!idx){ idx = {}; S[coll].forEach(function(x){ try{ idx[spec.key(x)] = x; }catch(e){} }); }
+      const got = idx[k];
+      if(!got || got === r || bare(got) === bare(r)) return;
+      what.push(SYNC_EDIT_ROWS[coll]+(r.date ? ' ('+fmtDate(r.date)+')' : ''));
+    });
+  });
+  return what;
+}
+/* A device that opens with nothing unsent holds, by definition, what it last synced: that is its starting point. Only
+   when it has none (the first open on this build). Without this the first change made offline after the update would
+   have nothing to be compared with, and its replacement would go unsaid. Writes its own key, never S. */
+function syncBaseSeed(){
+  try{
+    if(!syncReady() || syncBaseGet()) return false;
+    const m = S.meta || {};
+    if(!(+m.pushedAt > 0) || (+m.changedAt || 0) > +m.pushedAt) return false;
+    syncBaseSet(syncBaseNow(S));
+    return true;
+  }catch(e){ return false; }
+}
+function syncReplText(x){
+  return 'While this device was out of step with the cloud copy, a change made here was replaced by the other device\u2019s: '+
+    x.what.join(', ')+'. Nothing else was touched. Check it, and make the change again if you still want it.';
+}
 function syncPayload(){
   const d = JSON.parse(JSON.stringify(S));
   delete d.settings.ghToken; delete d.settings.gistId; delete d.settings.apiKey; // secrets never leave the device
@@ -9140,7 +9365,7 @@ function setSyncMsg(t, err){ const el = $('#syncMsg'); if(el){ el.textContent = 
 function markSynced(){
   S.meta = S.meta || {changedAt:0,lastSync:0};
   S.meta.lastSync = Date.now();
-  localStorage.setItem(LS_KEY, JSON.stringify(S));
+  storeWrite(LS_KEY, JSON.stringify(S));
 }
 /* ---- is the cloud copy up to date? (V6) ----
    An automatic push that failed used to say nothing anywhere: the two lines that tried wrote to a top-bar element that
@@ -9161,15 +9386,31 @@ function syncNoteSet(okd, msg){
 function syncHealth(){
   const nt = syncNote(), m = S.meta || {}, dirty = (+m.changedAt || 0) > (+m.pushedAt || 0);
   const o = {okAt:+nt.okAt || 0, since:+nt.since || 0, msg:nt.msg || '', state:'ok'};
+  // V7: one upload at a time (syncPush()), so one that never finishes holds up every later one. Past SYNC_FAIL_MS that is a failure like any other.
+  const fl = _pushFlight, stuck = !!(fl && Date.now() - fl.at >= SYNC_FAIL_MS);
   if(!syncReady()) o.state = 'off';
   else if(!dirty) o.state = 'ok';
+  else if(stuck){ o.state = 'failing'; o.since = fl.at; o.msg = 'an upload that started '+syncAgo(fl.at)+' has not finished. Closing and reopening the app starts a fresh one'; }
   else if(S.settings.autoSync === false) o.state = 'manual';
   else if(!(+nt.fails > 0)) o.state = 'pending';
   else {
     const off = typeof navigator !== 'undefined' && navigator.onLine === false;
     o.state = (!off && +nt.fails >= SYNC_FAIL_N && Date.now() - o.since >= SYNC_FAIL_MS) ? 'failing' : 'waiting';
   }
+  // V7: this device's own storage refused a write. Beside the cloud state, not instead of it: the two are different facts.
+  const sf = storeFailing();
+  if(sf) o.store = sf;
   return o;
+}
+/* What a refused write means for him, by where his data is right now. Plain words, and nothing he cannot act on. */
+function syncStoreText(h){
+  const live = !!(h.store && h.store.key === LIVE_KEY);
+  const lead = live ? 'This device could not save the session in progress to its own storage (it may be full). '
+                    : 'This device could not save to its own storage (it may be full). ';
+  if(live) return lead+'The session is still on screen: finish it and end it without closing the app.';
+  if(h.state === 'ok') return lead+'Nothing is lost: everything is in the cloud copy and in the open app. It tries again on your next change.';
+  if(h.state === 'off') return lead+'Cloud sync is off on this device, so changes since then are lost if the app closes. Use Export in Settings now.';
+  return lead+'Changes since then are only in the open app until they upload: keep it open until Sync says it is backed up.';
 }
 function syncAgo(ms){ return agTimeAgo(new Date(ms).toISOString()); }
 /* The line under the state. With no note from this device yet (the first day on this build) it says what it always did. */
@@ -9182,17 +9423,20 @@ function syncHealthText(h){
 }
 const SYNC_TONE = {ok:'good', pending:'good', waiting:'warn', manual:'warn', failing:'bad', off:'bad'};
 function syncNotifItems(){
-  const h = syncHealth();
-  if(h.state !== 'failing') return [];
-  return [{id:'sync:'+h.since, tone:'var(--bad)', title:'Backup is failing',
-    body:syncHealthText(h)+', and it keeps trying. The last error: '+h.msg, when:null, go:"showMainTab('settings')"}];
+  const h = syncHealth(), out = [];
+  // V7: a refused write to this device's storage, and a change a pull replaced. Both are said here and nowhere louder.
+  if(h.store) out.push({id:'sync:store:'+h.store.at, tone:'var(--bad)', title:'This device could not save', body:syncStoreText(h), when:null, go:"showMainTab('settings')"});
+  syncReplNotes().forEach(function(x){ out.push({id:'sync:repl:'+x.at, tone:'var(--warn)', title:'A change on this device was replaced', body:syncReplText(x), when:null}); });
+  if(h.state !== 'failing') return out;
+  return out.concat([{id:'sync:'+h.since, tone:'var(--bad)', title:'Backup is failing',
+    body:syncHealthText(h)+', and it keeps trying. The last error: '+h.msg, when:null, go:"showMainTab('settings')"}]);
 }
 async function connectSync(){
   const tok = $('#ghToken').value.trim();
   if(!tok){ setSyncMsg('Paste a token first.', true); return; }
   S.settings.ghToken = tok; save(false);
   // What this device saw belongs to whatever gist it used before; the one found below is read fresh.
-  syncSeenReset();
+  syncSeenReset(); syncBaseReset();
   setSyncMsg('Connecting to GitHub\u2026');
   try{
     const res = await fetch('https://api.github.com/gists?per_page=100',{headers:ghHeaders()});
@@ -9328,8 +9572,41 @@ async function syncReconcileBeforePush(){
   try{ setAccent(); renderHeader(); rerenderActive(true); }catch(e){}
   return kept;
 }
-async function syncPush(manual){
-  if(!syncReady()){ if(manual) setSyncMsg('Not connected \u2014 paste your token and hit Connect first.', true); return; }
+/* ---- one upload at a time (V7 stage 2C, 2026-12-22) ----
+   syncPush() had no lock. A save while a slow upload was still in the air (the gym's signal) started a second one, and the
+   two shared one module variable for "the stamp of what I uploaded". When the first landed it took the SECOND one's stamp
+   as its own, so pushedAt said the newer state was in the cloud; when the second then failed, or landed first and was
+   covered by the older one, nothing was left to retry, Sync read green, and the next pull from any other device dropped
+   the unsent session as "deleted elsewhere" (docs/V7_SYNC.md, S2).
+   - syncPush() is the gate: while an upload is in the air a second call does not start one. It is not dropped either:
+     one more upload follows, with whatever S holds then, and the caller's promise settles when that one has.
+   - The flag is released in `finally`, so a throw cannot strand it. An upload that never settles would hold it, so
+     syncHealth() calls that a failure after SYNC_FAIL_MS and says how to clear it.
+   - syncPushOnce() is one upload. It records ITS OWN payload's stamp, never the module variable, so pushedAt can never
+     claim more than what that request carried. The late-push repair calls syncPushOnce() itself: it runs inside the
+     upload that found the problem, and waiting on the gate from there would be waiting on itself. */
+let _pushFlight = null;       // the upload in the air: {at, again, manual, p}
+function syncPush(manual){
+  if(!syncReady()){ if(manual) setSyncMsg('Not connected \u2014 paste your token and hit Connect first.', true); return Promise.resolve(); }
+  const f = _pushFlight;
+  if(f){ f.again = true; if(manual) f.manual = true; return f.p; }
+  const me = {at:Date.now(), again:false, manual:false, p:null};
+  _pushFlight = me;
+  me.p = (async function(){
+    try{
+      let m = !!manual;
+      for(;;){
+        me.again = false; me.manual = false; me.at = Date.now();
+        await syncPushOnce(m);
+        if(!me.again) break;       // nobody asked while it was in the air
+        m = me.manual;
+      }
+    }finally{ _pushFlight = null; }
+  })();
+  return me.p;
+}
+async function syncPushOnce(manual){
+  if(!syncReady()) return;
   try{
     // Before anything is overwritten, confirm we have seen what we are overwriting. A failure
     // here aborts the push by design -- see the note above syncReconcileBeforePush().
@@ -9338,8 +9615,11 @@ async function syncPush(manual){
     catch(e){ throw new Error('Nothing was pushed \u2014 this device could not read the cloud copy '+
       'first ('+e.message+'), so it will not overwrite it. Your data is safe here and goes up on the next try.'); }
     const basis = _pushBasis;
+    // This upload's own stamp, and the signature of what it carries (syncReplFind()). Both taken with the payload, in one
+    // step: _lastPushExportedAt is shared, and anything else that builds a payload during the await moves it.
+    const files = syncFiles(), mine = _lastPushExportedAt, sigs = syncBaseNow(S), sigGen = _syncBaseGen;
     const res = await fetch('https://api.github.com/gists/'+S.settings.gistId,{method:'PATCH',headers:ghHeaders(),
-      body:JSON.stringify({files:syncFiles()})});
+      body:JSON.stringify({files:files})});
     if(!res.ok) throw new Error('Push failed ('+res.status+')');
     // Which revision the PATCH replaced. Read before anything else, and never allowed to fail the push.
     let overwrote = null;
@@ -9350,7 +9630,7 @@ async function syncPush(manual){
     // re-applies it a minute later — reverting anything written with save(false) since.
     // Math.max, not assignment: an edit made during the await must stay the newer side.
     S.meta = S.meta || {changedAt:0,lastSync:0,pushedAt:0};
-    S.meta.changedAt = Math.max(S.meta.changedAt||0, _lastPushExportedAt);
+    S.meta.changedAt = Math.max(S.meta.changedAt||0, mine);
     // Confirms everything up through this push is now on the gist. Boot checks this watermark
     // to catch up a push that never fired (see BOOT below) — without it, finishing a workout
     // and backgrounding the tab before the 2.5s debounce in schedulePush() completes silently
@@ -9359,9 +9639,11 @@ async function syncPush(manual){
     // snapshot carried) so the two stay equal in the common case with nothing concurrently
     // edited during the await — if they diverge, that gap IS a genuine edit made while this
     // push was in flight, which really is still unpushed and must stay flagged as such.
-    S.meta.pushedAt = Math.max(S.meta.pushedAt||0, _lastPushExportedAt);
+    S.meta.pushedAt = Math.max(S.meta.pushedAt||0, mine);
     // The gist now holds this device's own snapshot, so it has seen it.
-    syncSeenSet(_lastPushExportedAt);
+    syncSeenSet(mine);
+    // ...and what he set by hand is, as of that payload, what the cloud holds. Not if a pull wrote a newer signature meanwhile.
+    if(sigGen === _syncBaseGen) syncBaseSet(sigs);
     markSynced(); syncNoteSet(true);
     if(overwrote) await syncRecoverOverwritten(overwrote, basis);
     if(manual) setSyncMsg('\u2713 Pushed to cloud at '+new Date().toLocaleTimeString());
@@ -9416,15 +9698,23 @@ async function syncRecoverOverwritten(ver, basis){
     const p = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
     if(!p || p.app !== 'ironhub' || !p.data) return 0;
     // Into the S that exists after the awaits (a pull may have replaced it meanwhile).
-    back = mergeHistoryWhere(p.data, function(r, coll, k){ return !(basis.keys[coll] && basis.keys[coll][k]); });
-    if(!back) return 0;
+    const tombsWas = Array.isArray(S.tombs) ? S.tombs.length : 0;
+    const mo = {};
+    back = mergeHistoryWhere(p.data, function(r, coll, k){ return !(basis.keys[coll] && basis.keys[coll][k]); }, mo);
+    // V7: a delete made on the other device arrived in that revision too (a tombstone the check never saw). The rows it
+    // covers are still here, and this device's late upload has just put them back in the cloud: take them out again.
+    const swept = mo.swept || 0, dels = Math.max(0, (Array.isArray(S.tombs) ? S.tombs.length : 0) - tombsWas);
+    back = Math.max(0, back - dels);   // the count he reads is records put back, not deletes carried over
+    if(!back && !swept && !dels) return 0;
     // In S, not on the gist: say so in the vocabulary the catch-up reads, then put them back up now.
     S.meta.pushedAt = Math.min(S.meta.pushedAt || 0, (S.meta.changedAt || 0) - 1);
-    try{ agLog('charlie', 'An upload from this device reached the cloud late and covered newer data from another device. Put back '+
-      back+' record'+(back === 1 ? '' : 's')+' (sessions, weigh-ins or check-ins) and uploaded again.'); }catch(e){}
+    try{ agLog('charlie', 'An upload from this device reached the cloud late and covered newer data from another device. '+
+      (back ? 'Put back '+back+' record'+(back === 1 ? '' : 's')+' (sessions, weigh-ins or check-ins)' : '')+
+      (swept ? (back ? ', took out ' : 'Took out ')+swept+' that had been deleted there' : '')+
+      (!back && !swept ? 'Carried over a delete made there' : '')+' and uploaded again.'); }catch(e){}
     save(false);
     try{ setAccent(); renderHeader(); rerenderActive(true); }catch(e){}
-    await syncPush(false);
+    await syncPushOnce(false);   // inside the upload that found it: the gate would be waiting on itself
   }catch(e){
     // A repair that could not run must not be silent: the rows are still in that revision of the gist.
     try{ console.warn('could not read back the revision a late push replaced ('+ver+'): '+e.message); }catch(_){}
@@ -10030,6 +10320,9 @@ function applyPulled(d, exportedAt){
   // with DEFAULT_STATE's empty strings, and Settings looked like it had "reset" on its own.
   const keep = {apiKey:S.settings.apiKey, ghToken:S.settings.ghToken, gistId:S.settings.gistId, autoSync:S.settings.autoSync,
     gcalUrl:S.settings.gcalUrl, gcalSecret:S.settings.gcalSecret};
+  // V7: what he set by hand here, as of this device's last sync and as of now, read BEFORE the swap (syncReplFind()).
+  let _base = null, _mine = null;
+  try{ _base = syncBaseGet(); _mine = _base ? syncBaseNow(S) : null; }catch(e){ _base = null; }
   // A daily gate (agents.lastRun) is far more fragile to a wholesale overwrite than a weekly
   // one (invest.lastAuto): if the incoming snapshot predates today's local run \u2014 entirely
   // possible, since a pull can race a push that hasn't landed on the gist yet \u2014 blindly
@@ -10158,10 +10451,17 @@ function applyPulled(d, exportedAt){
   // device had pushed after it was written (2026-12-05). pushedAt 0 is an install from before the
   // field, not a device with unsent work, and keeps the stamp rule alone.
   const _prevPushed = (localPrev.meta && +localPrev.meta.pushedAt) || 0;
-  const recovered = mergeUnseenHistory(localPrev, (_prevPushed > 0 && exportedAt) ? Math.min(exportedAt, _prevPushed) : exportedAt);
-  if(recovered){
-    // The merged state is now a strict superset of the snapshot we just consumed, so the gist
-    // does NOT hold these records. changedAt has to stay put (it is the pull watermark, and
+  const _cutoff = (_prevPushed > 0 && exportedAt) ? Math.min(exportedAt, _prevPushed) : exportedAt;
+  const _mo = {};
+  const recovered = mergeUnseenHistory(localPrev, _cutoff, _mo);
+  // V7: a row this device (or another) deleted, still in the copy that just arrived, went out again in that merge. See tombAdd().
+  const swept = _mo.swept || 0;
+  // V7: an unsent change of his that this pull replaced is said, never merged; then this copy is the new starting point.
+  try{ const lost = syncReplFind(localPrev, _base, _mine, _cutoff); if(lost.length) syncReplAdd(lost); }catch(e){}
+  try{ syncBaseSet(syncBaseNow(S)); }catch(e){}
+  if(recovered || swept){
+    // The merged state is now a strict superset of the snapshot we just consumed (or, after a sweep, holds a
+    // delete the snapshot has not taken), so the gist does NOT hold this state. changedAt has to stay put (it is the pull watermark, and
     // bumping it here would make the next pull gate skip genuine updates), so mark pushedAt
     // behind instead - the existing vocabulary for "local holds content the gist lacks".
     // pushUnconfirmedChanges() then uploads the union on the next tick or boot.
@@ -10248,7 +10548,7 @@ async function autoPullOnLoad(){
 }
 function disconnectSync(){
   if(!confirm('Disconnect cloud sync on this device? (The gist itself is not deleted \u2014 other devices keep working.)')) return;
-  S.settings.ghToken=''; S.settings.gistId=''; save(false); syncSeenReset(); try{ localStorage.removeItem(SYNC_NOTE_KEY); }catch(e){} renderSettings();
+  S.settings.ghToken=''; S.settings.gistId=''; save(false); syncSeenReset(); syncBaseReset(); try{ localStorage.removeItem(SYNC_NOTE_KEY); }catch(e){} renderSettings();
 }
 
 /* ================= BULK TAB ================= */
@@ -12443,7 +12743,7 @@ function settingsSummaries(){
   const nm = Object.keys(maxed).length;
   out.exercises = days+' days \u00b7 '+exs+' exercises'+(nm ? ' \u00b7 '+nm+' MAXED' : '');
   const parts = [];
-  { const sh = syncHealth().state; parts.push(sh === 'off' ? bad('Sync not connected') : sh === 'failing' ? bad('Backup failing') : 'Sync on'); }
+  { const h0 = syncHealth(), sh = h0.state; if(h0.store) parts.push(bad('This device could not save')); parts.push(sh === 'off' ? bad('Sync not connected') : sh === 'failing' ? bad('Backup failing') : 'Sync on'); }
   parts.push(S.settings.apiKey ? 'API key set' : 'No API key');
   const rn = syncReady() ? whoopRelayNote() : null;
   // The relay's own note outranks this device's verdict: it says why the latest run failed,
@@ -12476,8 +12776,8 @@ function setGlance(){
   // Sync: whether this device holds a token and a gist, and when it last synced.
   if(syncReady()){
     const h = syncHealth();
-    rows.push({k:'sync', t:'Sync', tone:SYNC_TONE[h.state], line:syncHealthText(h)});
-  } else rows.push({k:'sync', t:'Sync', tone:'bad', line:'Not connected on this device'});
+    rows.push({k:'sync', t:'Sync', tone:h.store ? 'bad' : SYNC_TONE[h.state], line:h.store ? syncStoreText(h) : syncHealthText(h)});
+  } else rows.push({k:'sync', t:'Sync', tone:'bad', line:storeFailing() ? syncStoreText(syncHealth()) : 'Not connected on this device'});
   // WHOOP relay: the relay's own note about its last run outranks this device's verdict (as in the summary).
   const rf = syncReady() ? whoopRelayFault(0) : null, rn = syncReady() ? whoopRelayNote() : null;
   if(!syncReady()) rows.push({k:'relay', t:'WHOOP relay', tone:'off', line:'Needs sync on this device'});
@@ -12618,9 +12918,9 @@ function renderSettings(){
     const _rf = whoopRelayFault(0);
     html += '<p class="small"><span class="ok">\u25cf Connected</span> \u00b7 gist <span class="mono">'+esc(S.settings.gistId.slice(0,10))+'\u2026</span>'+
       (S.meta && S.meta.lastSync ? ' \u00b7 last sync '+new Date(S.meta.lastSync).toLocaleString() : '')+'</p>'+
-      (function(){ const h = syncHealth(); return h.state === 'ok' || h.state === 'pending'
+      (function(){ const h = syncHealth(); return (h.store ? '<p class="small err">\u25cf '+esc(syncStoreText(h))+'</p>' : '')+(h.state === 'ok' || h.state === 'pending'
         ? (h.okAt ? '<p class="small">Last backup from this device: '+new Date(h.okAt).toLocaleString()+'</p>' : '')
-        : '<p class="small'+(h.state === 'failing' ? ' err' : '')+'">\u25cf '+esc(syncHealthText(h))+(h.state === 'failing' ? '. The last error: '+esc(h.msg) : '')+'</p>'; })()+
+        : '<p class="small'+(h.state === 'failing' ? ' err' : '')+'">\u25cf '+esc(syncHealthText(h))+(h.state === 'failing' ? '. The last error: '+esc(h.msg) : '')+'</p>'); })()+
       (_rf ? '<p class="small err">\u25cf WHOOP relay: the last run failed ('+esc(new Date(_rf.at).toLocaleString())+'). '+
         esc(whoopFaultText(_rf))+'</p>' : '')+
       (_rn ? (_rn.ok
@@ -13372,8 +13672,8 @@ function loadLiveDraft(){
     return (+d.startedAt > 0 && age >= 0 && age < LIVE_DRAFT_MAX_H*3600000) ? d : null;
   }catch(e){ return null; }
 }
-function saveLiveDraft(){ if(live) localStorage.setItem(LIVE_KEY, JSON.stringify(live)); }
-function clearLiveDraft(){ localStorage.removeItem(LIVE_KEY); }
+function saveLiveDraft(){ if(live) storeWrite(LIVE_KEY, JSON.stringify(live)); }   // V7: a refused write must not stop the set being logged
+function clearLiveDraft(){ delete _storeFail[LIVE_KEY]; localStorage.removeItem(LIVE_KEY); }   // V7: no draft left to have failed to save
 /* A session he never ended. loadLiveDraft() resumes a draft only from today or the last LIVE_DRAFT_MAX_H
    hours, and an older one used to be dropped without a word: nothing saved its sets, and the next session's
    draft overwrote them. He trains at 7:45 PM, so one forgotten End lost the whole session by about 1:45 AM
@@ -26594,6 +26894,7 @@ function fcRate(id, n){
 function fcRateUndo(id){
   const rt = fcRatingFor(id);
   if(!rt || rt.day !== todayKey()) return false;
+  tombAdd('forecastRatings', rt);   // V7: see tombAdd()
   S.forecastRatings = S.forecastRatings.filter(function(x){ return x && x.id !== id; });
   save();
   fcRepaint();
@@ -26603,6 +26904,8 @@ function fcRemove(id){
   const f = fcById(id);
   if(!f || f.madeOn !== todayKey()) return false;
   if(typeof confirm === 'function' && !confirm('Remove this forecast? Only today’s can be removed; it is meant for a typo.')) return false;
+  tombAdd('forecasts', f);   // V7: see tombAdd()
+  if(Array.isArray(S.forecastRatings)) tombAdd('forecastRatings', S.forecastRatings.find(function(x){ return x && x.id === id; }));
   S.forecasts = (S.forecasts||[]).filter(function(x){ return !(x && x.id === id); });
   if(Array.isArray(S.forecastRatings)) S.forecastRatings = S.forecastRatings.filter(function(x){ return !(x && x.id === id); });
   save();
@@ -38233,6 +38536,7 @@ function startLiveRefresh(){
 /* ===================== BOOT ===================== */
 function appBoot(){
 try{ if(pruneRemovedKeys()) save(false); }catch(e){}
+syncBaseSeed();   // V7: before anything he can change, and before the first pull
 setAccent();
 setupPWA();
 buildBotNav();

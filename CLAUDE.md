@@ -32,6 +32,7 @@ directories. If a change seems to require any of that, stop and ask.
 
 Everything else is dev-time or separate, and the app never loads any of it:
 - `test_agents.js`: the test harness. `scripts/clock_run.js`: the suite on a moved clock.
+- `scripts/sync_lab.js`: a fake gist and whole copies of the app as devices, for every sync test. No test talks to GitHub.
 - `discord/`: a read-only Cloudflare Worker (`node discord/test_worker.js`, 0 failed). It goes live
   only after `npx wrangler deploy` from `discord/`.
 - `pantry/`: the family pantry drop box, a Cloudflare Pages project (`node pantry/test_worker.js`).
@@ -77,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6797 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6871 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -167,6 +168,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Area | Start from |
 |---|---|
 | State and sync | `S`, `load()`, `save()`, `DEFAULT_STATE`, `SYNC_HISTORY`, `applyPulled()`, `syncPush()`, `REMOVED_STATE_KEYS` |
+| Sync hardening (V7) | deletes `tombAdd()`, `tombRowOk()`, `tombIndex()`, `tombHit()`, `tombSweep()`, `TOMB_KEEP`; one upload `syncPush()` (the gate), `syncPushOnce()`, `_pushFlight`; storage `storeWrite()`, `storeFailing()`, `syncStoreText()`; replaced changes `SYNC_PARTS`, `SYNC_EDIT_ROWS`, `syncBaseNow()`, `syncBaseSeed()`, `syncReplFind()`, `syncReplNotes()`; `scripts/sync_lab.js` |
 | V5 switches | `OV`, `ovOn()`, `ovDefault()`, `ovSet()`, `ovPaidWait()`, `ovCardHTML()` |
 | Evidence | `EVIDENCE`, `evEntryOk()`, `evBuild()`, `evidenceFor()`, `evTagsFor()`, `agEvidenceBlock()`, `evCiteClean()`, `evCiteHTML()`, `evCheckHTML()` |
 | Schedule | `currentDayKey()`, `scheduledDayFor()`, `schedPlainDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()`; one-week changes `tsDayOn()`, `tsCheck()`, `tsAdd()`, `tsCancel()`, `tsUpcoming()` |
@@ -537,7 +539,7 @@ motion", and a fast-gain amber.
 
 **Rules every stage follows**
 - New history is a `SYNC_HISTORY` collection with immutable rows and its own key prefix. Taken:
-  `w n r l p x b m q f v k $ g y h s a o j t u`.
+  `w n r l p x b m q f v k $ g y h s a o j t u d`.
 - Anything an analyst shows is worked out when read, never stored and never posted to the Desk.
 - A stage ends with: acorn, the suite at 0 failed, a mutant per new rule, `scripts/clock_run.js`,
   the build marker, the copy to `index.html`, this file and `UPDATE_LOG.md`, a commit and a
@@ -991,6 +993,25 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **The maintenance estimate sizes nothing** (`ovOn('maintEst')`, free and held, off; `maintEst()`). It is a range with its assumptions on
   screen, or "not enough logging"; no suggestion, fix, Standard or prompt may read it. Its energy figure is sourced (Forbes 1986, in the
   comment): never change it from memory. Before it goes on: `node scripts/maint_replay.js --state <file>`, in front of him.
+
+**Sync hardening** (built 2026-12-22, `v7n`; no switch; what was reproduced, and what is not fixed, is `docs/V7_SYNC.md`)
+- **A delete of a history row writes a tombstone first** (`tombAdd(coll, row)`, then the filter, then `save()`): `S.tombs`, key `d|`,
+  immutable `{id, at, coll, key, t}`. A new delete of a `SYNC_HISTORY` row that skips it comes back from the other device. A row that
+  fails `tombRowOk()` is ignored, never repaired.
+- **A tombstone covers a row written at or before it** (`tombHit()`); a later row with that key is a new row. It is honoured in ONE
+  place, `mergeHistoryWhere()`: tombstones in first, then `tombSweep()`, then the rest. Do not add a second.
+- **A tombstone is never dropped by the stamp rule** (`all` in `SYNC_HISTORY`). **`S.tombs` is not in `DEFAULT_STATE`**: it does not
+  exist until the first delete, so a state with none uploads byte for byte as before. Capped at `TOMB_KEEP`.
+- **One upload at a time.** `syncPush()` is the gate (`_pushFlight`, released in `finally`; a call during an upload is followed by one
+  more). `syncPushOnce()` is one upload and uses its OWN payload's stamp (`mine`), never `_lastPushExportedAt` after an await. Code that
+  runs inside an upload (the late-push repair) calls `syncPushOnce()`: `syncPush()` there waits on itself.
+- **A write of the state or the LIVE draft goes through `storeWrite()`**, which never throws. A refused write is said by
+  `syncHealth().store`, Settings and the Inbox (`sync:store:`), never by an `alert()`. What failed is kept in memory only.
+- **An unsent change that a pull replaced is said, never merged** (`syncReplFind()`; Inbox `sync:repl:`). What he sets by hand outside
+  history is `SYNC_PARTS`; a new such thing goes there. The signature and the notes are per device (`ironhub:syncbase`,
+  `ironhub:syncrepl`), never in `S`. A part with no signature claims nothing.
+- The checks: `node scripts/v7_sync_repro.js` (the defects, on any build) and `node scripts/v7_sync_same.js --a <older build>` (byte for
+  byte with no delete, and what an older build does with `S.tombs`).
 
 ## V6 (started 2026-12-13)
 

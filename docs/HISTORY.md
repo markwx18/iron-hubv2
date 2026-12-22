@@ -4662,3 +4662,63 @@ rule 7 under `ruleOrder`, so it is off with the rest.
 Checked. Off against `v7l`: 20,480 comparisons on made-up histories, 12,000 of them the advice after a set, 0 differences. On against off, no
 advice for an ordinary home lift is heavier. 14 new checks (6783 to 6797); 80 mutants for the whole switch, 18 of them new, all red. `v7_preview.js` prints the
 drops for each home lift, off against on. The replay cannot see them. Not run on his sessions.
+
+### V7 stage 2C: sync hardening (2026-12-22, `v7n`, tag `v7-stage-7`)
+
+The inventory (section 11) listed four sync rows as suspected and unreproduced. This stage reproduced them first, with two more the
+brief asked about, and fixed only what was confirmed. The full write-up, with every observed value, is `docs/V7_SYNC.md`.
+
+**How it was tested: a fake gist, never his.** `scripts/sync_lab.js` holds a gist in memory (GET, PATCH, revisions, `history[]`, a
+request that can be held, dropped or refused) and runs whole copies of the app as devices, each in its own jsdom with its own `S`,
+`localStorage` and module variables. A device's `fetch()` is the lab's and any other address is refused. `scripts/v7_sync_repro.js`
+is the reproduction script (CONFIRMED or NOT REPRODUCED, exit 0, honours `IRONHUB_HTML`), as `scripts/v7_repro.js` is for the LIVE
+defects. On `v7m` it confirmed 16 of 18 checks.
+
+**What was confirmed, and what he would have seen.**
+- **A deleted session comes back.** A device that is behind deletes a session; its own upload first applies the newer cloud copy,
+  which still holds the row, and the merge only adds. The same after another device's upload lands late. A pain flag, a practice
+  entry, today's check-in, a forecast and a forecast rating all had the same hole. A device that still holds a row deleted and
+  uploaded elsewhere does NOT bring it back (the stamp rule already covered that).
+- **Two uploads in the air lose a session.** `syncPush()` had no lock, and both uploads read one module variable,
+  `_lastPushExportedAt`, after their await. The first to land took the second's stamp, so `pushedAt` claimed the newer state was in
+  the cloud. When the second failed, nothing retried, Sync read green, and the next pull dropped the session as deleted elsewhere.
+- **A full `localStorage` broke LIVE.** `save()`, `markSynced()` and `saveLiveDraft()` called `setItem` bare. A logged set did not
+  appear and was logged twice; End session stopped half way and a second tap saved the session twice; a device that was behind could
+  never upload, because the pull in front of every push died on its own `save()`; a push that landed was reported as failed.
+- **An unsent split, schedule or target change was put back silently** when the other device had uploaded anything.
+- **One row changed on both devices**: the cloud's copy stands whatever the stamps say, even when the cloud's copy is this device's
+  own earlier upload (a second plate added to today's intake, lost).
+- **A cloud copy holding one key twice** is taken as it is. The app cannot write one.
+
+**What was built.**
+- **Tombstones.** `S.tombs` (key `d|`), immutable `{id, at, coll, key, t}`, written by `tombAdd()` from `delLog()`, `painRemove()`,
+  `bpDelete()`, `redoReadiness()`, `fcRemove()` and `fcRateUndo()`. A tombstone covers a row with that key written at or before it;
+  a later one is a new row (today's check-in, deleted and done again). The first version swept after the merge, and that lost the
+  new check-in: the deleted copy in the pulled snapshot held the key, so the new row was not added, and then the sweep took the old
+  one. So the order is fixed inside `mergeHistoryWhere()`: tombstones in, sweep, then the rest. Every merge path goes through it.
+  The stamp rule never drops a tombstone (`all`), and a copy with no export stamp still gets this device's tombstones.
+  `S.tombs` is not in `DEFAULT_STATE`: a state with no delete is byte for byte what it was. `TOMB_KEEP` is 500.
+- **One upload at a time.** `syncPush()` is a gate over `syncPushOnce()`. A call during an upload is followed by exactly one more.
+  Each upload keeps its own stamp. The late-push repair calls `syncPushOnce()`, because it runs inside the upload that found the
+  problem; through the gate it would wait on itself. An upload in the air for 30 minutes reads as a failure.
+- **`storeWrite()`.** A refused write is caught and remembered in memory. `syncHealth()` carries it as `store`, Settings shows it
+  in red beside the backup state, and the Inbox files it as a failure. The words follow where his data is. No `alert()`.
+  The seen-watermark has a memory copy used only while storage refuses it: without it a device with full storage re-applied its own
+  last upload over its next change.
+- **A replaced change is said.** A per-device signature of what he sets by hand (`SYNC_PARTS`), taken at each sync; a pull that
+  changes a part he had changed since is noted in the Inbox, once. A history row he changed while behind and the cloud overrode is
+  named in the same note. Nothing is merged: that was the brief's rule, and a field-level merge is a design of its own.
+
+**Not built, with the reason, in the doc:** dedupe of a pulled copy (wants a look at his real gist first), and the newer stamp winning
+for an unsent row (it changes "a row S already holds is never replaced" and cannot be replayed on his data).
+
+**An older build** carries `S.tombs` through a pull, `load()` and a push, and does not act on it. Its late upload can put a deleted
+row back and drop a newer tombstone; the next sync from a `v7n` device takes the row out and restores the tombstones. Measured, new
+build on one device and `v7m` on the other, by `scripts/v7_sync_same.js`.
+
+Checked. `scripts/v7_sync_same.js --a <v7m>`: one scripted session on each build with a clock only the script moves, every upload and
+each device's stored state after every step, 27 of 27 byte for byte the same, on the lab's state and on the suite's `V7FX`. On `v7n`
+the reproduction script prints 14 not reproduced and 4 confirmed (the two items not built). 74 new checks (6797 to 6871); 46 mutants,
+each landed exactly once, all red. Three were green at first and showed three rules with no test: a pull that swept must upload, a pull
+is a new starting point, and a row already uploaded is not "replaced". The server's path is in the suite: a headless copy runs
+`runnerTick('reload')` and `runnerFlush()` against the fake gist. Nothing was run against his gist, and nothing was pushed.

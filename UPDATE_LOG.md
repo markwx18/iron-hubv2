@@ -880,3 +880,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **The 7-day average** no longer counts today before the day is over, and old days are judged on the target you had then.
 
 **Off for now:** a rough range for the calories that would hold your weight. It changes nothing in the app. You'll see how it would have done on your own history before you turn it on (Settings, V5 switches, "Maintenance estimate").
+
+---
+
+## Sync that does not lose things (Dec 22)
+
+- **A session you delete stays deleted.** If your phone hadn't caught up with the PC yet, a deleted session could come straight back. The same went for a pain flag, a practice entry, a check-in you redo, and a forecast.
+- **A session ended on a weak signal can't be dropped.** Two uploads at once could leave Settings saying "backed up" when the session never reached the cloud. Now one upload runs at a time, and the next one waits its turn.
+- **A full phone doesn't break your workout.** If your phone's storage is full, a set still logs once and End session still works. The app tells you in Settings and in the Inbox, with what to do.
+- **If a change you made offline gets replaced, you're told.** Edit your split, schedule or targets with no signal, and the other device's copy can still win when you're back online. The Inbox now says which change was replaced, so you can make it again.
+- **An upload that hangs for 30 minutes** shows as a backup failure, with how to clear it.

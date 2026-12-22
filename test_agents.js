@@ -24987,6 +24987,341 @@ setTimeout(async () => {
     V7FX.close();
   }
   ok('stage 6: it leaves the state as it found it', ev('JSON.stringify(S)') === _bfBefore && ev("typeof window.__v7fx") === 'undefined');
+  // ============ V7 STAGE 7 (plan stage 2C): SYNC HARDENING ============
+  console.log('\n=== V7 STAGE 7: SYNC HARDENING ===');
+  /* Every test here runs against scripts/sync_lab.js: a fake of the gist API held in memory, and whole copies of the app
+     as devices (their own S, their own localStorage, their own module variables). NOTHING TALKS TO GITHUB: a device's
+     fetch() is the lab's, and any address that is not the lab's gist is refused.
+     What each test is the answer to is in docs/V7_SYNC.md (S1 to S6), and scripts/v7_sync_repro.js shows the defects on
+     an older build. Each sy- id has a mutant that turns it red. Nothing asks what day it is: a device's dates are
+     counted from its own todayKey(), and the server's run is started as a Reload (no hour is read). */
+  const _syBefore = ev('JSON.stringify(S)');
+  {
+    const lab = require(path.join(process.env.IRONHUB_ROOT || __dirname, 'scripts', 'sync_lab.js'));
+    const q = (x) => JSON.stringify(x), sleep = lab.sleep, opened = [];
+    const pair = async (o) => { const p = await lab.makePair(html, o); opened.push(p.A, p.B); return p; };
+    const dev = (name, g, o) => { const d = lab.makeDevice(name, g, html, o); opened.push(d); return d; };
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 7: ' + name, false, e.stack); } };
+    // His taps, as the lines the button's own function runs where that function reads a form.
+    const weigh = (d, n, lbs) => d.act("(function(){ var k = mesoAddDays(todayKey(), " + n + "); S.weights = S.weights.filter(function(w){ return w.date !== k; }); S.weights.push(stampRec({date: k, lbs: " + lbs + "})); save(); })()");
+    const weightOn = (d, n) => d.J("S.weights.filter(function(w){ return w.date === mesoAddDays(todayKey(), " + n + "); }).map(function(w){ return w.lbs; })");
+    const newLog = (d, id) => d.act("S.logs.push(stampRec({id: " + id + ", date: todayKey(), day: 'D2', entries: [{exercise: 'Lat Pulldown', sets: [{w: 140, r: 9, e: 'solid', ef: 62}]}]})); save();");
+    const hasLog = (d, id) => d.has('logs', 'l|' + id);
+    const inGist = (g, id) => g.data().logs.some(l => l.id === id);
+    const cloudW = (g, lbs) => g.data().weights.some(x => x.lbs === lbs);
+    const push = (d) => d.ev('syncPush(false)');
+    const tick = (d) => d.ev('bgSyncTick()').then(() => d.quiet());
+    const health = (d) => d.ev('syncHealth().state');
+    const within = (p, ms) => Promise.race([Promise.resolve(p).then(() => true), sleep(ms).then(() => false)]);
+    const real = (d) => d.errors.filter(e => !/Not implemented/.test(e));
+    const target = (d, n) => d.act("fuelTargetSet('cal', " + n + ", 'you'); save();");
+    const notes = (d) => d.J('syncReplNotes()');
+    /* Storage that refuses every write, as a full quota does. Returns the way back. */
+    const storageFull = (d) => {
+      d.ev("window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function(){ throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); };");
+      return () => d.ev('Storage.prototype.setItem = window.__realSet; delete window.__realSet;');
+    };
+    try {
+      // ================= 1. A DELETE IS WRITTEN DOWN =================
+      await T('tombstones, a device that is behind', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        const row1002 = g.data().logs.find(l => l.id === 1002);
+        weigh(B, -1, 167.3); await push(B); await sleep(5);                       // B uploads; A has not read it
+        ok('sy-1: until something is deleted there is no S.tombs: not in the defaults, on a device, or in an upload', !A.ev("'tombs' in DEFAULT_STATE") && !A.ev("'tombs' in S") && !B.ev("'tombs' in S") && !('tombs' in g.data()) && !/"tombs"/.test(g.head().files[lab.GIST_FILE]));
+        A.act('delLog(1002)');
+        const t = A.J('S.tombs');
+        ok('sy-2: deleting a session writes one row: an id, when, which collection, the row’s own key, a stamp', t.length === 1 && /^d[a-z0-9]+$/.test(t[0].id) && t[0].coll === 'logs' && t[0].key === 'l|1002' && t[0].at > 0 && t[0].t > 0 &&
+          Object.keys(t[0]).sort().join() === 'at,coll,id,key,t' && A.ev('tombRowOk(S.tombs[0])') === true && A.ev("SYNC_HISTORY.tombs.key(S.tombs[0])") === 'd|' + t[0].id, q(t));
+        await sleep(5); await push(A);                                            // the push his delete scheduled
+        ok('sy-3: deleted while the other device had uploaded: it stays deleted here and in the cloud', !hasLog(A, 1002) && !inGist(g, 1002) && g.data().tombs.length === 1 && g.head().by === 'A', q([hasLog(A, 1002), inGist(g, 1002)]));
+        ok('sy-3: and what the other device uploaded still arrived', q(weightOn(A, -1)) === '[167.3]' && cloudW(g, 167.3) && hasLog(A, 1001) && hasLog(A, 1003));
+        ok('sy-4: a merge will not add a row a tombstone covers', A.ev('mergeHistoryWhere({logs: [' + q(row1002) + ']}, function(){ return true; })') === 0 && !hasLog(A, 1002));
+        ok('sy-4: a row with that key written after the delete is a new row, and is added', A.ev('mergeHistoryWhere({logs: [Object.assign(' + q(row1002) + ', {t: Date.now() + 5})]}, function(){ return true; })') === 1 && hasLog(A, 1002));
+        A.ev('S.logs = S.logs.filter(function(l){ return l.id !== 1002; })');
+        await tick(B);
+        ok('sy-5: the other device takes the delete, and the tombstone with it', !hasLog(B, 1002) && B.J('S.tombs').length === 1 && B.J('S.tombs')[0].id === t[0].id);
+        // Rows that fail the shape check: a number for an id, no time, a collection that is not one, a tombstone of a tombstone, no key.
+        const later = Date.now() + 60000;
+        const bad = [{id: 7, at: later, coll: 'logs', key: 'l|1001'}, {id: 'dx1', at: 0, coll: 'logs', key: 'l|1001'}, {id: 'dx2', at: later, coll: 'nope', key: 'l|1001'}, {id: 'dx3', at: later, coll: 'tombs', key: 'd|x'}, {id: 'dx4', at: later, coll: 'logs'}, {id: '', at: later, coll: 'logs', key: 'l|1001'}];
+        A.ev('S.tombs = S.tombs.concat(' + q(bad) + ')');
+        ok('sy-6: a tombstone that fails its shape check is ignored, never repaired', bad.every(b => A.ev('tombRowOk(' + q(b) + ')') === false) && A.ev('tombRowOk(null)') === false && A.ev('tombSweep()') === 0 && hasLog(A, 1001) &&
+          A.J('S.tombs').length === 1 + bad.length && q(A.J('tombIndex()')) === q({logs: {'l|1002': t[0].at}}), q(A.J('tombIndex()')));
+        A.ev('S.tombs = S.tombs.slice(0, 1)');
+        A.ev("(function(){ for(var i = 0; i < TOMB_KEEP + 3; i++) tombAdd('weights', {date: '2001-01-0' + (i % 9 + 1)}); })()");
+        ok('sy-7: the list is capped at TOMB_KEEP, the oldest out first', A.ev('TOMB_KEEP') === 500 && A.ev('S.tombs.length') === 500 && A.ev("S.tombs[0].coll") === 'weights' && A.ev("SYNC_HISTORY.tombs.cap()") === 500);
+        ok('sy-7: a collection that is not history, and the tombstones themselves, get none', A.ev("tombAdd('split', {id: 1})") === null && A.ev("tombAdd('tombs', {id: 'x'})") === null && A.ev("tombAdd('logs', null)") === null && A.ev('S.tombs.length') === 500);
+      });
+
+      await T('tombstones, a late upload and its repair', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        weigh(B, -2, 167.9); await push(B); await sleep(5);
+        A.act('delLog(1001)'); await sleep(5); await tick(A);
+        ok('sy-8: the same when the minute tick does the upload', !hasLog(A, 1001) && !inGist(g, 1001) && q(weightOn(A, -2)) === '[167.9]');
+        await tick(B);
+        weigh(B, -1, 167.3);
+        const b0 = g.count('B', 'patch');
+        const gb = g.gate({dev: 'B', kind: 'patch'}), pb = push(B); await gb.arrived; await sleep(5);   // B has checked, and its upload is stuck (a PC going to sleep)
+        A.act('delLog(1002)'); weigh(A, 0, 166.9); await sleep(5); await push(A); await sleep(5);       // A deletes, weighs in, uploads
+        const mid = inGist(g, 1002);
+        const gr = g.gate({dev: 'B', kind: 'rev'});
+        gb.land(); await gr.arrived;                                                                    // B's upload arrives late; its repair is reading what it covered
+        B.ev('S = JSON.parse(JSON.stringify(S));');                                                     // S is replaced whole meanwhile, as a pull does
+        gr.land();
+        const done = await within(pb, 5000); await sleep(5);
+        ok('sy-9: an upload that lands late over a delete: its repair takes the delete, keeps the newer weigh-in, and does not wait on itself', done && !mid && g.count('B', 'patch') === b0 + 2 && !inGist(g, 1002) && cloudW(g, 166.9) && cloudW(g, 167.3) && g.data().tombs.length === 2,
+          q([done, mid, g.count('B', 'patch') - b0, inGist(g, 1002)]));
+        ok('sy-9: written into the S that exists after the read, and the flag is free', !hasLog(B, 1002) && B.J('S.tombs').some(x => x.key === 'l|1002') && q(weightOn(B, 0)) === '[166.9]' && B.ev('_pushFlight === null') && health(B) === 'ok');
+        ok('sy-9: the feed says what it did, a record put back and a delete taken', /Put back 1 record \(sessions, weigh-ins or check-ins\), took out 1 that had been deleted there and uploaded again\./.test(B.J('agState().log.map(function(l){ return l.text; })').join('\n')), B.J('agState().log.map(function(l){ return l.text; })').join(' | '));
+        await tick(A);
+        ok('sy-9: and the device that deleted it never sees it again', !hasLog(A, 1002) && !hasLog(A, 1001) && hasLog(A, 1003));
+      });
+
+      await T('tombstones, the other deletes', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        A.act("painState().unshift(stampRec({id: 'px1', date: todayKey(), exercise: 'Barbell Bench Press', level: 1, note: ''}));" +
+          "S.practice = [stampRec({id: 'bp1', date: todayKey(), lift: 'Barbell Bench Press', sets: [{w: 95, r: 5}]})];" +
+          "S.readiness.push(stampRec({date: todayKey(), sleep: '7-8', sore: 'mild', energy: 'ok', tier: 'ok'}));" +
+          "S.forecasts = [stampRec({id: 'fc1', agent: 'delta', kind: 'look', subject: 'Bench', ask: 'a typo', madeOn: todayKey(), at: Date.now()}), stampRec({id: 'fc2', agent: 'delta', kind: 'look', subject: 'Squat', ask: 'where by March', madeOn: todayKey(), at: Date.now()})];" +
+          "S.forecastRatings = [stampRec({id: 'fc2', rating: 4, note: '', at: Date.now(), day: todayKey()})]; save();");
+        await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+        const pain0 = g.data().pain.find(x => x.id === 'px1');
+        weigh(B, -1, 167.3); await push(B); await sleep(5);
+        A.act("painRemove('px1'); bpDelete({dataset: {bpId: 'bp1'}}); redoReadiness(); fcRemove('fc1'); fcRateUndo('fc2');");
+        const five = () => [A.has('pain', 'x|px1'), A.has('practice', 'b|bp1'), A.has('forecasts', 'f|fc1'), A.has('forecastRatings', 'v|fc2')];
+        ok('sy-10: a pain flag, a practice entry, today’s check-in, a forecast and a rating: each delete writes one', q(A.J('S.tombs.map(function(x){ return x.coll; })').sort()) === q(['forecastRatings', 'forecasts', 'pain', 'practice', 'readiness']) && !five().some(Boolean) && !A.ev('!!todayReadiness()'), q(A.J('S.tombs')));
+        await sleep(5);
+        A.act("S.readiness.push(stampRec({date: todayKey(), sleep: '8+', sore: 'none', energy: 'high', tier: 'ok'})); save();");   // he does the check-in again
+        await sleep(5); await push(A);
+        const ck = (rows) => rows.filter(r => r.date === A.ev('todayKey()')).map(r => r.sleep).join();
+        ok('sy-11: none of them comes back, here or in the cloud', !five().some(Boolean) && !g.data().pain.some(x => x.id === 'px1') && !g.data().practice.some(x => x.id === 'bp1') && !g.data().forecasts.some(x => x.id === 'fc1') && !g.data().forecastRatings.some(x => x.id === 'fc2') && g.data().forecasts.some(x => x.id === 'fc2'), q(five()));
+        ok('sy-11: the check-in he did again is a new row: it stays, and the deleted one does not', ck(A.J('S.readiness')) === '8+' && ck(g.data().readiness) === '8+', q([ck(A.J('S.readiness')), ck(g.data().readiness)]));
+        // A copy from a build that knows nothing of tombstones: it never had the list, and it still holds a deleted row.
+        const n = A.J('S.tombs').length, f = g.file();
+        delete f.data.tombs; f.data.pain = [pain0].concat(f.data.pain || []);
+        f.exportedAt = Date.now() + 50; f.data.meta.changedAt = f.data.meta.pushedAt = f.exportedAt;
+        g.commit('old', {[lab.GIST_FILE]: q(f)}); await sleep(80);
+        await tick(A);
+        ok('sy-12: a copy that never held the tombstones cannot drop them or bring the row back', !A.has('pain', 'x|px1') && A.J('S.tombs').length === n && n === 5);
+        await sleep(5); await push(A);
+        ok('sy-12: and this device’s next upload puts both right in the cloud', g.head().by === 'A' && g.data().tombs.length === n && !g.data().pain.some(x => x.id === 'px1'), q([g.head().by, (g.data().tombs || []).length]));
+        // A copy that holds the tombstone AND the row it covers (an older build put the row back): nothing of this device's is missing from it.
+        const f2 = g.file(); f2.data.pain = [pain0].concat(f2.data.pain || []);
+        f2.exportedAt = Date.now() + 50; f2.data.meta.changedAt = f2.data.meta.pushedAt = f2.exportedAt;
+        g.commit('old', {[lab.GIST_FILE]: q(f2)}); await sleep(80);
+        await tick(A); await sleep(5); await tick(A);
+        ok('sy-12: a copy that holds both a tombstone and its row is cleaned on arrival, and that is uploaded without being asked', !A.has('pain', 'x|px1') && g.head().by === 'A' && !g.data().pain.some(x => x.id === 'px1') && g.data().tombs.length === n && health(A) === 'ok', q([g.head().by, health(A)]));
+        // A copy with no export stamp at all (a file from before the stamp): nothing is carried over from this device, except its deletes.
+        A.ev("(function(){ var d = JSON.parse(JSON.stringify(S)); delete d.tombs; d.pain = [" + q(pain0) + "].concat(d.pain || []); applyPulled(d); })()"); A.quiet();
+        ok('sy-12: a copy with no export stamp still cannot drop a tombstone or bring the row back', !A.has('pain', 'x|px1') && A.J('S.tombs').length === n);
+      });
+
+      // ================= 2. ONE UPLOAD AT A TIME =================
+      await T('one upload at a time', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        weigh(A, 0, 166.9);
+        const g1 = g.gate({dev: 'A', kind: 'patch'}), p1 = push(A); await g1.arrived; await sleep(5);   // a slow upload at the gym
+        newLog(A, 2001);                                                                               // he ends the session meanwhile
+        const g2 = g.gate({dev: 'A', kind: 'patch'}), p2 = A.ev('syncPush(true)');
+        const both = await within(g2.arrived, 300);
+        ok('sy-13: a second push while one is in the air does not start another, and is not dropped', !both && g.count('A', 'patch') === 1 && p1 === p2 && A.ev('!!_pushFlight && _pushFlight.again === true && _pushFlight.manual === true'), q([both, g.count('A', 'patch')]));
+        A.ev('syncPayload();');                                   // something else builds a payload meanwhile (an export, the Discord snapshot): the shared stamp moves
+        A.ev('S = JSON.parse(JSON.stringify(S));');               // and S is replaced whole, as a pull does
+        g1.land();
+        const came = await within(g2.arrived, 4000);              // the first has landed; the one that waited is on its way
+        const first = g.file().exportedAt, m1 = A.meta();
+        ok('sy-13: once the first has landed, one more upload follows', came && g.count('A', 'patch') === 2);
+        ok('sy-14: the upload that landed is credited with its own stamp and no more, in the S that exists now', m1.pushedAt === first && m1.changedAt > m1.pushedAt && m1.seen === first && !inGist(g, 2001) && cloudW(g, 166.9), q([m1, first]));
+        g2.drop(); await p1; await sleep(5);                      // the signal drops as he walks out
+        const m2 = A.meta(), st = health(A);
+        ok('sy-15: the one that waited fails: the session is still owed and the app knows it', m2.changedAt > m2.pushedAt && st !== 'ok' && hasLog(A, 2001) && !inGist(g, 2001) && g.count('A', 'patch') === 2 && A.ev('_pushFlight === null'), q([m2, st]));
+        await tick(B); weigh(B, -1, 167.3); await push(B); await sleep(5);   // the other device (or the server) uploads next
+        await tick(A);
+        ok('sy-15: so the other device’s upload cannot drop it: it is still here, and reaches the cloud on the next tick', hasLog(A, 2001) && inGist(g, 2001) && health(A) === 'ok' && q(weightOn(A, -1)) === '[167.3]');
+        // An upload that never comes back.
+        weigh(A, -3, 166.1);
+        const g3 = g.gate({dev: 'A', kind: 'patch'}), p3 = push(A); await g3.arrived;
+        const young = health(A);
+        A.ev('_pushFlight.at = Date.now() - SYNC_FAIL_MS - 1000;');
+        const h = A.J('syncHealth()'), items = A.J('syncNotifItems()');
+        ok('sy-16: an upload that has not finished in half an hour is a failure, said in Settings and in the Inbox', young !== 'failing' && h.state === 'failing' && /has not finished\. Closing and reopening the app starts a fresh one/.test(h.msg) &&
+          items.length === 1 && /^sync:\d+$/.test(items[0].id) && items[0].title === 'Backup is failing' && /has not finished/.test(items[0].body), q([young, h, items]));
+        g3.land(); await p3;
+        ok('sy-16: and it clears when the upload lands', health(A) === 'ok' && A.ev('_pushFlight === null') && cloudW(g, 166.1) && A.J('syncNotifItems()').length === 0);
+        A.ev("window.__spo = syncPushOnce; syncPushOnce = async function(){ throw new Error('lab'); };");
+        let threw = false; try { await push(A); } catch (e) { threw = true; }
+        A.ev('syncPushOnce = window.__spo; delete window.__spo;');
+        ok('sy-17: the flag is released even when the upload throws', threw && A.ev('_pushFlight === null'));
+        weigh(A, -4, 165.7); await push(A);
+        ok('sy-17: so the next one goes', cloudW(g, 165.7) && health(A) === 'ok');
+        ok('sy-17: a device with no sync does nothing and holds no flag', (() => { const t = A.ev('S.settings.ghToken'); A.ev("S.settings.ghToken = '';"); const pr = A.ev('syncPush(false)'), fl = A.ev('_pushFlight === null'); A.ev('S.settings.ghToken = ' + q(t)); return fl && typeof pr.then === 'function'; })());
+      });
+
+      // ================= 3. STORAGE THAT REFUSES A WRITE =================
+      await T('storage, during LIVE', async () => {
+        const g = lab.makeGist(), A = dev('A', g); await sleep(30); lab.seedState(A);
+        A.ev("_startLiveNow('D1'); if(warmOpen()) warmFinish(true);");
+        const dock = () => { A.ev("document.getElementById('dockW').value = '150'; document.getElementById('dockR').value = '5';"); };
+        const tap = () => { A.w.document.getElementById('liveLogBtn').click(); };
+        const sets = () => A.ev('live.exercises[liveActiveIdx].sets.length'), shown = () => A.w.document.getElementById('liveBody').innerHTML;
+        dock(); tap(); const n0 = sets();
+        const back = storageFull(A), before = shown(), e0 = real(A).length;
+        dock(); tap();
+        ok('sy-18: storage refuses the write as he logs a set: the set is logged once, the screen moves on, nothing throws, no alert', n0 === 1 && sets() === 2 && shown() !== before && real(A).length === e0 && A.alerts.length === 0, q([n0, sets(), real(A).slice(e0)]));
+        const h = A.J('syncHealth()'), it = A.J('syncNotifItems()');
+        ok('sy-18: and the app says so: beside the backup state, and as a failure in the Inbox', !!h.store && h.store.n >= 1 && /Quota/.test(h.store.msg) && it.length === 1 && /^sync:store:\d+$/.test(it[0].id) && it[0].title === 'This device could not save' && it[0].tone === 'var(--bad)' &&
+          A.ev("INBOX_FAIL.some(function(p){ return " + q(it[0].id) + ".indexOf(p) === 0; })") && A.J('notifItems()').some(x => x.id === it[0].id), q([h, it]));
+        const logs0 = A.ev('S.logs.length');
+        let threw = ''; try { A.ev('endLiveSession()'); } catch (e) { threw = String(e); }
+        ok('sy-19: End session under the same failure: saved once in memory, LIVE closes, the summary comes up', !threw && A.ev('S.logs.length') === logs0 + 1 && A.ev('!live') && A.ev("/\\b(show|on|open)\\b/.test(document.getElementById('summaryOverlay').className)") && real(A).length === e0 && A.alerts.length === 0, threw);
+        ok('sy-19: with sync off the words say the changes are only in the open app, and point at Export', /could not save to its own storage \(it may be full\)\. Cloud sync is off on this device, so changes since then are lost if the app closes\. Use Export in Settings now\./.test(A.ev('syncStoreText(syncHealth())')), A.ev('syncStoreText(syncHealth())'));
+        back(); A.act('save()');
+        ok('sy-20: when storage takes a write again the note goes, and the session is in storage', A.ev('storeFailing()') === null && !A.J('syncHealth()').store && A.J('syncNotifItems()').length === 0 && JSON.parse(A.w.localStorage.getItem('ironhub:v1')).logs.length === logs0 + 1);
+        // Only the draft fails: the words are about the session, and ending it clears them.
+        A.ev("_startLiveNow('D1'); if(warmOpen()) warmFinish(true);");
+        A.ev("window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k){ if(k === LIVE_KEY) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); return window.__realSet.apply(this, arguments); };");
+        dock(); tap();
+        const live1 = A.ev('syncStoreText(syncHealth())'), key1 = A.J('storeFailing()').key;
+        A.ev('endLiveSession()');
+        ok('sy-20: a draft that cannot be saved says the session is still on screen, and ending the session clears it', key1 === 'ironhub:live' && /could not save the session in progress.*The session is still on screen: finish it and end it without closing the app\./.test(live1) && A.ev('storeFailing()') === null, q([key1, live1, A.J('storeFailing()')]));
+        A.ev('Storage.prototype.setItem = window.__realSet; delete window.__realSet;');
+        // It always opened with storage refusing writes; it still does.
+        const ls = {'ironhub:v1': A.w.localStorage.getItem('ironhub:v1')};
+        const C = dev('C', g, {ls: ls, before(w){ w.Storage.prototype.setItem = function(){ throw new w.DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; }});
+        await sleep(60);
+        ok('sy-21: the app opens with storage refusing every write, as it always did', C.w.document.getElementById('botnav').innerHTML.trim().length > 0 && C.w.document.getElementById('home').innerHTML.length > 200 && real(C).length === 0 && C.ev('S.logs.length') === logs0 + 2);
+        ok('sy-21: and a save after that no longer throws', (() => { try { C.ev('save()'); C.quiet(); return C.J('storeFailing()').key === 'ironhub:v1'; } catch (e) { return false; } })());
+      });
+
+      await T('storage, with sync on', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        weigh(B, -1, 167.3); await push(B); await sleep(5);
+        A.ev("window.__ap = 0; window.__apReal = applyPulled; applyPulled = function(){ window.__ap++; return window.__apReal.apply(this, arguments); };");
+        const back = storageFull(A);
+        weigh(A, 0, 166.9);
+        A.ev("try{ showMainTab('settings'); }catch(e){}");
+        await A.ev('syncPush(true)');
+        const msg = A.ev("(document.getElementById('syncMsg') || {}).textContent || ''");
+        ok('sy-22: storage full and the device behind: the upload still goes, and Push says it did', g.count('A', 'patch') === 1 && cloudW(g, 166.9) && /Pushed to cloud/.test(msg) && health(A) === 'ok' && q(weightOn(A, -1)) === '[167.3]' && A.ev('window.__ap') === 1, q([g.count('A', 'patch'), msg, health(A)]));
+        const h = A.J('syncHealth()');
+        ok('sy-22: Settings says both things: the backup is fine, this device could not save, nothing is lost', h.state === 'ok' && !!h.store && h.store.key === 'ironhub:v1' && /Nothing is lost: everything is in the cloud copy and in the open app/.test(A.ev('syncStoreText(syncHealth())')) &&
+          (A.ev("renderSettings()"), /This device could not save/.test(A.w.document.getElementById('settings').textContent)), q(h));
+        await sleep(5); weigh(A, -3, 166.1); await sleep(5);
+        ok('sy-23: with a change not uploaded yet the words say to keep the app open', health(A) !== 'ok' && /only in the open app until they upload: keep it open until Sync says it is backed up/.test(A.ev('syncStoreText(syncHealth())')));
+        await push(A);
+        ok('sy-23: what it has seen is kept in memory, so its next upload does not re-apply its own copy over the change', A.ev('window.__ap') === 1 && cloudW(g, 166.1) && q(weightOn(A, -3)) === '[166.1]' && g.count('A', 'patch') === 2, q([A.ev('window.__ap'), g.count('A', 'patch')]));
+        back(); A.ev('applyPulled = window.__apReal; delete window.__apReal; delete window.__ap;');
+        A.act('save(false)');
+        ok('sy-23: and nothing of this is in S or in an upload', !/could not save|QuotaExceeded/.test(A.ev('JSON.stringify(S)')) && !/could not save|QuotaExceeded/.test(g.head().files[lab.GIST_FILE]) && A.ev('storeFailing()') === null);
+      });
+
+      // ================= 4. AN UNSENT CHANGE THAT A PULL REPLACED IS SAID =================
+      await T('replaced changes', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        B.act("S.split.D1.exercises.push('Zz Lab Row'); save();"); target(B, 3100); await sleep(5); await push(B); await sleep(5); await tick(A);
+        ok('sy-24: a pull that replaces nothing he changed says nothing', notes(A).length === 0 && A.ev('calTarget()') === 3100 && A.J('syncNotifItems()').length === 0);
+        g.down.A = true;                                                     // no signal
+        A.act("S.split.D1.exercises.push('Zz Lab Curl'); S.schedule[0] = S.schedule[0] === 'D1' ? 'D2' : 'D1'; save();"); target(A, 3300);
+        await push(A); await sleep(5);
+        weigh(B, -1, 167.3); await push(B); await sleep(5);                   // the other device uploads a weigh-in
+        g.down.A = false; await tick(A);
+        const n1 = notes(A), it = A.J('syncNotifItems()');
+        ok('sy-25: a split, schedule and target changed offline, then replaced: said once, naming each', n1.length === 1 && q(n1[0].what) === q(['the split', 'the schedule', 'a calorie or protein target']) && it.length === 1 && /^sync:repl:\d+$/.test(it[0].id) &&
+          it[0].title === 'A change on this device was replaced' && /replaced by the other device’s: the split, the schedule, a calorie or protein target\. Nothing else was touched\./.test(it[0].body) && A.J('notifItems()').some(x => x.id === it[0].id), q([n1, it]));
+        ok('sy-25: nothing is merged: the other device’s copy stands, here and in the cloud', A.ev('calTarget()') === 3100 && !A.ev("dayExNames('D1').indexOf('Zz Lab Curl') >= 0") && A.ev("dayExNames('D1').indexOf('Zz Lab Row') >= 0") && g.data().fuel.calTarget === 3100 && health(A) === 'ok');
+        ok('sy-25: the note is this device’s own: not in S, not in an upload, not on the other device', !/syncrepl|was replaced|replaced by/.test(A.ev('JSON.stringify(S)')) && !/syncbase|syncrepl|replaced by/.test(g.head().files[lab.GIST_FILE]) && notes(B).length === 0);
+        weigh(B, -3, 166.2); await push(B); await sleep(5); await tick(A);
+        ok('sy-26: it is said once: the next pull adds nothing', notes(A).length === 1);
+        g.down.A = true; target(A, 3400); await push(A);
+        target(B, 3400); await sleep(5); await push(B); await sleep(5);
+        g.down.A = false; await tick(A);
+        ok('sy-27: the same change made on both is not "replaced"', notes(A).length === 1 && A.ev('calTarget()') === 3400);
+        target(A, 3500); await sleep(5); await push(A); await sleep(5);
+        await tick(B); target(B, 3200); await sleep(5); await push(B); await sleep(5); await tick(A);
+        ok('sy-28: a change that was uploaded, and later changed on the other device, is not "replaced"', notes(A).length === 1 && A.ev('calTarget()') === 3200 && g.data().fuel.calTarget === 3200);
+        // A pull is a new starting point: he sets the target back to a figure he once uploaded, and that is still a change from what the pull left.
+        target(B, 3250); await sleep(5); await push(B); await sleep(5); await tick(A);
+        const mid28 = notes(A).length;                 // a plain pull of the other device's change: nothing to say
+        g.down.A = true; target(A, 3500); await push(A);
+        weigh(B, -5, 165.4); await sleep(5); await push(B); await sleep(5); g.down.A = false; await tick(A);
+        ok('sy-28: a pull is the new starting point: a change made after it and then replaced is said, and the pull itself said nothing', mid28 === 1 && notes(A).length === 2 && q(notes(A)[1].what) === q(['a calorie or protein target']) && A.ev('calTarget()') === 3250, q(notes(A)));
+        A.ev("localStorage.setItem(SYNC_BASE_KEY, '{}');");
+        g.down.A = true; target(A, 3600); await push(A);
+        weigh(B, -4, 166.0); await sleep(5); await push(B); await sleep(5); g.down.A = false; await tick(A);
+        ok('sy-29: with no signature for a part (the first sync on this build) nothing is claimed, and one is kept from then on', notes(A).length === 2 && A.ev('calTarget()') === 3250 && typeof A.J('syncBaseGet()').targets === 'string' && q(A.J('syncBaseGet()')) === q(A.J('syncBaseNow(S)')));
+        A.ev('localStorage.removeItem(SYNC_BASE_KEY);');
+        ok('sy-30: a device that opens in step takes what it holds as its starting point, once', A.ev('syncBaseSeed()') === true && A.ev('syncBaseSeed()') === false && q(A.J('syncBaseGet()')) === q(A.J('syncBaseNow(S)')));
+        A.ev('localStorage.removeItem(SYNC_BASE_KEY);'); target(A, 3700);
+        ok('sy-30: one with a change not uploaded does not: that change would become the starting point', A.ev('syncBaseSeed()') === false && A.ev('syncBaseGet()') === null);
+        ok('sy-30: and the boot asks', /function appBoot\(\)\{\s*try\{ if\(pruneRemovedKeys\(\)\) save\(false\); \}catch\(e\)\{\}\s*syncBaseSeed\(\);/.test(html));
+        ok('sy-31: a signature does not depend on key order, and differs when a value does', A.ev("syncSig({a:1,b:[1,{x:1,y:2}]}) === syncSig({b:[1,{y:2,x:1}],a:1})") && A.ev("syncSig({a:1}) !== syncSig({a:2})") && A.ev("syncSig({a:undefined,b:1}) === syncSig({b:1})"));
+        ok('sy-31: no token or device setting is in it; a setting he shares is', A.ev("(function(){ var a = syncBaseNow(S).settings, t = S.settings.ghToken, k = S.settings.apiKey; S.settings.ghToken = 'other'; S.settings.apiKey = 'sk-x'; S.settings.autoSync = false; var b = syncBaseNow(S).settings; S.settings.ghToken = t; S.settings.apiKey = k; S.settings.autoSync = true; return a === b; })()") &&
+          A.ev("(function(){ var a = syncBaseNow(S).settings, v = S.settings.repLow; S.settings.repLow = (+v || 8) + 1; var b = syncBaseNow(S).settings; S.settings.repLow = v; return a !== b; })()"));
+        A.ev("(function(){ for(var i = 0; i < SYNC_REPL_KEEP + 3; i++) syncReplAdd(['n' + i]); })()");
+        ok('sy-32: the notes are capped, the newest kept', A.ev('SYNC_REPL_KEEP') === 5 && notes(A).length === 5 && notes(A)[4].what[0] === 'n7' && notes(A)[0].what[0] === 'n3', q(notes(A).map(x => x.what[0])));
+        A.ev("localStorage.setItem(SYNC_REPL_KEY, JSON.stringify([{at: Date.now() - (SYNC_REPL_DAYS + 1) * 864e5, what: ['old']}, {at: Date.now() - 1000, what: ['new']}, {at: Date.now(), what: []}, null]));");
+        ok('sy-32: one older than SYNC_REPL_DAYS, or naming nothing, is not shown', A.ev('SYNC_REPL_DAYS') === 7 && q(notes(A).map(x => x.what)) === '[["new"]]');
+        A.ev('syncBaseSeed();'); A.ev("localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(syncBaseNow(S)));");
+        A.ev('disconnectSync()');
+        ok('sy-33: disconnecting forgets what the old cloud copy said', A.ev('syncBaseGet()') === null && notes(A).length === 0 && A.ev('syncReady()') === false);
+      });
+
+      await T('replaced rows', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        weigh(A, -1, 167.0); await sleep(5); await push(A); await sleep(5); await tick(B);
+        weigh(B, -1, 167.4); await sleep(5); await push(B); await sleep(5); await tick(A);
+        ok('sy-34: a row this device had already uploaded, changed on the other, is simply taken: nothing is said', notes(A).length === 0 && q(weightOn(A, -1)) === '[167.4]');
+        A.act('addNutrition({cals: 600, protein: 40})'); await sleep(5); await push(A); await sleep(5); await tick(B);
+        B.act('sessionMetaSet(1003, {feel: 4})'); weigh(B, 0, 168.2); await sleep(5); await push(B); await sleep(5);   // B never touches intake
+        A.act('addNutrition({cals: 700, protein: 45})'); A.act('logOffToggle(1003)'); weigh(A, 0, 168.2); weigh(A, -5, 165.0); await sleep(5);
+        await push(A);
+        const n = notes(A), what = n.length ? n[0].what : [];
+        ok('sy-34: a row he changed while behind, replaced by the cloud’s copy, is named with its day', n.length === 1 && what.length === 2 && what.some(x => x === 'a day’s intake (' + A.ev('fmtDate(todayKey())') + ')') && what.some(x => /^a session’s feel, note or “doesn’t count” mark/.test(x)), q(n));
+        ok('sy-34: a row that is the same on both sides, and one only this device holds, are not named', !what.some(x => /weigh-in/.test(x)) && q(weightOn(A, -5)) === '[165]' && q(weightOn(A, 0)) === '[168.2]' && cloudW(g, 165));
+        ok('sy-34: the merge itself is as it was: the cloud’s copy of the row stands', A.J('S.nutrition.filter(function(x){ return x.date === todayKey(); })[0].cals') === 600 && !A.ev('!!logOff(S.logs.filter(function(l){ return l.id === 1003; })[0])'));
+      });
+
+      // ================= 5. THE SERVER'S RUN =================
+      await T('the server', async () => {
+        const p = await pair(), A = p.A, g = p.gist;
+        const server = async (name) => { const s = dev(name, g, {headless: true}); await sleep(30); s.connect();
+          s.ev("S.settings.apiKey = 'lab-key'; agRunBrief = async function(){ agLog('zulu', 'lab: the brief ran'); save(); };"); s.quiet(); return s; };
+        A.act('delLog(1002)'); await sleep(5); await push(A); await sleep(5);
+        const s1 = await server('srv1');
+        await s1.ev("runnerTick('reload')");
+        const flushed = await s1.ev('runnerFlush()');
+        ok('sy-35: the server’s run carries a delete: its upload holds the tombstone and not the session', flushed === true && g.count('srv1', 'patch') === 1 && g.head().by === 'srv1' && !inGist(g, 1002) && g.data().tombs.length === 1 && !hasLog(s1, 1002) && hasLog(s1, 1003) && s1.ev('_pushFlight === null'), q([flushed, g.count('srv1', 'patch'), g.head().by]));
+        ok('sy-35: with nothing owed its flush uploads nothing', (await s1.ev('runnerFlush()')) === true && g.count('srv1', 'patch') === 1);
+        const s2 = await server('srv2');
+        await s2.ev("runnerTick('reload')");                                                  // it has read the cloud copy, and holds session 1003
+        const gs = g.gate({dev: 'srv2', kind: 'patch'}), pf = s2.ev('runnerFlush()'); await gs.arrived; await sleep(5);
+        A.act('delLog(1003)'); weigh(A, 0, 166.9); await sleep(5); await push(A); await sleep(5);   // he deletes and weighs in while the server's upload is in the air
+        const mid = inGist(g, 1003);
+        gs.land();
+        const done = await within(pf, 6000); await sleep(5);
+        ok('sy-36: the server’s upload lands late over a delete: its repair takes the delete and keeps the weigh-in', done && !mid && g.count('srv2', 'patch') === 2 && g.head().by === 'srv2' && !inGist(g, 1003) && cloudW(g, 166.9) && g.data().tombs.length === 2 && s2.ev('_pushFlight === null'),
+          q([done, mid, g.count('srv2', 'patch'), inGist(g, 1003)]));
+        await tick(A);
+        ok('sy-36: and his device still does not hold it', !hasLog(A, 1003) && !hasLog(A, 1002) && hasLog(A, 1001));
+      });
+
+      // ================= 6. WITH NO DELETE, NOTHING NEW IS WRITTEN =================
+      await T('no delete, nothing new', async () => {
+        V7FX.open();
+        let fx; try { fx = ev('JSON.stringify(S)'); } finally { V7FX.close(); }
+        const p = await pair({noSeed: true, A: {ls: {'ironhub:v1': fx}}}), A = p.A, B = p.B, g = p.gist;
+        weigh(A, 0, 166.9); newLog(A, 2001); A.act("S.split.D1.exercises.push('Zz Lab Curl'); save();"); await sleep(5); await push(A); await sleep(5);
+        await tick(B); B.act('addNutrition({cals: 600, protein: 40})'); await sleep(5); await push(B); await sleep(5); await tick(A);
+        const raws = g.revs.map(r => r.files[lab.GIST_FILE]), keys = Object.keys(g.data());
+        ok('sy-37: on the shared fixture, uploads and pulls with no delete write no new key anywhere', g.revs.length === 3 && !raws.some(r => /"tombs"|syncbase|syncrepl/.test(r)) && keys.indexOf('tombs') < 0 && !A.ev("'tombs' in S") && !B.ev("'tombs' in S") &&
+          !/"tombs"/.test(A.w.localStorage.getItem('ironhub:v1')) && !/"tombs"/.test(B.w.localStorage.getItem('ironhub:v1')), q([g.revs.length, keys.length]));
+        ok('sy-37: and what a device holds after the pull is what was uploaded', q(A.J('S.logs')) === q(g.data().logs) && q(A.J('S.split')) === q(g.data().split) && q(A.J('S.nutrition')) === q(g.data().nutrition) && q(B.J('S.weights')) === q(g.data().weights) && notes(A).length === 0 && notes(B).length === 0);
+        ok('sy-37: the only new things on a device are its own two keys, which never leave it', A.w.localStorage.getItem('ironhub:syncbase') !== null && A.w.localStorage.getItem('ironhub:syncrepl') === null && q(A.J('Object.keys(syncBaseGet())')) === q(['split', 'schedule', 'targets', 'settings', 'switches']));
+      });
+    } finally {
+      opened.forEach(d => d.close());
+    }
+  }
+  ok('stage 7: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _syBefore && ev("typeof window.__v7fx") === 'undefined');
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);
