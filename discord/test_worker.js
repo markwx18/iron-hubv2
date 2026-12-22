@@ -580,6 +580,27 @@ console.log('=== OPS ALERTS ===');
     ok('ops: the very first run of all adopts the ops keys silently too', init.posts.length === 0 && seenOf(fresh).ops['backup-failing:phone'] === '2026-09-08');
   }
 
+  /* ---- a deploy over an older Worker, long after its code was written ---- */
+  {
+    // The deployed Worker may predate stage 11 and V7: its record has the old keys and nothing else (not even `letter`),
+    // and the snapshot it now reads already holds things of every new kind.
+    const env = makeEnv();
+    const mark = JSON.parse(oldMark()); delete mark.letter;
+    env.ALERTS._m.set('alerts:seen:v1', JSON.stringify(mark));
+    const flagged = withEvents([ev('standard-red', 'bulk', '2026-09-01'), ev('watch-fired', 'w1abc', '2026-09-02'), ev('backup-failing', 'phone', '2026-09-03'),
+      ev('runner-error', 'agents', '2026-09-04'), ev('spend-cap', '2026-09', '2026-09-05'), ev('agent-missing', 'echo', '2026-09-06'), ev('fix-refused', 'night', '2026-09-07', { count: 4 })]);
+    const later = flagged.generatedAt + 100 * H;               // and nothing pushed for 100 hours
+    const first = await go(env, flagged, later);
+    ok('gap: the first run after a deploy posts nothing at all, however much is already flagged', first.posts.length === 0, first.posts.map((c) => c.url).join() + ' ' + first.text('20') + first.text('50'));
+    const s = seenOf(env);
+    ok('gap: ...and records every new kind as seen', ['red', 'fired', 'ops', 'stale', 'activity', 'directory', 'letter'].every((k) => s[k] !== undefined) &&
+      Object.keys(s.ops).length === 5 && s.red['standard-red:bulk'] && s.fired['watch-fired:w1abc'] && s.stale === flagged.generatedAt, JSON.stringify(s));
+    const second = await go(env, flagged, later + 300000);
+    ok('gap: ...so the next run posts nothing either', second.posts.length === 0, second.posts.map((c) => c.url).join());
+    const then = await go(env, withEvents(flagged.events.concat([ev('standard-red', 'show', '2026-09-10')])), later + 600000);
+    ok('gap: ...and only what turns up afterwards is posted', then.posts.length === 1 && then.embeds('20').length === 1 && /Showing up is off standard/.test(then.text('20')), then.posts.map((c) => c.url).join() + ' ' + then.text('20'));
+  }
+
   /* ---- no section, no record ---- */
   {
     const env = running();

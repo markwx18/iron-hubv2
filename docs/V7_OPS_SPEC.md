@@ -11,10 +11,10 @@ app (device or runner) --push--> sync gist: ironhub_data.json + discord_view.jso
                         to webhooks (KV dedup)            Trello cards (map in the state gist)
 ```
 
-**Status.** The Worker, the Trello job and the workflow job are built and tested with a fake network. Nothing is
-pushed, deployed or connected. The app does not write the four new sections yet (stage 3A builds them from the
-contract below). Until it does, the only new behaviour after a deploy is the 36-hour check, and the only new Trello
-card is a failed server run.
+**Status.** The Worker, the Trello job and the workflow job are built and tested with a fake network. None of this
+stage is pushed, deployed or connected. An earlier Worker is live (section 4). The app does not write the four new
+sections yet (stage 3A builds them from the contract below). Until it does, the only new alert after a deploy is the
+36-hour check, and the only new Trello card is a failed server run.
 
 ---
 
@@ -40,7 +40,7 @@ Trello job. Every sentence a person reads is written there from codes and counts
 | `standard-red` | `standard-red:<pillar>` | warn | #alerts | no | app |
 | `watch-fired` | `watch-fired:<watch id>` | info | #alerts | no | app |
 | check finished (digest) | the run's id | info | #agent-activity | no | `activity` section |
-| build or switch change | build marker + switches on | info | #system-directory | no | `directory` section |
+| build or switch change | build marker + switches on | info | none for now (section 4) | no | `directory` section |
 
 Subjects: `<device>` is `phone`, `computer` or `server`. `<agent>` is `zulu`, `charlie`, `delta` or `echo`. `<route>`
 is `night`, `brief`, `letter` or `monthly`. `<pillar>` is `bulk`, `show`, `lifts`, `intake` or `recovery`.
@@ -87,6 +87,9 @@ and what clears it (`standards`), and the fired watch's text (`desk.watches`). T
   once a day.
 - **First run.** Each new kind is adopted silently the first time its section appears: nothing already true is
   posted. An empty list counts as appearing, so the first real event after it does post.
+- **A deploy over an older Worker** posts no old items. Each kind its record has never held is adopted silently on
+  first sight, however long ago that record was started. The older keys (`prs`, `flags`, `proposals`, `brief`,
+  `letter`) have kept their format, so they carry on from where they were.
 - **Switched off.** A section that is `null` or absent leaves the record as it is.
 - **Unset webhook.** Its items are marked seen, so adding the webhook later posts no backlog.
 - **A failed post** retries that channel only.
@@ -196,9 +199,28 @@ At most 4 agents, 8 analysts (`[]` with analysts off) and 80 switches. Strings a
 
 ## 4. Channels
 
+### What is live today (2026-12-22)
+
+- **The Worker is deployed** and `/ironhub status` answers: Recovery, Streak, Today, Next up, Daily brief and a build
+  footer. The snapshot it read was 7 hours old, built by `2026-12-21-v7f`, and the reply shows the snapshot's own age
+  and build. Keep that. **The health post should show the same two facts. Not built yet:** its footer is the backup,
+  clock and spend line only.
+- **Posts arrive**, so the Worker's four webhook secrets (`WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`,
+  `WEBHOOK_LETTER`) are set.
+- **`/ironhub standards`, `desk`, `plan` and `away` do not exist.** The slash commands were not registered again after
+  V5 stage 11, and the deployed Worker may be older than the code in `discord/`.
+- **Channels in the server "Iron Hub":** `#update-log`, `#commands`, `#alerts`, `#prs`, `#daily-brief`,
+  `#weekly-letter`, `#releases`. Webhooks exist for `#alerts`, `#daily-brief`, `#prs`, `#releases` and
+  `#weekly-letter`, one each. `#update-log` and `#commands` have none.
+
+### The map
+
+The existing channels stay as they are: none is renamed or given a new job. Two are added at go-live.
+
 | Channel | What lands there | Webhook secret | Where the secret goes |
 |---|---|---|---|
 | `#commands` | replies to `/ironhub …` | none | |
+| `#update-log` | nothing from the ops side | none | |
 | `#prs` | new PRs | `WEBHOOK_PRS` | Worker |
 | `#alerts` | flags, requests, **a Standard turning red, a watch firing** | `WEBHOOK_ALERTS` | Worker |
 | `#daily-brief` | the morning brief | `WEBHOOK_BRIEF` | Worker |
@@ -206,7 +228,9 @@ At most 4 agents, 8 analysts (`[]` with analysts off) and 80 switches. Strings a
 | `#releases` | build notes | `DISCORD_RELEASES_WEBHOOK_URL` | GitHub |
 | `#system-health` **(new)** | every health kind, and the 36-hour check | `WEBHOOK_HEALTH` | Worker |
 | `#agent-activity` **(new)** | a digest after each check | `WEBHOOK_ACTIVITY` | Worker |
-| `#system-directory` **(new)** | build and switch changes, with the roster | `WEBHOOK_DIRECTORY` | Worker |
+
+**The system directory has no channel for now.** The kind is built and reads `WEBHOOK_DIRECTORY`. Left unset, a build
+or switch change is marked seen and never posted. A channel and that secret, added later, turn it on with no backlog.
 
 ---
 
@@ -294,12 +318,34 @@ calls used (`GET /1/boards/{id}`, `GET /1/boards/{id}/lists`, `GET /1/boards/{id
 
 ## 7. Your checklist (later, when you say ship)
 
-Nothing here has been done. Do them in this order.
+None of these steps has been done. Do them in this order.
 
-**Discord**
-1. Create three text channels in your private server: `#system-health`, `#agent-activity`, `#system-directory`.
-2. In each, *Edit Channel* › *Integrations* › *Webhooks* › **New Webhook**, name it after the channel, copy its URL.
-3. From the `discord/` folder, one at a time, pasting the matching URL at each prompt:
+**First, bring the live Worker up to date** (before any new webhook is set)
+1. Say "ship" for the ops branch, so the code is on `main`.
+2. From `discord/`:
+
+   ```powershell
+   npm install
+   ```
+   ```powershell
+   npx wrangler deploy
+   ```
+
+3. Register the slash commands, from `discord/`:
+
+   ```powershell
+   $env:DISCORD_APP_ID="..."; $env:DISCORD_BOT_TOKEN="..."; $env:DISCORD_GUILD_ID="..."; node register-commands.js
+   ```
+
+   The application ID is on the app's *General Information* page at <https://discord.com/developers/applications>. The
+   server ID: turn on Developer Mode, right-click the server › **Copy Server ID**. If you did not keep the bot token,
+   *Bot* › **Reset Token** gives a new one; the Worker never holds it.
+4. In Discord, run `/ironhub standards` and check that it answers. Stop here if it does not.
+
+**Then the two new channels**
+5. Create `#system-health` and `#agent-activity`. Leave the other channels as they are.
+6. In each, *Edit Channel* › *Integrations* › *Webhooks* › **New Webhook**, name it after the channel, copy its URL.
+7. From `discord/`, one at a time, pasting the matching URL at each prompt:
 
    ```powershell
    npx wrangler secret put WEBHOOK_HEALTH
@@ -307,40 +353,28 @@ Nothing here has been done. Do them in this order.
    ```powershell
    npx wrangler secret put WEBHOOK_ACTIVITY
    ```
-   ```powershell
-   npx wrangler secret put WEBHOOK_DIRECTORY
-   ```
+
+   Anything that happened before this is marked seen, not saved up.
 
 **Trello**
-4. Make a board, for example "Iron Hub ops", with visibility **Private**.
-5. Get an API key: <https://trello.com/apps/admin> › create a Power-Up (name it anything, no code needed) › its *Trello
+8. Make a board, for example "Iron Hub ops", with visibility **Private**.
+9. Get an API key: <https://trello.com/apps/admin> › create a Power-Up (name it anything, no code needed) › its *Trello
    Auth* tab › **Generate a new API Key**.
-6. Get a token: open this address with your key in place of `YOUR_KEY`, and allow it. It asks for read and write only.
-   `expiration=never` because an expired token would stop filing without a sound; you can revoke it any time in your
-   Trello account settings.
+10. Get a token: open this address with your key in place of `YOUR_KEY`, and allow it. It asks for read and write
+    only. `expiration=never` because an expired token would stop filing without a sound; you can revoke it any time in
+    your Trello account settings.
 
-   `https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&name=IronHubOps&key=YOUR_KEY`
+    `https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&name=IronHubOps&key=YOUR_KEY`
 
-7. The board id is the short code in the board's address: `trello.com/b/<board id>/…`.
-8. Create the lists, from the repo folder (this is also the free-plan test):
-
-   ```powershell
-   $env:TRELLO_KEY="..."; $env:TRELLO_TOKEN="..."; $env:TRELLO_BOARD_ID="..."; node scripts/ops/trello-setup.js
-   ```
-
-9. GitHub › the repo › *Settings* › *Secrets and variables* › *Actions*: add `TRELLO_KEY`, `TRELLO_TOKEN`,
-   `TRELLO_BOARD_ID`. The gist secrets the job also uses are already there.
-
-**Go live**
-10. Say "ship" for the ops branch. The `ops` job only exists once it is on `main`.
-11. From `discord/`:
+11. The board id is the short code in the board's address: `trello.com/b/<board id>/…`.
+12. Create the lists, from the repo folder (this is also the free-plan test):
 
     ```powershell
-    npm install
-    ```
-    ```powershell
-    npx wrangler deploy
+    $env:TRELLO_KEY="..."; $env:TRELLO_TOKEN="..."; $env:TRELLO_BOARD_ID="..."; node scripts/ops/trello-setup.js
     ```
 
-    No command changes, so `register-commands.js` does not need to run again.
-12. Watch `#system-health` for a day before adding more (stage 4's order: health, then alerts, then the digest).
+13. GitHub › the repo › *Settings* › *Secrets and variables* › *Actions*: add `TRELLO_KEY`, `TRELLO_TOKEN`,
+    `TRELLO_BOARD_ID`. The gist secrets the job also uses are already there.
+
+**After**
+14. Watch `#system-health` for a day before adding more (stage 4's order: health, then alerts, then the digest).
