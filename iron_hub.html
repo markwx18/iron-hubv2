@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7k">
+<meta name="ironhub-build" content="2026-12-22-v7l">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1827,6 +1827,11 @@
   @media (max-width:360px){ .bw-log{grid-template-columns:repeat(2,minmax(0,1fr));} .bw-log .btn{grid-column:1 / -1;} }
   .bw-tip{margin:0 0 12px; font-size:12px; color:var(--dim); text-align:center;}
   .bw-verdict{margin:4px 0 14px; font-size:15px; line-height:1.5; text-align:center;}
+  /* V7: the trend beside the weigh-in, what the rate stands on, and the eating beside it */
+  .bw-trend{font-size:14px; color:var(--muted);} .bw-trend b{font-family:var(--disp); font-size:20px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
+  .bw-why{margin:0 auto; max-width:36em; font-size:12.5px; line-height:1.5; color:var(--muted);} .bw-why b, .bw-eat b{color:var(--text); font-weight:600;}
+  .bw-eat{margin:-4px auto 14px; max-width:44em; font-size:13.5px; line-height:1.5; color:var(--muted); text-align:center;}
+  .bw-chart .ck-key{margin-top:0;} .bw-tr-say{margin:6px 2px 0; font-size:11.5px; line-height:1.5; color:var(--dim); text-align:center;}
   /* the bodyweight chart's range: presets, then the two dates (one row on desktop, two on a phone) */
   .bw-rng{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px;}
   .bw-pre{display:grid; grid-template-columns:repeat(4, 1fr); gap:3px; padding:3px; border-radius:12px; background:var(--panel2);}
@@ -7209,6 +7214,26 @@ function bodyweightSeriesSmoothed(){
   });
   return Object.keys(byWeek).sort().map(wk=>({date:byWeek[wk].lastDate, v:Math.round((byWeek[wk].sum/byWeek[wk].n)*10)/10}));
 }
+/* ---- trend weight (V7 stage 2B, 2026-12-22): a picture, never a rate ----
+   For each weigh-in: the average of the weigh-ins in the BWT_DAYS days up to it, with the highest and the lowest left out.
+   Leaving those two out is what keeps one odd morning (a salty dinner, a typo that got through) from bending the line, and
+   a window of days, not of readings, is what lets it cross a gap: after several days away it carries on from what is left
+   in the window, and with under BWT_MIN readings there is no value rather than a guess.
+   Drawn on the Bodyweight screen and nowhere else. No verdict, Standard, prompt or agent reads it. How fast he is gaining is
+   bulkRate(), over the weekly means above; nothing here has a slope, so it cannot become a second one. Never stored. */
+const BWT_DAYS = 10, BWT_MIN = 4;
+function bwTrend(){
+  const pts = bodyweightSeries().filter(function(p){ return +p.v > 0; });
+  return pts.map(function(p, i){
+    const from = mesoAddDays(p.date, 1 - BWT_DAYS), vs = [];
+    for(let j = i; j >= 0 && pts[j].date >= from; j--) vs.push(+pts[j].v);
+    if(vs.length < BWT_MIN) return null;
+    vs.sort(function(a, b){ return a - b; });
+    const mid = vs.slice(1, -1);
+    return {date:p.date, v:Math.round(mid.reduce(function(a, x){ return a + x; }, 0) / mid.length * 10) / 10};
+  }).filter(Boolean);
+}
+const BWT_SAY = 'Trend: the average of the last '+BWT_DAYS+' days of weigh-ins, with the highest and lowest left out. It smooths the picture; the pace comes from the weekly averages.';
 /* A Monday-Sunday week counts toward the rate only once it is over and has this many weigh-ins (2026-12-21). The
    unfinished week used to be a point of its own, so one heavy Monday weigh-in moved the rate the next day: ECHO read
    +1.17 lb/wk off it. */
@@ -7275,6 +7300,143 @@ function bulkBand(rate){
   if(rate < BULK_LO)  return 'under';
   if(rate <= BULK_HI) return 'pocket';
   return 'hot';
+}
+/* ---- what the rate stands on, in words (V7 stage 2B) ----
+   Built only from the rate's own inputs: how many finished weeks, how many weigh-in days each had, and how old the Sunday it
+   runs to is. A word, never a percentage, and it judges how much data there is and not the pace. No rate says what is
+   missing; it is never shown as a rate of 0. */
+function bwDaysIn(mon){
+  const to = mesoAddDays(mon, 6), d = {};
+  (S.weights || []).forEach(function(x){ if(x && x.date >= mon && x.date <= to && +x.lbs > 0) d[x.date] = 1; });
+  return Object.keys(d).length;
+}
+function bwRateWhy(){
+  if(!(S.weights || []).length) return '';
+  const t = todayKey(), mon = weekKeyOf(t), br = bulkRate(4), all = bwRateWeeks();
+  const pl = function(n, w){ return n+' '+w+(n === 1 ? '' : 's'); };
+  const now = ' This week so far: '+bwDaysIn(mon)+' of 7 days weighed.';
+  if(!br) return '<b>No pace yet:</b> '+all.length+' of the 3 finished weeks it needs '+(all.length === 1 ? 'has' : 'have')+' '+BW_MIN_WEIGHS+' or more weigh-in days.'+now;
+  const ns = all.slice(-br.weeks).map(function(p){ return bwDaysIn(weekKeyOf(p.date)); });
+  const lo = Math.min.apply(null, ns), hi = Math.max.apply(null, ns), age = daysBetween(br.through, t);
+  const behind = br.through < mesoAddDays(mon, -1);
+  const word = behind ? 'Behind' : (br.weeks < 4 || lo <= BW_MIN_WEIGHS) ? 'Thin' : 'Solid';
+  return '<b>'+word+':</b> the pace stands on '+pl(br.weeks, 'finished week')+' with '+(lo === hi ? lo : lo+' to '+hi)+' weigh-in days each, up to '+
+    esc(homeShortDate(br.through))+' ('+pl(age, 'day')+' ago).'+(behind ? ' What came after had too few weigh-in days to count.' : '')+now;
+}
+/* ---- a full day of intake, or part of one (V7 stage 2B) ----
+   "I'll eat this" logs one plate, so a day that holds nothing but plates (part:true) is not that day's total. Read as one,
+   a single 600-calorie breakfast he tapped and never followed up would be a day "way under" tomorrow: a red Standard, and a
+   reason to say he is not eating. So until he logs the day's own total, which replaces the row, it is a day not logged. Plates
+   that reach the target by themselves cannot be a false miss, so that day counts. No row written before this build has the
+   flag, and every reader that judges a past day asks here. */
+function nutPart(n){ return !!(n && n.part && +n.cals < calTargetOn(n.date)); }
+/* ---- eating, beside the rate (V7 stage 2B) ----
+   What he logged over the rate's OWN finished weeks, against the target in force on each of those days. null with no rate. */
+const BI_MIN_DAYS = 14;        // logged days before the average says whether the target is being eaten (of the rate's 21 or 28)
+function bulkIntake(){
+  const br = bulkRate(4);
+  if(!br) return null;
+  const mons = {};
+  bwRateWeeks().slice(-br.weeks).forEach(function(p){ mons[weekKeyOf(p.date)] = 1; });
+  const rows = (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && mons[weekKeyOf(n.date)] && !nutPart(n); });
+  const mean = function(f){ return rows.length ? Math.round(rows.reduce(function(a, n){ return a + f(n); }, 0) / rows.length) : null; };
+  return {weeks:br.weeks, of:br.weeks * 7, n:rows.length, est:rows.filter(function(n){ return n.est; }).length,
+          avg:mean(function(n){ return +n.cals; }), target:mean(function(n){ return calTargetOn(n.date); })};
+}
+function bulkIntakeHTML(){
+  const b = bulkIntake();
+  if(!b) return '';
+  const head = '<b>Eating, over the same '+b.weeks+' weeks:</b> '+b.n+' of '+b.of+' days logged';
+  if(b.n < BI_MIN_DAYS) return head+'. That is too few to say whether you are eating the target; it takes '+BI_MIN_DAYS+'.';
+  const now = calTarget(), t = NUT_TIER[nutTierCal(b.avg, b.target)];
+  return head+(b.est ? ' ('+b.est+' estimated)' : '')+', averaging '+b.avg.toLocaleString()+' cal a day against a target of '+b.target.toLocaleString()+
+    ': <span style="color:'+t.col+'">'+t.label+'</span>.'+(now !== b.target ? ' The target is '+now.toLocaleString()+' now.' : '');
+}
+/* Why calories may not be RAISED yet, or ''. More food on paper does nothing while the food already asked for is not eaten,
+   and with too few days logged nobody can tell. Asked by agConflict() (every agent's cal fix), investigateBulk(), its tap, and
+   the verdict on the Bodyweight screen, so they cannot disagree. Judged against the target in force NOW, because that is the one
+   being raised: a target he was over before it was lowered must not hold a raise back. It only ever refuses; it never
+   suggests less food, and a lowering does not come here. */
+function calRaiseBlock(){
+  const b = bulkIntake(), now = calTarget();
+  if(!b) return 'there are not 3 finished weeks of weigh-ins to judge a raise by';
+  if(b.n < BI_MIN_DAYS) return 'only '+b.n+' of '+b.of+' days of intake are logged over the weeks the rate stands on, and it takes '+BI_MIN_DAYS+' to tell whether the current target is being eaten';
+  const tier = nutTierCal(b.avg, now);
+  if(tier === 'way' || tier === 'slight') return 'you are averaging '+b.avg.toLocaleString()+' cal a day over the rate\u2019s own weeks, under the current target of '+now.toLocaleString()+'; eating the target comes first';
+  return '';
+}
+/* ---- maintenance estimate (V7 stage 2B, held) ----
+   What he logged, less the energy in the weight he gained: over the rate's own finished weeks, with bulkRate() as the gain, so
+   there is still one rate. Worked out when read, never stored. It sizes NOTHING: no suggestion, fix, prompt or Standard reads it,
+   and it stays off until he has read scripts/maint_replay.js on his own history.
+   The energy figure is sourced, not remembered: Forbes GB, Brown MR, Welle SL, Lipinski BA (1986), "Deliberate overfeeding in
+   women and men: energy cost and composition of the weight gain", Br J Nutr 56(1):1-9, https://doi.org/10.1079/bjn19860080
+   (PubMed 3479191, abstract opened 2026-12-22). It gives 8.05 kcal per gram gained over 48 pooled subjects, and 6.7 in its own 15.
+   Those are people overfed in a study, not lifters on a bulk, so using it here is the app's assumption and the card says so.
+   Both figures are used: the range covers either. */
+OV.maintEst = {label:'Maintenance estimate', paid:false, hold:true, note:'On the Bodyweight screen: a rough range for the calories that would hold your weight, from what you logged and what the scale did. It changes nothing and suggests nothing. Read the backtest on your own history first. No model call.'};
+function maintOn(){ return ovOn('maintEst'); }
+const MAINT_KCAL_G = 8.05, MAINT_KCAL_G_LO = 6.7, MAINT_G_LB = 453.6;
+const MAINT_KCAL_LB = Math.round(MAINT_KCAL_G * MAINT_G_LB / 10) * 10, MAINT_KCAL_LB_LO = Math.round(MAINT_KCAL_G_LO * MAINT_G_LB / 10) * 10;   // 3650 and 3040
+const MAINT_SRC = 'https://doi.org/10.1079/bjn19860080';
+const MAINT_WEEKS = 4, MAINT_MIN_WEEKS = 3;   // finished weeks used: the rate's four, or its newest three
+const MAINT_MIN_DAYS = 5;                     // logged days each of those weeks needs, of 7
+const MAINT_NOISE_LB = 0.4;                   // at least this much of a weekly average is taken to be water and gut content (the app's allowance)
+const MAINT_MAX_WIDTH = 1200;                 // a range wider than this says nothing, so it is not shown as an answer
+/* endKey reads it as it stood on a past day, from that day's data only. */
+function maintEst(endKey){
+  const done = bwRateWeeks(endKey), no = function(why){ return {ok:false, why:why}; };
+  if(done.length < MAINT_MIN_WEEKS || !bulkRate(MAINT_WEEKS, endKey))
+    return no('It needs '+MAINT_MIN_WEEKS+' finished weeks with '+BW_MIN_WEIGHS+' or more weigh-in days. You have '+done.length+'.');
+  const rows = (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && !nutPart(n); });
+  const inWeek = function(mon){ return rows.filter(function(n){ return weekKeyOf(n.date) === mon; }); };
+  let k = Math.min(MAINT_WEEKS, done.length), mons = [], short = [];
+  for(; k >= MAINT_MIN_WEEKS; k--){
+    mons = done.slice(-k).map(function(p){ return weekKeyOf(p.date); });
+    short = mons.filter(function(m){ return inWeek(m).length < MAINT_MIN_DAYS; });
+    if(!short.length) break;
+  }
+  if(short.length) return no('Not enough logging: each of the '+MAINT_MIN_WEEKS+' newest weeks the pace stands on needs '+MAINT_MIN_DAYS+' logged days, and '+
+    short.map(function(m){ return homeRange(m, mesoAddDays(m, 6))+' has '+inWeek(m).length; }).join(', ')+'.');
+  // One thin week may be missing between them. Weeks scattered further apart are not one stretch of eating.
+  if(daysBetween(mons[0], mons[k - 1]) > 7 * k) return no('Not enough logging: the weeks that count are too far apart to read as one stretch.');
+  const br = bulkRate(k, endKey), log = [].concat.apply([], mons.map(inWeek)), cals = log.map(function(n){ return +n.cals; });
+  const avg = cals.reduce(function(a, x){ return a + x; }, 0) / cals.length;
+  const sdC = Math.sqrt(cals.reduce(function(a, x){ return a + (x - avg) * (x - avg); }, 0) / (cals.length - 1));
+  // How sure the slope is: the scatter of the weekly averages about their own line, never taken as under MAINT_NOISE_LB.
+  const wk = done.slice(-k), x = wk.map(function(p){ return daysBetween(wk[0].date, p.date) / 7; });
+  const mx = x.reduce(function(a, v){ return a + v; }, 0) / k, mv = wk.reduce(function(a, p){ return a + p.v; }, 0) / k;
+  const sxx = x.reduce(function(a, v){ return a + (v - mx) * (v - mx); }, 0);
+  const sse = wk.reduce(function(a, p, i){ const r = p.v - (mv + br.rate * (x[i] - mx)); return a + r * r; }, 0);
+  const seRate = Math.max(MAINT_NOISE_LB, Math.sqrt(sse / (k - 2))) / Math.sqrt(sxx);
+  const seCal = sdC / Math.sqrt(cals.length);
+  // Two standard errors each side, for either energy figure, rounded outward to 50.
+  const ends = [MAINT_KCAL_LB, MAINT_KCAL_LB_LO].map(function(e){
+    const m = avg - br.rate * e / 7, h = 2 * Math.sqrt(Math.pow(seRate * e / 7, 2) + seCal * seCal);
+    return [m - h, m + h];
+  });
+  const lo = Math.floor(Math.min(ends[0][0], ends[1][0]) / 50) * 50, hi = Math.ceil(Math.max(ends[0][1], ends[1][1]) / 50) * 50;
+  const out = {ok:true, lo:lo, hi:hi, avg:Math.round(avg), rate:br.rate, weeks:k, from:mons[0], through:br.through, n:cals.length, of:k * 7,
+               est:log.filter(function(n){ return n.est; }).length};
+  if(hi - lo > MAINT_MAX_WIDTH) return Object.assign(out, {ok:false, wide:true, why:'The numbers are too scattered to say: the range would be '+(hi - lo).toLocaleString()+' cal wide.'});
+  return out;
+}
+/* Its place: a fold on Bodyweight, between the weekly averages and the projection chart. */
+function maintFoldHTML(){
+  if(!maintOn()) return '';
+  let m; try{ m = maintEst(); }catch(e){ m = {ok:false, why:'It could not be worked out.'}; }
+  const say = m.ok ? m.lo.toLocaleString()+'–'+m.hi.toLocaleString()+' cal a day, roughly' : /^Not enough logging/.test(m.why) ? 'not enough logging' : 'no estimate yet';
+  let h = '<div class="card">';
+  if(m.ok) h += '<p style="font-size:15px;line-height:1.5">Somewhere between <b>'+m.lo.toLocaleString()+'</b> and <b>'+m.hi.toLocaleString()+'</b> cal a day would have held your weight, by this estimate.</p>'+
+    '<p class="small" style="margin-top:6px">From '+esc(homeShortDate(m.from))+' to '+esc(homeShortDate(m.through))+': you logged '+m.n+' of '+m.of+' days'+(m.est ? ' ('+m.est+' estimated)' : '')+', averaging '+m.avg.toLocaleString()+
+      ' cal, while the scale moved '+(m.rate >= 0 ? '+' : '')+m.rate.toFixed(2)+' lb a week.</p>';
+  else h += '<p class="small" style="line-height:1.55">'+esc(m.why)+'</p>';
+  h += '<p class="small" style="margin-top:10px"><b>What it assumes</b></p><ul class="small" style="margin:4px 0 0 18px;line-height:1.55;color:var(--muted)">'+
+    '<li>A pound gained or lost is counted as '+MAINT_KCAL_LB_LO.toLocaleString()+' to '+MAINT_KCAL_LB.toLocaleString()+' cal. That is the app\u2019s assumption, from a study of people who were overfed (<a href="'+MAINT_SRC+'" target="_blank" rel="noopener noreferrer" style="color:var(--text);text-decoration:underline">Forbes and others, 1986 \u2197</a>), not of lifters.</li>'+
+    '<li>The days you logged are typical of the days you did not.</li>'+
+    '<li>Water and what is in your gut move the scale too. The range allows for some of that, not for a big swing.</li></ul>'+
+    '<p class="small" style="margin-top:10px;color:var(--dim)">An estimate, not a target. Nothing in the app uses it.</p></div>';
+  return subSection('Maintenance estimate', h, false, {pref:'bulk.maint', cls:'grp', summary:say});
 }
 function projectionCardHTML(){
   const horizons = [{w:13,label:'3 months'},{w:26,label:'6 months'},{w:52,label:'1 year'}];
@@ -7628,9 +7790,17 @@ function lineChart(pts, color, opts){
   // handlers to move. Without it the chart draws exactly as before.
   const hov = opts.hover;
   if(hov) svg += '<rect class="ck-br" x="'+L+'" y="'+T+'" width="0" height="'+(B-T)+'" rx="3" fill="var(--text)" opacity=".07" visibility="hidden"/>';
-  svg += ckArea(d, xy[0][0], last[0], B, color) + ckPath(d, color);
+  // opts.trend: a second, smoothed series drawn over the raw one, which then steps back to a thin line. Broken where two of
+  // its points are further apart than the window it averages.
+  const tr = (opts.trend || []).filter(p=>p.date >= pts[0].date && p.date <= pts[pts.length-1].date);
+  svg += ckArea(d, xy[0][0], last[0], B, color) + (tr.length > 1 ? ckPath(d, color, {w:1.2, op:.55}) : ckPath(d, color));
   if(hov){ if(xy.length <= CK_HOV_DOTS_MAX) xy.slice(0,-1).forEach(p=>{ svg += ckDot(p[0], p[1], color, xy.length > CK_DOTS_MAX ? 2.2 : 3); }); }
   else if(xy.length <= CK_DOTS_MAX) xy.slice(0,-1).forEach(p=>{ svg += ckDot(p[0], p[1], color, 3); });
+  if(tr.length > 1){
+    const segs = [];
+    tr.forEach((p,i)=>{ if(!i || daysBetween(tr[i-1].date, p.date) > BWT_DAYS) segs.push([]); segs[segs.length-1].push([x(new Date(p.date).getTime()), y(p.v)]); });
+    svg += '<g class="ck-trend">'+ckPath(segs.map(ckD).join(' '), 'var(--amber)', {w:3})+'</g>';
+  }
   svg += ckDot(last[0], last[1], color, 5);
   svg += ckText(last[0]-9, last[1]-11, Math.round(pts[pts.length-1].v), {anchor:'end', num:true, size:15, weight:700, fill:'var(--text)'});
   svg += mk.over + mk.labels;
@@ -8485,7 +8655,7 @@ function trainingContext(){
   const wts = _wByDate.slice(-10).map(w=>w.date+': '+w.lbs+' lb').join(', ');
   // '~' marks a value logged by tapping a range rather than typed exactly, so the model does
   // not read a bucket midpoint as a precise measurement.
-  const nut = [...S.nutrition].sort((a,b)=>a.date.localeCompare(b.date)).slice(-7).map(n=>n.date+': '+(n.est?'~':'')+n.cals+' cal / '+(n.est?'~':'')+n.protein+'g protein').join(', ');
+  const nut = [...S.nutrition].sort((a,b)=>a.date.localeCompare(b.date)).slice(-7).map(n=>n.date+': '+(n.est?'~':'')+n.cals+' cal / '+(n.est?'~':'')+n.protein+'g protein'+(nutPart(n)?' (planner plates only, part of the day)':'')).join(', ');
   const bench = e1rmSeries('Barbell Bench Press'); const squat = e1rmSeries('Barbell Back Squat');
   const rdHist = [...S.readiness].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(r=>!rdComplete(r) ? r.date+': sleep only, no check-in ('+r.sleep+'h)' : r.date+': '+r.tier+' ('+r.sleep+'h, '+r.sore+', '+r.energy+' energy'+(r.stress?', '+r.stress:'')+(r.motiv?', '+r.motiv+' motivation':'')+')').join('; ');
   let fatLine = 'not enough history yet';
@@ -10170,14 +10340,16 @@ function nutBadge(tier){
 /* Last 7 days against target. The per-day rows answer "did I hit it today"; this answers the
    question that actually drives the scale, which is what the week averaged. */
 function nutWeekCard(){
-  const ct = calTarget(), pt = proTarget();
-  const cutKey = dateKeyOf(new Date(Date.now()-6*86400000));
-  const days = S.nutrition.filter(n=>n.date >= cutKey);
+  // Seven finished days: today's row is not the day's total yet, and the Standards leave it out too (V7). Each day is judged
+  // against the calorie target it had. Protein has no such history reader, so it is judged against today's.
+  const t = todayKey(), cutKey = mesoAddDays(t, -7), pt = proTarget();
+  const days = S.nutrition.filter(n=>n.date >= cutKey && n.date < t && !nutPart(n));
   if(!days.length) return '';
+  const ct = Math.round(days.reduce((s,n)=>s+calTargetOn(n.date),0)/days.length);
   const avgC = Math.round(days.reduce((s,n)=>s+(+n.cals||0),0)/days.length);
   const avgP = Math.round(days.reduce((s,n)=>s+(+n.protein||0),0)/days.length);
   const tc = nutTierCal(avgC, ct), tp = nutTierPro(avgP, pt);
-  const hits = days.filter(n=>['on','over'].indexOf(nutTierCal(n.cals, ct))>=0 && nutTierPro(n.protein, pt)==='on').length;
+  const hits = days.filter(n=>['on','over'].indexOf(nutTierCal(n.cals, calTargetOn(n.date)))>=0 && nutTierPro(n.protein, pt)==='on').length;
   const cls = t => t==='on' ? 'good' : t==='slight' ? 'warn' : t==='way' ? 'bad' : '';
   let note = tc==='way'   ? 'Averaging <b>'+(ct-avgC)+' cal/day under</b> target — that is the surplus itself missing, not a rounding error. The scale will not move on this.'
            : tc==='slight'? 'Averaging '+(ct-avgC)+' cal/day under target. Small daily, but that is '+((ct-avgC)*7).toLocaleString()+' cal over the week.'
@@ -10236,7 +10408,11 @@ function bwChartCardHTML(w, marks){
   // A band that began before the range still shows from its first day inside it.
   const mk = (marks || []).filter(function(m){ return (!rg.to || m.date <= rg.to) && (!rg.from || (m.end || m.date) >= rg.from); })
     .map(function(m){ return (rg.from && m.date < rg.from) ? Object.assign({}, m, {date:rg.from}) : m; });
-  h += ckHovWrap('bw', lineChart(pts, '#3da25f', {marks:mk, hover:'bw', unit:'lb'}), 'bwViewSet');
+  let trend = [];
+  try{ trend = bwTrend().filter(function(p){ return inR(p.date); }); }catch(e){ trend = []; }
+  h += ckHovWrap('bw', lineChart(pts, '#3da25f', {marks:mk, hover:'bw', unit:'lb', trend:trend}), 'bwViewSet');
+  if(trend.length > 1) h += '<div class="ck-key" aria-label="Chart key"><span class="ck-key-i"><i style="--kc:#3da25f"></i>Weigh-ins</span>'+
+    '<span class="ck-key-i"><i style="--kc:var(--amber);height:4px"></i>Trend</span></div><p class="bw-tr-say">'+BWT_SAY+'</p>';
   h += '<p class="bw-rng-sum">'+bwRangeSummary(pts)+'</p>';
   return h+'</div>';
 }
@@ -10263,10 +10439,15 @@ function bwRangeSummary(pts){
 function bwHeroHTML(w, br){
   const last = w.length ? w[w.length - 1] : null, t = todayKey();
   const chip = br ? BW_BAND_CHIP[bulkBand(br.rate)] : null;
+  let tv = null;   // the trend as of the weigh-in shown, or nothing
+  try{ const tr = bwTrend(), z = tr[tr.length - 1]; if(last && z && z.date === last.date) tv = z.v; }catch(e){ tv = null; }
+  let why = ''; try{ why = bwRateWhy(); }catch(e){ why = ''; }
   let h = '<div class="bw-hero"><span class="cc-eyebrow">'+(!last ? 'Bodyweight' : last.date === t ? 'This morning' : 'Last weigh-in \u00b7 '+esc(homeShortDate(last.date)))+'</span>'+
     '<div class="bw-big"><b>'+(last ? esc(String(last.lbs)) : '\u2014')+'</b><span>lb</span></div>'+
+    (tv !== null ? '<div class="bw-trend">Trend <b>'+tv.toFixed(1)+'</b> lb</div>' : '')+
     (chip ? '<span class="str-chip" style="color:'+chip[1]+'">'+(br.rate >= 0 ? '+' : '')+br.rate.toFixed(2)+' lb/wk \u00b7 '+chip[0]+'</span> <span class="small" style="color:var(--dim)">'+esc(bwThrough(br))+'</span>'
-          : '<span class="small" style="color:var(--dim)">'+(w.length ? 'A pace needs 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins each.' : 'Log a weigh-in to start.')+'</span>')+'</div>';
+          : '<span class="small" style="color:var(--dim)">'+(w.length ? 'A pace needs 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins each.' : 'Log a weigh-in to start.')+'</span>')+
+    (why ? '<p class="bw-why">'+why+'</p>' : '')+'</div>';
   h += '<div class="bw-log"><div class="field"><label for="wLbs">Log a weigh-in</label><input inputmode="decimal" id="wLbs" placeholder="'+(last ? esc(String(last.lbs)) : '150.5')+'"></div>'+
     '<div class="field"><label for="wDate">Date</label><input type="date" id="wDate" value="'+t+'"></div>'+
     '<button class="btn" onclick="addWeight()">Log</button></div>'+
@@ -10317,7 +10498,13 @@ function renderBulk(){
     const band = bulkBand(rate);
     const shown = (rate>=0?'+':'')+rate.toFixed(2);
     const over = ' lb/wk over '+br.weeks+' weeks '+bwThrough(br);
-    if(band==='losing')      verdict = '<span class="dn">You are <b>losing</b> weight on a bulk ('+shown+over+'). Add ~300 cal/day now — muscle gain is close to impossible in a deficit.</span>';
+    // The same rule as the Investigation and ECHO's fix: no more food on paper until the target is being eaten.
+    let block = ''; if(band === 'losing' || band === 'flat' || band === 'under'){ try{ block = calRaiseBlock(); }catch(e){ block = ''; } }
+    const noRaise = block ? ' No raise yet: '+esc(block)+'.' : '';
+    if(noRaise && band === 'losing')     verdict = '<span class="dn">You are <b>losing</b> weight on a bulk ('+shown+over+').'+noRaise+'</span>';
+    else if(noRaise && band === 'flat')  verdict = '<span class="dn">Scale is flat ('+shown+over+').'+noRaise+'</span>';
+    else if(noRaise)                     verdict = '<span class="fl">Gaining, but '+shown+over+' is <b>under</b> the 0.5–1 lb/week lean-bulk pocket.'+noRaise+'</span>';
+    else if(band==='losing')      verdict = '<span class="dn">You are <b>losing</b> weight on a bulk ('+shown+over+'). Add ~300 cal/day now — muscle gain is close to impossible in a deficit.</span>';
     else if(band==='flat')   verdict = '<span class="dn">Scale is flat ('+shown+over+') — the surplus is not landing. Add ~200–300 cal/day (easiest: one more solid meal or a shake) and re-check in 2 weeks.</span>';
     else if(band==='under')  verdict = '<span class="fl">Gaining, but '+shown+over+' is <b>under</b> the 0.5–1 lb/week lean-bulk pocket. Add ~150–250 cal/day to get into the band.</span>';
     else if(band==='pocket') verdict = '<span class="up">Right in the lean-bulk pocket ('+shown+over+', target 0.5–1). Hold this intake.</span>';
@@ -10329,8 +10516,10 @@ function renderBulk(){
   try{ if(w.length) bwMarks = ckEventMarks(w[0].date, ['deload', 'cal']); }catch(e){ bwMarks = []; }
   if(w.length) html += bwChartCardHTML(w, bwMarks);
   if(verdict) html += '<p class="bw-verdict">'+verdict+'</p>';
+  try{ const eat = bulkIntakeHTML(); if(eat) html += '<p class="bw-eat">'+eat+'</p>'; }catch(e){}
   try{ html += bwHeadingHTML(); }catch(e){}
   try{ html += bwWeeksHTML(); }catch(e){}
+  html += maintFoldHTML();
   html += subSection('Projection chart', bwProjectionCardHTML(), false, {pref:'bulk.proj', cls:'grp', summary:'three paces from your own weeks'});
   if(w.length) html += rawFold('bulk', 'Weigh-ins', w.length+' logged',
     '<div class="card">'+w.slice().reverse().map(p=>'<div class="h-ex"><b>'+fmtDate(p.date)+'</b> \u2014 '+esc(String(p.lbs))+' lb</div>').join('')+'</div>');
@@ -10352,7 +10541,20 @@ function addWeight(){
   // Through the section's own renderer, so the sleep fold and the raw fold keep their places.
   S.weights.push(stampRec({date:d, lbs:v})); save(); REVIEW_RENDER.bulk();
 }
-function addNutrition(){
+/* The one writer of S.nutrition. With no argument it reads the form and REPLACES that day's row, which is his total. With a
+   plate ({cals, protein}, from "I'll eat this") it ADDS to today's row and marks it an estimate; a row made of plates alone is
+   also marked part, because it is not the day's total yet (nutPart()). */
+function addNutrition(plate){
+  if(plate && plate.cals !== undefined){
+    if(!(+plate.cals > 0)) return null;
+    const t = todayKey(), was = S.nutrition.find(function(n){ return n && n.date === t; });
+    const row = {date:t, cals:Math.round((was ? +was.cals || 0 : 0) + (+plate.cals)), protein:Math.round((was ? +was.protein || 0 : 0) + (+plate.protein || 0)), est:true};
+    if(!was || was.part || !(+was.cals > 0)) row.part = true;
+    S.nutrition = S.nutrition.filter(function(n){ return n.date !== t; });
+    S.nutrition.push(stampRec(row));
+    save();
+    return row;
+  }
   const d = $('#nDate').value;
   const c = nutExact ? parseInt($('#nCals').value) : nutPick.cal;
   const p = nutExact ? parseInt($('#nProt').value) : nutPick.pro;
@@ -10368,6 +10570,7 @@ function addNutrition(){
   if(!nutExact) rec.est = true;
   S.nutrition.push(stampRec(rec));
   nutPick = {cal:null, pro:null};
+  if(d === todayKey()) fpEaten = {date:'', cal:null, pro:null};   // the log is newer than what he typed in the planner
   save(); renderFuel();
 }
 
@@ -11010,7 +11213,7 @@ const FP_SLOT_GRACE = 30;   // a slot that started up to half an hour ago is sti
 function fpDaySlots(nowMin, workout){
   let slots;
   if(workout){
-    const W = workout.start, end = W + (workout.len || 60);
+    const len = workout.len || 60, W = workout.done ? Math.min(workout.start, nowMin - len) : workout.start, end = W + len;
     slots = [
       {key:'pre', at:W - 165, kind:'meal', title:'Pre-workout meal', pre:true},
       {key:'top', at:W - 60, kind:'snack', title:'Pre-workout top-up', pre:true},
@@ -11027,15 +11230,24 @@ function fpDaySlots(nowMin, workout){
   slots.forEach(function(s){ s.past = s.at < nowMin - FP_SLOT_GRACE; });
   return slots;
 }
-/* Today's workout for the plan: a workout time set, a training day, and nothing logged yet today. */
+/* Today's workout for the plan: a workout time set, on a training day. Once today's session is logged it is done (V7): it used to
+   be null then, and the post-workout meal left the plan at the moment it was due. A done workout is placed by when the session
+   really ended (its last set's time), else by the time he set.
+   done also means it ended by now: a session trained early must not leave a pre-workout meal ahead of him. */
 function fpWorkoutToday(){
   const m = /^(\d{1,2}):(\d{2})$/.exec((S.fuel && S.fuel.workoutTime) || '');
   if(!m) return null;
   let dk = null; try{ dk = currentDayKey(); }catch(e){}
   if(!dk || dk === 'REST') return null;
   const t = todayKey();
-  if((S.logs || []).some(function(l){ return l && l.date === t; })) return null;
-  return {start:(+m[1])*60 + (+m[2]), len:(S.fuel && +S.fuel.sessionLen) || 60};
+  const out = {start:(+m[1])*60 + (+m[2]), len:(S.fuel && +S.fuel.sessionLen) || 60};
+  const today = (S.logs || []).filter(function(l){ return l && l.date === t; });
+  if(!today.length) return out;
+  out.done = true;
+  let last = 0;
+  today.forEach(function(l){ (l.entries || []).forEach(function(e){ ((e && e.sets) || []).forEach(function(s){ if(s && +s.ts > last) last = +s.ts; }); }); });
+  if(last && dateKeyOf(new Date(last)) === t){ const z = new Date(last); out.start = z.getHours()*60 + z.getMinutes() - out.len; }
+  return out;
 }
 const fpSnackFood = function(fd){ return fpSnacky(fd) || ((fd.cat === 'drink' || fd.cat === 'dairy') && fd.tags.indexOf('meal') < 0); };
 /* Breakfast is breakfast food: the egg, bread and cereal, dairy, drink, fruit and spread shelves, and anything named
@@ -11045,16 +11257,19 @@ const FP_BREAKFAST_RE = /\b(breakfast|bacon|sausage|eggs?|oat(s|meal)?|cereal|gr
 function fpBreakfasty(fd){ return FP_BREAKFAST_CATS.indexOf(fd.cat) >= 0 || FP_BREAKFAST_RE.test(fd.n); }
 /* ateSome: he has typed what he already ate. Then the gap is what is left, the slots that are over count as eaten,
    and only the rest share it. Without it the gap is the whole day's target, shared by every slot. */
-function fpDayPlan(gapCal, gapPro, opts, nowMin, workout, ateSome){
+/* ate: the slots whose plate he said he ate ({slot: {cal, p}}). They are done, and take no share of what is left. */
+function fpDayPlan(gapCal, gapPro, opts, nowMin, workout, ateSome, ate){
+  ate = ate || {};
   gapCal = Math.max(0, Math.round(+gapCal||0)); gapPro = Math.max(0, Math.round(+gapPro||0));
   const res = {gapCal:gapCal, gapPro:gapPro, done:false, pool:0, slots:[], planCal:0, planP:0};
   if(gapCal <= FP_DONE_CAL && gapPro <= FP_DONE_PRO){ res.done = true; return res; }
   const all = fpPool(opts);
   res.pool = all.length;
   let slots = fpDaySlots(nowMin, workout);
-  const counts = function(s){ return !(ateSome && s.past); };
+  const counts = function(s){ return !(ateSome && s.past) && !ate[s.key]; };
   // Food left and every slot over: one slot for now.
-  if(ateSome && !slots.some(counts)) slots.push({key:'now', at:Math.min(Math.max(nowMin, 0), 1439), kind:'snack', title:'Before bed', past:false});
+  let nowKey = 'now'; while(ate[nowKey]) nowKey += '2';
+  if(!slots.some(counts)) slots.push({key:nowKey, at:Math.min(Math.max(nowMin, 0), 1439), kind:'snack', title:'Before bed', past:false});
   // Snack slots need snack foods. With none in the pantry they would only say "nothing fits" and keep a share
   // of the gap the meals then fall short of, so they go, and a lone one is planned as a meal.
   if(!all.some(fpSnackFood)){
@@ -11070,6 +11285,7 @@ function fpDayPlan(gapCal, gapPro, opts, nowMin, workout, ateSome){
   }
   const f = share(slots), dayUsed = {};
   slots.forEach(function(s){
+    if(ate[s.key]){ res.slots.push({key:s.key, at:s.at, title:s.title, kind:s.kind, past:true, eaten:true, ate:ate[s.key], cal:0, p:0, plate:null}); return; }
     if(!counts(s)){ res.slots.push({key:s.key, at:s.at, title:s.title, kind:s.kind, past:true, eaten:true, cal:0, p:0, plate:null}); return; }
     const mx = FP_SLOT_MAX[s.kind];
     const sc = Math.min(Math.round(gapCal*f(s)), mx[0]), sp = Math.min(Math.round(gapPro*f(s)), mx[1]);
@@ -11226,13 +11442,21 @@ function fpCheckFood(raw, strict){
 }
 
 /* ---- screen state. Module-scoped, never on the DOM: rerenderActive() repaints every 30 s. ---- */
-let fpEaten = {date:'', cal:0, pro:0};    // today only, this device only, never synced
+let fpEaten = {date:'', cal:null, pro:null};   // what he TYPED, null until he does; today only, this device only, never synced
 let fpSkips = {date:'', ids:[]};          // "not this" drops a food from today's plates
 let fpPlanned = {date:'', sig:''};        // the plate he tapped "I'll eat this" on
 let fpShown = [];                         // the plates on screen, so a tap names the right one
 let fpOpts = null;                        // the two toggles, remembered per device (uiPref)
 let fpSearch = '', fpEditId = null;
-function fpEatenToday(){ if(fpEaten.date !== todayKey()) fpEaten = {date:todayKey(), cal:0, pro:0}; return fpEaten; }
+/* What he has eaten so far, for the planner: what he typed, else today's logged row, else nothing. Typing never writes the log.
+   plates: the number is only the plates he tapped, so earlier slots he did not tap are not "counted in it". */
+function fpEatenRow(){ const t = todayKey(); return (S.nutrition || []).find(function(n){ return n && n.date === t && +n.cals > 0; }) || null; }
+function fpEatenTyped(){ if(fpEaten.date !== todayKey()) fpEaten = {date:todayKey(), cal:null, pro:null}; return fpEaten; }
+function fpEatenToday(){
+  const ty = fpEatenTyped(), r = fpEatenRow();
+  return {cal: ty.cal != null ? ty.cal : r ? +r.cals : 0, pro: ty.pro != null ? ty.pro : r ? +r.protein || 0 : 0,
+          log:!!r, plates: ty.cal == null && !!(r && r.part)};
+}
 function fpSkipsToday(){ if(fpSkips.date !== todayKey()) fpSkips = {date:todayKey(), ids:[]}; return fpSkips.ids; }
 function fpOptsNow(){
   if(!fpOpts){ const u = uiPref(); fpOpts = {quickOnly:!!u['fuel.quick'], includeLiked:!!u['fuel.liked']}; }
@@ -11258,8 +11482,10 @@ function fpOpenPantry(){
   }, 60);
 }
 function fpSetEaten(kind, v){
-  const e = fpEatenToday();
-  e[kind] = Math.max(0, Math.min(kind === 'cal' ? 8000 : 500, Math.round(+v||0)));
+  const e = fpEatenTyped(), blank = String(v == null ? '' : v).trim() === '';
+  e[kind] = blank ? null : Math.max(0, Math.min(kind === 'cal' ? 8000 : 500, Math.round(+v||0)));
+  // Emptied: back to the log, and the box shows what the plan now uses.
+  if(blank){ const el = document.getElementById(kind === 'cal' ? 'fpEatCal' : 'fpEatPro'); if(el) el.value = fpEatenToday()[kind] || ''; }
   fpRefreshComb();
 }
 function fpToggleOpt(k){
@@ -11268,8 +11494,12 @@ function fpToggleOpt(k){
   uiPrefSet(k === 'quickOnly' ? 'fuel.quick' : 'fuel.liked', o[k]);
   fpRepaint();
 }
+/* "I'll eat this": the foods rank higher next time, and the plate is logged into today's intake as an estimate (V7). The slot is
+   kept as eaten on this device, so the plan does not fill it again and a second tap cannot log it twice. */
 function fpAccept(i){
-  const c = fpShown[i]; if(!c) return;
+  const c = fpShown[i]; if(!c || !c.items.length) return;
+  const day = fpDayEdits();
+  if(c.slot && day.ate[c.slot]) return;
   c.items.forEach(function(it){
     if(!fpFood(it.id)) return;
     const e = fpEntry(it.id);
@@ -11277,7 +11507,12 @@ function fpAccept(i){
     fpTidy(it.id);
   });
   fpPlanned = {date:todayKey(), sig:c.sig};
-  save(); fpRepaint();
+  if(c.slot){ day.ate[c.slot] = {cal:c.cal, p:c.p}; fpDayEditsSave(day); }
+  const ty = fpEatenTyped();   // a number he typed keeps leading the plan, so the plate goes on top of it
+  if(ty.cal != null) ty.cal += c.cal;
+  if(ty.pro != null) ty.pro += c.p;
+  if(!addNutrition({cals:c.cal, protein:c.p})) save();
+  fpRepaint();
 }
 function fpSkip(id){
   if(!fpFood(id)) return;
@@ -11364,6 +11599,7 @@ function fpCombinerHTML(){
   return '<div class="card"><div class="fp-eaten">'+
       '<div><label>Already eaten (cal)</label><input inputmode="numeric" id="fpEatCal" placeholder="optional" value="'+(e.cal||'')+'" onchange="fpSetEaten(\'cal\',this.value)"></div>'+
       '<div><label>Protein (g)</label><input inputmode="numeric" id="fpEatPro" placeholder="optional" value="'+(e.pro||'')+'" onchange="fpSetEaten(\'pro\',this.value)"></div></div>'+
+    (e.log ? '<p class="small" style="margin-top:6px;color:var(--dim)">Filled in from today\u2019s log. Type over it to plan from another number; the log does not change.</p>' : '')+
     '<div class="fp-togs">'+
       '<button class="fp-tog'+(o.quickOnly?' on':'')+'" aria-pressed="'+o.quickOnly+'" onclick="fpToggleOpt(\'quickOnly\')">Quick / no-cook only</button>'+
       '<button class="fp-tog'+(o.includeLiked?' on':'')+'" aria-pressed="'+o.includeLiked+'" onclick="fpToggleOpt(\'includeLiked\')">Include liked (to buy)</button>'+
@@ -11378,6 +11614,7 @@ function fpDayEdits(){
   let o = null;
   try{ o = JSON.parse(localStorage.getItem(FP_DAY_KEY) || 'null'); }catch(e){}
   if(!o || o.date !== todayKey() || !o.slots || typeof o.slots !== 'object') o = {date:todayKey(), slots:{}};
+  if(!o.ate || typeof o.ate !== 'object') o.ate = {};   // slot -> {cal, p}: the plates he said he ate
   return o;
 }
 function fpDayEditsSave(o){ try{ localStorage.setItem(FP_DAY_KEY, JSON.stringify(o)); }catch(e){} }
@@ -11405,13 +11642,14 @@ function fpCombOutHTML(nowMin, workout){
   const e = fpEatenToday(), o = fpOptsNow(), ct = calTarget(), pt = proTarget();
   if(nowMin === undefined){ const d = new Date(); nowMin = d.getHours()*60 + d.getMinutes(); }
   if(workout === undefined){ try{ workout = fpWorkoutToday(); }catch(er){ workout = null; } }
-  const ateSome = e.cal > 0;
+  const ateSome = e.cal > 0 && !e.plates;
   const opts = {quickOnly:o.quickOnly, includeLiked:o.includeLiked, skip:fpSkipsToday()};
-  const r = fpDayPlan(ct - e.cal, pt - e.pro, opts, nowMin, workout, ateSome);
-  const edits = fpDayEdits(), pool = fpPool(opts);
+  const edits = fpDayEdits();
+  const r = fpDayPlan(ct - e.cal, pt - e.pro, opts, nowMin, workout, ateSome, edits.ate);
+  const pool = fpPool(opts);
   fpShown = []; fpDayShown = {};
   let h = '<div class="fp-gap"><span><b>'+r.gapCal.toLocaleString()+'</b> cal</span><span><b>'+r.gapPro+'</b>g protein</span>'+
-    '<span class="fp-of">'+(ateSome ? 'left' : 'today')+' of '+ct.toLocaleString()+' · '+pt+'g</span></div>';
+    '<span class="fp-of">'+(e.cal > 0 ? 'left' : 'today')+' of '+ct.toLocaleString()+' · '+pt+'g</span></div>';
   if(r.done) return h+'<div class="card"><p class="dash-quiet">You’re there for today. Nothing left to close.</p></div>';
   if(!pool.length){
     const anyLiked = fpFoods().some(function(f){ return f.pref === 'l' && !f.stocked; });
@@ -11423,14 +11661,14 @@ function fpCombOutHTML(nowMin, workout){
   const plates = r.slots.map(function(sl){ return sl.eaten ? null : fpPlateFor(sl, edits); });
   const tot = plates.reduce(function(a, p){ return p ? {cal:a.cal + p.cal, p:a.p + p.p} : a; }, {cal:0, p:0});
   const left = r.gapCal - tot.cal;
-  h += '<p class="small" style="color:var(--dim);margin:0 0 8px;line-height:1.5">'+(ateSome ? 'The rest of today' : 'Your day')+
-    (workout ? ', built around your '+esc(fuelClockFrom(S.fuel.workoutTime, 0))+' workout' : '')+
+  h += '<p class="small" style="color:var(--dim);margin:0 0 8px;line-height:1.5">'+(e.cal > 0 ? 'The rest of today' : 'Your day')+
+    (workout && workout.done ? ', with the meal after today\u2019s session' : workout ? ', built around your '+esc(fuelClockFrom(S.fuel.workoutTime, 0))+' workout' : '')+
     '. One plate a slot, a normal serving of each food. Change any food or portion from what’s in the pantry. '+
     (left > FP_DONE_CAL ? 'As planned it leaves about '+left.toLocaleString()+' cal: add a food or a bigger portion somewhere.'
       : 'As planned: about '+tot.cal.toLocaleString()+' cal · '+tot.p+'g.')+'</p>';
   h += r.slots.map(function(sl, k){
     const plate = plates[k];
-    if(plate){ fpDayShown[sl.key] = plate.items.map(function(i){ return {id:i.id, q:i.qty}; }); fpShown.push(plate); }
+    if(plate){ fpDayShown[sl.key] = plate.items.map(function(i){ return {id:i.id, q:i.qty}; }); plate.slot = sl.key; fpShown.push(plate); }
     return fpSlotHTML(sl, plate, plate ? fpShown.length - 1 : -1, pool);
   }).join('');
   return h+'<p class="small" style="color:var(--dim);line-height:1.5">~ Macros are approximate. Your changes stay for today on this phone.</p>';
@@ -11444,6 +11682,8 @@ function fpFoodOpt(fd, sel){
    i is the plate's index in fpShown (for I'll eat this). Ids travel in data- attributes, never in an onclick. */
 function fpSlotHTML(sl, plate, i, pool){
   const when = esc(fuelClockFrom(fpHHMM(sl.at), 0));
+  if(sl.ate) return '<div class="card fp-slot fp-past fp-ate"><div class="fp-sh"><span class="fp-st">'+when+'</span><span class="fp-ct">'+esc(sl.title)+'</span>'+
+    '<span class="fp-sg">✓ eaten · ~'+(+sl.ate.cal || 0).toLocaleString()+' cal · '+(+sl.ate.p || 0)+'g logged</span></div></div>';
   if(sl.eaten) return '<div class="card fp-slot fp-past"><div class="fp-sh"><span class="fp-st">'+when+'</span><span class="fp-ct">'+esc(sl.title)+'</span>'+
     '<span class="fp-sg">earlier · counted in what you’ve eaten</span></div></div>';
   const open = !sl.past || fpDayOpen[sl.key];
@@ -11598,7 +11838,8 @@ function fuelRingHTML(kind, n){
 }
 function fuelHeroHTML(){
   const t = todayKey(), n = (S.nutrition || []).find(function(r){ return r && r.date === t; }) || null;
-  return '<div class="fu-rings" aria-label="Today against your targets">'+fuelRingHTML('cal', n)+fuelRingHTML('pro', n)+'</div>';
+  return '<div class="fu-rings" aria-label="Today against your targets">'+fuelRingHTML('cal', n)+fuelRingHTML('pro', n)+'</div>'+
+    (n && n.part ? '<p class="small" style="text-align:center;margin:0 0 12px;color:var(--muted)">So far, from the plates you tapped. Log the day\u2019s total tonight; until then this is not counted as a full day.</p>' : '');
 }
 function nutLogHTML(){
   const ct = calTarget(), pt = proTarget();
@@ -11616,13 +11857,13 @@ function nutLogHTML(){
     '<p class="small" style="margin-top:8px;color:var(--dim)">Calories drive the scale; protein decides how much of it is muscle.</p>';
 }
 function nutHistFold(){
-  const ct = calTarget(), pt = proTarget();
+  const pt = proTarget();   // each day against the calorie target it had (V7); protein has no per-day reader
   const nut = [...S.nutrition].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);
   if(!nut.length) return '';
   return rawFold('fuel', 'Last 14 days of intake', nut.length+' day'+(nut.length===1?'':'s')+' logged',
     '<div class="card">'+nut.map(n=>'<div class="h-ex"><b>'+fmtDate(n.date)+'</b> — '+
-    (n.est?'~':'')+n.cals+' cal'+nutBadge(nutTierCal(n.cals, ct))+' · '+
-    (n.est?'~':'')+n.protein+'g protein'+nutBadge(nutTierPro(n.protein, pt))+'</div>').join('')+
+    (n.est?'~':'')+n.cals+' cal'+(nutPart(n) ? '' : nutBadge(nutTierCal(n.cals, calTargetOn(n.date))))+' · '+
+    (n.est?'~':'')+n.protein+'g protein'+(nutPart(n) ? ' <span class="small">plates only, not a full day</span>' : nutBadge(nutTierPro(n.protein, pt)))+'</div>').join('')+
     '<p class="small" style="margin-top:8px;color:var(--dim)">~ marks a tapped range — the stored number is that range’s midpoint.</p></div>');
 }
 function renderFuel(){
@@ -18525,6 +18766,13 @@ function investigateBulk(){
     findings.push('Slightly above the 1 lb/week upper bound \u2014 fine short-term, worth watching.');
     fix=null;
   }
+  // V7: no raise while the target he has is not being eaten, or nobody can tell. The level and what was found stand; only the
+  // offer goes, and the reason takes its place. Nothing else is offered instead of it.
+  let held = false;
+  if(fix && fix.type === 'cal' && fix.payload.delta > 0){
+    const block = calRaiseBlock();
+    if(block){ findings.push('No raise yet: '+block+'.'); fix = null; held = true; }
+  }
   // proFloor is a rule of thumb (~1g/lb), not a precise number, and it drifts by a gram
   // every time bodyweight ticks up. Comparing the target to it exactly produced findings
   // like "raise protein 150 \u2192 151g" \u2014 a prescription with no nutritional meaning that also
@@ -18535,7 +18783,7 @@ function investigateBulk(){
     const proGoal = Math.ceil(proFloor/5)*5;
     findings.push('Protein target '+pro+'g is well under the ~1g/lb guideline ('+proFloor+'g at your weight).');
     if(!fix && severity===null){ severity='yellow'; title='Protein target low'; }
-    if(!fix) fix={label:'Raise protein to '+proGoal+'g', desc:'Set protein target '+pro+' \u2192 '+proGoal+'g/day.', type:'pro', payload:{to:proGoal}};
+    if(!fix && !held) fix={label:'Raise protein to '+proGoal+'g', desc:'Set protein target '+pro+' \u2192 '+proGoal+'g/day.', type:'pro', payload:{to:proGoal}};
   }
   return {severity, key:'bulk', title, findings, fix};
 }
@@ -18766,6 +19014,15 @@ function invApplyFix(id){
     if(has && has !== nw){
       f.fix = null;
       f.findings = (f.findings||[]).concat(['Not applied: '+nw+' is the same lift as '+has+', which is already in your split.']);
+      f.updated = todayKey(); save();
+      renderInvestigation(); invUpdateBadge();
+      return;
+    }
+  }
+  if(fx.type==='cal' && +fx.payload.delta > 0){   // offered on an earlier day: asked again at the tap (V7)
+    const block = calRaiseBlock();
+    if(block){
+      f.fix = null; f.findings = (f.findings||[]).concat(['Not applied. No raise yet: '+block+'.']);
       f.updated = todayKey(); save();
       renderInvestigation(); invUpdateBadge();
       return;
@@ -19050,7 +19307,7 @@ function invTipsFor(f){
   }
   if(f.cat==='bulk'){
     if(/^Losing weight/.test(t)) return [
-      'Eat the new target every day for two weeks before judging it. One good weekend does not move a weekly average.',
+      'Eat the '+(f.fix || f.status === 'applied' ? 'new' : 'current')+' target every day for two weeks before judging it. One good weekend does not move a weekly average.',
       'Add the calories where they are easiest: a shake or milk, a carb with each meal, or an extra snack. Do not rely on one huge dinner.',
       'Log intake on the Fuel tab every day so the check has real numbers to work from.',
       'Weigh in at the same time each morning. The check reads weekly averages, so one odd weigh-in will not fool it.'];
@@ -20195,16 +20452,17 @@ function agRunDataTool(name, inp){
       const cut = mesoAddDays(todayKey(), -n);
       const rows = S.nutrition.filter(function(x){ return x.date >= cut; })
                               .sort(function(a,b){ return a.date.localeCompare(b.date); });
-      if(!rows.length) return 'No intake logged in that window.';
-      const avgC = Math.round(rows.reduce(function(t,x){ return t+(+x.cals||0); },0)/rows.length);
-      const avgP = Math.round(rows.reduce(function(t,x){ return t+(+x.protein||0); },0)/rows.length);
+      const full = rows.filter(function(x){ return !nutPart(x); });
+      if(!full.length) return 'No intake logged in that window.';
+      const avgC = Math.round(full.reduce(function(t,x){ return t+(+x.cals||0); },0)/full.length);
+      const avgP = Math.round(full.reduce(function(t,x){ return t+(+x.protein||0); },0)/full.length);
       // '~' marks a bucket midpoint logged by tapping a range rather than a measured total.
       // trainingContext() has always marked these; this tool did not, and the agents are told
       // to prefer the tool over the summary -- so an estimate arrived here looking exact.
       const anyEst = rows.some(function(x){ return !!x.est; });
-      return rows.length+' days logged. Average '+avgC+' cal / '+avgP+'g protein.'+
+      return full.length+' days logged. Average '+avgC+' cal / '+avgP+'g protein.'+
         (anyEst?' ("~" = logged by tapping a range, so it is a bucket midpoint, not a measured total.)':'')+'\n'+
-        rows.map(function(x){ const m = x.est?'~':''; return '  '+x.date+': '+m+x.cals+' cal, '+m+x.protein+'g'; }).join('\n');
+        rows.map(function(x){ const m = x.est?'~':''; return '  '+x.date+': '+m+x.cals+' cal, '+m+x.protein+'g'+(nutPart(x) ? ' (planner plates only, part of the day)' : ''); }).join('\n');
     }
     if(name==='get_readiness'){
       const n = Math.max(1, Math.min(365, Math.round(+p.days||30)));
@@ -23134,7 +23392,7 @@ function plateauCauses(nm, endKey, days, opts){
     const band = br && isFinite(br.rate) ? bulkBand(br.rate) : null;
     const scaleLow = band === 'losing' || band === 'flat' || band === 'under';
     const known = fuelTargetHistory('cal').length ? fuelTargetHistory('cal')[0].date : null;
-    const nut = (S.nutrition || []).filter(function(n){ return n && inWin(n.date) && +n.cals > 0; });
+    const nut = (S.nutrition || []).filter(function(n){ return n && inWin(n.date) && +n.cals > 0 && !nutPart(n); });
     const way = known ? nut.filter(function(n){ return n.date >= known && nutTierCal(+n.cals, calTargetOn(n.date)) === 'way'; }).length : 0;
     const conf = (band === 'losing' || band === 'flat') ? 'High' : scaleLow && way >= 3 ? 'High' : scaleLow || way >= 3 ? 'Medium' : way >= 2 ? 'Low' : null;
     if(conf){
@@ -23238,7 +23496,7 @@ function ckEventMarks(from, kinds){
     // What he actually ate: a week averaging MK_CAL_SHIFT+ away from the two weeks before it. Weeks
     // with fewer than 4 logged days are left out, and one within two weeks of another mark is not drawn.
     const wk = {};
-    (S.nutrition || []).forEach(function(n){ if(n && n.date && +n.cals > 0){ const k = weekKeyOf(n.date); (wk[k] = wk[k] || []).push(+n.cals); } });
+    (S.nutrition || []).forEach(function(n){ if(n && n.date && +n.cals > 0 && !nutPart(n)){ const k = weekKeyOf(n.date); (wk[k] = wk[k] || []).push(+n.cals); } });
     const weeks = Object.keys(wk).sort().filter(function(k){ return wk[k].length >= 4; });
     for(let i = 2; i < weeks.length; i++){
       if(weeks[i] < from) continue;
@@ -23331,7 +23589,7 @@ function agEvents(days, kinds){
                        : evSg(pa, 2)+' lb/wk over the '+after.length+' weeks since'+(after.length < FVR_FIRM_WEEKS ? ', too few to lean on' : ''))+'.');
         return;
       }
-      const wk = function(k){ return (S.nutrition || []).filter(function(n){ return n && +n.cals > 0 && weekKeyOf(n.date) === k; }).map(function(n){ return +n.cals; }); };
+      const wk = function(k){ return (S.nutrition || []).filter(function(n){ return n && +n.cals > 0 && weekKeyOf(n.date) === k && !nutPart(n); }).map(function(n){ return +n.cals; }); };
       const cur = pxMean(wk(m.date)), p1 = pxMean(wk(mesoAddDays(m.date, -7))), p2 = pxMean(wk(mesoAddDays(m.date, -14)));
       if(cur === null || p1 === null || p2 === null) return;
       const before = (p1 + p2) / 2, d = Math.round((cur - before) / 10) * 10;
@@ -23649,16 +23907,17 @@ function deloadForecastLineHTML(){
   return f ? '<p class="small" style="margin-top:8px;color:var(--muted)"><b style="color:var(--text)">Forecast:</b> '+esc(f.text)+'</p>' : '';
 }
 
-/* Weeks grouped by what he actually ate, against what the scale and the bar did next. Grouped by
-   calories in fixed ranges around TODAY's target and labelled in real numbers, because the target
-   itself has moved (3000 -> 3700) and "on target" would mean different things in different weeks.
+/* Weeks grouped by what he actually ate, against what the scale and the bar did next. Each week is
+   judged against the target it HAD (calTargetOn(), V7): around today's target, a September week eaten to
+   plan read "under". While the target was the same in every week the ranges are labelled in real numbers;
+   once it has moved, one number would be wrong for some of them, so they are labelled around "target".
    A week needs 4 logged days; a range needs 3 weeks before it gets a number. */
 const FVR_MIN_DAYS = 4, FVR_MIN_WEEKS = 3;
 const FVR_FIRM_WEEKS = 6;   // under this many weeks a group is shown to the agents as "too few to lean on"
 function fuelVsResults(){
   const t = calTarget();
   const days = {};
-  (S.nutrition||[]).forEach(function(n){ if(n && n.date && +n.cals > 0){ const k = weekKeyOf(n.date); (days[k] = days[k] || []).push(n); } });
+  (S.nutrition||[]).forEach(function(n){ if(n && n.date && +n.cals > 0 && !nutPart(n)){ const k = weekKeyOf(n.date); (days[k] = days[k] || []).push(n); } });
   const bw = {};
   bodyweightSeriesSmoothed().forEach(function(p){ bw[weekKeyOf(p.date)] = p.v; });
   const best = {};   // lift -> week -> best e1RM that week
@@ -23673,7 +23932,7 @@ function fuelVsResults(){
     });
   });
   const groups = {way:[], slight:[], on:[], over:[]};
-  let weeks = 0, est = 0;
+  let weeks = 0, est = 0, moved = false;
   Object.keys(days).sort().forEach(function(wk){
     const d = days[wk];
     if(d.length < FVR_MIN_DAYS) return;
@@ -23683,16 +23942,19 @@ function fuelVsResults(){
     const pcts = [];
     Object.keys(best).forEach(function(lift){ const a = best[lift][wk], b = best[lift][next]; if(a && b) pcts.push((b - a)/a*100); });
     weeks++; est += d.filter(function(n){ return n.est; }).length;
-    groups[nutTierCal(cals, t)].push({wk:wk, cals:cals, bw:bwCh, str:pxMean(pcts)});
+    const had = Math.round(d.reduce(function(a, n){ return a + calTargetOn(n.date); }, 0) / d.length);
+    if(had !== t) moved = true;
+    groups[nutTierCal(cals, had)].push({wk:wk, cals:cals, bw:bwCh, str:pxMean(pcts)});
   });
-  const label = {way:'under '+(t-400), slight:(t-400)+'\u2013'+t, on:t+'\u2013'+(t+400), over:(t+400)+'+'};
+  const label = moved ? {way:'under target\u2212400', slight:'target\u2212400 to target', on:'target to target+400', over:'target+400 or more'}
+                      : {way:'under '+(t-400), slight:(t-400)+'\u2013'+t, on:t+'\u2013'+(t+400), over:(t+400)+'+'};
   const out = {};
   Object.keys(groups).forEach(function(k){
     const g = groups[k];
     out[k] = {label:label[k], n:g.length, bwPerWeek:pxMean(g.map(function(x){ return x.bw; })), strPctPerWeek:pxMean(g.map(function(x){ return x.str; }))};
   });
   const shown = Object.keys(out).filter(function(k){ return out[k].n >= FVR_MIN_WEEKS; });
-  return {ok:shown.length >= 2, weeks:weeks, estDays:est, groups:out, shown:shown, target:t};
+  return {ok:shown.length >= 2, weeks:weeks, estDays:est, groups:out, shown:shown, target:t, moved:moved};
 }
 function fuelVsResultsCardHTML(){
   const r = fuelVsResults();
@@ -23714,7 +23976,8 @@ function fuelVsResultsCardHTML(){
       '<span class="mono">'+sg(g.bwPerWeek, 2)+' lb \u00b7 '+sg(g.strPctPerWeek, 1)+'% e1RM</span></div>';
   });
   return h+'<p class="small" style="margin-top:8px;color:var(--dim)">Average daily calories each week, against the next week\u2019s change in weekly-average bodyweight and best e1RM. '+
-    'Descriptive, not proof: good weeks tend to have other things going right too.'+(r.estDays ? ' '+r.estDays+' of the days were tapped ranges, not exact totals.' : '')+'</p></div>';
+    'Descriptive, not proof: good weeks tend to have other things going right too.'+(r.estDays ? ' '+r.estDays+' of the days were tapped ranges, not exact totals.' : '')+
+    (r.moved ? ' Your target moved, so each week is measured against the one it had.' : '')+'</p></div>';
 }
 
 /* The recovery card: how HIS sessions go by recovery against his usual (whoopResponse()). */
@@ -23852,18 +24115,18 @@ function intelSummary(){
   try{ const br = bulkRate(4);
     if(br) L.push('Bodyweight: '+sg(br.rate, 2)+' lb/wk over '+br.weeks+' finished weeks '+bwThrough(br)+' ('+bulkBand(br.rate)+'; lean-bulk band '+BULK_LO+'\u2013'+BULK_HI+'), latest weekly average '+br.cur+' lb.'); }catch(e){}
   try{ const since = mesoAddDays(t, -14);
-    const rows = (S.nutrition||[]).filter(function(n){ return n && n.date >= since && n.date < t; });
-    if(rows.length){ const c = {}, p = {};
-      rows.forEach(function(n){ const a = nutTierCal(n.cals), b2 = nutTierPro(n.protein); c[a] = (c[a]||0) + 1; p[b2] = (p[b2]||0) + 1; });
+    const rows = (S.nutrition||[]).filter(function(n){ return n && n.date >= since && n.date < t && !nutPart(n); });
+    if(rows.length){ const c = {}, p = {}, had = rows.some(function(n){ return calTargetOn(n.date) !== calTarget(); });
+      rows.forEach(function(n){ const a = nutTierCal(n.cals, calTargetOn(n.date)), b2 = nutTierPro(n.protein); c[a] = (c[a]||0) + 1; p[b2] = (p[b2]||0) + 1; });
       const fm = function(o){ return Object.keys(o).map(function(k){ return o[k]+' '+NUT_TIER[k].label; }).join(', '); };
-      L.push('Intake, last 14 days ('+rows.length+' logged): calories '+fm(c)+' (target '+calTarget()+'); protein '+fm(p)+' (target '+proTarget()+').'); } }catch(e){}
+      L.push('Intake, last 14 days ('+rows.length+' logged): calories '+fm(c)+' (target '+calTarget()+(had ? ' now, each day against its own' : '')+'); protein '+fm(p)+' (target '+proTarget()+').'); } }catch(e){}
   try{ const mt = mealTimingRead(); if(mt.result) L.push('Meal timing before training (his taps): '+mt.buckets.filter(function(b){ return b.n; }).map(function(b){ return b.label+' n '+b.n+(b.mean !== null ? ' '+sg((b.mean - 1) * 100, 1)+'% vs trend' : ''); }).join('; ')+
     '; '+(mt.result.confidence === 'moderate' ? 'best '+mt.result.label+' ('+sg(mt.result.deltaPct, 1)+'%, moderate confidence)' : 'no clear difference yet')+'.'); }catch(e){}
   /* It says WEEKS, how many, and what it cannot show (2026-10-14). Labelled "Intake vs results: under 3300
      cal: ... (n 3)", ZULU read it as calorie DAYS that "correlate with" strength, and then as five low days
      "costing him months". */
   try{ const fv = fuelVsResults();
-    if(fv.ok) L.push('Intake vs results, an observation and not a cause (WEEKS grouped by that week’s average daily calories; '+
+    if(fv.ok) L.push('Intake vs results, an observation and not a cause (WEEKS grouped by that week’s average daily calories'+(fv.moved ? ' against the target it had' : '')+'; '+
       'each shows the next week’s change in bodyweight and in his lifts’ best e1RM; deloads, sleep and block changes fall in '+
       'those weeks too, so never say intake caused a strength change or put a time cost on it): '+fv.shown.map(function(k){ const g = fv.groups[k];
       return 'weeks averaging '+g.label+' cal/day: '+(g.bwPerWeek === null ? '?' : sg(g.bwPerWeek, 2))+' lb, '+(g.strPctPerWeek === null ? '?' : sg(g.strPctPerWeek, 1))+
@@ -25678,7 +25941,7 @@ function fcPlanHeld(f, endKey){
     return reg ? Math.abs(reg.slope * 7 - p.rate) <= FC_RATE_TOL : null;
   }
   if(fcNum(p.cals)){
-    const rows = (S.nutrition||[]).filter(function(x){ return x && x.date >= from && x.date <= to && +x.cals > 0; });
+    const rows = (S.nutrition||[]).filter(function(x){ return x && x.date >= from && x.date <= to && +x.cals > 0 && !nutPart(x); });
     if(rows.length < (days + 1) / 2) return null;
     return Math.abs(rows.reduce(function(a, x){ return a + (+x.cals); }, 0) / rows.length - p.cals) <= FC_CAL_TOL;
   }
@@ -25980,7 +26243,7 @@ function fcSubjectData(ask, ctx){
       part(function(){ return '  weekly averages, newest last (date: lb): '+bodyweightSeriesSmoothed().slice(-12).map(function(p){ return p.date+' '+p.v; }).join(', ')+'\n'; })+
       part(function(){ const br = bulkRate(4); return br ? '  pace over '+br.weeks+' finished weeks '+bwThrough(br)+': '+fcR1(br.rate)+' lb/wk ('+bulkBand(br.rate)+'); his target band is '+BULK_LO+'-'+BULK_HI+' lb/wk\n' : ''; })+
       part(function(){
-        const from = mesoAddDays(t, -14), rows = (S.nutrition||[]).filter(function(x){ return x && x.date >= from && x.date < t && +x.cals > 0; });
+        const from = mesoAddDays(t, -14), rows = (S.nutrition||[]).filter(function(x){ return x && x.date >= from && x.date < t && +x.cals > 0 && !nutPart(x); });
         return '  intake target '+calTarget()+' cal and '+proTarget()+' g protein; the last 14 days '+(rows.length ? 'averaged '+Math.round(rows.reduce(function(a, x){ return a + (+x.cals); }, 0) / rows.length)+' cal on '+rows.length+' logged days' : 'have no intake logged')+'\n';
       });
   }
@@ -28358,6 +28621,7 @@ function agConflict(fx){
   if(!fx) return '';
   const p = fx.payload || {};
   if(fx.type === 'deload') return agDeloadBlock();
+  if(fx.type === 'cal') return +p.delta > 0 ? calRaiseBlock() : '';   // V7: a raise only; a lowering is untouched
   if(fx.type === 'setCount'){
     const nm = p.exercise;
     if(invOverrideFor(nm)) return nm+' is under a reset, which decides its sets until it hands back';
@@ -29616,7 +29880,7 @@ function svSheet(t){
   const wd = (S.weights || []).filter(function(x){ return x && x.date && x.date <= t && +x.lbs > 0; }).map(function(x){ return x.date; }).sort();
   o.weighDays = wd.length ? daysBetween(wd[wd.length - 1], t) : null;
   const wk7 = mesoAddDays(t, -7);
-  o.intakeDays = new Set((S.nutrition || []).filter(function(n){ return n && n.date >= wk7 && n.date < t; }).map(function(n){ return n.date; })).size;
+  o.intakeDays = new Set((S.nutrition || []).filter(function(n){ return n && n.date >= wk7 && n.date < t && !nutPart(n); }).map(function(n){ return n.date; })).size;
   const tr7 = logs.filter(function(l){ return l.date >= wk7 && l.date <= t && !l.recovered; });
   o.trained7 = tr7.length;
   o.noCheckin = tr7.filter(function(l){ return !(S.readiness || []).some(function(r){ return r && r.date === l.date && rdComplete(r); }); }).length;
@@ -30495,7 +30759,7 @@ function stdLifts(endKey){
 }
 function stdIntake(endKey){
   const byDate = {};
-  (S.nutrition || []).forEach(function(n){ if(n && n.date && +n.cals > 0) byDate[n.date] = n; });
+  (S.nutrition || []).forEach(function(n){ if(n && n.date && +n.cals > 0 && !nutPart(n)) byDate[n.date] = n; });
   // The 7 days BEFORE the day: today's intake is not finished. An unlogged day is unknown, never under.
   const facts = function(d){
     let n = 0, u = 0, on = 0, sum = 0, tsum = 0;
@@ -31293,7 +31557,7 @@ function deskSeriesPts(ch){
   if(ch.series === 'e1rm') return e1rmSeries(ch.lift, {excludeHome:true}).filter(inWin);
   if(ch.series === 'bw') return bodyweightSeriesSmoothed().filter(inWin);
   if(ch.series === 'cals' || ch.series === 'protein')
-    return (S.nutrition || []).filter(function(n){ return inWin(n) && +n[ch.series] > 0; }).sort(byDate).map(function(n){ return {date:n.date, v:+n[ch.series]}; });
+    return (S.nutrition || []).filter(function(n){ return inWin(n) && +n[ch.series] > 0 && !nutPart(n); }).sort(byDate).map(function(n){ return {date:n.date, v:+n[ch.series]}; });
   const wf = {recovery:'recovery', hrv:'hrv', sleep:'sleepHours', strain:'strain'}[ch.series];
   if(wf) return whoopHistRows().filter(function(r){ return inWin(r) && typeof r[wf] === 'number'; }).sort(byDate).map(function(r){ return {date:r.date, v:r[wf]}; });
   if(ch.series === 'sets') return weeks(function(a, b){ return (weeklyVolumeByGroup(a, b) || {})[ch.group] || 0; });
@@ -31514,7 +31778,7 @@ function watchPts(r, endKey){
     return (S.logs || []).filter(function(l){ return l && l.date >= a && l.date <= b; }).length;
   });
   if(r.series === 'cals' || r.series === 'protein')
-    return (S.nutrition || []).filter(function(n){ return inWin(n) && n.date < t && +n[r.series] > 0; }).sort(byDate).map(function(n){ return {date:n.date, v:+n[r.series]}; });
+    return (S.nutrition || []).filter(function(n){ return inWin(n) && n.date < t && +n[r.series] > 0 && !nutPart(n); }).sort(byDate).map(function(n){ return {date:n.date, v:+n[r.series]}; });
   const wf = {recovery:'recovery', sleep:'sleepHours'}[r.series];
   if(wf) return whoopHistRows().filter(function(x){ return inWin(x) && typeof x[wf] === 'number'; }).sort(byDate).map(function(x){ return {date:x.date, v:x[wf]}; });
   return [];
@@ -36575,7 +36839,7 @@ function anlNums(id, r){
       if(row.days != null) out.push(['Days under your usual, last '+STD_REC_DAYS, (row.under || 0)+' of '+row.days+' with a reading']);
       if(row.consequence) out.push(['On days like these', row.consequence]);
     } else if(id === 'juliet'){
-      const days = (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && n.date < t && n.date >= mesoAddDays(t, -STD_INTAKE_DAYS); });
+      const days = (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && n.date < t && n.date >= mesoAddDays(t, -STD_INTAKE_DAYS) && !nutPart(n); });
       if(days.length){
         const cal = days.reduce(function(a, n){ return a + (+n.cals); }, 0) / days.length, tg = days.reduce(function(a, n){ return a + calTargetOn(n.date); }, 0) / days.length;
         out.push(['Calories, '+stdPl(days.length, 'logged day'), 'avg '+Math.round(cal)+' against '+Math.round(tg)]);
@@ -36612,7 +36876,7 @@ function anlSpark(id, r){
       for(let i = ANL_SPARK_PTS - 1; i >= 0; i--){ const w = whoopOn(mesoAddDays(t, -i)); if(w && typeof w.recovery === 'number') v.push(w.recovery); }
       return v;
     }
-    if(id === 'juliet') return (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && n.date <= t && n.date > mesoAddDays(t, -ANL_SPARK_PTS); })
+    if(id === 'juliet') return (S.nutrition || []).filter(function(n){ return n && n.date && +n.cals > 0 && n.date <= t && n.date > mesoAddDays(t, -ANL_SPARK_PTS) && !nutPart(n); })
       .sort(function(a, b){ return a.date < b.date ? -1 : 1; }).map(function(n){ return +n.cals; });
     if(id === 'hotel' || id === 'foxtrot'){
       const v = [];

@@ -4598,3 +4598,48 @@ none heavier. **Nothing was run on his sessions**: that is the step before the s
 **What the replay cannot see.** It rewinds logs only: it skips deload and home sessions and clears resets. It covers Form Focus, the
 failed set and the step back. `scripts/v7_preview.js --state <file>` prints the rest from today's state, off against on: every day's
 deload at the gym and at home, today's plan, and the sessions left on each reset. It marks a heavier weight HEAVIER.
+
+### V7 stage 2B: Bulk and Fuel (2026-12-22, `v7l`, tag `v7-stage-6`)
+
+His choices: a trend weight and how sure the rate is; eaten today and adherence; a maintenance estimate. Not chosen: separate targets for
+training and rest days. No new model call.
+
+- **Trend weight** (`bwTrend()`). At each weigh-in, the average of the last 10 days with the highest and the lowest left out, and nothing
+  under 4 readings. Chosen over an exponential average because he can check it by hand, one odd reading is left out whole (an 8 lb one moved
+  no day by half a pound), and a gap empties the window instead of dragging an old value forward. The line breaks where two points are over
+  10 days apart. `lineChart()` took one option, `trend`; without it the chart is what it was.
+- **What the rate stands on** (`bwRateWhy()`). Behind: last week did not count. Thin: under four weeks, or a week at the minimum of 4 days.
+- **Eaten today.** The planner kept its own "already eaten" and forgot it on reload, and "I'll eat this" only counted a preference. Now
+  the box starts from today's row and the tap adds the plate to it. That opened a hole: tap breakfast, log nothing else, and tomorrow
+  the day reads 600 of 3,500, which is a red Intake. So a row built from plates alone carries `part:true` and `nutPart()` keeps it out of
+  every reader of a past day (17 of them, each with a mutant), unless the plates reach the target by themselves. Older rows never carry it.
+- **The post-workout meal vanished once he logged the session**, because `fpWorkoutToday()` went null. It now says `done`, placed by the
+  last set's own time, and never later than now, so training early leaves no pre-workout meal ahead of him.
+- **Adherence and the raise.** `bulkIntake()` reads the rate's own weeks. `investigateBulk()` offered +150 to +300 on the scale alone, and
+  ECHO's `cal` fix had no check either, so a target could climb while it was not being eaten. `calRaiseBlock()` is the one answer, against the
+  target in force now: judged on the window's average target, a man eating 3,200 whose target had just gone from 3,600 to 3,100 would have
+  read "under". A held raise leaves the flag, its level and its findings, and nothing else is offered in its place.
+- **Past days on the target they had.** `fuelVsResults()`, the 14-day line in `intelSummary()`, the history badges and the weekly card.
+  Once the target has moved, the weeks are labelled around "target", because one number would be wrong for some of them. The weekly
+  card is seven finished days, so today's partial row no longer pulls its average down.
+- **Maintenance estimate** (`maintEst()`, held, off). Mean logged intake less `bulkRate()` times the energy in a pound, over the rate's four
+  (or newest three) weeks with 5 logged days each. The range is two standard errors of both, for both energy figures, out to 50, and
+  over 1,200 wide it is not shown. The energy figure: Forbes GB, Brown MR, Welle SL, Lipinski BA, "Deliberate overfeeding in women and men:
+  energy cost and composition of the weight gain", Br J Nutr 1986;56(1):1-9, https://doi.org/10.1079/bjn19860080 (PubMed 3479191; the
+  abstract was read, not the paper). 8.05 kcal a gram over 48 pooled subjects is 3,650 a pound; 6.7 in its own 15 is 3,040. Picked over the 3,500 rule
+  because it measured weight gained. Overfed volunteers are not lifters, so the card calls it the app's assumption. The 0.4 lb of water
+  allowed on a weekly average is the app's own number, not a finding.
+- **`scripts/maint_replay.js`** rewinds weigh-ins and intake to each Sunday and checks the range against the next 3 weeks. On a made-up body
+  that holds at 3,000: an estimate on 13 of 18 weeks, 3,000 inside every range, 6 of 6 checks held. **Not run on his history yet.**
+
+**Checked.** 91 new checks (6692 to 6783), 84 mutants, all red on their own test. `v7k` against `v7l` on the shared fixture with weigh-ins and
+intake added, the switch off: 288 engine reads (both trees and LIVE's build), the Standards, the analysts and `discordView()` identical in all
+three states; every nightly and chat prompt identical where the target never moved. Where it moved mid-window, two lines of `intelSummary()` differ
+and nothing else (2,626 to 2,739 characters):
+`calories 12 under (target 3500)` became `calories 4 on target, 8 under (target 3500 now, each day against its own)`, and the weeks went from
+`under 3100` / `3100-3500` to `target-400 to target` / `target to target+400`.
+In headless Chrome at 393 and 320 px on made-up data: nothing overflows, no page errors.
+
+**Left alone, on purpose.** Chat's `adjust_fuel` card does not go through `agConflict()`, so it can still raise the target on his tap.
+`nextLevel`'s advice text still says to add calories. ECHO's prompt is not told about the refusal, so the prompts stay byte-identical. There is no
+undo on "I'll eat this": logging the day's total replaces it.

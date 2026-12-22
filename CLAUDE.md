@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6692 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6783 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -188,7 +188,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveRebuild()` (the one rebuild), `liveReindex()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
 | LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()`; the plates `livePlatesHTML()`, `plateSVG()`; the set just logged `liveSetPop()` |
-| Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `nutTierCal()`, `nutTierPro()` |
+| Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `calTargetOn()`, `nutTierCal()`, `nutTierPro()`; beside the rate (V7) `bwTrend()`, `bwRateWhy()`, `bulkIntake()`, `calRaiseBlock()`, `nutPart()`, `maintEst()`, `scripts/maint_replay.js` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
 | Holds | `holdBlocks()`, `holdOn()`, `holdAdd()` / `holdCancel()`, `stdHeldBy()`, `holdContextLine()`, `holdCardHTML()`, `awayRun()`, `awayClean()` |
 | Standards | `stdState()` (one row per pillar), `stdWalk()`, `stdHeldBy()`, `dayExcuse()`, `svJudgeable()`, `stdMotion()`, `stdCardHTML()`, `stdContextLine()` |
@@ -971,6 +971,23 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **A step back or a deload is never heavier than his last top weight** (`stepBackTo()`, `stepBackHold()`, code `back-floor`).
 - His two "leave as it is" answers are rules too: **a today-only change beats a deload**, and **an accessory still loses a set
   under a reset on an easy or recover day**.
+
+**Bulk and Fuel** (built 2026-12-22, `v7l`; no switch but the maintenance estimate's; no model call)
+- **The trend weight is a picture** (`bwTrend()`: the last `BWT_DAYS` (10) days, highest and lowest left out). The Bodyweight screen
+  draws it and nothing else reads it: no verdict, Standard, prompt or agent. Never call it a rate; the rate is `bulkRate()`.
+- **What the rate stands on is words from its own inputs** (`bwRateWhy()`: Solid, Thin or Behind). No percentage. No rate says what is missing.
+- **The planner reads what he ate from today's log** (`fpEatenToday()`). Typing over it never writes the log. "I'll eat this" does,
+  through `addNutrition(plate)`: it adds, marked `est`, once a slot. Logging the day's total replaces the row.
+- **A day of plates alone is not a day's total** (`part:true`, asked through `nutPart()`). Every reader that judges a past day skips
+  it; a new one must too, or one tapped breakfast reads as a day "way under".
+- **No calorie raise while the target he has is not being eaten** (`calRaiseBlock()`): asked by `agConflict()`, `investigateBulk()`, its
+  tap and the Bodyweight verdict. It needs a rate, `BI_MIN_DAYS` (14) logged days over the rate's own weeks, and an average at the target in
+  force NOW. It only refuses: a lowering never goes through it, and it never suggests less food.
+- **A past day is judged on the calorie target it had** (`calTargetOn()`). Protein has no such reader and is judged on today's.
+- **A logged session leaves today's workout done, not gone** (`fpWorkoutToday()` gives `done:true`), so the post-workout meal stays.
+- **The maintenance estimate sizes nothing** (`ovOn('maintEst')`, free and held, off; `maintEst()`). It is a range with its assumptions on
+  screen, or "not enough logging"; no suggestion, fix, Standard or prompt may read it. Its energy figure is sourced (Forbes 1986, in the
+  comment): never change it from memory. Before it goes on: `node scripts/maint_replay.js --state <file>`, in front of him.
 
 ## V6 (started 2026-12-13)
 

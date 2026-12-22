@@ -859,3 +859,23 @@ today still beats a deload, and an accessory still loses a set on an easy day du
 - **A step back never goes up.** A dip logged at 0.5 lb used to be told to step back to 5 lb.
 
 Before you turn it on, you'll get a list of what it would have changed in your own sessions.
+
+---
+
+## Bodyweight and Fuel fill in the gaps (Dec 22)
+
+**Bodyweight**
+
+- **A trend line** runs over your weigh-ins, and today's trend sits under this morning's number. It averages the last 10 days and leaves out the highest and lowest, so one salty dinner doesn't bend it. It's a picture only: your pace still comes from the weekly averages.
+- **What your pace stands on**, in one line: how many weeks, how many weigh-in days, how old it is, and how many days you've weighed this week.
+- **What you ate over those same weeks**, next to the pace, against the target you had each day.
+- **No "add calories" until you're eating the target you have.** If you're averaging under it, or too few days are logged to tell, the app says that instead.
+
+**Fuel**
+
+- **Already eaten fills itself in** from today's log. You can type over it, and that never changes the log.
+- **"I'll eat this" logs the plate** as an estimate and ticks off that meal. A day with only plates isn't judged as a full day. Log your total at night and it replaces them.
+- **Your post-workout meal stays on the plan** after you log the session. It used to disappear.
+- **The 7-day average** no longer counts today before the day is over, and old days are judged on the target you had then.
+
+**Off for now:** a rough range for the calories that would hold your weight. It changes nothing in the app. You'll see how it would have done on your own history before you turn it on (Settings, V5 switches, "Maintenance estimate").
