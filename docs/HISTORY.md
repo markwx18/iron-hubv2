@@ -4478,3 +4478,26 @@ its sets are scheduled; "done · to come" and the faint bar still show them. His
 sets are done.
 
 Tests updated in place; 2 mutants, both red.
+
+### V7 stage 1A: what wins when two rules meet (2026-12-22, no build, app unchanged)
+
+Verify only, before the ops-center work touches LIVE or the engine. Three things came out of it:
+- `docs/V7_PRECEDENCE.md`: the order in force for the day, the lifts, the weight (over the engine, inside both trees, Form
+  Focus, the rep range) and the sets. Each row names the function and the test that proves it. Seven orders are listed there
+  as questions for Mark, not bugs.
+- The suite section "V7 STAGE 1A: PRECEDENCE AND PROGRESSION FIXTURES", on one shared fixture (`V7FX`, above the suite) that
+  later stages reuse. The two trees agreed on every fixture lift under all eight settings of engine2, strRules and repBand.
+- `scripts/v7_repro.js` and `docs/V7_DEFECTS.md`: ten defects confirmed, none fixed here, none dropped. The trim lost by the
+  call toggle and by a today-only change (D1); `removeLiveEx()` leaving the pain form and rest timer on the next lift (D2);
+  `agFixAllowedFor()` allowing an unknown id (D3); `deloadCheck()` blind to a renamed main lift (D4); the recover switch lost
+  (D5); an opened 1RM test lost (D6); a step back that goes up on a very light load (D7, the only one that changes a
+  prescription); the trim's undo handing back a recover day's sets (D8); a 1RM test deleting logged sets (D9); a back-off left
+  on a two-set lift (D10).
+
+141 mutants, all red on the test they were written for. In the first full pass 134 of 136 were: one stayed green (which end
+of the list a fit cuts from, the fixture had too few accessories) and one crashed the section instead of failing its own
+check. Both tests were strengthened, and five more mutants were added with their tests.
+
+Moved clocks: a Monday morning (2026-12-28T07:30), a Sunday late evening (2026-12-27T23:30) and the 2027 DST-end day
+(2027-11-07T12:00) are green. On the 2026 DST-end day (2026-11-01) 13 checks in older sections are red, the same 13 with and
+without this stage; the new section is green there at 00:30, 01:30, 12:00 and 23:30. Their cause was not looked into.

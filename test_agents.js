@@ -109,6 +109,99 @@ function stubAgents(byAgent) {
   w.eval("window.__stubSeen = [];");
 }
 function unstubAgents() { w.eval("if(window.__realData) callClaudeWithData = window.__realData;"); }
+/* ---- V7: THE ONE SHARED TRAINING FIXTURE (stage 1A, 2026-12-22) ----
+   A later V7 section that needs a training history starts from this one and does not build its own.
+   - Every date is a fixed day counted from V7FX.TODAY, and todayKey() is stubbed to it, so nothing reads the real day.
+   - Every number is written out. It is messy on purpose, never random: a deload session, a sick block with a session inside
+     it, a 1RM test, a 0.5 lb bodyweight placeholder, a session marked not counted, a pyramid, a home session, and bench on
+     two days with a dated slot.
+   - No section asks what day it is: the slot day is named (V7FX.day('D1')).
+   V7FX.open() keeps the state it found and V7FX.close() puts it back; close() goes in a finally. */
+const V7FX = (function(){
+  const TODAY = '2026-12-16', SLOT_FROM = -20;
+  const N = {bench: 'Barbell Bench Press', squat: 'Barbell Back Squat', press: 'Incline Dumbbell Press', legp: 'Leg Press', stack: 'Machine Leg Curl',
+    dip: 'Weighted Dip', raise: 'Cable Lateral Raise', curl: 'Cable Curl', hang: 'Hanging Leg Raise', fresh: 'Seated Calf Raise', row: 'Cable Row'};
+  // Calendar arithmetic in UTC, so the 25-hour day cannot move a date.
+  const d = (n) => new Date(Date.UTC(2026, 11, 16) + n * 864e5).toISOString().slice(0, 10);
+  const id = (n) => Date.UTC(2026, 11, 16, 23) + n * 864e5;
+  const EF = {easy: 88, solid: 62, grind: 33, fail: 8};
+  // One set: s(155, 5, 'grind'). The lever wobbles by a fixed amount, inside its own word.
+  const s = (w, r, e, more) => Object.assign({w: w, r: r, e: e || 'solid', ef: EF[e || 'solid'] + (r % 3) - 1}, more || {});
+  // The same weight, several reps: row(155, [5, 5, 4], 'solid').
+  const row = (w, reps, e) => reps.map(r => s(w, r, e));
+  const log = (n, day, lifts, more) => Object.assign({id: id(n), date: d(n), day: day,
+    entries: Object.keys(lifts).map(k => ({exercise: k, sets: lifts[k]}))}, more || {});
+  const asked = (code, from, to) => ({code: code, from: from, to: to, moved: to !== from, reason: 'fixture'});
+  function split(){
+    return {
+      D1: {name: 'Push', exercises: [{name: N.bench, inc: 5, repMode: 'str'}, {name: N.press, inc: 5}, {name: N.dip, inc: 5}, {name: N.raise, inc: 5, formFocus: true}, {name: N.curl, inc: 5, sets: 4}]},
+      D2: {name: 'Legs', exercises: [{name: N.squat, inc: 10, repMode: 'str'}, {name: N.legp, inc: 90}, {name: N.stack, inc: 15}, N.hang, N.fresh]},
+      D5: {name: 'Heavy', exercises: [{name: N.bench, inc: 5, repMode: 'str', sets: 2, since: d(SLOT_FROM)}, {name: N.row, inc: 10}]}
+    };
+  }
+  function logs(){
+    const f = {};
+    f.a = log(-44, 'D1', {[N.bench]: [s(135, 8), s(155, 5), s(155, 5), s(155, 4, 'grind')], [N.press]: row(55, [12, 10, 9]), [N.dip]: row(0.5, [11, 9, 8]), [N.raise]: row(25, [17, 14, 13]), [N.curl]: row(60, [11, 10, 10])});
+    f.b = log(-42, 'D2', {[N.squat]: [s(225, 8), s(315, 5), s(315, 5), s(315, 4, 'grind')], [N.legp]: [s(450, 12), s(540, 9), s(450, 11)], [N.stack]: row(120, [11, 10, 10]), [N.hang]: row(0, [12, 10, 9])});
+    f.c = log(-37, 'D1', {[N.bench]: [s(135, 8), s(160, 5), s(160, 4), s(160, 3, 'grind')], [N.press]: row(60, [9, 9, 8]), [N.dip]: row(0.5, [12, 9, 8]), [N.raise]: row(30, [14, 13, 12]), [N.curl]: row(65, [10, 9, 8])});
+    // a deload session: light, and it must never be anyone's "last session"
+    f.deload = log(-30, 'D1', {[N.bench]: row(95, [5, 5], 'easy'), [N.press]: row(35, [8, 8], 'easy'), [N.curl]: row(40, [8, 8], 'easy')}, {deload: true});
+    f.d = log(-28, 'D2', {[N.squat]: [s(225, 8), s(325, 5), s(325, 5), s(325, 4)], [N.legp]: [s(450, 12), s(540, 10), s(450, 12)], [N.stack]: row(120, [12, 11, 11]), [N.hang]: row(0, [13, 11, 9])});
+    f.e = log(-24, 'D1', {[N.bench]: [s(135, 8), s(160, 5), s(160, 5), s(160, 4)], [N.press]: row(60, [10, 10, 9]), [N.dip]: row(0.5, [12, 10, 8]), [N.raise]: row(30, [15, 14, 13]), [N.curl]: row(65, [10, 9, 8])});
+    // the second bench slot's own days
+    f.heavy1 = log(-18, 'D5', {[N.bench]: row(165, [5, 5]), [N.row]: row(120, [12, 11, 10])});
+    // a 1RM test before the work; and the stack's jump, asked and not taken
+    f.test = log(-16, 'D1', {[N.bench]: [s(185, 1, 'grind', {rm: 1}), s(160, 5), s(160, 2, 'grind')], [N.press]: row(60, [11, 10, 9]), [N.dip]: row(0.5, [12, 10, 9]), [N.raise]: row(30, [15, 15, 14]), [N.curl]: row(65, [10, 9, 8])});
+    f.g = log(-14, 'D2', {[N.squat]: [s(225, 8), s(325, 5), s(325, 5)], [N.legp]: [s(450, 12), s(540, 11), s(450, 12)], [N.stack]: row(120, [12, 12, 12]), [N.hang]: row(0, [13, 12, 10])}, {decisions: {[N.stack]: asked('increase', 120, 135)}});
+    // a home session, on whatever dumbbells were there
+    f.home = log(-13, 'D1', {[N.press]: row(35, [15, 15, 14])}, {home: true});
+    // trained inside the sick block (S.holds): a held day still counts
+    f.held = log(-9, 'D1', {[N.bench]: [s(160, 4), s(160, 2, 'grind'), s(160, 2, 'grind')], [N.press]: row(60, [11, 11, 10]), [N.dip]: row(0.5, [12, 10, 9]), [N.raise]: row(30, [16, 15, 15]), [N.curl]: row(65, [10, 9, 8])});
+    f.i = log(-7, 'D2', {[N.squat]: [s(225, 8), s(325, 6), s(325, 5), s(325, 5)], [N.legp]: [s(450, 12), s(540, 12), s(450, 10)], [N.stack]: row(120, [12, 12, 12]), [N.hang]: row(0, [14, 12, 10])}, {decisions: {[N.stack]: asked('increase', 120, 135)}});
+    f.heavy2 = log(-5, 'D5', {[N.bench]: row(165, [6, 6]), [N.row]: row(120, [12, 12, 12])});
+    // another gym with a friend, marked "doesn't count" (S.sessionMeta): the newest, and the heaviest
+    f.off = log(-3, 'D1', {[N.bench]: row(205, [6, 6], 'easy'), [N.press]: row(80, [12, 12, 12], 'easy'), [N.curl]: row(90, [12, 12, 12], 'easy')});
+    return f;
+  }
+  function state(){
+    const f = logs();
+    return {logs: Object.keys(f).map(k => f[k]), split: split(), overhaul: {}, deload: null, deloadQuiet: null, meso: {template: null, active: null},
+      scheduleMode: 'cycle', cycleSchedule: {anchor: d(-60), pattern: ['D1', 'D2', 'REST', 'D5']}, schedTemp: [], overrideDay: null, coachDayPlan: null, todayAdjust: null, homeToday: null, homeEquipment: {dumbbells: [2, 5, 8, 12, 15, 20, 30, 40, 50], kettlebells: [18, 26, 35, 44, 53], hasBarbellRackBench: true},
+      holds: [{id: 'fxsick', kind: 'sick', from: d(-10), to: d(-8), gym: 'none', at: id(-10)}], dayReasons: [],
+      sessionMeta: [{id: f.off.id, date: f.off.date, off: {at: id(-3)}}], readiness: [], pain: [], practice: [], prHistory: [], predictions: [], swapTrials: [],
+      experiments: {active: null, history: [], declined: {}, lastEnded: ''}, invest: {flags: [], history: [], lastAuto: {}, overrides: {}}};
+  }
+  // A reset he approved, written with fixed times: holds `sessions` sessions logged after day `n`.
+  const reset = (w0, n) => ({w: w0, until: d(20), at: id(n), sessions: 2, note: 'Fixture reset'});
+  // One plan segment, day `a` to day `b`.
+  const seg = (type, a, b, more) => Object.assign({type: type, name: type, blockId: 'b' + type, startKey: d(a), endKey: d(b), days: b - a + 1, n: 1, blockWeek: 1, blockLen: 1, repLo: 8, repHi: 12, rpeLo: 7, rpeHi: 8}, more || {});
+  function open(){
+    if(ev('!!window.__v7fx')) close();
+    ev("window.__v7fx = {S: JSON.stringify(S), tk: todayKey, live: live, idx: liveActiveIdx, slot: _slotDayForce, mode: MODE, draft: localStorage.getItem(LIVE_KEY), rx: rest.exIdx, pain: painOpenFor, edit: liveEditSet}; live = null;");
+    ev('todayKey = function(){ return ' + JSON.stringify(TODAY) + '; };');
+    seed();
+  }
+  // The shared state again, from the start: every test that changes it calls this first.
+  function seed(more){
+    ev('Object.assign(S, ' + JSON.stringify(Object.assign(state(), more || {})) + '); S.settings.repLow = 8; S.settings.repHigh = 12; live = null; liveActiveIdx = 0; _slotDayForce = null;');
+  }
+  function close(){
+    ev("if(window.__v7fx){ var g = window.__v7fx; todayKey = g.tk; S = JSON.parse(g.S); live = g.live; liveActiveIdx = g.idx; _slotDayForce = g.slot; MODE = g.mode; stopRest(); rest.exIdx = g.rx; painOpenFor = g.pain; liveEditSet = g.edit;" +
+       " if(g.draft) localStorage.setItem(LIVE_KEY, g.draft); else localStorage.removeItem(LIVE_KEY); delete window.__v7fx; }");
+  }
+  const day = (dk) => ev('_slotDayForce = ' + JSON.stringify(dk));
+  // The three engine switches, as '000' to '111': engine2, strRules, repBand.
+  const COMBOS = ['000', '100', '010', '001', '110', '101', '011', '111'];
+  const sw = (c) => ev('S.overhaul = ' + JSON.stringify({engine2: c[0] === '1', strRules: c[1] === '1', repBand: c[2] === '1'}));
+  // Both trees on one lift: the weight and range from recommend(), the code and weight from classifyDecision().
+  const both = (nm, tier) => JSON.parse(ev('JSON.stringify((function(){ var t = ' + JSON.stringify(tier || 'ok') + ', r = recommend(' + JSON.stringify(nm) + ', t), c = classifyDecision(' + JSON.stringify(nm) + ', t);' +
+    ' return {w: r.sets[0].w, target: r.target, detail: r.detail, lo: r.lo, hi: r.hi, code: c.code, to: c.to, from: c.from}; })())'));
+  // LIVE's build of one lift.
+  const build = (nm, opts, home) => JSON.parse(ev('JSON.stringify((function(){ var e = buildOneLiveExercise(' + JSON.stringify(nm) + ', ' + JSON.stringify(home || null) + ', ' + JSON.stringify(opts || {}) + ');' +
+    ' return {w: e.targetW, n: e.planned, lo: e.lo, hi: e.hi, code: (e._decision || {}).code, to: (e._decision || {}).to, back: e.backoffW, mode: e.repMode, detail: e.recDetail, deload: !!e._deload}; })())'));
+  return {TODAY, SLOT_FROM, N, COMBOS, d, id, s, row, log, asked, split, logs, state, reset, seg, open, seed, close, day, sw, both, build};
+})();
+
 setTimeout(async () => {
   console.log('=== AGENT LAYER ===');
 
@@ -23863,6 +23956,371 @@ setTimeout(async () => {
     orgBack();
     ev("try{ var g = window.__bwf; todayKey = g.tk; S = JSON.parse(g.S); showMainTab(g.main, g.sub); }catch(e){}");
   }
+
+  console.log('\n=== V7 STAGE 1A: PRECEDENCE AND PROGRESSION FIXTURES (2026-12-22) ===');
+  /* What wins when two rules meet. Each test carries the id its row has in docs/V7_PRECEDENCE.md (day-2, load-4, tree-11...), and
+     each id has a mutant that turns it red. All of it runs on V7FX, the shared fixture above the suite. */
+  const _fxBefore = ev('JSON.stringify(S)');
+  try {
+    V7FX.open();
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const set = (o) => ev('Object.assign(S, ' + q(o) + ')');
+    // One lift, on D2, with its own short history, newest first. sess: a list of set lists, or {sets, more}.
+    const H = (nm, patch, sess) => {
+      const logs = sess.map((x, i) => F.log(-3 - 7 * i, 'D2', {[nm]: x.sets || x}, x.more));
+      F.seed({logs: logs, sessionMeta: logs.filter(l => l.offMark).map(l => ({id: l.id, date: l.date, off: {at: l.id}})),
+        split: {D2: {name: 'Zz', exercises: [Object.assign({name: nm, inc: 5}, patch || {})]}}});
+    };
+    // Both trees gave this code and this weight: the decision, its .to, and the weight recommend() puts on the bar.
+    const is = (name, b, code, to) => ok(name, b.code === code && (to === null ? b.to === null : (+b.to === to && +b.w === to)), q([b.code, b.to, b.w, b.target]));
+    const go = (c, nm, tier) => { F.sw(c); return F.both(nm, tier); };
+    const E = 'easy', G = 'grind', X = 'fail', row = F.row, s = F.s;
+
+    // ================= THE FIXTURE, THROUGH BOTH TREES, EVERY SWITCH OFF AND ON =================
+    // Worked out by hand from the rules, then checked. Order of the switches: engine2, strRules, repBand.
+    const all = (code, w0) => { const o = {}; F.COMBOS.forEach(c => { o[c] = [code, w0]; }); return o; };
+    const by = (fn) => { const o = {}; F.COMBOS.forEach(c => { o[c] = fn(c[0] === '1', c[1] === '1', c[2] === '1'); }); return o; };
+    const GOLD = [
+      // D1 bench: 160 for three sessions, the last two with a set under 3. Two misses drop it (strRules), else it is flat.
+      ['D1', N.bench, by((e, st) => st ? ['str-drop', 155] : [e ? 'hold' : 'stall', 160])],
+      // D5 bench: its own two sets at 6. The D1 sessions since the slot began are not its history.
+      ['D5', N.bench, all('increase', 170)],
+      ['D5', N.row, all('increase', 130)],
+      // 60 x 11, 11, 10: in range on 8 to 12, the top of the band on 8 to 10.
+      ['D1', N.press, by((e, st, b) => b ? ['increase', 65] : ['hold', 60])],
+      // The 0.5 lb placeholder, three sessions alike: never a load to add to.
+      ['D1', N.dip, by((e) => [e ? 'hold' : 'stall', 0.5])],
+      // Form Focus 30 x 16, 15, 15, none easy: short of 20, but every set at the top of 12 to 15.
+      ['D1', N.raise, by((e, st, b) => b ? ['form-increase', 35] : ['form-hold', 30])],
+      ['D1', N.curl, by((e) => [e ? 'hold' : 'stall', 65])],
+      ['D2', N.squat, all('hold', 325)],
+      // The pyramid: 450, 540, 450. One set at the top weight earns +90 only on the old engine.
+      ['D2', N.legp, by((e, st, b) => (e || b) ? ['hold', 540] : ['increase', 630])],
+      // The stack: 120 x 12s, and +15 asked twice and not taken.
+      ['D2', N.stack, by((e, st, b) => !e ? ['increase', 135] : b ? ['band-hold', 120] : ['rep-target', 120])],
+      ['D2', N.hang, all('bw', null)],
+      ['D2', N.fresh, all('first', null)]
+    ];
+    GOLD.forEach(([dk, nm, want]) => {
+      const bad = [];
+      F.COMBOS.forEach(c => { F.day(dk); const b = go(c, nm), x = want[c]; if(b.code !== x[0] || (x[1] === null ? b.to !== null : (+b.to !== x[1] || +b.w !== x[1]))) bad.push([c, b.code, b.to, b.w, 'want', x]); });
+      ok('fixture: ' + nm + ' on ' + dk + ' reads the code and the weight worked out for it, under all eight switch settings', bad.length === 0, q(bad));
+    });
+    const seen = {}, dis = [], heavier = [];
+    GOLD.forEach(([dk, nm]) => F.COMBOS.forEach(c => { F.day(dk); const w0 = go(c, nm).w;
+      ['low', 'high', 'ok'].forEach(t => { const b = F.both(nm, t); seen[b.code] = 1; if(b.to !== null && +b.to !== +b.w) dis.push([dk, nm, c, t, b.code, b.to, b.w]); if(t === 'high' && +b.w > +w0) heavier.push([nm, c]); }); }));
+    ok('fixture: the two trees put the same weight on every lift, on a low, an ordinary and a high day', dis.length === 0, q(dis.slice(0, 4)));
+    ok('fixture: and between them they reach the codes the later stages lean on', ['str-drop', 'stall', 'hold', 'increase', 'defer', 'form-hold', 'form-increase', 'form-defer', 'rep-target', 'band-hold', 'bw', 'first'].every(c => seen[c]), Object.keys(seen).join());
+    ok('load-8: a high day never makes a weight heavier than the ordinary plan', heavier.length === 0, q(heavier));
+
+    // ================= THE TREE'S ORDER =================
+    // Two branches that both apply, and the one that has to win.
+    H('Zz Press', {formFocus: true, maxed: true}, []);
+    is('tree-1: no history comes before everything: nothing to hold, nothing to add to', go('111', 'Zz Press', 'low'), 'first', null);
+    H(N.hang, {formFocus: true, maxed: true}, [row(0, [20, 20, 20], E), row(0, [20, 20, 20], E), row(0, [20, 20, 20], E)]);
+    is('tree-2: a bodyweight lift is judged on reps even when it is in Form Focus and MAXED', go('111', N.hang), 'bw', null);
+
+    // ---- in range or not ----
+    H('Zz Press', {}, [[s(100, 12), s(100, 12), s(100, 12)]]);
+    is('tree-3: every top set at the ceiling moves the weight', go('000', 'Zz Press'), 'increase', 105);
+    H('Zz Press', {maxed: true}, [row(100, [12, 12, 12])]);
+    is('tree-4: MAXED comes before a low day: there is no jump to defer', go('000', 'Zz Press', 'low'), 'maxed-ceiling', 100);
+    const spike = (e) => [row(120, [12, 12, 12], e), row(100, [10, 9, 9]), row(100, [11, 10, 9]), row(100, [10, 10, 8])];
+    H('Zz Press', {}, spike());
+    is('tree-5: a low day defers the jump before the spike guard speaks', go('000', 'Zz Press', 'low'), 'defer', 120);
+    is('tree-6: a session far over his recent level is repeated, not built on', go('000', 'Zz Press'), 'spike-hold', 120);
+    H('Zz Press', {}, spike(G));
+    is('tree-6: and the spike guard comes before the grind hold', go('000', 'Zz Press'), 'spike-hold', 120);
+    // +10 asked and not taken, twice, on a bar: the same jump is not asked again. But first, was it a grind?
+    const BAR = 'Barbell Zz Press', passed = (sets, w0, inc, nm) => [sets, row(w0, [11, 11, 10])].map(x => ({sets: x, more: {decisions: {[nm]: F.asked('increase', w0, w0 + inc)}}})).concat([row(w0, [11, 10, 9])]);
+    H(BAR, {inc: 10}, passed(row(100, [12, 12, 12], G), 100, 10, BAR));
+    is('tree-7: a ceiling reached on grinders is owned first, before any smaller step', go('100', BAR), 'grind-hold', 100);
+    H(BAR, {inc: 10}, passed(row(100, [12, 12, 12]), 100, 10, BAR));
+    is('tree-8: a jump passed up twice becomes a smaller step', go('100', BAR), 'step-small', 105);
+    is('tree-8: with the engine switch off the same jump is asked again', go('000', BAR), 'increase', 110);
+    is('tree-5: but a jump he keeps passing up is not promised for next time: a low day just repeats', go('100', BAR, 'low'), 'hold', 100);
+    H(BAR, {inc: 10}, passed(row(100, [12, 12, 12], E), 100, 10, BAR));
+    is('tree-8: and it comes before the double jump, however easy the sets were', go('100', BAR), 'step-small', 105);
+    is('tree-9: all easy at the ceiling is a double jump', go('000', BAR), 'double', 120);
+    H('Zz Press', {}, [row(40, [12, 12, 12], E), row(40, [11, 11, 10])]);
+    is('tree-9: but not when two steps are over a tenth of the weight, with the engine or the band switch on', go('100', 'Zz Press'), 'increase', 45);
+    is('tree-9: (off, it still doubles)', go('000', 'Zz Press'), 'double', 50);
+
+    // ---- strength lifts ----
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(275, [6, 6, 2]), row(275, [4, 2, 2])]);
+    is('tree-10: two sets at 6 earn the jump even when a third fell under 3', go('010', N.squat), 'increase', 285);
+    F.seed(); F.day('D1');
+    is('tree-11: two misses in a row drop one step, before three flat sessions can call it a stall', go('010', N.bench), 'str-drop', 155);
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(275, [4, 4, 2]), row(275, [5, 5, 5]), row(275, [5, 5, 5])]);
+    is('tree-12: one miss holds, and says so, before a stall does', go('010', N.squat), 'str-miss', 275);
+    is('tree-12: (with the strength rules off it is the stall)', go('000', N.squat), 'stall', 275);
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(285, [2, 2], X), row(275, [4, 4])]);
+    is('tree-16: a heavier double than last time is the work, not a failure, even tagged as one', go('000', N.squat), 'str-top', 285);
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(275, [2, 2], X), row(285, [4, 4])]);
+    is('tree-17: a failed double at a lighter weight steps back', go('000', N.squat), 'deload-back', 265);
+    is('tree-17: with the strength rules on it never does, on one miss', go('010', N.squat), 'str-miss', 275);
+
+    // ---- flat, in range, under it ----
+    const flat = (last) => [last, row(100, [9, 9, 8]), row(100, [9, 9, 8])];
+    H('Zz Press', {maxed: true}, flat(row(100, [9, 9, 8])));
+    is('tree-13: three flat sessions on a MAXED machine are the machine’s ceiling, not a stall', go('000', 'Zz Press'), 'maxed-hold', 100);
+    H('Zz Press', {}, flat(row(100, [9, 9, 8])));
+    is('tree-14: three flat sessions in range are a stall before they are "in range"', go('000', 'Zz Press'), 'stall', 100);
+    H('Zz Press', {}, flat([s(100, 9), s(100, 7, X)]));
+    is('tree-14: and a stall holds the weight before a failed set can step it back (as built; see the questions)', go('000', 'Zz Press'), 'stall', 100);
+    H('Zz Press', {}, [[s(100, 9), s(100, 8, X)], row(95, [12, 12, 12])]);
+    is('tree-15: a failed set inside the range holds, it does not step back', go('000', 'Zz Press'), 'hold', 100);
+    H('Zz Press', {}, [[s(100, 9), s(100, 7, X)], row(95, [12, 12, 12])]);
+    is('tree-17: a failed set under the range steps back one increment', go('000', 'Zz Press'), 'deload-back', 95);
+    H('Zz Press', {}, [[s(100, 9), s(100, 7)], row(95, [12, 12, 12])]);
+    is('tree-18: under the range with nothing failed only holds and builds', go('000', 'Zz Press'), 'build', 100);
+    const thin = [s(450, 12), s(540, 12), s(450, 12)];
+    H(N.legp, {inc: 90}, [thin, thin, thin]);
+    is('tree-19: one set at the top weight is not a ceiling with the engine or the band switch on, and not a stall either', go('001', N.legp), 'hold', 540);
+    ok('tree-19: it says what earns the jump', /on 2 sets$/.test(F.both(N.legp).target), F.both(N.legp).target);
+    is('tree-19: (off, that one set still earns +90)', go('000', N.legp), 'increase', 630);
+
+    // ================= FORM FOCUS =================
+    const RZ = 'Cable Zz Raise', ezy = row(30, [16, 15, 15], E);
+    H(RZ, {formFocus: true, repMode: 'str'}, [row(30, [2, 2]), row(30, [2, 2]), row(30, [2, 2])]);
+    is('form-1: Form Focus comes before strength mode: no two-miss drop, it builds back to 12', go('010', RZ), 'form-build', 30);
+    ok('form-1: its range is 12 to 20, and 12 to 15 on a band', (() => { F.sw('000'); const a = F.build(RZ); F.sw('001'); const b = F.build(RZ); return a.lo === 12 && a.hi === 20 && a.mode === 'hyp' && a.back === null && b.lo === 12 && b.hi === 15; })());
+    H(RZ, {formFocus: true}, [[s(30, 13), s(30, 10, X)], ezy, ezy]);
+    is('form-2: a set that broke down steps back one increment, before "build back to 12" can hold it', go('000', RZ), 'form-back', 25);
+    is('form-2: on a low day too', go('001', RZ, 'low'), 'form-back', 25);
+    H(RZ, {formFocus: true}, [ezy, ezy]);
+    is('form-3: two easy sessions are not three', go('000', RZ), 'form-hold', 30);
+    H(RZ, {formFocus: true}, [ezy, ezy, ezy]);
+    is('form-3: three easy sessions in a row move the weight', go('000', RZ), 'form-increase', 35);
+    is('form-4: a low day defers that bump', go('000', RZ, 'low'), 'form-defer', 30);
+    H(RZ, {formFocus: true}, [ezy, [s(30, 16, E), s(30, 15)], ezy, ezy]);
+    is('form-3: one solid set in the middle starts the count again', go('000', RZ), 'form-hold', 30);
+    H(RZ, {formFocus: true, maxed: true}, [ezy, ezy, ezy]);
+    is('form-5: MAXED comes before a low day', go('000', RZ, 'low'), 'form-maxed', 30);
+    H(RZ, {formFocus: true}, [row(30, [15, 15, 15]), row(30, [14, 13, 13])]);
+    is('form-6: every set at the top of the band moves it, with the band switch on', go('001', RZ), 'form-increase', 35);
+    is('form-6: and not with it off', go('000', RZ), 'form-hold', 30);
+    is('form-6: a low day defers that one too', go('001', RZ, 'low'), 'form-defer', 30);
+    H(RZ, {formFocus: true}, [[s(30, 15), s(30, 15), s(30, 15, G)], row(30, [14, 13, 13])]);
+    is('form-6: a grind among them holds it', go('001', RZ), 'form-hold', 30);
+    H(RZ, {formFocus: true}, [[s(30, 15)], row(30, [14, 13, 13])]);
+    is('form-6: and so does a single set', go('001', RZ), 'form-hold', 30);
+    H(RZ, {formFocus: true}, [row(45, [15, 15, 15]), row(30, [14, 13, 13]), row(30, [13, 13, 12])]);
+    is('form-7: at the top of the band the spike guard still comes before the bump', go('001', RZ), 'spike-hold', 45);
+    H(RZ, {formFocus: true, maxed: true}, [row(30, [15, 15, 15]), row(30, [14, 13, 13])]);
+    is('form-7: so does a MAXED machine, before a low day', go('001', RZ, 'low'), 'form-maxed', 30);
+    H('Dumbbell Zz Raise', {formFocus: true, inc: 10}, [row(30, [15, 15, 15]), row(30, [14, 14, 13])].map(x => ({sets: x, more: {decisions: {'Dumbbell Zz Raise': F.asked('form-increase', 30, 40)}}})).concat([row(30, [13, 13, 12])]));
+    is('form-7: and a jump passed up twice, which becomes the next pair', go('101', 'Dumbbell Zz Raise'), 'step-small', 35);
+    is('form-7: (with the engine switch off it is asked again)', go('001', 'Dumbbell Zz Raise'), 'form-increase', 40);
+    H(RZ, {formFocus: true}, [[s(30, 14), s(30, 11)]]);
+    is('form-8: a set under 12 holds and builds back, it does not step down', go('000', RZ), 'form-build', 30);
+    H(RZ, {formFocus: true}, [row(30, [20, 20, 20])]);
+    is('form-9: even twenty reps do not move it on the easy rule: only easy sets do', go('000', RZ), 'form-hold', 30);
+    H(N.dip, {formFocus: true}, [row(0.5, [15, 15, 15]), row(0.5, [14, 13, 13])]);
+    is('form-10: the 0.5 lb placeholder is not a load the band can add to', go('001', N.dip), 'form-hold', 0.5);
+
+    // ================= THE REP RANGE =================
+    const rng = (c, nm, o) => { F.sw(c); const b = F.build(nm, o); return b.lo + '-' + b.hi; };
+    const phase = (w0) => ({template: null, active: {startKey: w0[0].startKey, weeks: w0, splits: {}}});
+    const xp = (nm, range) => ({active: {id: 'xfx', template: 'repRange', lift: nm, range: range, status: 'running', startedAt: F.d(-2), startedAtMs: F.id(-2), requiredSessions: 3, baselineIds: []}, history: [], declined: {}, lastEnded: ''});
+    F.seed(); F.day('D1');
+    ok('range-1: Form Focus wins over a rep-range experiment and over strength mode', (() => { set({experiments: xp(N.raise, 'low')}); ev("S.split.D1.exercises[3].repMode = 'str'"); return rng('000', N.raise) === '12-20'; })(), rng('000', N.raise));
+    F.seed({experiments: xp(N.bench, 'high')}); F.day('D1');
+    ok('range-2: a rep-range experiment wins over strength mode on its own lift, and touches no other', rng('000', N.bench) === '12-15' && rng('000', N.press) === '8-12', rng('000', N.bench));
+    ok('range-6: and the band never narrows it', rng('001', N.bench) === '12-15' && rng('001', N.press) === '8-10', rng('001', N.bench));
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(275, [9, 9], X), row(285, [9, 9])]); set({experiments: xp(N.squat, 'high')});
+    is('tree-17: nor inside a rep-range experiment, where nine reps is under the range but no miss', go('010', N.squat), 'build', 275);
+    is('tree-17: (off, it steps back)', go('000', N.squat), 'deload-back', 265);
+    F.seed({meso: phase([F.seg('str', -2, 3, {repLo: 3, repHi: 5})])}); F.day('D1');
+    ok('range-3: strength mode wins over the phase', rng('000', N.bench) === '3-6' && rng('010', N.bench) === '3-6', rng('000', N.bench));
+    ok('range-4: in a strength phase the other lifts train 6 to 8 with the strength rules on, before the phase’s own 3 to 5', rng('010', N.press) === '6-8' && rng('000', N.press) === '3-5', rng('010', N.press) + ' ' + rng('000', N.press));
+    ok('range-6: strength mode is never banded', rng('001', N.bench) === '3-6', rng('001', N.bench));
+    F.seed({meso: phase([F.seg('hyp', -2, 3, {repLo: 10, repHi: 15})])}); F.day('D1');
+    ok('range-5: the phase wins over the range in Settings', rng('000', N.press) === '10-15', rng('000', N.press));
+    ok('range-6: and it is narrowed from the bottom on a band', rng('001', N.press) === '10-12', rng('001', N.press));
+    F.seed({meso: phase([F.seg('deload', -4, 3, {repLo: 5, repHi: 6, deloadEnded: F.d(-1)})])}); F.day('D1');
+    ok('range-5: a deload he ended early sets no range: back to Settings', rng('000', N.press) === '8-12', rng('000', N.press));
+    F.seed(); F.day('D2');
+    ok('range-7: a rep target carries its own range to LIVE', rng('100', N.stack) === '12-13', rng('100', N.stack));
+    set({invest: {flags: [], history: [], lastAuto: {}, overrides: {[N.stack]: F.reset(100, -1)}}});
+    ok('range-7: but a reset uses the lift’s own', rng('100', N.stack) === '8-12' && F.build(N.stack).w === 100, rng('100', N.stack));
+
+    // ================= WHAT THE ENGINE READS =================
+    H('Zz Press', {}, [{sets: row(60, [8, 8], E), more: {deload: true}}, row(100, [9, 9, 8])]);
+    is('read-1: a deload session is never "last session"', go('000', 'Zz Press'), 'hold', 100);
+    H('Zz Press', {}, [{sets: row(130, [12, 12, 12]), more: {offMark: true}}, row(100, [9, 9, 8])]);
+    is('read-2: nor is one he marked not counted', go('000', 'Zz Press'), 'hold', 100);
+    H('Zz Press', {}, [{sets: row(35, [15, 15, 15]), more: {home: true}}, row(100, [9, 9, 8])]);
+    is('read-3: nor a home session, once there is gym history', go('000', 'Zz Press'), 'hold', 100);
+    H('Zz Press', {}, [[s(140, 1, G, {rm: 1}), s(100, 12), s(100, 12)], row(100, [11, 11, 10])]);
+    is('read-4: a 1RM test inside a session is not its top set: the work after it is what counts', go('000', 'Zz Press'), 'increase', 105);
+    F.seed();
+    ok('read-5: bench on D1 and D5 each reads its own slot: 155 and 170 on the same date', (() => { F.sw('010'); F.day('D1'); const a = F.both(N.bench).w; F.day('D5'); return a === 155 && F.both(N.bench).w === 170; })());
+    const builds = () => q([[N.bench, 'D1'], [N.press, 'D1'], [N.dip, 'D1'], [N.raise, 'D1'], [N.curl, 'D1'], [N.stack, 'D2'], [N.bench, 'D5']].map(([nm, dk]) => { F.day(dk); return F.build(nm, {call: 'normal'}); }));
+    ok('read-6: a session inside a sick block counts like any other: the hold changes no prescription', (() => { ev('S.overhaul = {}'); const on = builds(), held = ev("!!holdOn('" + F.d(-9) + "')"); set({holds: []}); const off = builds(); F.seed(); return held === true && on === off; })());
+    ok('read-6: and that session is the one the engine works from', (() => { F.day('D1'); return ev("engHist('" + N.bench + "')[0].date") === F.d(-9); })());
+
+    // ================= THE BUILD: WHAT GOES OVER THE ENGINE =================
+    const adj = (nm, o, date) => ({todayAdjust: {date: date || F.TODAY, lifts: {[nm]: o}}});
+    const inv = (nm, r) => ({invest: {flags: [], history: [], lastAuto: {}, overrides: {[nm]: r}}});
+    const dl = {deload: {startedAt: F.d(-1), until: F.d(5)}};
+    let b;
+    F.seed(Object.assign({}, dl, inv(N.curl, F.reset(80, -1)))); F.day('D1'); F.sw('111');
+    b = F.build(N.curl, {call: 'recover', sets: 4});
+    ok('load-2: a deload beats a reset, the day’s call and the slot’s own sets: 60% of 65, two sets', b.w === 40 && b.n === 2 && b.code === 'deload' && b.to === 40, q(b));
+    b = F.build(N.bench, {call: 'normal'});
+    ok('load-2: it is measured from the last session that counts (165), not the uncounted 205, and on whichever day that was (as built; see the questions)', b.w === 100 && b.n === 2, q(b));
+    set(adj(N.curl, {sets: 3, w: 55}));
+    b = F.build(N.curl, {call: 'recover', sets: 4});
+    ok('load-1: a change he made for today only goes over a deload (as built; see the questions)', b.w === 55 && b.n === 3 && b.code === 'chat-today' && b.deload === true, q(b));
+    set({deload: null});
+    b = F.build(N.curl, {call: 'recover', sets: 4});
+    ok('load-1: over a reset, and over the day’s call', b.w === 55 && b.n === 3 && b.code === 'chat-today', q(b));
+    set(adj(N.curl, {sets: 3, w: 55}, F.d(-1)));
+    b = F.build(N.curl, {call: 'normal', sets: 4});
+    ok('load-1: yesterday’s change is over: the reset stands', b.w === 80 && b.n === 4 && b.code === 'inv-override', q(b));
+
+    // A reset holds two sessions. Four asked for here, so one session too many shows: since day -31 he trained it on -24, -16 and -9.
+    F.seed(inv(N.curl, Object.assign(F.reset(50, -31), {sessions: 4}))); F.day('D1'); F.sw('000');
+    ok('load-3: a reset replaces the engine’s weight, and neither a deload nor an uncounted session uses it up', F.build(N.curl).w === 50 && J("invOverrideState('" + N.curl + "', S.invest.overrides['" + N.curl + "'])").left === 1, q(F.build(N.curl)));
+    set(inv(N.curl, F.reset(50, -31)));
+    ok('load-3: after its two sessions the engine has the lift back', F.build(N.curl).w === 65, q(F.build(N.curl)));
+    F.seed(inv(N.press, F.reset(50, -1))); F.day('D1'); F.sw('001');
+    b = F.build(N.press, {call: 'push'});
+    ok('load-3: a reset beats a jump he has earned', F.both(N.press, 'high').code === 'increase' && b.w === 50 && b.code === 'inv-override', q(b));
+    b = F.build(N.press, {call: 'recover'});
+    ok('load-4: a recover day leaves a reset’s weight alone, and its sets on a compound', b.w === 50 && b.n === 3 && b.code === 'inv-override', q(b));
+
+    F.seed(inv(N.press, F.reset(70, -1))); F.day('D1'); F.sw('001');
+    ok('load-4: not even one above what the recover step would allow', F.build(N.press, {call: 'recover'}).w === 70, q(F.build(N.press, {call: 'recover'})));
+
+    F.seed(); F.day('D1'); F.sw('001');
+    ok('load-5: an easy day makes an earned jump wait', F.build(N.press, {call: 'normal'}).w === 65 && F.build(N.press, {call: 'easy'}).w === 60 && F.build(N.press, {call: 'easy'}).code === 'defer');
+    b = F.build(N.press, {call: 'recover'});
+    ok('load-6: on a recover day that wait IS the step down: 60, not 55', b.w === 60, q(b));
+    ok('load-8: a push day asks for the ordinary jump and no more', F.build(N.press, {call: 'push'}).w === 65);
+    F.sw('000'); b = F.build(N.press, {call: 'recover'});
+    ok('load-6: with no jump earned a recover day takes one step off a compound', b.w === 55 && b.code === 'call-recover' && b.to === 55, q(b));
+    b = F.build(N.curl, {call: 'recover'});
+    ok('load-6: and none off an accessory', b.w === 65, q(b));
+    F.sw('010'); b = F.build(N.bench, {call: 'recover'});
+    ok('load-7: a recover day after a two-miss drop takes no second step: 155, not 150', b.w === 155, q(b));
+    F.sw('000');
+    ok('load-9: a home list is applied after the call’s step, so 55 goes to the nearest he has', F.build(N.press, {call: 'recover'}, [35, 45, 57]).w === 57, q(F.build(N.press, {call: 'recover'}, [35, 45, 57])));
+    set(adj(N.press, {w: 52}));
+    ok('load-9: and a today-only weight is taken as he set it, not rounded to that list', F.build(N.press, {call: 'recover'}, [35, 45, 57]).w === 52);
+
+    // ================= HIS GEAR =================
+    const near = (nm, w0) => J('gearNear(' + q(nm) + ', ' + w0 + ')');
+    H(BAR, {inc: 2.5}, [row(155, [12, 12, 12]), row(155, [11, 11, 10])]);
+    is('gear-1: plates: a step his plates cannot make is asked for as it is, never rounded', go('000', BAR), 'increase', 157.5);
+    ok('gear-1: and named with both neighbours', q(near(BAR, 157.5)) === q({lo: 155, hi: 160}) && /nearest 155 or 160/.test(ev('gearLine(' + q(BAR) + ', 157.5)')));
+    H(N.press, {inc: 2.5}, [row(60, [12, 12, 12]), row(60, [11, 11, 10])]);
+    is('gear-1: dumbbells: the same', go('000', N.press), 'increase', 62.5);
+    ok('gear-1: between the 60s and the 65s', q(near(N.press, 62.5)) === q({lo: 60, hi: 65}) && ev('gearLoadable(' + q(N.press) + ', 62.5)') === false);
+    H(N.stack, {inc: 7.5}, [row(120, [12, 12, 12]), row(120, [11, 11, 10])]);
+    is('gear-1: a stack moves by its own step', go('000', N.stack), 'increase', 127.5);
+    ok('gear-1: and the app claims nothing about its pins', ev('gearLoadable(' + q(N.stack) + ', 127.5)') === true && ev('gearLine(' + q(N.stack) + ', 127.5)') === '');
+    const small = (nm, w0, inc, older) => { H(nm, {inc: inc}, passed(row(w0, [12, 12, 12]), w0, inc, nm).concat(older || [])); return go('100', nm); };
+    is('gear-2: the smaller step on plates is a pair he has, at least 1.5% of the weight: 540 to 550, not 545', small(N.legp, 540, 90), 'step-small', 550);
+    is('gear-2: on dumbbells it is the next pair', small(N.press, 60, 10), 'step-small', 65);
+    is('gear-2: and past the 120s there is none, so it is reps', small(N.press, 120, 10), 'rep-target', 120);
+    is('gear-2: on a stack the app knows no smaller step, so it is reps', small(N.stack, 120, 15), 'rep-target', 120);
+    is('gear-2: once is not a habit: still reps', small(N.stack, 120, 15, [row(115, [12, 11, 10]), row(105, [12, 11, 10])]), 'rep-target', 120);
+    is('gear-2: unless he has taken one twice himself', small(N.stack, 120, 15, [row(115, [12, 11, 10]), row(110, [12, 11, 10])]), 'step-small', 125);
+    H(N.legp, {inc: 90}, [row(540, [10, 10]), row(540, [9, 9])]);
+    is('gear-3: on a band a plate jump that would land far under the floor is cut to one that does not', go('001', N.legp), 'increase', 560);
+
+    // ================= WHICH DAY =================
+    const BLK = {S1: {name: 'Squat', exercises: [{name: N.squat, inc: 10, repMode: 'str', sets: 5}, {name: N.stack, inc: 10}]}, S2: {name: 'Bench', exercises: [{name: N.bench, inc: 5, repMode: 'str'}]}, S3: {name: 'Pull', exercises: [N.row]}};
+    const plan = (first, status) => ({template: null, active: {startKey: F.d(first), weeks: [F.seg('str', first, first + 4, {repLo: 3, repHi: 5}), F.seg('rest', first + 7, first + 11), F.seg('deload', first + 13, first + 15)],
+      splits: {bstr: {status: status || 'approved', split: BLK, rotation: ['S1', 'S2', 'S3', 'REST', 'REST']}}}});
+    const wk = (id0, days) => { const ds = Object.keys(days).map(Number).sort((x, y) => x - y), o = {}; ds.forEach(n => { o[F.d(n)] = days[n]; }); return {id: id0, from: F.d(ds[0]), to: F.d(ds[ds.length - 1]), days: o, at: F.id(-1)}; };
+    const on = (n) => ev("scheduledDayFor('" + F.d(n) + "')"), order = (n) => ev("schedPlainDayFor('" + F.d(n) + "')");
+    // The order from today: D1, D2, REST, D5, and round again. The block is days 1 to 5, the rest week 8 to 12, the deload 14 to 16.
+    F.seed({meso: plan(1), schedTemp: [wk('t1', {2: 'D1'}), wk('t2', {6: 'D5', 8: 'D5'})]});
+    ok('day-2: a strength block’s own rotation beats a one-week change on the same date', order(2) === 'REST' && on(2) === 'S2', on(2));
+    ok('day-2: and the ordinary order on every one of its dates', [1, 2, 3, 4, 5].map(on).join() === 'S1,S2,S3,REST,REST', [1, 2, 3, 4, 5].map(on).join());
+    ok('day-3: a one-week change beats a rest week', order(8) === 'D1' && on(8) === 'D5', on(8));
+    ok('day-3: and the ordinary order', order(6) === 'REST' && on(6) === 'D5', on(6));
+    ok('day-4: a rest week beats the ordinary order', order(9) === 'D2' && on(9) === 'REST', on(9));
+    ok('day-5: the cycle carries on by date, as if none of it had happened', [7, 13, 17].map(on).join() === [7, 13, 17].map(order).join() && [7, 13, 17].map(on).join() === 'D5,D2,D2', [7, 13, 17].map(on).join());
+    ok('day-6: a deload week changes the weights, never the day', [14, 15, 16].map(on).join() === 'REST,D5,D1', [14, 15, 16].map(on).join());
+    set({holds: [{id: 'fxtrip', kind: 'trip', from: F.d(13), to: F.d(17), gym: 'none', at: F.id(-1)}]});
+    ok('day-6: and neither does a trip on the calendar', ev("!!holdOn('" + F.d(15) + "')") === true && on(15) === 'D5' && on(13) === 'D2');
+    ok('day-7: a one-week change he withdrew, or one naming a day that is gone, is not there', (() => { ev("S.schedTemp = S.schedTemp.concat([{id: 'c1', cancel: 't2', at: 1}, " + q(wk('t3', {7: 'D9'})) + "])"); return on(6) === 'REST' && on(8) === 'REST' && on(7) === 'D5'; })());
+    ok('day-2: a block he has not approved changes no date', (() => { set({meso: plan(1, 'proposed'), schedTemp: []}); return on(1) === 'D2' && on(3) === 'D5'; })());
+    ok('day-5: on a weekday schedule it is the weekday’s day', (() => { F.seed({scheduleMode: 'dow', schedule: {0: 'REST', 1: 'D1', 2: 'D2', 3: 'D5', 4: 'REST', 5: 'D1', 6: 'REST'}}); return on(0) === 'D5' && on(1) === 'REST' && on(2) === 'D1'; })());
+    F.seed({meso: plan(0), schedTemp: [wk('t4', {0: 'D2'})]});
+    ok('day-1: "Train anyway" beats even a strength block, today', (() => { const a = ev('currentDayKey()'); set({overrideDay: {date: F.TODAY, day: 'D5'}}); return a === 'S1' && ev('currentDayKey()') === 'D5' && on(0) === 'S1'; })());
+    ok('day-1: and yesterday’s is over', (() => { set({overrideDay: {date: F.d(-1), day: 'D5'}}); return ev('currentDayKey()') === 'S1'; })());
+
+    // ================= WHICH LIFTS =================
+    const names = (dk) => J("liveSessionNames('" + dk + "').names");
+    const NEW = 'Seated Zz Curl Machine', trial = {active: {id: 'xsw', template: 'swapTrial', lift: N.stack, to: NEW, status: 'running', startedAt: F.d(-2), startedAtMs: F.id(-2), requiredSessions: 4, baselineIds: []}, history: [], declined: {}, lastEnded: ''};
+    F.seed({experiments: trial}); ev("Object.assign(S.split.D2.exercises[2], {maxed: true, sets: 4}); S.logs.push(" + q(F.log(-1, 'D2', {[NEW]: row(70, [12, 12, 12])})) + ")"); F.day('D2'); F.sw('000');
+    const before = ev('JSON.stringify(S.split)');
+    ok('lifts-4: a swap trial puts the new lift in the old one’s place, and leaves the split alone', q(names('D2')) === q([N.squat, N.legp, NEW, N.hang, N.fresh]) && ev("exName(S.split.D2.exercises[2])") === N.stack && ev('baseSplitObj() === S.split') === true, q(names('D2')));
+    b = F.build(NEW, {call: 'normal', sets: J("liveSlotSets('D2')")[NEW]});
+    ok('lifts-4: it is prescribed from its own history, at the slot’s set count, without the old lift’s MAXED flag', b.w === 75 && b.n === 4 && b.code === 'increase', q(b));
+    ok('lifts-6: the lift that left still answers for its own flags, from the permanent split', ev("isMaxed('" + N.stack + "')") === true && F.both(N.stack).code === 'maxed-ceiling');
+    ok('lifts-4: the engine’s switches move the stand-in as they move any lift', (() => { const r = F.COMBOS.map(c => { const x = go(c, NEW); return x.code + x.w; }); return r.every(x => x === 'increase75'); })());
+    ok('lifts-5: a day that already holds the new lift keeps both where they are', (() => { ev("S.split.D2.exercises.push('" + NEW + "')"); const r = names('D2'); return r.indexOf(N.stack) === 2 && r.filter(x => x === NEW).length === 1; })());
+    F.seed({meso: plan(0), experiments: trial}); F.day('S1');
+    ok('lifts-3: an approved strength block’s split is the split in force, and a trial never overlays it', q(names('S1')) === q([N.squat, N.stack]) && ev('activeSplitObj() === S.meso.active.splits.bstr.split') === true, q(names('S1')));
+    ok('lifts-6: a lift in the block answers from the block, and one that is not from the permanent split', ev("incForExercise('" + N.stack + "')") === 10 && ev("incForExercise('" + N.legp + "')") === 90 && ev("isFormFocus('" + N.raise + "')") === true);
+    ok('lifts-3: a day of the permanent split can still be read by its key', q(names('D5')) === q([N.bench, N.row]));
+    F.seed({coachDayPlan: {date: F.TODAY, day: 'D2', exercises: [N.legp, N.stack]}});
+    ok('lifts-1: a coach’s plan for today replaces the day’s list, on that day only', q(names('D2')) === q([N.legp, N.stack]) && names('D1').length === 5);
+    ok('lifts-1: and yesterday’s is over', (() => { ev("S.coachDayPlan.date = '" + F.d(-1) + "'"); return names('D2').length === 5; })());
+    F.seed({coachDayPlan: {date: F.TODAY, day: 'D2', exercises: [N.legp, N.stack, N.hang]}, homeToday: {date: F.TODAY}, homeEquipment: {dumbbells: [20, 30, 40], kettlebells: [35], hasBarbellRackBench: true}});
+    ev("S.split.D2.exercises[1].homeSkip = true; S.split.D2.exercises[2].homeSub = {name: 'Dumbbell Zz Curl', equip: 'db'};");
+    ok('lifts-2: a home day swaps and skips on whatever list the day has, the coach’s included', q(names('D2')) === q(['Dumbbell Zz Curl', N.hang]), q(names('D2')));
+
+    // ================= HOW MANY SETS =================
+    F.seed(); F.day('D1'); F.sw('000');
+    const n = (nm, o) => F.build(nm, o).n;
+    ok('sets-1: the slot’s own count, 2 to 5, over the engine’s three', n(N.curl, {sets: 4}) === 4 && n(N.curl, {}) === 3 && n(N.curl, {sets: 6}) === 3 && n(N.curl, {sets: 1}) === 3);
+    ok('sets-2: an easy or a recover day takes one off an accessory, never below two', n(N.curl, {sets: 4, call: 'easy'}) === 3 && n(N.curl, {sets: 4, call: 'recover'}) === 3 && n(N.curl, {sets: 2, call: 'recover'}) === 2);
+    ok('sets-3: a compound keeps its sets on an easy day and gives one on a recover day', n(N.press, {sets: 4, call: 'easy'}) === 4 && n(N.press, {sets: 4, call: 'recover'}) === 3 && n(N.press, {sets: 2, call: 'recover'}) === 2);
+    ok('sets-4: a deload is two sets whatever the slot says', (() => { set(dl); const r = n(N.curl, {sets: 5}); set({deload: null}); return r === 2; })());
+    ok('sets-5: a today-only count goes over all of it, down to one', (() => { set(adj(N.curl, {sets: 5})); const a = n(N.curl, {sets: 4, call: 'recover'}); set(Object.assign({}, dl, adj(N.curl, {sets: 1}))); const c = n(N.curl, {sets: 4}); F.seed(); return a === 5 && c === 1; })());
+    F.day('D5');
+    ok('sets-6: a two-set strength slot has no back-off set to promise; three sets have', F.build(N.bench, {sets: 2}).back === null && F.build(N.bench, {sets: 3}).back === 155, q([F.build(N.bench, {sets: 2}).back, F.build(N.bench, {sets: 3}).back]));
+
+    // On LIVE. The day's call is handed in, and no lift is on the plateau watch.
+    ev("window.__v7g = {dc: dayCall, pw: plateauWatch, ps: _slotDayForce}; plateauWatch = function(){ return []; };");
+    const start = (dk, c, strain) => { F.day(dk); ev("dayCall = function(){ return {call: '" + c + "', score: 0, conf: 'high', why: [], whoop: true, checkIn: true" + (strain ? ", strain: {score: 20, tier: '" + strain + "', readAt: 1}" : '') + "}; }; _startLiveNow('" + dk + "');"); };
+    const shape = () => J('live.exercises.map(function(e){ return [e.name, e.planned]; })');
+    F.seed(); F.sw('000'); start('D1', 'recover');
+    ok('sets-7: LIVE starts with the call’s cut already taken', q(shape()) === q([[N.bench, 2], [N.press, 2], [N.dip, 2], [N.raise, 2], [N.curl, 3]]), q(shape()));
+    ev('liveFit(20);');
+    ok('sets-7: and a short-on-time fit cuts from what the call left: accessory sets, then accessories, from the end', J('live.quick[0].prev')[N.curl] === undefined && J('live.quick[0].dropped').map(x => x.ex.name).join() === [N.raise, N.curl].join() && q(shape()) === q([[N.bench, 2], [N.press, 2], [N.dip, 2]]), q([J('live.quick[0]').prev, shape()]));
+    F.seed(); F.sw('000'); ev("S.split.D1.exercises.splice(2, 1); S.split.D1.exercises.push('Cable Zz Pushdown');"); start('D1', 'recover'); ev('liveFit(20);');
+    ok('sets-7: what is left out goes from the end of the list, down to three lifts', q(shape().map(x => x[0])) === q([N.bench, N.press, N.raise]), q(shape()));
+    F.seed(); F.sw('000'); ev('S.split.D1.exercises[3].sets = 5; S.split.D1.exercises[4].sets = 5;'); start('D1', 'normal'); ev('liveFit(45);');
+    const fitted = shape();
+    ok('sets-7: on an ordinary day the accessories give up sets before any compound does', fitted.length === 5 && fitted.slice(0, 3).every(x => x[1] === 3) && fitted.slice(3).every(x => x[1] < 4), q(fitted));
+    ev('liveRecoverRest();');
+    ok('sets-8: switching the rest of the session to recover gives a fitted lift none of its sets back', shape().length === 5 && shape().slice(3).every((x, i) => x[1] === fitted[i + 3][1]) && shape().slice(0, 3).every(x => x[1] === 2), q([fitted, shape()]));
+    F.seed(); F.sw('000'); start('D1', 'normal'); ev('liveShortOnTime(); liveRecoverRest();');
+    ok('sets-8: nor one he took a set off by hand: curl goes 4, 3, then 2', q(shape().map(x => x[1])) === '[2,2,2,2,2]', q(shape()));
+    F.seed(); F.sw('000'); start('D1', 'recover');
+    ok('load-0: a 1RM test he has opened runs its own ramp to his number, whatever the day asked for', (() => {
+      const a = ev('liveExHTML(live.exercises[0], 0)'); ev('Object.assign(live.exercises[0], {_1rm: true, _1rmTarget: 215, _1rmRamp: oneRMRamp(215)})');
+      const c = ev('liveExHTML(live.exercises[0], 0)'); return a.indexOf('215') < 0 && c.indexOf('215') >= 0 && c.indexOf('lv4-big') < 0 && a.indexOf('lv4-big') >= 0; })());
+    F.seed(); F.sw('000'); start('D1', 'recover', 'allout');
+    ok('sets-9: an all-out day leaves out the last accessory he has not started, never a compound', (J('live.callDrop') || {}).name === N.curl && shape().length === 4, q(shape()));
+    ok('sets-9: even when a compound is the last on the list', (() => { F.seed(); ev('S.split.D1.exercises.push(S.split.D1.exercises.splice(1, 1)[0])'); start('D1', 'recover', 'allout'); return (J('live.callDrop') || {}).name === N.curl && shape().map(x => x[0]).indexOf(N.press) === 3; })());
+    ok('lifts-7: a session that is running keeps its own list and its own day, whatever the split and the schedule say next', (() => { ev("S.split.D1.exercises = []; S.overrideDay = {date: todayKey(), day: 'D2'}; _slotDayForce = undefined;"); return shape().length === 4 && ev('histSlotDay()') === 'D1'; })());
+    ev("dayCall = window.__v7g.dc; plateauWatch = window.__v7g.pw; delete window.__v7g;");
+  } catch (e) {
+    ok('V7 stage 1A section', false, e.stack);
+  } finally {
+    ev("if(window.__v7g){ dayCall = window.__v7g.dc; plateauWatch = window.__v7g.pw; delete window.__v7g; }");
+    V7FX.close();
+  }
+  ok('fixture: it leaves the state, the clock and LIVE as it found them', ev('JSON.stringify(S)') === _fxBefore && ev("typeof window.__v7fx") === 'undefined' && ev("todayKey()") !== '' && ev('_slotDayForce') === undefined);
 
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
