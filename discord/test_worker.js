@@ -99,6 +99,7 @@ function makeEnv(extra) {
     GIST_ID: 'g1', GIST_TOKEN: 'tok', DISCORD_APP_ID: 'app1', DISCORD_PUBLIC_KEY: pubHex, DISCORD_OWNER_ID: OWNER,
     WEBHOOK_PRS: 'https://discord.com/api/webhooks/10/prs', WEBHOOK_ALERTS: 'https://discord.com/api/webhooks/20/alerts', WEBHOOK_BRIEF: 'https://discord.com/api/webhooks/30/brief',
     WEBHOOK_LETTER: 'https://discord.com/api/webhooks/40/letter',
+    WEBHOOK_HEALTH: 'https://discord.com/api/webhooks/50/health', WEBHOOK_ACTIVITY: 'https://discord.com/api/webhooks/60/activity', WEBHOOK_DIRECTORY: 'https://discord.com/api/webhooks/70/directory',
     ALERTS: { _m: kv, async get(k, t) { const v = kv.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, async put(k, v) { kv.set(k, v); } },
   }, extra || {});
 }
@@ -173,7 +174,7 @@ console.log('=== SIGNATURE AND OWNER GATE ===');
 /* ---------- read-only by construction ---------- */
 console.log('=== READ ONLY ===');
 {
-  const srcText = ['app.js', 'core.js', 'chart.js', 'worker.js', 'verify.js'].map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
+  const srcText = ['app.js', 'core.js', 'kinds.js', 'chart.js', 'worker.js', 'verify.js'].map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   // Every GitHub call must be an explicit GET.
   const ghCalls = srcText.match(/deps\.fetch\([^;]*github[^;]*;|deps\.fetch\(f\.raw_url[^;]*;/g) || [];
   ok('GitHub calls exist and are all explicit GETs', ghCalls.length >= 2 && ghCalls.every((c) => /method: 'GET'/.test(c)), ghCalls.join(' | '));
@@ -525,6 +526,278 @@ console.log('=== ALERTS ===');
   const env3 = makeEnv(); const d5 = makeDeps(DATA, VIEW);
   await app.runAlerts(env3, d5); await app.runAlerts(env3, d5);
   ok('alerts: every run re-reads the gist', d5.calls.filter((c) => c.url.includes('api.github.com/gists')).length === 2);
+}
+
+/* ---------- V7: the ops channels ---------- */
+console.log('=== OPS ALERTS ===');
+{
+  const H = 3600000;
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const seenOf = (env) => JSON.parse(env.ALERTS._m.get('alerts:seen:v1'));
+  // A deployment that has been running since before V7: the old watermark keys and none of the new ones.
+  const oldMark = () => JSON.stringify(Object.assign({ init: true }, core.alertKeys(DATA)));
+  const running = (extra) => { const e = makeEnv(extra); e.ALERTS._m.set('alerts:seen:v1', oldMark()); return e; };
+  let puts;
+  const counting = (env) => { puts = 0; const real = env.ALERTS.put; env.ALERTS.put = async (k, v) => { puts++; return real.call(env.ALERTS, k, v); }; };
+  const go = async (env, view, at) => {
+    const d = makeDeps(DATA, view);
+    if (at) d.now = () => at;
+    app._resetCache();                         // these runs move the clock both ways; a real cron never does
+    await app.runAlerts(env, d);
+    const posts = discordCalls(d);
+    const hook = (n) => posts.filter((c) => c.url.includes('/webhooks/' + n + '/'));
+    const text = (n) => hook(n).map((c) => JSON.stringify(payloadOf(c))).join('');
+    const embeds = (n) => hook(n).flatMap((c) => payloadOf(c).embeds);
+    return { d, posts, text, embeds };
+  };
+
+  const ev = (kind, subject, since, extra) => Object.assign({ kind, subject, key: kind + ':' + subject, since }, extra || {});
+  const DIR = { build: '2026-09-13-v9z',
+    agents: [{ id: 'zulu', name: 'ZULU', role: 'Lead: oversight and synthesis' }, { id: 'charlie', name: 'CHARLIE', role: 'Consistency, recovery, schedule and logistics' }],
+    analysts: [{ name: 'HOTEL', lead: 'charlie', job: 'Consistency' }],
+    switches: [{ key: 'standards', label: 'Standards', paid: false, on: true }, { key: 'engine2', label: 'Engine: learns @everyone', paid: false, on: false },
+      { key: 'holds', label: 'Holds', paid: false, on: true }] };
+  // The app's four sections, switched on and quiet.
+  const QUIET = Object.assign(clone(VIEW), { health: { backup: { state: 'ok' }, clock: { state: 'ok' }, spend: { month: '2026-09', usd: 4.1, cap: 20 } },
+    activity: { runs: [{ id: 'nrun1', day: '2026-09-09', by: 'server', agents: [{ id: 'delta', reported: true, requests: 1 }] }] },
+    events: [ev('agent-missing', 'echo', '2026-09-09')], directory: DIR });
+  const withEvents = (events, more) => Object.assign(clone(QUIET), { events }, more || {});
+
+  /* ---- the silent first run of every new kind ---- */
+  {
+    const env = running();
+    const first = await go(env, QUIET);
+    ok('ops: a running deployment posts nothing the first time the sections appear', first.posts.length === 0, first.posts.map((c) => c.url).join());
+    const s = seenOf(env);
+    ok('ops: ...and records each new kind, so the next change does post', s.ops['agent-missing:echo'] === '2026-09-09' && s.activity[0] === 'nrun1' &&
+      s.directory.build === '2026-09-13-v9z' && s.red && s.fired && s.stale === 0, JSON.stringify(s));
+    counting(env);
+    const again = await go(env, QUIET);
+    ok('ops: a quiet run posts nothing and writes nothing', again.posts.length === 0 && puts === 0, puts);
+
+    const fresh = makeEnv();
+    const init = await go(fresh, withEvents([ev('backup-failing', 'phone', '2026-09-08')]));
+    ok('ops: the very first run of all adopts the ops keys silently too', init.posts.length === 0 && seenOf(fresh).ops['backup-failing:phone'] === '2026-09-08');
+  }
+
+  /* ---- no section, no record ---- */
+  {
+    const env = running();
+    await go(env, VIEW);
+    const s = seenOf(env);
+    ok('ops: a build with no sections stores nothing for them (so their first appearance is silent)', !('ops' in s) && !('red' in s) && !('activity' in s) && !('directory' in s), JSON.stringify(s));
+    counting(env);
+    await go(env, VIEW);
+    ok('ops: ...and does not rewrite the watermark every five minutes', puts === 0, puts);
+    const later = await go(env, withEvents([ev('backup-failing', 'phone', '2026-09-08'), ev('standard-red', 'bulk', '2026-09-08'), ev('watch-fired', 'w0abc', '2026-09-08')]));
+    ok('ops: sections that appear later are adopted, not dumped', later.posts.length === 0, later.posts.map((c) => c.url).join());
+    const nullSec = await go(env, withEvents(null, { events: null, activity: null, directory: null, health: null }));
+    ok('ops: a section switched off leaves the record as it was', nullSec.posts.length === 0 && seenOf(env).ops['backup-failing:phone'] === '2026-09-08' && seenOf(env).activity[0] === 'nrun1', JSON.stringify(seenOf(env)));
+  }
+
+  /* ---- health events, and what counts as new ---- */
+  {
+    const env = running();
+    await go(env, withEvents([]));                       // an empty list is a section: adopted
+    const one = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-10', { note: 'SHOULD NOT SHOW', lift: 'Bench' }), ev('model-call', 'night', '2026-09-10', { status: 529 })]));
+    const t = one.text('50');
+    ok('ops: the first event after an empty list posts, to #system-health only', one.posts.length === 1 && one.embeds('50').length === 2, one.posts.map((c) => c.url).join());
+    ok('ops: each says what happened, why it matters and the next step', /ECHO did not report/.test(t) && /not an all-clear/.test(t) && /→ Run the cycle again/.test(t) &&
+      /nightly check call failed on 2026-09-10 \(HTTP 529\)/.test(t), t);
+    ok('ops: nothing from the event is shown but its checked codes', !/SHOULD NOT SHOW|Bench/.test(t), t);
+    ok('ops: the health line is under the post', /Backup: ok · Server clock: ok · \$4\.10 of \$20 this month/.test(one.embeds('50')[1].footer.text), JSON.stringify(one.embeds('50')[1].footer));
+    ok('ops: mentions are off and the post waits', one.posts.every((c) => c.url.endsWith('?wait=true') && payloadOf(c).allowed_mentions.parse.length === 0));
+
+    const same = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-10')]));
+    ok('ops: a condition still true is not posted again', same.posts.length === 0, same.text('50'));
+    const older = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-09')]));
+    ok('ops: another device dating it earlier does not repost it', older.posts.length === 0, older.text('50'));
+    await go(env, withEvents([]));
+    const back = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-10')]));
+    ok('ops: dropping out of one snapshot and back the same day does not repost', back.posts.length === 0);
+    const next = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-11')]));
+    ok('ops: a later incident of the same key posts again', /ECHO did not report/.test(next.text('50')));
+
+    const junk = await go(env, withEvents([ev('stale', 'push', '2026-09-11'), ev('made-up', 'x', '2026-09-11'), ev('agent-missing', 'bench-185', '2026-09-11'), ev('__proto__', 'x', '2026-09-11'),
+      ev('toString', 'x', '2026-09-11'), null, 'text', ev('spend-80', '185', '2026-09-11'), ev('runner-error', 'agents', 'bench 185'), ev('clock-missed', 'server')]));
+    ok('ops: an unknown kind, a subject that kind does not take, a missing or junk day, and a view claiming "stale" are all ignored', junk.posts.length === 0, junk.text('50'));
+
+    const all = await go(env, withEvents([ev('backup-failing', 'computer', '2026-09-11', { count: 3 }), ev('backup-recovered', 'phone', '2026-09-11', { count: 1 }), ev('clock-missed', 'server', '2026-09-11'),
+      ev('runner-error', 'agents', '2026-09-11'), ev('spend-80', '2026-09', '2026-09-11'), ev('spend-cap', '2026-09', '2026-09-11'), ev('fix-refused', 'night', '2026-09-11', { count: 2 })]));
+    const at = all.text('50');
+    ok('ops: every health kind posts to #system-health and nowhere else', all.embeds('50').length === 7 && all.posts.every((c) => c.url.includes('/webhooks/50/')), all.embeds('50').length);
+    ok('ops: ...with its counts and subject', /computer could not back up its data \(3 tries since 2026-09-11\)/.test(at) && /phone is backing up again after 1 failed try/.test(at) &&
+      /refused 2 proposed changes/.test(at) && /2026-09 has passed 80%/.test(at), at);
+    ok('ops: severity is an icon as well as a colour', all.embeds('50')[0].title.startsWith('🚨 ') && all.embeds('50')[0].color === core.COLORS.red && all.embeds('50')[4].title.startsWith('⚠️ '));
+  }
+
+  /* ---- a Standard turning red and a watch firing go to #alerts ---- */
+  {
+    const env = running();
+    await go(env, withEvents([]));
+    const r = await go(env, withEvents([ev('standard-red', 'bulk', '2026-09-10'), ev('watch-fired', 'w1abc', '2026-09-09')]));
+    const t = r.text('20');
+    ok('ops: both go to #alerts and not to #system-health', r.posts.length === 1 && r.posts[0].url.includes('/webhooks/20/') && r.embeds('20').length === 2, r.posts.map((c) => c.url).join());
+    ok('ops: the Standard carries the app\'s reason and what clears it, mentions defused', /Bulk pace is off standard/.test(t) && /Two losing weeks/.test(t) && /Clears when: Two weeks/.test(t) && !/@everyone/.test(t), t);
+    ok('ops: the watch carries the app\'s text for the fired one only', /Bench top set below 185 lb — Fired Sep 9/.test(t) && !/Bodyweight below 160/.test(t), t);
+    const bare = await go(env, withEvents([ev('standard-red', 'show', '2026-09-10'), ev('watch-fired', 'w2abc', '2026-09-10')], { standards: null, desk: null }));
+    ok('ops: with those sections off the posts still say what happened', /Showing up standard is off/.test(bare.text('20')) && /A watch you set crossed its line/.test(bare.text('20')), bare.text('20'));
+
+    // A proposal posting while the events section is off must not wipe the ops record.
+    const data2 = clone(DATA); data2.agents.proposals.unshift({ id: 'p9', agent: 'delta', title: 'New one', status: 'pending' });
+    const d = makeDeps(data2, withEvents(null));
+    await app.runAlerts(env, d);
+    ok('ops: a post on the same channel keeps the record of an absent section', discordCalls(d).length === 1 && seenOf(env).red['standard-red:bulk'] === '2026-09-10', JSON.stringify(seenOf(env)));
+  }
+
+  /* ---- unset and failing webhooks ---- */
+  {
+    const env = running({ WEBHOOK_HEALTH: '' });
+    await go(env, withEvents([]));
+    const off = await go(env, withEvents([ev('runner-error', 'agents', '2026-09-10')]));
+    ok('ops: an unset webhook posts nothing', off.posts.length === 0);
+    env.WEBHOOK_HEALTH = 'https://discord.com/api/webhooks/50/health';
+    const on = await go(env, withEvents([ev('runner-error', 'agents', '2026-09-10')]));
+    ok('ops: ...and its items are marked seen, so adding it later posts no backlog', on.posts.length === 0, on.text('50'));
+
+    const env2 = running();
+    await go(env2, withEvents([]));
+    const bad = makeDeps(DATA, withEvents([ev('runner-error', 'agents', '2026-09-10'), ev('standard-red', 'lifts', '2026-09-10')]), { discordFail: '/webhooks/50/' });
+    let threw = false;
+    await app.runAlerts(env2, bad).catch(() => { threw = true; });
+    const retry = await go(env2, withEvents([ev('runner-error', 'agents', '2026-09-10'), ev('standard-red', 'lifts', '2026-09-10')]));
+    ok('ops: a failed health post surfaces and retries', threw && /Server run failed/.test(retry.text('50')), retry.text('50'));
+    ok('ops: ...without re-posting #alerts', retry.posts.every((c) => c.url.includes('/webhooks/50/')), retry.posts.map((c) => c.url).join());
+  }
+
+  /* ---- nothing backed up for 36 hours ---- */
+  {
+    const T = Date.parse('2026-09-10T12:00:00Z');
+    const at = (generatedAt, writer) => Object.assign(clone(VIEW), { generatedAt }, writer ? { health: { writer } } : {});
+    const env = running();
+    await go(env, at(T), T + H);
+    const early = await go(env, at(T), T + 35 * H);
+    ok('stale: 35 hours is not 36', early.posts.length === 0);
+    const late = await go(env, at(T), T + 37 * H);
+    ok('stale: over 36 hours with no push posts to #system-health', /Nothing backed up for 36 hours/.test(late.text('50')) && late.text('50').includes('<t:' + T / 1000 + ':f>'), late.text('50'));
+    const still = await go(env, at(T), T + 60 * H);
+    ok('stale: once per quiet stretch', still.posts.length === 0);
+    await go(env, at(T + 61 * H), T + 62 * H);
+    const second = await go(env, at(T + 61 * H), T + 98 * H);
+    ok('stale: a later quiet stretch posts again', /36 hours/.test(second.text('50')));
+
+    const env2 = running();
+    const first = await go(env2, at(T), T + 50 * H);
+    const then = await go(env2, at(T), T + 51 * H);
+    ok('stale: already quiet at deploy time is adopted silently', first.posts.length === 0 && then.posts.length === 0, then.text('50'));
+
+    // The server pushes too: once the snapshot says who wrote it, a runner view does not count as the phone backing up.
+    const env3 = running();
+    await go(env3, at(T, 'device'), T + H);
+    counting(env3);
+    await go(env3, at(T + 600000, 'device'), T + H);
+    ok('stale: the device time is not written for every push', puts === 0, puts);
+    await go(env3, at(T + 2 * H, 'device'), T + 3 * H);
+    ok('stale: ...but is kept to the hour', puts === 1 && seenOf(env3).devAt === T + 2 * H, puts + ' ' + seenOf(env3).devAt);
+    const masked = await go(env3, at(T + 30 * H, 'server'), T + 39 * H);
+    ok('stale: a server push does not hide a quiet phone', /36 hours/.test(masked.text('50')) && masked.text('50').includes('<t:' + (T + 2 * H) / 1000 + ':f>'), masked.text('50'));
+    const again = await go(env3, at(T + 54 * H, 'server'), T + 60 * H);
+    ok('stale: ...and is not reposted by the next server push', again.posts.length === 0);
+
+    const env4 = running();
+    await go(env4, at(T, 'device'), T + H);
+    await go(env4, at(T + 1800000, 'device'), T + H);                        // inside the hour: not stored
+    const p1 = await go(env4, at(T + 1800000, 'device'), T + 37 * H);
+    const p2 = await go(env4, at(T + 30 * H, 'server'), T + 38 * H);
+    ok('stale: the rounded stored time never reads as a new stretch', /36 hours/.test(p1.text('50')) && p2.posts.length === 0, p2.text('50'));
+
+    const env5 = running();
+    await go(env5, at(T, 'server'), T + H);
+    const only = await go(env5, at(T + 30 * H, 'server'), T + 40 * H);
+    ok('stale: with no device view ever seen, any push counts', only.posts.length === 0, only.text('50'));
+    const quiet = await go(env5, at(T + 30 * H, 'server'), T + 70 * H);
+    ok('stale: ...and a quiet stretch after one is still said', /36 hours/.test(quiet.text('50')), quiet.text('50'));
+
+    // Another health post while still quiet must not make the stale notice new again.
+    const env6 = running();
+    const still6 = (events) => Object.assign(at(T), { events });
+    await go(env6, still6([]), T + H);
+    await go(env6, still6([]), T + 37 * H);
+    await go(env6, still6([ev('runner-error', 'agents', '2026-09-10')]), T + 38 * H);
+    const rep = await go(env6, still6([ev('runner-error', 'agents', '2026-09-10')]), T + 39 * H);
+    ok('stale: another health post does not bring the notice back', rep.posts.length === 0 && seenOf(env6).stale === T, rep.text('50') + ' ' + seenOf(env6).stale);
+  }
+
+  /* ---- the activity digest ---- */
+  {
+    const env = running();
+    await go(env, QUIET);
+    const run2 = { id: 'nrun2', day: '2026-09-11', by: 'server', waiting: 2, agents: [
+      { id: 'charlie', reported: true, requests: 1, refused: 0, notes: 1 }, { id: 'delta', reported: true, requests: 0, refused: 2 },
+      { id: 'echo', reported: false }, { id: 'mallory', reported: true }] };
+    const run3 = { id: 'nrun3', day: '2026-09-13', by: 'device', agents: [{ id: 'zulu', reported: true }] };
+    const one = await go(env, withEvents([], { activity: { runs: [run2, QUIET.activity.runs[0]] } }));
+    const e = one.embeds('60')[0] || {};
+    ok('digest: a new check posts once, to #agent-activity', one.posts.length === 1 && one.embeds('60').length === 1 && e.title === '🤖 Check finished · 2026-09-11 · on the server', one.posts.map((c) => c.url).join() + ' ' + e.title);
+    ok('digest: each agent with its counts, a missing one said, an unknown one left out', /\*\*CHARLIE\*\* reported · 1 request · 1 Desk note/.test(e.description) && /\*\*DELTA\*\* reported · 2 refused/.test(e.description) &&
+      /\*\*ECHO\*\* did not report/.test(e.description) && !/mallory/i.test(e.description) && e.color === core.COLORS.amber && e.footer.text === '2 requests waiting on you', e.description);
+    const flap = await go(env, withEvents([], { activity: { runs: [QUIET.activity.runs[0]] } }));
+    const flap2 = await go(env, withEvents([], { activity: { runs: [run2] } }));
+    ok('digest: a check already posted is not posted again, whichever device wrote the view', flap.posts.length === 0 && flap2.posts.length === 0);
+    const two = await go(env, withEvents([], { activity: { runs: [{ ...run3, id: 'nrun4', day: '2026-09-15' }, run3, run2] } }));
+    ok('digest: two missed checks post oldest first', two.embeds('60').length === 2 && /2026-09-13 · on a device/.test(two.embeds('60')[0].title) && /2026-09-15/.test(two.embeds('60')[1].title), two.embeds('60').map((x) => x.title).join());
+  }
+
+  /* ---- the directory ---- */
+  {
+    const env = running();
+    await go(env, QUIET);
+    const dir = (build, on) => ({ ...DIR, build, switches: DIR.switches.map((s) => ({ ...s, on: on.includes(s.key) })) });
+    const flip = await go(env, withEvents([], { directory: dir('2026-09-13-v9z', ['standards', 'engine2']) }));
+    const e = flip.embeds('70')[0] || {};
+    ok('directory: a switch change posts to #system-directory', flip.posts.length === 1 && e.title === '🗂 System directory · build 2026-09-13-v9z', flip.posts.map((c) => c.url).join());
+    ok('directory: ...says what went on and off, mentions defused', /Turned on: Engine: learns @​everyone\./.test(e.description) && /Turned off: Holds\./.test(e.description) && !/New build/.test(e.description), e.description);
+    const names = (e.fields || []).map((f) => f.name);
+    ok('directory: ...and carries the roster and what is on', names.join() === 'Coaches,Analysts,On now (2 of 3)' && /\*\*HOTEL\*\* Consistency \(CHARLIE\)/.test(e.fields[1].value), names.join());
+    const same = await go(env, withEvents([], { directory: dir('2026-09-13-v9z', ['engine2', 'standards']) }));
+    ok('directory: the same build and switches post nothing', same.posts.length === 0);
+    const older = await go(env, withEvents([], { directory: dir('2026-09-12-v9a', ['standards']) }));
+    ok('directory: a device still on an older build is ignored', older.posts.length === 0 && seenOf(env).directory.build === '2026-09-13-v9z', older.text('70'));
+    const newer = await go(env, withEvents([], { directory: dir('2026-09-13-v10a', ['standards', 'engine2']) }));
+    ok('directory: a new build posts (v10 is newer than v9)', /New build \(was 2026-09-13-v9z\)/.test(newer.text('70')) && !/Turned/.test(newer.text('70')), newer.text('70'));
+    const junk = await go(env, withEvents([], { directory: { ...DIR, build: 'latest' } }));
+    ok('directory: a build marker that does not parse is ignored', junk.posts.length === 0 && seenOf(env).directory.build === '2026-09-13-v10a');
+
+    const env2 = running();
+    await go(env2, withEvents([], { directory: { ...DIR, build: 'latest' } }));
+    const real = await go(env2, withEvents([]));
+    ok('directory: ...and is never the thing a real build is compared with', real.posts.length === 0, real.text('70'));
+  }
+
+  /* ---- caps ---- */
+  {
+    const env = running();
+    await go(env, withEvents([], { activity: { runs: [] } }));
+    const many = Array.from({ length: 24 }, (_, i) => ev('watch-fired', 'wat' + (100 + i), '2026-09-10'));
+    const run = (i) => ({ id: 'cap' + i, day: '2026-09-1' + i, by: 'server', agents: [] });
+    const r = await go(env, withEvents(many, { activity: { runs: [run(4), run(3), run(2), run(1)] } }));
+    ok('caps: at most 20 events are read from one snapshot', Object.keys(seenOf(env).fired).length === 20 && /20 watches fired/.test(r.text('20')), Object.keys(seenOf(env).fired).length);
+    ok('caps: at most 3 checks from one snapshot', r.embeds('60').length === 3 && !/2026-09-11/.test(r.text('60')), r.embeds('60').length);
+    for (let n = 0; n < 6; n++) await go(env, withEvents(Array.from({ length: 20 }, (_, i) => ev('watch-fired', 'more' + n + 'x' + (100 + i), '2026-09-10')), { activity: { runs: [run(n + '5'), run(n + '6'), run(n + '7')] } }));
+    const s = seenOf(env);
+    ok('caps: the record stays bounded, keeping the newest', Object.keys(s.fired).length === 80 && s.fired['watch-fired:more5x100'] && !s.fired['watch-fired:wat100'] && s.activity.length === 10 && s.activity[0] === 'cap55', Object.keys(s.fired).length + ' ' + s.activity.join());
+  }
+
+  ok('cmpBuild: date first, then number, then letters', core.cmpBuild('2026-12-22-v7h', '2026-12-22-v7g') > 0 && core.cmpBuild('2026-12-23-v1a', '2026-12-22-v9z') > 0 &&
+    core.cmpBuild('2026-12-22-v7aa', '2026-12-22-v7z') > 0 && core.cmpBuild('2026-12-22-v7g', '2026-12-22-v7g') === 0);
+
+  // Every ops path, and still nothing but GETs leaves except to Discord.
+  {
+    const env = running();
+    await go(env, withEvents([]));
+    const r = await go(env, withEvents([ev('runner-error', 'agents', '2026-09-10')], { activity: { runs: [{ id: 'nz', agents: [] }] } }), Date.parse('2026-09-20T00:00:00Z'));
+    ok('ops: the ops run writes only to discord.com', r.posts.length >= 2 && r.d.calls.every((c) => c.method === 'GET' || c.url.startsWith('https://discord.com/')));
+  }
 }
 
 /* ---------- truncated gist files ---------- */

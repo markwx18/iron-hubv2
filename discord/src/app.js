@@ -177,15 +177,20 @@ function followup(ix, env, deps, payload) {
 const SEEN_KEY = 'alerts:seen:v1';
 // One webhook per channel. Each webhook URL is bound to exactly one Discord channel, so this
 // map IS the routing. The release note channel is not here; it is posted by GitHub Actions.
-export const CHANNEL_ENV = { prs: 'WEBHOOK_PRS', alerts: 'WEBHOOK_ALERTS', brief: 'WEBHOOK_BRIEF', letter: 'WEBHOOK_LETTER' };
+export const CHANNEL_ENV = { prs: 'WEBHOOK_PRS', alerts: 'WEBHOOK_ALERTS', brief: 'WEBHOOK_BRIEF', letter: 'WEBHOOK_LETTER',
+  health: 'WEBHOOK_HEALTH', activity: 'WEBHOOK_ACTIVITY', directory: 'WEBHOOK_DIRECTORY' };
 export async function runAlerts(env, deps) {
   const g = await loadGist(env, deps, 0); // always fresh: a cached copy could delay an alert by a whole cycle
   const prev = await env.ALERTS.get(SEEN_KEY, 'json');
-  const { init, cur, channels } = core.diffAlerts(g.data, prev);
+  const { init, cur, channels, keep } = core.diffAlerts(g.data, prev, g.view, deps.now());
   const next = Object.assign({ init: true }, prev || {});
   let changed = init, posted = 0;
   const failed = [], disabled = [];
-  if (init) Object.assign(next, cur);
+  // Bookkeeping that is not a post (the newest device-written snapshot, for the 36-hour check).
+  if (Object.keys(keep).length) { Object.assign(next, keep); changed = true; }
+  // A key with no section in the snapshot is undefined: it is left as it was, never stored as empty.
+  const adopt = (k) => { if (cur[k] !== undefined) next[k] = cur[k]; };
+  if (init) Object.keys(cur).forEach(adopt);
   else {
     /* A key this deployment has never tracked belongs to a channel added after the first run.
        Adopt it without posting: the `init` flood guard is already true by then, so otherwise the
@@ -208,7 +213,7 @@ export async function runAlerts(env, deps) {
         else disabled.push(ch);
         // Only now does this channel's slice of the watermark advance. A channel whose post
         // failed keeps its old keys and retries next tick, without re-posting anyone else's.
-        core.ALERT_CHANNELS[ch].keys.forEach((k) => { next[k] = cur[k]; });
+        core.ALERT_CHANNELS[ch].keys.forEach(adopt);
         changed = true;
       } catch (e) {
         failed.push(ch + ': ' + e.message);

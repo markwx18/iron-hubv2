@@ -87,3 +87,32 @@ jobs:
           IRONHUB_GIST_TOKEN: ${{ secrets.IRONHUB_GIST_TOKEN }}
           IRONHUB_STATE_GIST_ID: ${{ secrets.IRONHUB_STATE_GIST_ID }}
         run: node scripts/agents/run.js
+
+  # V7: the Trello development queue (docs/V7_OPS_SPEC.md). One-way: it reads the `events` section of the Discord view
+  # and the agents job's result, and writes Trello cards plus ops_cards.json in the state gist. It calls no model and
+  # never writes ironhub_data.json. With the TRELLO_ secrets unset it says so and exits 0.
+  ops:
+    needs: agents
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The app reads a failed run of this workflow as "the server run failed". A Trello problem is not that.
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: File ops cards
+        env:
+          TZ: America/New_York
+          AGENTS_RESULT: ${{ needs.agents.result }}
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          TRELLO_BOARD_ID: ${{ secrets.TRELLO_BOARD_ID }}
+          IRONHUB_GIST_ID: ${{ secrets.IRONHUB_GIST_ID }}
+          IRONHUB_GIST_TOKEN: ${{ secrets.IRONHUB_GIST_TOKEN }}
+          IRONHUB_STATE_GIST_ID: ${{ secrets.IRONHUB_STATE_GIST_ID }}
+        run: node scripts/ops/trello-sync.js
