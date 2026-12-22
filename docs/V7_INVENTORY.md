@@ -214,8 +214,8 @@ What any LIVE change must keep: `LIVE_KEEP_INPUTS` 13691 (dockW, dockR, esW, esR
 
 | Piece | State | Label |
 |---|---|---|
-| Discord Worker (`discord/`) | Slash commands read the gist's `ironhub_data.json` and `discord_view.json`. A `*/5` cron (`runAlerts()`, `diffAlerts()`) posts new PRs, flags and requests, the brief and the letter to `WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`, `WEBHOOK_LETTER`, deduped in KV. It never writes to GitHub or app state. A Standard turning red and a watch firing were left unbuilt | VERIFIED EXISTING; **deployed state UNKNOWN** |
-| `discord-release.yml` | On a push to `main` that changes the build marker, posts one embed to `DISCORD_RELEASES_WEBHOOK_URL` if that secret is set | VERIFIED EXISTING; secret UNKNOWN |
+| Discord Worker (`discord/`) | Slash commands read the gist's `ironhub_data.json` and `discord_view.json`. A `*/5` cron (`runAlerts()`, `diffAlerts()`) posts new PRs, flags and requests, the brief and the letter to `WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`, `WEBHOOK_LETTER`, deduped in KV. It never writes to GitHub or app state. A Standard turning red and a watch firing were left unbuilt | VERIFIED EXISTING. **Deployed** (his check, 2026-12-22): `/ironhub status` answers and posts arrive in `alerts`, `prs`, `daily-brief`, `weekly-letter`. The stage 11 commands (`standards`, `desk`, `plan`, `away`) do **not** exist for him: the commands were never re-registered, and the deployed Worker may be older than the repo |
+| `discord-release.yml` | On a push to `main` that changes the build marker, posts one embed to `DISCORD_RELEASES_WEBHOOK_URL` if that secret is set | VERIFIED EXISTING; a `releases` channel and webhook exist in his server |
 | `discordView()` 8682 | Builds the view from the app's readers (`dvStandards()` 8632, `dvDesk()` 8639, `dvPlan()` 8668, `dvAway()` 8676), capped by `DISCORD_VIEW_MAX` 8625 | VERIFIED EXISTING |
 | Clock Worker (`clock/`) | One cron every 30 minutes. Dispatches `agents.yml` at 21:00, 21:30, 22:00 and every half hour 06:00 to 10:30 Eastern. One secret, `GH_TOKEN`. Tested as making one request | VERIFIED EXISTING; running state UNKNOWN |
 | `agents.yml`, `scripts/agents/run.js` | Section 5. Commits nothing. The public log gets clipped warnings and a mode line | VERIFIED EXISTING |
@@ -236,6 +236,8 @@ The repo is public, and so is every Actions log. The sync gist is unlisted, not 
 
 ## 11. Suspected defects (none reproduced yet)
 
+**Update, stage 1A (2026-12-22):** the engine and LIVE rows below were reproduced, with six more found, in `docs/V7_DEFECTS.md` (D1 to D10, `node scripts/v7_repro.js`). The order of every rule in section 4 is now `docs/V7_PRECEDENCE.md`. The sync rows are still unreproduced and wait for stage 2C.
+
 Each needs a failing test before it is called a bug. Stage 1A tries the engine and LIVE ones, stage 2C the sync ones. The lines quoted for `delLog()`, `save()`, `removeLiveEx()`, `agFixAllowedFor()` and `deloadCheck()` were re-read on `v7g` on 2026-12-22 and are as described; whether each one causes a wrong result is still unproven.
 
 | Suspected | Where | Why it is suspected |
@@ -252,7 +254,7 @@ Each needs a failing test before it is called a bug. Stage 1A tries the engine a
 ## 12. Still unknown
 
 - Which held and paid switches are on in his state, and what a check night really costs (his state, after his session).
-- Whether the Discord Worker is deployed with the stage 11 commands, and which webhooks are set (his check: does `/ironhub status` answer).
+- ~~Whether the Discord Worker is deployed~~ Answered 2026-12-22, see section 9. His server's channels: `update-log`, `commands`, `alerts`, `prs`, `daily-brief`, `weekly-letter`, `releases`; webhooks on the last five. V7 adds two at go-live (health, activity), and go-live starts with `npx wrangler deploy` then `node register-commands.js`.
 - Whether the clock Worker is running today.
 - How many days a week he weighs in and logs intake, which decides whether a maintenance estimate is worth trusting.
 - Whether Trello's free plan covers the REST calls needed (stage 1D confirms from Trello's own documentation).
