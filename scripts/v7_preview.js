@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* Iron Hub: what the `ruleOrder` rules would prescribe where scripts/engine_replay.js cannot look.
  *
- * The replay rewinds logs only: it skips every deload and home session and clears any reset. So three of the six rules never
- * show in it: a deload reading its own day, a deload at home rounding down, and a home session not using up a reset. This
- * prints those from today's state, the switch off against on, and today's ordinary plan beside them.
+ * The replay rewinds logs only: it skips every deload and home session and clears any reset. So four of the seven rules never
+ * show in it: a deload reading its own day, a deload at home rounding down, a home session not using up a reset, and a drop
+ * mid-session on a home day. This prints those from today's state, the switch off against on, and today's ordinary plan.
  *
  *   node scripts/v7_preview.js --state my_state.json [--html iron_hub.html] [--on ruleOrder]
  *
@@ -40,6 +40,14 @@ const PAGE = "window.__pv = {" +
   "   return ln.names.map(function(nm){ var e = buildOneLiveExercise(nm, ln.homeEquipByName[nm], {call: 'normal', sets: sets[nm]}), d = e._decision || {};" +
   "     return {nm: nm, w: e.targetW === '' || e.targetW == null ? null : +e.targetW, n: e.planned, code: d.code || '', why: e._deloadWhy || d.reason || ''}; });" +
   "  } finally { S = JSON.parse(keep); _slotDayForce = slot; } }," +
+  // A home day with no deload: for each lift done with dumbbells or kettlebells, the plan and what a set that fell short is told.
+  " drops: function(sw, on, dk){ var keep = JSON.stringify(S), slot = _slotDayForce; try{" +
+  "   if(!S.overhaul || typeof S.overhaul !== 'object' || Array.isArray(S.overhaul)) S.overhaul = {}; S.overhaul[sw] = on; S.todayAdjust = null; S.coachDayPlan = null; S.deload = null; _slotDayForce = dk;" +
+  "   S.homeToday = {date: todayKey()}; var ln = liveSessionNames(dk), sets = liveSlotSets(dk);" +
+  "   return ln.names.filter(function(nm){ return (ln.homeEquipByName[nm] || []).length; }).map(function(nm){ var list = ln.homeEquipByName[nm], e = buildOneLiveExercise(nm, list, {call: 'normal', sets: sets[nm]}), ws = list.slice();" +
+  "     if(e.targetW > 0 && ws.indexOf(+e.targetW) < 0) ws.push(+e.targetW); ws.sort(function(a, b){ return a - b; });" +
+  "     return {nm: nm, plan: e.targetW > 0 ? +e.targetW : null, at: ws.map(function(w){ e.sets = [{w: w, r: 1, e: 'fail', ef: 5}]; var a = intraAdvice(e); return {w: w, to: +a.w, tag: a.tag}; })}; });" +
+  "  } finally { S = JSON.parse(keep); _slotDayForce = slot; } }," +
   " left: function(sw, on, nm, o){ var keep = JSON.stringify(S); try{ if(!S.overhaul || typeof S.overhaul !== 'object' || Array.isArray(S.overhaul)) S.overhaul = {}; S.overhaul[sw] = on;" +
   "   var st = invOverrideState(nm, o); return st ? (st.left === null ? 'until ' + o.until : st.left + ' left') : 'over'; } finally { S = JSON.parse(keep); } } };";
 
@@ -65,6 +73,16 @@ setTimeout(function(){
     };
     table('A deload at the gym, each day', 'deload', true);
     table('A deload on a home day', 'home', true);
+    console.log('\nA set that falls short on an ordinary home day: the next weight, changes only');
+    if(ev('deloadActive()') && !ev('!!S.deload')) console.log('  (A planned deload is on today, so these are the deload’s own drops.)');
+    let lifts = 0;
+    JSON.parse(ev('JSON.stringify(__pv.days())')).forEach(function(dk){
+      const get = function(v){ return JSON.parse(ev('JSON.stringify(__pv.drops(' + [q(SW), v, q(dk)].join(',') + '))')); }, a = get(false), b = get(true);
+      a.forEach(function(x, i){ lifts++; const parts = x.at.map(function(p, k2){ const y = b[i].at[k2], up = y.to > p.to; if(up) heavier++;
+          return p.to === y.to && p.tag === y.tag ? '' : 'from ' + p.w + ': ' + p.to + ' -> ' + (y.to === p.w ? 'stay at ' : '') + y.to + (up ? '  HEAVIER' : ''); }).filter(Boolean);
+        console.log('  ' + dk + ' ' + x.nm + ' (planned ' + lb(x.plan) + (b[i].plan === x.plan ? '' : ' -> ' + lb(b[i].plan)) + '): ' + (parts.join('; ') || 'no change')); });
+    });
+    if(!lifts) console.log('  No lift in this split is swapped to dumbbells or kettlebells on a home day.');
     table('Today’s ordinary plan (the rules the replay can see), changes only', 'plan', false);
 
     console.log('\nResets: sessions left');

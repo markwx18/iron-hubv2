@@ -24602,7 +24602,7 @@ setTimeout(async () => {
   }
   ok('stage 2A part three: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2cBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v74") === 'undefined');
   console.log('\n=== V7 STAGE 5: WHICH RULE WINS, HIS SEVEN ANSWERS (2026-12-22) ===');
-  /* Six rules behind `ruleOrder`, free and held. Every rule runs with engine2, strRules and repBand each off and on, and each id
+  /* Seven rules behind `ruleOrder`, free and held. Every rule runs with engine2, strRules and repBand each off and on, and each id
      has a mutant that turns it red. The training history is V7FX, the shared fixture above the suite. */
   const _roBefore = ev('JSON.stringify(S)');
   try {
@@ -24656,7 +24656,7 @@ setTimeout(async () => {
     ok('ro-2: but never one over what he last lifted', (() => { homeDay(15, {homeEquipment: {dumbbells: [20, 30], kettlebells: [18], hasBarbellRackBench: true}}); sw('000', true); const a = at(day(), HP); ev('live = null'); return a.w === 10; })());
     ok('ro-2: a change to its sets for today rebuilds the lift and keeps the rounding', (() => { homeDay(60); sw('000', true); day(); set({todayAdjust: {date: F.TODAY, lifts: {[HP]: {sets: 3}}}}); ev("liveTodayAdjRebuild(['" + HP + "'])"); const a = J("live.exercises.find(function(e){ return e.name === '" + HP + "'; })"); ev('live = null'); return a.targetW === 30 && a.planned === 3; })());
     ok('ro-2: and a set that falls short goes down to the next one he has, not back up to the same', (() => { homeDay(60); sw('000', true); day(); const w0 = ev("(function(){ var e = live.exercises.find(function(x){ return x.name === '" + HP + "'; }); e.sets.push({w: 30, r: 5, e: 'fail', ef: 8}); return intraAdviceCalc(e).w; })()"); ev('live = null'); return w0 === 20; })());
-    ok('ro-2: an ordinary home day still rounds to the nearest', (() => { F.seed(); F.day('D1'); sw('000', true); return F.build(N.press, {call: 'recover'}, [35, 45, 57]).w === 57; })());
+    ok('ro-2: the plan of an ordinary home day still rounds to the nearest', (() => { F.seed(); F.day('D1'); sw('000', true); return F.build(N.press, {call: 'recover'}, [35, 45, 57]).w === 57; })());
 
     // ================= 3. FORM FOCUS: THREE EASY SESSIONS ASK BOTH CHECKS =================
     const RZ = 'Cable Zz Raise', DZ = 'Dumbbell Zz Raise', ez = (w0) => row(w0, [16, 15, 15], E), FF = {formFocus: true};
@@ -24732,6 +24732,34 @@ setTimeout(async () => {
     F.seed(dl); F.day('D1');
     each('ro-7: a deload of a 0.5 lb dip is 0.5, not 5', c => { sw(c, true); const b = F.build(N.dip); sw(c, false); return b.w === 0.5 && b.to === 0.5 && F.build(N.dip).w === 5 ? true : b.w; });
     ok('ro-7: and says it is as light as it goes', (() => { sw('000', true); return /already as light as this lift steps/.test(why(N.dip).recDetail) && /a deload is never heavier/.test(why(N.dip)._decision.reason); })());
+
+    // ================= 7. A DROP AT HOME GOES DOWN (v7m) =================
+    // One home lift mid-session: the sets just logged, his list, what the advice says. Built as LIVE builds it.
+    const hdrop = (list, sets) => { F.seed(Object.assign({}, home, {homeEquipment: {dumbbells: list, kettlebells: [18], hasBarbellRackBench: true}})); ev("S.split.D1.exercises[1].homeSub = {name: '" + HP + "', equip: 'db'}; S.logs.push(" + q(F.log(-2, 'D1', {[HP]: row(30, [10, 10, 9])}, {home: true})) + ")"); F.day('D1');
+      return (c, on) => { sw(c, on); ev("_startLiveNow('D1')"); const r = J("(function(){ var e = live.exercises.find(function(x){ return x.name === '" + HP + "'; }), t = e.targetW; e.sets = " + q(sets) + "; var a = intraAdvice(e); return {w: a.w, tag: a.tag, msg: a.msg, why: a.why, aim: a.aim, lo: e.lo, plan: t, list: e._homeEquipList}; })()"); ev('live = null'); return r; }; };
+    const fell = (w0) => [{w: w0, r: 5, e: 'fail', ef: 8}], hard = (w0) => [{w: w0, r: 8, e: 'grind', ef: 20}, {w: w0, r: 8, e: 'grind', ef: 20}];
+    let hd = hdrop([20, 30], fell(30));
+    each('ro-9: at home a set at 30 that falls short, with 20 and 30 there: 20, and it says to drop', c => { const a = hd(c, true); return a.w === 20 && a.tag === 'Back off' && /drop to 20 lb/.test(a.msg) && /Drop to 20, aim for/.test(a.why) && a.aim === a.lo ? true : a; });
+    each('ro-9: (off, the tie goes back up to 30)', c => { const a = hd(c, false); return a.w === 30 && a.tag === 'Back off' && /drop to 30 lb/.test(a.msg) ? true : a; });
+    hd = hdrop([15, 26, 30], fell(30));
+    each('ro-9: not a tie: 25 with a 26 in the rack is the 15, a drop never goes over the step', c => { const a = hd(c, true), b = hd(c, false); return a.w === 15 && b.w === 26 ? true : [a.w, b.w]; });
+    hd = hdrop([10, 25, 30], fell(30));
+    each('ro-9: a weight he has is the weight, on or off', c => { const a = hd(c, true), b = hd(c, false); return a.w === 25 && q(a) === q(b) ? true : [a, b]; });
+    hd = hdrop([20, 30], fell(20));
+    each('ro-9: at his lightest it holds there and says why, and never tells him to drop', c => { const a = hd(c, true); return a.w === 20 && a.tag === 'Hold' && /^That set fell short, but you have nothing lighter than 20 lb at home/.test(a.msg) && !/drop/i.test(a.msg + a.why) && /Hold 20, aim for/.test(a.why) && a.aim === a.lo ? true : a; });
+    each('ro-9: (off, it said to drop to the 20 he had just used)', c => { const a = hd(c, false); return a.w === 20 && /drop to 20 lb/.test(a.msg) ? true : a; });
+    hd = hdrop([20, 30], fell(22));
+    each('ro-9: a step under his lightest is the lightest, while that is still a drop', c => { const a = hd(c, true); return a.w === 20 && a.tag === 'Back off' ? true : a; });
+    hd = hdrop([20, 30], fell(12));
+    each('ro-9: under his lightest already, it stays put and is not sent up', c => { const a = hd(c, true), b = hd(c, false); return a.w === 12 && a.tag === 'Hold' && b.w === 20 ? true : [a, b.w]; });
+    hd = hdrop([30, 5, 20], fell(5));
+    each('ro-9: and a drop is never the same weight or more, when the step is all he had on', c => { const a = hd(c, true); return a.w === 5 && a.tag === 'Hold' ? true : a; });
+    ok('ro-9: two grinders low in the range take the same road: 20 from 30, and a hold at 20', (() => { const run = (sets, on) => hdrop([20, 30], sets)('000', on), a = run(hard(30), true), b = run(hard(30), false), c = run(hard(20), true);
+      return a.w === 20 && /^Two grinders under 10 reps — drop to 20 lb/.test(a.msg) && b.w === 30 && c.w === 20 && c.tag === 'Hold' && /^Two grinders under 10 reps, but you have nothing lighter than 20 lb/.test(c.msg); })());
+    each('ro-9: a set that did not fall short is told what it always was', c => { const g = hdrop([20, 30], [{w: 30, r: 9, e: 'good', ef: 50}]), a = g(c, true), b = g(c, false); return a.w === 30 && q(a) === q(b) ? true : [a, b]; });
+    each('ro-9: the planned weight on a home day still rounds to the nearest', c => { const g = hdrop([20, 34], []), a = g(c, true), b = g(c, false); return a.plan === 34 && b.plan === 34 ? true : [a.plan, b.plan]; });
+    each('ro-9: a barbell lift at home drops by its own step, whatever dumbbells he has', c => { hdrop([20, 30], []); sw(c, true); ev("_startLiveNow('D1')"); const r = J("(function(){ var e = live.exercises[0]; e.sets = [{w: 160, r: 1, e: 'fail', ef: 5}]; return {w: intraAdvice(e).w, l: e._homeEquipList}; })()"); ev('live = null'); return r.w === 155 && !r.l ? true : r; });
+    ok('ro-9: never heavier than with the switch off, for any weight, step and list', (() => { const bad = []; [[20, 30], [15, 26, 30], [5, 12.5, 40], [50], [10, 15, 20, 25]].forEach(l => { for(let w = 2.5; w <= 60; w += 2.5) [2.5, 5, 10].forEach(inc => { const dw = Math.max(w - inc, inc), f = on => { sw('000', on); return ev('homeSnap({_homeEquipList: ' + q(l) + '}, ' + dw + ', ' + w + ')'); }, a = f(false), b = f(true); if((b === null ? w : b) > a || (b !== null && b >= w)) bad.push([l, w, inc, a, b]); }); }); return bad.length === 0; })());
 
     // ================= THE TWO TREES, AND NEVER HEAVIER =================
     const grid = [], up = [], reach = {};

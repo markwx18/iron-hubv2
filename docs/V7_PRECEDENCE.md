@@ -76,7 +76,8 @@ trial's view: `lifts-4`, and the suite's "SELECTOR" section.
 
 Strain read before he trains sets a floor under the day's call, inside `dayCall()`: the suite's "PRE-WORKOUT STRAIN" section.
 An experiment's line and a coach's note change words only, never a number (untested). Once a set is logged the next one comes
-from `intraAdvice()` (13358): "V4 STAGE 4: THE CALL FOR EACH SET".
+from `intraAdvice()` (13358): "V4 STAGE 4: THE CALL FOR EACH SET". On a home day a drop goes to the nearest dumbbell he has, a tie up;
+**on:** it goes down (`homeSnap()`, answer 8, `ro-9`). The planned weight still goes to the nearest.
 
 **What the engine reads.** Never a deload session (`read-1`), a session marked not counted (`read-2`), a home session once
 there is gym history (`read-3`) or a 1RM test set (`read-4`). A lift on two days reads its own day (`read-5`). A session inside
@@ -180,9 +181,10 @@ A strength lift planned at two sets or fewer has no back-off set (`sets-6`). A t
 | 5 | A flat run, or a failed set under the range? | "Failed set wins and it steps back" | Behind `ruleOrder`. Only ever less. A strength lift keeps the two-miss rule he chose on Dec 13 | `ro-4` |
 | 6 | Under a reset, does an easy or recover day still take a set off an accessory? | "Keep it how it is" | As it was | `ro-6` |
 | 7 | Does a home session use up one of a reset's two sessions? | "It shouldn't count" | Behind `ruleOrder`. The reset holds longer, so the weight can be heavier or lighter than before | `ro-5` |
+| 8 | At home, a set falls short and the drop lands between two dumbbells. Up or down? | "Yes, a drop down on home can drop down to lighter dumbbell" | Behind `ruleOrder` (`v7m`). The heaviest he has at or under the drop; under his lightest, the lightest; with nothing lighter it holds and says so. Only ever less | `ro-9` |
 
 On 3 he first said that whatever he uses at the gym except the dip belt can be used at home. That was about belt, sleeves and
 straps, not dumbbells, so it was asked again.
 
 The switch stays off until he has read the before and after on his own sessions: `scripts/engine_replay.js --on ruleOrder` for
-answers 4 and 5 and D7, `scripts/v7_preview.js` for the deloads, home days and resets the replay cannot see.
+answers 4 and 5 and D7, `scripts/v7_preview.js` for the deloads, home days, drops at home and resets the replay cannot see.

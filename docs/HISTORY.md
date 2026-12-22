@@ -4643,3 +4643,22 @@ In headless Chrome at 393 and 320 px on made-up data: nothing overflows, no page
 **Left alone, on purpose.** Chat's `adjust_fuel` card does not go through `agConflict()`, so it can still raise the target on his tap.
 `nextLevel`'s advice text still says to add calories. ECHO's prompt is not told about the refusal, so the prompts stay byte-identical. There is no
 undo on "I'll eat this": logging the day's total replaces it.
+
+### V7 stage 5B: a drop at home goes down (2026-12-22, `v7m`, tag `v7-stage-5b`)
+
+Stage 5 left one thing alone: on an ordinary home day a mid-session drop went to the nearest dumbbell, and a tie went up. From 30 with 20
+and 30 at home, "drop to 25" came out as "drop to 30". Asked, Mark said: "Yes, a drop down on home can drop down to lighter dumbbell". It is
+rule 7 under `ruleOrder`, so it is off with the rest.
+- **`homeSnap(ex, dw, w)`** now also takes the weight of the set just done. Switch on: the heaviest he has at or under the drop; if the drop is
+  under his lightest, the lightest, as long as that is lighter than what he just lifted. Otherwise `null`, and `homeDropHold()` holds the
+  weight and says he has nothing lighter at home. Before, that case read "drop to 20 lb" to a man holding the 20, and a set at 12 with a 20
+  as his lightest was "dropped" to 20.
+- **Both drops use it** (a set that fell short, two grinders low in the range), and nothing else does. The planned weight, the aim and every
+  hold are as they were. A barbell lift at home carries no list, so it drops by its own step.
+- **His home dumbbells are far apart at the top**, so a drop can be a big one: 40 goes to 30, 30 to 20.
+- **A deload lift was not touched.** At his lightest dumbbell it still says to drop to a weight he does not have (15 from 20). Holding there would be
+  heavier than with the switch off.
+
+Checked. Off against `v7l`: 20,480 comparisons on made-up histories, 12,000 of them the advice after a set, 0 differences. On against off, no
+advice for an ordinary home lift is heavier. 14 new checks (6783 to 6797); 80 mutants for the whole switch, 18 of them new, all red. `v7_preview.js` prints the
+drops for each home lift, off against on. The replay cannot see them. Not run on his sessions.

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7l">
+<meta name="ironhub-build" content="2026-12-22-v7m">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4474,8 +4474,10 @@ function engStuck(nm){
    5. A home session does not use up one of a reset's sessions (invResetSessionsSince()), unless the lift is only ever trained
       at home, which is historyFor()'s own exception. The reset then holds longer, so it can be heavier or lighter.
    6. A step back or a deload is never heavier than his last top weight (D7: stepBackTo(), 'back-floor'). It used to climb to
-      one increment when the load was already under it: a dip at 0.5 lb was told to step back to 5. */
-OV.ruleOrder = {label:'Engine: your answers on which rule wins', paid:false, hold:true, note:'Changes what the app prescribes, from your answers of Dec 22. A deload on a lift you train on two days uses that day’s own last weight. A deload at home rounds down to a dumbbell or kettlebell you have. Three easy Form Focus sessions still wait if the last one was a spike or you keep passing the jump up. A failed set under the range steps the weight back even when the lift is flat (strength lifts keep their own rule). A home session does not use up a reset. A step back never goes up. A deload can come out heavier on your heavier day, and a reset can hold longer. Read the replay in the update notes first.'};
+      one increment when the load was already under it: a dip at 0.5 lb was told to step back to 5.
+   7. On an ordinary home day a drop after a set that fell short goes DOWN to a weight he has, never up to the nearest
+      (homeSnap(), 2026-12-22-v7m). With nothing lighter at home it holds, and says so. Only ever less. */
+OV.ruleOrder = {label:'Engine: your answers on which rule wins', paid:false, hold:true, note:'Changes what the app prescribes, from your answers of Dec 22. A deload on a lift you train on two days uses that day’s own last weight. A deload at home rounds down to a dumbbell or kettlebell you have. Three easy Form Focus sessions still wait if the last one was a spike or you keep passing the jump up. A failed set under the range steps the weight back even when the lift is flat (strength lifts keep their own rule). A home session does not use up a reset. A step back never goes up. At home, a drop after a set that fell short goes to the lighter dumbbell. A deload can come out heavier on your heavier day, and a reset can hold longer. Read the replay in the update notes first.'};
 function ruleOrderOn(){ try{ return ovOn('ruleOrder'); }catch(e){ return false; } }
 function stepBackTo(topW, inc){ const dw = Math.max(topW - inc, inc); return ruleOrderOn() ? Math.min(topW, dw) : dw; }
 /* A step back with nowhere to go: the load is already at or under one increment. null = there is a lighter step, take it. */
@@ -4513,8 +4515,20 @@ function homeDown(w, cap, list){
   const out = under.length ? under[under.length - 1] : all[0];
   return (out > 0 && out <= cap) ? out : w;
 }
-/* A weight worked out mid-session, snapped to what is at home. A deload lift only carries its list with the switch on. */
-function homeSnap(ex, w){ return ex._deload ? homeDown(w, w, ex._homeEquipList) : roundToEquipList(w, ex._homeEquipList); }
+/* A drop worked out mid-session (dw, from a set at w), snapped to what is at home. A deload lift only carries its list with the
+   switch on. Rounding to the nearest sends a tie up, so from 30 with 20 and 30 at home "drop to 25" was 30 again. With the switch
+   on: the heaviest he has at or under dw; if dw is under his lightest, the lightest, as long as that is still a drop.
+   null = he has nothing lighter than w at home: homeDropHold() says it. */
+function homeSnap(ex, dw, w){
+  if(ex._deload) return homeDown(dw, dw, ex._homeEquipList);
+  if(!ruleOrderOn()) return roundToEquipList(dw, ex._homeEquipList);
+  const lighter = ex._homeEquipList.filter(function(v){ return v > 0 && v < w; }).sort(function(a, b){ return a - b; });
+  const under = lighter.filter(function(v){ return v <= dw; });
+  return under.length ? under[under.length - 1] : (lighter.length ? lighter[0] : null);
+}
+function homeDropHold(w, lo, hi, did){
+  return {w:w, lo:lo, hi:hi, tag:'Hold', cls:'hold', msg:did+', but you have nothing lighter than '+w+' lb at home — stay at '+w+' and keep the reps clean.', aim:lo};
+}
 function recommend(ex, ready){
   const hist = engHist(ex);   // this slot's own sessions when the lift stands on two days (slotScope), less any 1RM test
   const ff = isFormFocus(ex);
@@ -13758,7 +13772,8 @@ function intraAdviceCalc(ex){
   const _str = ex.repMode==='str';
   if(e==='fail' || (!_str && r>0 && r<lo)){
     let dw=Math.max(w-inc,inc);
-    if(ex._homeEquipList) dw = homeSnap(ex, dw);
+    if(ex._homeEquipList) dw = homeSnap(ex, dw, w);
+    if(dw === null) return homeDropHold(w, lo, hi, 'That set fell short');
     return {w:dw, lo:lo, hi:hi, tag:'Back off', cls:'back', msg:'That set fell short — drop to '+dw+' lb and keep the reps clean.', aim:lo};
   }
   // Top sets are done \u2014 drop to the backoff load for the remaining sets. Deliberately placed
@@ -13786,7 +13801,8 @@ function intraAdviceCalc(ex){
       return {w:w, lo:lo, hi:hi, tag:'Strong', cls:'up', msg:'Two easy sets at the top of the range \u2014 stay at '+w+' and go for '+(hi+1)+'.', aim:hi+1};
     if(!_str && effBucket(prev) === 'grind' && e === 'grind' && r < mid && pr < mid){
       let dw = Math.max(w-inc, inc);
-      if(ex._homeEquipList) dw = homeSnap(ex, dw);
+      if(ex._homeEquipList) dw = homeSnap(ex, dw, w);
+      if(dw === null) return homeDropHold(w, lo, hi, 'Two grinders under '+Math.ceil(mid)+' reps');
       return {w:dw, lo:lo, hi:hi, tag:'Back off', cls:'back', msg:'Two grinders under '+Math.ceil(mid)+' reps \u2014 drop to '+dw+' lb and keep the rest clean.', aim:lo};
     }
   }
