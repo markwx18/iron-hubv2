@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7i">
+<meta name="ironhub-build" content="2026-12-22-v7j">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13120,7 +13120,7 @@ function todayAdjApply(ex){
    - a lift in 1RM test mode stays in the test. It is marked, so cancelling the test gives him the lift as the call in
      force has it now, not as it was when the test was opened (cancel1RM());
    - a short-on-time trim stays, on the lifts it took sets from (liveTrimKeep()).
-   The call it is handed is liveEffectiveCall(), which stays on recover once he has switched the rest to it.
+   The call it is handed is liveEffectiveCall(), which stays on recover while the rest is switched to it.
    keepDeload: a deload lift is left alone, except by a today-only change, which may change a deload. */
 function liveShortQuick(){ return (live.quick || []).find(function(q){ return q.k === 'short'; }) || null; }
 function liveRebuild(call, keepDeload){
@@ -13660,12 +13660,13 @@ function painHTML(ex, i){
          '<button class="pain-btn" style="margin-left:auto" onclick="painRemove(\''+today[0].id+'\');renderLive()">undo</button></div>';
     // V4 stage 4: once something hurts, one tap takes the rest of the session to a recover day.
     // Offered, never applied: only the lifts he has not started would change.
-    if(live && !liveQuickOn('off') && live.exercises.some(function(e){ return !e.done && !(e.sets || []).length && !e._swapped && !e._deload && !e._1rm; }))
+    if(live && !liveQuickOn('off') && liveRestLeft())
       h += '<div class="lv-offer"><button type="button" class="btn sm" onclick="liveRecoverRest()">Switch the rest to recover</button>'+
            '<span class="small">Lighter compounds and one set fewer on the lifts you haven’t started. Logged sets stay as they are.</span></div>';
-    else if(live && liveQuickOn('off')) h += '<div class="small lv-offer" style="color:var(--dim)">The rest of this session is on a recover call.</div>';
+    else h += liveRecoverOnHTML();
     return h;
   }
+  h += liveRecoverOnHTML();   // on every lift he comes to, not only the one that hurts: the switch holds for all of them
   if(painOpenFor !== i){
     h += '<div style="margin-top:8px"><button class="pain-btn" onclick="painToggle('+i+')">'+
          '\u26a0 Flag pain</button></div>';
@@ -14608,7 +14609,7 @@ function liveAteSet(b){
   saveLiveDraft(); renderLive();
 }
 function liveAteOpen(){ _liveAteOpen = true; renderLive(); }
-function liveQuickOn(k){ return !!(live && (live.quick || []).some(function(q){ return q.k === k; })); }
+function liveQuickOn(k){ return !!(live && (live.quick || []).some(function(q){ return q.k === k && !q.undone; })); }   // undone: kept for the log only
 function liveQuickHTML(i){
   const short = liveQuickOn('short');
   return '<div class="lv-quick" role="group" aria-label="Quick adjust">'+
@@ -14744,6 +14745,27 @@ function liveRecoverRest(){
   const lifts = liveRebuild('recover', true);
   live.quick = live.quick || [];
   live.quick.push({k:'off', at:Date.now(), lifts:lifts});
+  saveLiveDraft(); renderLive();
+}
+/* A lift the switch, or its undo, would change. */
+function liveRestLeft(){ return live.exercises.some(function(e){ return !e.done && !(e.sets || []).length && !e._swapped && !e._deload && !e._1rm; }); }
+function liveRecoverOnHTML(){
+  if(!liveQuickOn('off')) return '';
+  const left = liveRestLeft();
+  return '<div class="lv-offer">'+(left ? '<button type="button" class="btn ghost sm" onclick="liveRecoverUndo()">Undo: back to today’s plan</button>' : '')+
+    '<span class="small">The rest of this session is on a recover call.'+(left ? ' Undo changes only the lifts you haven’t started.' : '')+'</span></div>';
+}
+/* The way back (his call, 2026-12-22: "Add an undo"). The lifts he has not started go to the call that was in force before
+   the switch, through liveRebuild(), so everything a rebuild keeps is kept. The log has to stay true: lifts done while it was
+   on keep their call-recover, and the switch stays in the record with the time it ended and those lifts. If none were done, it
+   changed nothing he lifted, and the entry goes. The pain flag is not touched. */
+function liveRecoverUndo(){
+  const q = live && (live.quick || []).find(function(x){ return x.k === 'off' && !x.undone; });
+  if(!q) return;
+  q.undone = Date.now();   // first: liveEffectiveCall() answers with the call from before it
+  q.lifts = (q.lifts || []).filter(function(nm){ return live.exercises.some(function(e){ return e.name === nm && (e._1rm ? +e._1rmFrom || 0 : (e.sets || []).length) > 0; }); });
+  if(!q.lifts.length) live.quick.splice(live.quick.indexOf(q), 1);
+  liveRebuild(liveEffectiveCall(), true);
   saveLiveDraft(); renderLive();
 }
 function liveSetRowHTML(i,j,s,editable){
@@ -15019,6 +15041,7 @@ function endLiveSession(opts){
   if(Array.isArray(live.quick) && live.quick.length)
     logRec.quick = live.quick.map(function(q){
       const o = {k:q.k, at:q.at, lifts:(q.lifts || []).slice()};
+      if(q.undone) o.undone = q.undone;   // the recover switch, taken back: lifts holds only the ones done under it
       if(q.fit){ o.fit = q.fit; o.dropped = (q.dropped || []).map(function(d){ return d.ex.name; }); }   // V6: names only, never the lift itself
       return o;
     });
@@ -23866,8 +23889,8 @@ function intelSummary(){
 }
 
 /* ---- today's call on screen ---- */
-/* The call the lifts he has not started are built under. Once he has switched the rest to recover it stays recover for the
-   session (V7 stage 2A): anything that rebuilt a lift later asked here and got the day's own call back, so his lighter
+/* The call the lifts he has not started are built under. Once he has switched the rest to recover it stays recover until he
+   undoes it (V7 stage 2A): anything that rebuilt a lift later asked here and got the day's own call back, so his lighter
    weights went back up while LIVE still said the rest was on recover. */
 function liveEffectiveCall(){
   if(liveQuickOn('off')) return 'recover';
@@ -23890,13 +23913,14 @@ function liveCallHTML(){
   // A normal day changes nothing, so it takes no space at the rack.
   if(live.call.call === 'normal' && !live.callOff) return '';
   const c = live.call, off = !!live.callOff, adj = c.call === 'easy' || c.call === 'recover';
-  const kept = liveQuickOn('off') ? ' You switched the rest of this session to recover, so the lifts you have not started stay on that.' : '';
+  // While the switch is on this card has no button: it would change no lift, and the log would say he trained the normal plan.
+  const kept = liveQuickOn('off') ? ' You switched the rest of this session to recover, so the lifts you have not started stay on that until you undo it.' : '';
   let h = '<div class="card daycall" style="color:'+DC_COL[c.call]+'">'+
     '<div class="dc-top"><span class="pill">'+esc(DC_LABEL[c.call])+'</span>'+
     (off ? '<span class="small">normal plan instead</span>' : '')+'</div>';
   if(off){
     h += '<p class="small dc-why">You chose the normal plan today. Anything you have already logged stays as it is.'+kept+'</p>'+
-         '<button class="btn ghost sm" onclick="liveCallToggle()">Use today\u2019s call again</button>';
+         (kept ? '' : '<button class="btn ghost sm" onclick="liveCallToggle()">Use today\u2019s call again</button>');
   } else {
     h += '<p class="small dc-why">'+esc((c.why||[]).join(' \u00b7 ') || 'No recovery data today')+'.</p>'+
          '<p class="small dc-what">'+esc(DC_WHAT[c.call])+kept+'</p>';
@@ -23908,7 +23932,7 @@ function liveCallHTML(){
     const prev = (S.logs||[]).filter(function(l){ return l && l.call && l.date < live.date; }).sort(function(a, b){ return b.date.localeCompare(a.date); })[0];
     if(c.call === 'recover' && prev && prev.call.call === 'recover' && !prev.call.off)
       h += '<p class="small dc-what" style="color:var(--bad)">Second recover day running'+(deloadQuietUntil() ? '. Go by how the sets feel.' : ' \u2014 a deload week may be due.')+'</p>';
-    if(adj) h += '<button class="btn ghost sm" onclick="liveCallToggle()">Train the normal plan instead</button>';
+    if(adj && !kept) h += '<button class="btn ghost sm" onclick="liveCallToggle()">Train the normal plan instead</button>';
   }
   return h + '</div>';
 }

@@ -24529,6 +24529,71 @@ setTimeout(async () => {
     V7FX.close();
   }
   ok('stage 2A part two: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2bBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v73") === 'undefined');
+  console.log('\n=== V7 STAGE 2A, PART THREE: SWITCHING THE REST TO RECOVER CAN BE UNDONE (2026-12-22) ===');
+  /* D13 in docs/V7_DEFECTS.md, on the shared fixture. */
+  const _2cBefore = ev('JSON.stringify(S)');
+  try {
+    V7FX.open();
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    ev("window.__v74 = {dc: dayCall, pw: plateauWatch}; plateauWatch = function(){ return []; };");
+    const start = (c, strain) => { F.seed(); F.sw('000'); F.day('D1'); ev("MODE = 'live'; stopRest(); rest.exIdx = -1; painOpenFor = null; painDraftLevel = 0; liveEditSet = null; liveDockEff = ''; liveDockLever = null; dayCall = function(){ return {call: '" + c + "', score: 0, conf: 'high', why: [], whoop: true, checkIn: true" + (strain ? ", strain: {score: 20, tier: 'allout', readAt: 1}" : '') + "}; }; _startLiveNow('D1');"); };
+    const hurt = () => ev('focusLiveEx(0); painDraftLevel = 2; painSubmit(0);');
+    const plan = () => q(J('live.exercises.map(function(e){ return [e.name, e.targetW, e.planned, e.lo, e.hi, e.backoffW, e.recDetail, (e._decision || {}).code]; })'));
+    const w = () => J('live.exercises.map(function(e){ return e.targetW; })').join(), sets = () => J('live.exercises.map(function(e){ return e.planned; })').join();
+    const lift = (nm) => J('live.exercises.filter(function(e){ return e.name === ' + q(nm) + '; })')[0];
+    const body = () => ev("document.getElementById('liveBody').innerHTML"), has = (x) => body().indexOf(x) >= 0;
+    // His tap: the button that is on the screen, by its handler.
+    const tap = (fn) => ev("(function(){ var b = document.querySelector('#liveBody [onclick=\"" + fn + "()\"]'); if(!b) return false; b.click(); return true; })()");
+    const put = (i, w0, r) => ev('live.exercises[' + i + '].sets.push({w: ' + w0 + ', r: ' + r + ", e: 'solid', ef: 62, ts: 1800000000000}); live.exercises[" + i + '].done = true;');
+
+    // ================= THE TAP, AND WHAT IT GIVES BACK =================
+    start('normal'); hurt(); const before = plan(), flag = q(J('S.pain'));
+    ok('D13: the fixture: something hurts, so the switch is offered, and there is nothing to undo', has('liveRecoverRest()') && !has('liveRecoverUndo()') && flag !== '[]');
+    tap('liveRecoverRest'); const rec = plan();
+    ok('D13: switched, the undo stands where LIVE says the rest is on recover, and the offer is gone', rec !== before && /The rest of this session is on a recover call/.test(body()) && has('liveRecoverUndo()') && !has('liveRecoverRest()'));
+    ev('focusLiveEx(1);');
+    ok('D13: and on the next lift too, not only the one that hurts', has('liveRecoverUndo()'));
+    ok('D13: undone, every lift not started has the weight, sets, range, back-off and reason it had', tap('liveRecoverUndo') && plan() === before, plan());
+    ok('D13: and it is in the saved draft, before he taps anything else', ev('(function(){ var d = localStorage.getItem(LIVE_KEY) || ""; return d.indexOf(JSON.stringify(live.exercises[1])) >= 0 && !/"k":"off"/.test(d); })()') === true);
+    ev('focusLiveEx(0);');
+    ok('D13: the offer returns with the pain still flagged, and the flag is untouched', has('liveRecoverRest()') && !has('liveRecoverUndo()') && q(J('S.pain')) === flag);
+    ok('D13: nothing was lifted under it, so nothing is recorded', ev('live.quick.length') === 0);
+    ok('D13: it can be switched again, and undone again', tap('liveRecoverRest') && plan() === rec && tap('liveRecoverUndo') && plan() === before);
+
+    // ================= WHAT HE HAS STARTED, AND WHAT HE HAD TAPPED =================
+    start('normal'); hurt(); tap('liveRecoverRest'); put(1, 55, 9); const pressRec = q(lift(N.press)); ev('focusLiveEx(2);'); tap('liveRecoverUndo');
+    ok('D13: a lift with a set logged under recover is unchanged by the undo; the ones after it go back', q(lift(N.press)) === pressRec && lift(N.press).targetW === 55 && lift(N.curl).planned === 4 && lift(N.bench).planned === 3, w() + ' ' + sets());
+    ok('D13: what was lifted under it is still recorded, with the time it ended', (() => { const x = J('live.quick'); return x.length === 1 && x[0].k === 'off' && x[0].undone >= x[0].at && q(x[0].lifts) === q([N.press]); })(), q(J('live.quick')));
+    ev('live.exercises.forEach(function(e, i){ if(i !== 1){ e.sets.push({w: +e.targetW || 1, r: 8, e: "solid", ef: 62, ts: 1800000100000}); e.done = true; } }); endLiveSession(); closeSummary();');
+    ok('D13: the saved session says which lift ran on recover, and only that one', (() => { const l = J('S.logs[S.logs.length - 1]'), m = J('sessionMods(S.logs[S.logs.length - 1])'); return l.date === F.TODAY && q(m.callRecover) === q([N.press]) && l.call.off === false && !l.call.toggledAt && l.quick.length === 1 && l.quick[0].undone > 0 && q(l.quick[0].lifts) === q([N.press]) && l.plan[N.curl].n === 4; })(), q(J('S.logs[S.logs.length - 1].quick')));
+    start('normal'); hurt(); ev('liveShortOnTime();'); const cut = plan(); tap('liveRecoverRest'); tap('liveRecoverUndo');
+    ok('D13: a short-on-time trim survives the switch and its undo', sets() === '2,2,2,2,3' && plan() === cut && /Short on time · undo/.test(body()), sets());
+    ev('liveShortOnTime();');
+    ok('D13: and then undoes to the full counts', plan() === before, sets());
+    start('normal'); hurt(); ev("coachExecuteAction('adjust_today', {changes: " + q([{exercise: N.press, weight: 50}]) + "}, 'delta'); activate1RM(0);"); const asked = w(); ev('focusLiveEx(1);'); tap('liveRecoverRest'); tap('liveRecoverUndo');
+    ok('D13: so do a today-only change and an open 1RM test', lift(N.press).targetW === 50 && lift(N.bench)._1rm === true && w() === asked, w());
+
+    // ================= THE DAY'S OWN CALL =================
+    start('easy'); hurt(); const easy = plan();
+    ok('D13: the fixture: an easy day offers the normal plan', has('liveCallToggle()'));
+    tap('liveRecoverRest');
+    ok('D13: on recover that button is not there: it would change nothing, and the log would say he trained the normal plan', !has('liveCallToggle()') && /until you undo it/.test(body()));
+    tap('liveRecoverUndo');
+    ok('D13: undone, the easy day is back as it was, button and all', plan() === easy && ev('liveEffectiveCall()') === 'easy' && has('liveCallToggle()') && ev('live.callOff') === false);
+    tap('liveCallToggle'); const norm = plan(); tap('liveRecoverRest'); const dead = has('liveCallToggle()'); tap('liveRecoverUndo');
+    ok('D13: if he had already taken the normal plan, that is what comes back, and its button waits for the undo too', !dead && norm !== easy && plan() === norm && ev('live.callOff') === true && ev('liveEffectiveCall()') === 'normal');
+    ok('D13: and today’s call can be used again', tap('liveCallToggle') && plan() === easy && ev('live.callOff') === false);
+    start('normal'); hurt(); tap('liveRecoverRest'); ev('live.exercises.forEach(function(e, i){ if(i){ e.sets.push({w: 20, r: 8, ts: 1800000000000}); e.done = true; } }); live.exercises[0].sets.push({w: 155, r: 5, ts: 1800000000000}); renderLive();'); const last = plan();
+    ok('D13: with every lift started there is nothing to give back, so no button is drawn', /The rest of this session is on a recover call/.test(body()) && !has('liveRecoverUndo()') && plan() === last);
+    start('normal'); const none = plan(); ev('liveRecoverUndo();');
+    ok('D13: with no switch on it does nothing', plan() === none && !has('liveRecoverUndo()') && !/on a recover call/.test(body()));
+  } catch (e) {
+    ok('V7 stage 2A part three section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__v74){ dayCall = window.__v74.dc; plateauWatch = window.__v74.pw; delete window.__v74; } liveDockEff = ''; liveDockLever = null; painDraftLevel = 0; closeLiveExEdit(); }catch(e){}");
+    V7FX.close();
+  }
+  ok('stage 2A part three: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2cBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v74") === 'undefined');
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

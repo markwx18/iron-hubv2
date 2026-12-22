@@ -204,6 +204,15 @@ Bench goes from 3 sets to 2, and its row still says "2 top sets, then 145 lb bac
 **Fixed in v7i.** LIVE asks `liveBackoffW()`, which gives none at two sets or fewer. The weight itself stays on the lift, so undoing
 the trim brings the back-off back with the set.
 
+### D13. No way back from "Switch the rest to recover"
+
+After the switch, the rest of the session stayed on recover. "Train the normal plan instead" changed no lift he had not started,
+but the log then said he had trained the normal plan.
+
+**Fixed in v7j** (his call: "Add an undo"). "Undo: back to today's plan" stands wherever LIVE says the rest is on a recover call.
+It puts the lifts not started back on the call from before the switch. While the switch is on, the call card has no button.
+Not covered: a lift swapped in or added while on recover keeps the recover weight, because no rebuild touches those.
+
 ---
 
 Sync defects (`delLog()`, `syncPush()`, `save()`, `applyPulled()`) belong to a later stage and were not looked at here.

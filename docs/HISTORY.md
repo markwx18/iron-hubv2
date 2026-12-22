@@ -4548,3 +4548,18 @@ and the advice after the top sets). Clearing the field in the trim would have ne
 instead of failing their own check; the checks were tightened. `v7h` against `v7i` on the shared fixture: 2,880 compared, 0
 differences. The replay over his real sessions was not run in this stage. Left alone: an effort picked for the lift swapped out
 is still picked on the lift swapped in.
+
+### V7 stage 2A, part three: switching the rest to recover can be undone (2026-12-22, `v7j`)
+
+His call: "Add an undo" (D13 in `docs/V7_DEFECTS.md`). `v7h` made the switch hold for the whole session, which left no way back.
+`liveRecoverUndo()` rebuilds the lifts he has not started under the call from before the switch, through `liveRebuild()`, so logged,
+finished and swapped-in lifts, a 1RM test, the trim and today-only changes are kept. The pain flag is not touched.
+- **Where it stands.** `liveRecoverOnHTML()` is drawn on every lift he comes to, not only the one flagged: the line used to show on
+  the flagged lift alone, and on a normal day the call card is not drawn, so the undo would have been out of reach by the next lift.
+- **The log.** An undone switch stays in `quick` with `undone` and only the lifts done under it; with none done, the entry goes.
+  `liveQuickOn()` ignores an undone one. Lifts done on recover keep `call-recover`; the rest carry the plan's own decision.
+- **The call card has no button while the switch is on.** "Train the normal plan instead" moved no lift and set `call.off`, so the
+  log said he trained the normal plan. It returns with the undo.
+
+22 checks, 17 mutants, all red (one survived the first pass: the draft was read after another tap had saved it). `v7i` against
+`v7j` on the shared fixture: 2,880 compared, 0 differences. The replay over his real sessions was not run in this stage.

@@ -833,7 +833,7 @@ This costs less: about half the nightly calls, and fewer briefs.
 ## Live remembers what you tapped (Dec 22)
 
 - **Short on time** stays on when you switch the day's call or apply a change from DELTA. Undoing it gives back the right number of sets for the day.
-- **Switch the rest to recover** now sticks for the rest of the session. After it, "Train the normal plan instead" doesn't bring the weights back up, and Live says so.
+- **Switch the rest to recover** now sticks for the rest of the session, and has an **undo**: "Undo: back to today's plan" puts the lifts you haven't started back. Lifts you've already done stay as they are.
 - **Opening a 1RM test keeps the sets you already logged** on that lift. Cancel it and you're back where you were. Changing something else no longer closes the test.
 - **Removing a lift** closes its pain form and rest timer, so a pain note can't land on the wrong lift. Live then opens the next lift instead of going back to the first.
 - Cutting a lift to **two sets**, for today or with Short on time, no longer shows a back-off set that isn't coming. Undo brings it back.
