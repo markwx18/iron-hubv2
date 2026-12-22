@@ -929,7 +929,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   last 7 days outside rest segments through `stdDay()`; the Winter Arc's pace leaves out rest, held and excused days; a
   sessions watch or plan check over a rest week is not judged.
 - **The muscle map shows three levels** (`BM_LVL`, `BM_LVL_WORD`): under, on target, above; grey is not judged. The heatmap
-  rows keep the six; with sets still to come a row under its zone reads "on track" or "plan short".
+  rows keep the six, for the sets done.
 - **"Workout time" on LIVE is the time of day he trains** (`liveWhenHTML()`, `v7d`), not minutes: the Fuel Planner's own
   setting and writer (`setFuelWorkoutTime()`), on the start screen's welcome card. Its change never repaints LIVE.
 
@@ -1075,7 +1075,8 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
   WHOOP), a gap of `VZ_GAP_DAYS` to `VZ_GAP_MAX` days.
 - **The window is his split week** (`hmPassAt()`, `v6o`, 2026-12-18; it was a rolling rotation): one pass from its first day. A
   strength block runs its own pass, a block, rest week or deload cuts off the ordinary one, and a rest week shows the last split
-  week before it. Sets still scheduled count (`hmPlanned()`): under the zone but covered reads "on track", so day 2 is not neglect.
+  week before it. Sets still scheduled count (`hmPlanned()`): under the zone but covered is `due`, which the muscle map reads as on target.
+  **The heatmap's word is one of six, for the sets done** (`hmDoneLvl()`, his call 2026-12-22): never "on track" or "plan short".
   Usual is the earlier whole split weeks of the same kind. A deload or held days in it: the sets are shown, nothing is judged.
 - **Traps, lower back and adductors are counted, not judged** (`HM_COUNTED`). Replay the levels before moving a `VZ_*`.
 - **The weekly muscle map is the same read** (`bmWeek()`, `v6o`): same week, sets, credit and level; its legend follows the mode.

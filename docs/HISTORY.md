@@ -4468,3 +4468,13 @@ nothing did) and draw a stale card away.
 
 Tests: "THE BODYWEIGHT RATE OVER FINISHED WEEKS, REQUESTS THAT LEAVE ON THE FIRST TAP, FOLDS THAT CLOSE". 13 mutants, all red.
 Older fixtures with fewer than 4 weigh-ins a week are filled out by `__full()`, which keeps each week's average.
+
+### V7: the heatmap back to its six words (2026-12-22, `v7g`)
+
+"On track" (v6o) and "plan short" (v7c) on the heatmap's rows confused him. The word is now one of the original six and
+speaks for the sets done so far (`hmDoneLvl()`). The trade: early in a split week a muscle reads untouched or low although
+its sets are scheduled; "done · to come" and the faint bar still show them. His instruction was the volume tracker only, so
+`volZones()` keeps `due` and the muscle map still reads it as on target: the two can word one muscle differently until the
+sets are done.
+
+Tests updated in place; 2 mutants, both red.

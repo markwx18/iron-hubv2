@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-21-v7f">
+<meta name="ironhub-build" content="2026-12-22-v7g">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -163,7 +163,7 @@
   .hm-n{font-family:var(--disp); font-weight:700; font-size:20px; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text);}
   .hm-n small{font-family:var(--body); font-weight:400; font-size:12px; color:var(--muted);}
   .hm-l{flex:0 0 84px; text-align:right; font-family:var(--disp); font-weight:700; font-size:14px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); white-space:nowrap;}
-  .hm-l.due{color:var(--muted);} .hm-l.low,.hm-l.minimal{color:var(--warn);} .hm-l.ideal{color:var(--zone);} .hm-l.high{color:var(--amber);} .hm-l.over{color:var(--bad);}
+  .hm-l.low,.hm-l.minimal{color:var(--warn);} .hm-l.ideal{color:var(--zone);} .hm-l.high{color:var(--amber);} .hm-l.over{color:var(--bad);}
   .hm-track{position:relative; height:10px; border-radius:5px; background:var(--line); margin:8px 0 6px; overflow:hidden;}
   .hm-track u{position:absolute; top:0; bottom:0; background:var(--zone); opacity:.5; text-decoration:none;}
   .hm-track s{position:absolute; left:0; top:3px; height:4px; border-radius:2px; background:var(--text); opacity:.35; text-decoration:none;}
@@ -5207,7 +5207,6 @@ const HM_FINE = [
   {re:/\bsquat|\blunge|\bstep[- ]?ups?\b|\bsumo\b/, s:['Adductors']}
 ];
 const VZ_LEVELS = ['untouched','minimal','low','due','ideal','high','over'];
-const VZ_WORD = {due:'on track'};          // the one level whose word is not its key
 const VZ_GUIDE = {lo:10, hi:20};           // sets per 7 days: the guide this heatmap has always printed
 const VZ_GUIDE_SMALL = {lo:6, hi:20};      // and its old "solid" line, for muscles that also work in other lifts
 const VZ_SMALL = ['Forearms','Abs','Calves'];
@@ -5398,6 +5397,12 @@ function volZones(endKey){
   HM_COUNTED.forEach(function(g){ out.counted.push({g:g, sets:r1(now[g])}); });
   return out;
 }
+/* The heatmap's word is one of his six and speaks for the sets done so far (his call, 2026-12-22: "on track" and "plan
+   short" were confusing). volZones() still counts what is scheduled ('due'), which the muscle map reads as on target. */
+function hmDoneLvl(r){
+  if(!r.lvl || r.sets >= r.lo) return r.lvl;
+  return r.sets <= 0 ? 'untouched' : r.sets < r.lo * VZ_MINIMAL ? 'minimal' : 'low';
+}
 function heatmapHTML(){
   // The heading keeps its first two words: DEPTH_TAGS files this card by them.
   const head = function(sub){ return '<h2>Weekly Volume Heatmap <span style="font-weight:400;letter-spacing:0;text-transform:none">('+sub+')</span></h2>'; };
@@ -5409,16 +5414,16 @@ function heatmapHTML(){
   if(z.note) html += '<p class="small">'+esc(z.note)+'</p>';
   z.rows.forEach(function(r){
     const max = Math.max(r.hi * VZ_OVER * 1.08, r.sets + r.planned), pc = function(x){ return Math.round(Math.min(100, x / max * 100) * 10) / 10; };
-    // With sets still scheduled, say both numbers, and judge the plan in two words: "on track" or "plan short".
-    const word = !r.lvl ? 'not judged' : (r.planned > 0 && (r.lvl === 'minimal' || r.lvl === 'low')) ? 'plan short' : VZ_WORD[r.lvl] || r.lvl;
+    // With sets still scheduled, both numbers are shown beside the word.
+    const lvl = hmDoneLvl(r), word = lvl || 'not judged';
     html += '<div class="hm-row" data-hm="'+esc(r.g)+'"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+(r.planned ? ' <small>done \u00b7 '+r.planned+' to come</small>' : ' <small>sets</small>')+'</span>'+
-      '<span class="hm-l '+(r.lvl || '')+'">'+word+'</span></button>'+
+      '<span class="hm-l '+(lvl || '')+'">'+word+'</span></button>'+
       '<div class="hm-track" aria-hidden="true">'+(r.lvl ? '<u style="left:'+pc(r.lo)+'%;width:'+Math.round((pc(r.hi) - pc(r.lo)) * 10) / 10+'%"></u>' : '')+(r.planned ? '<s style="width:'+pc(r.sets + r.planned)+'%"></s>' : '')+'<i style="width:'+pc(r.sets)+'%"></i></div>'+
       (r.lvl ? '<div class="hm-why">Ideal '+r.lo+'\u2013'+r.hi+(r.why.length ? ' \u00b7 '+esc(r.why.join('; ')) : '')+'</div>' : '')+hmSrcHTML(r.g, z.win)+'</div>';
   });
   z.counted.forEach(function(r){ html += '<div class="hm-row hm-cnt"><button type="button" class="hm-top" data-g="'+esc(r.g)+'" aria-expanded="'+(hmOpen === r.g)+'" onclick="hmTap(this)"><span class="hm-g">'+esc(r.g)+'</span><span class="hm-n">'+r.sets+' <small>sets</small></span><span class="hm-l">counted</span></button>'+hmSrcHTML(r.g, z.win)+'</div>'; });
   const weeks = z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' split weeks like this one' : 'the guide alone, until there are '+VZ_MIN_BACK+' split weeks like this one to compare with';
-  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. A faint bar is what is still scheduled. With sets to come, "on track" means they get you to the zone and "plan short" means they will not. The zone starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
+  html += '</div><p class="small" style="margin-top:8px">Tap a muscle for the sessions behind it.</p><p class="small" style="margin-top:6px"><span class="hm-key"></span> Blue is the ideal zone. A faint bar is what is still scheduled. The word is for the sets done so far. The zone starts from a rough guide ('+VZ_GUIDE.lo+'\u2013'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+
     VZ_SMALL.join(', ').toLowerCase()+'), moves with '+weeks+', and only ever comes down for recovery or a long gap. '+
     (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+
     ' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.</p>';

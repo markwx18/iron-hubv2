@@ -820,3 +820,10 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **ECHO** also sees your last 14 days of daily weigh-ins, marked as an early signal that isn’t reason enough on its own to change calories.
 - **Approve and Reject** clear the request on the first tap.
 - Folds inside folds close again, including **fuel timing on Today**.
+
+---
+
+## The volume heatmap’s six words (Dec 22)
+
+- The heatmap is back to **Untouched, Minimal, Low, Ideal, High, Over**, for the sets you’ve done so far. “On track” and “plan short” are gone.
+- Sets still scheduled are shown beside it, as before. The muscle viewer is unchanged.

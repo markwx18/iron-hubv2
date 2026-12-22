@@ -22704,7 +22704,7 @@ setTimeout(async () => {
     const old = [log(60, [['Leg Press', 1]])];
     set([], old); ev("scheduledDayFor = function(){ return 'D1'; }; window.__hzSp = S.split; S.split = {D1:{name:'t', exercises:[{name:'Cable Fly', sets:12}]}};");
     let due = row('Chest');
-    ok('planned: a muscle today still covers reads on track, not untouched', due.sets === 0 && due.planned === 12 && due.lvl === 'due' && /0 <small>done · 12 to come<\/small>[\s\S]*?hm-l due">on track</.test(ev('heatmapHTML()')), q(due));
+    ok('planned: a muscle today still covers is due underneath, and the heatmap words the sets done', due.sets === 0 && due.planned === 12 && due.lvl === 'due' && /0 <small>done · 12 to come<\/small>[\s\S]*?hm-l untouched">untouched</.test(ev('heatmapHTML()')), q(due));
     ev("S.split.D1.exercises[0].sets = 3;"); ok('planned: not enough to reach the zone, so it says where the week will end', row('Chest').lvl === 'minimal', q(row('Chest')));
     set([log(0, [['Cable Row', 3]])], old); ok('planned: once today is logged nothing more is coming from it', row('Chest').planned === 0 && row('Chest').lvl === 'untouched');
     set([], old); ev("S.split.D1.exercises[0].sets = 12;");
@@ -23762,11 +23762,12 @@ setTimeout(async () => {
     ok('model: a tap names one of the three', words.length > 0 && words.every(function (x) { return ['under', 'on target', 'above'].indexOf(x) >= 0; }), words.join());
 
     // the rows at 0 sets
-    ev("window.__rwVz = volZones; volZones = function(){ var row = function(g, sets, planned, lvl){ return {g:g, sets:sets, planned:planned, lo:7, hi:11, lvl:lvl, why:[]}; }; return {win:{from:'2027-02-15', to:'2027-02-21', rest:false, kind:'split'}, judged:true, note:'', rec:{}, usualOf:0, counted:[], rows:[row('Back',0,20,'due'), row('Forearms',0,1.5,'minimal'), row('Abs',0,6,'low'), row('Calves',2,0,'low')]}; };");
+    ev("window.__rwVz = volZones; volZones = function(){ var row = function(g, sets, planned, lvl){ return {g:g, sets:sets, planned:planned, lo:7, hi:11, lvl:lvl, why:[]}; }; return {win:{from:'2027-02-15', to:'2027-02-21', rest:false, kind:'split'}, judged:true, note:'', rec:{}, usualOf:0, counted:[], rows:[row('Back',0,20,'due'), row('Forearms',0,1.5,'minimal'), row('Abs',3,6,'low'), row('Calves',4,1,'due'), row('Chest',8,4,'ideal'), row('Quads',0,0,null)]}; };");
     const hm = ev('heatmapHTML()');
     ev('volZones = window.__rwVz;');
-    ok('rows: at 0 sets the plan is on track or short, and says what is to come', /0 <small>done · 20 to come<\/small>[\s\S]*?>on track</.test(hm) && (hm.match(/>plan short</g) || []).length === 2, hm.slice(0, 600));
-    ok('rows: with nothing to come the level keeps its word', /2 <small>sets<\/small>[\s\S]*?>low</.test(hm));
+    const said = [...hm.matchAll(/<span class="hm-l ?[a-z]*">([^<]*)<\/span>/g)].map(function (m) { return m[1]; });
+    ok('rows: the word is one of his six, for the sets done, with sets still to come or not', said.join() === 'untouched,untouched,minimal,low,ideal,not judged', said.join());
+    ok('rows: no plan words on the heatmap, and what is to come is still said', !/on track|plan short/.test(hm) && /0 <small>done · 20 to come<\/small>/.test(hm), hm.slice(0, 600));
 
     // the time of day he trains, on the LIVE start screen
     ev("live = null; clearLiveDraft(); S.fuel = S.fuel || {}; S.fuel.workoutTime = '17:30'; renderLive();");
