@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6633 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6692 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -951,6 +951,26 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **An agent id with no list in `AG_FIX_ALLOWED` is refused**, ZULU included. A call with no id skips only that check.
 - **The deload check reads the strength lifts of the split in force only with `ovOn('deloadMains')`** (free and held, off);
   off, it reads the two names. Compare it on his history before it goes on.
+
+**Which rule wins** (`ovOn('ruleOrder')`, free and held; read it through `ruleOrderOn()`; built 2026-12-22, `v7k`; the order of every rule is `docs/V7_PRECEDENCE.md`)
+- **Every rule here sits behind `ruleOrder`, and it is held**: it changes what he lifts. Off, every weight, code, card and
+  prompt is as in `v7j`. It is its own switch: each rule stands whatever `engine2`, `strRules` and `repBand` say.
+- **Three of the six can be heavier** (a deload on the heavier of a lift's two days; a home deload under his lightest dumbbell;
+  a reset that holds longer). Before it goes on: `node scripts/engine_replay.js --state <file> --on ruleOrder` and
+  `node scripts/v7_preview.js --state <file>`, and both lists in front of him.
+- **The replay cannot see deloads, home days or resets.** `scripts/v7_preview.js` prints those, off against on, and marks a
+  heavier weight HEAVIER.
+- **A deload on a lift with a dated second day reads that day's own last weight** (`deloadExercise()`).
+- **A deload on a home day rounds DOWN to a weight he has at home** (`homeDown()`, never `roundToEquipList()`, which sends a
+  tie up), two sets, and a mid-session drop on that lift snaps down too (`homeSnap()`). An ordinary home lift is untouched.
+- **Form Focus's three-easy-sessions jump asks the spike guard and the passed-up-jump check first** (`formJumpHold()`, one
+  answer for both trees; codes `form-spike`, `form-pass`, `step-small`). The passed-up check here does not wait for `engine2`.
+- **A failed set under the range beats a stall and steps back** (`stall-back`, both trees). Never a strength lift: that keeps
+  the two-miss rule, or with `strRules` off the stall it always had.
+- **A home session does not use up a reset's sessions** (`invResetSessionsSince()`), except for a lift only ever trained at home.
+- **A step back or a deload is never heavier than his last top weight** (`stepBackTo()`, `stepBackHold()`, code `back-floor`).
+- His two "leave as it is" answers are rules too: **a today-only change beats a deload**, and **an accessory still loses a set
+  under a reset on an easy or recover day**.
 
 ## V6 (started 2026-12-13)
 
