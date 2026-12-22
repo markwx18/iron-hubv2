@@ -4536,3 +4536,15 @@ his real sessions was not run in this stage**: his state file was not available 
 that takes a strength lift to two sets still shows its back-off. After the recover switch, tapping "Train the normal plan
 instead" changes nothing on screen, but the log records the call as turned off. Cancelling a 1RM test drops its ramp sets
 without asking, as it always did.
+
+### V7 stage 2A, part two: a swap closes the pain form, a trim to two has no back-off (2026-12-22, `v7i`)
+
+The first two leftovers of `v7h` (D11 and D12 in `docs/V7_DEFECTS.md`). `confirmSwapLiveEx()` replaces the lift in place, so
+`liveReindex()` never saw it go; it now closes the pain form and the set editor when they were on that lift. The rest timer stays.
+For the back-off, `backoffW` is left on the lift and `liveBackoffW(ex)` is asked by the two places that read it (the up-next row
+and the advice after the top sets). Clearing the field in the trim would have needed the undo to remember it.
+
+14 checks, 13 mutants, all red. In the first pass one survived (the row check accepted "then null lb") and two crashed the section
+instead of failing their own check; the checks were tightened. `v7h` against `v7i` on the shared fixture: 2,880 compared, 0
+differences. The replay over his real sessions was not run in this stage. Left alone: an effort picked for the lift swapped out
+is still picked on the lift swapped in.

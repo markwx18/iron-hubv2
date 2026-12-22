@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7h">
+<meta name="ironhub-build" content="2026-12-22-v7i">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3905,6 +3905,9 @@ function roundToInc(v, inc){
   const out = Math.round((+v||0)/step)*step;
   return Math.round(out*100)/100;   // a 7.5 ladder produces .5s \u2014 kill float dust, keep the half
 }
+/* The back-off a lift on LIVE still has coming. The weight is kept on the lift; whether there is a set left for it is asked
+   here, because a short-on-time trim changes the set count after the lift was built, and its undo gives the set back. */
+function liveBackoffW(ex){ return ex && (ex.planned || 3) > STR_CEIL_SETS ? (ex.backoffW || null) : null; }
 function backoffWeightFor(nm, topW){
   if(!topW || topW<=0) return null;
   if(!isStrMode(nm)) return null;          // strength lifts only
@@ -13459,8 +13462,8 @@ function intraAdviceCalc(ex){
   // this weight or heavier: the two-set rule needs two sets AT the top to earn a jump, so LIVE
   // prescribes two there before the lighter sets.
   const _atTop = sets.filter(function(st){ return (+st.w||0) >= w; }).length;
-  if(ex.backoffW && ex.backoffW < w && _atTop >= STR_CEIL_SETS){
-    const bw = ex.backoffW;
+  const bw = liveBackoffW(ex);
+  if(bw && bw < w && _atTop >= STR_CEIL_SETS){
     const grindNote = e==='grind' ? ' That one was a grind, so the lighter sets should feel right.' : '';
     return {w:bw, lo:lo, hi:hi, tag:'Backoff', cls:'hold',
       msg:STR_CEIL_SETS+' top sets logged at '+w+' lb. Backoff sets run '+bw+' lb \u2014 same rep target, more speed on the bar.'+grindNote,
@@ -14663,9 +14666,10 @@ function liveReindex(fn){
     liveDockEff = ''; liveDockLever = null;   // an effort picked for the lift that went is not the next lift's
   }
   if(r){ if(ix(r) >= 0) rest.exIdx = ix(r); else { stopRest(); rest.exIdx = -1; } }
-  if(p){ if(ix(p) >= 0) painOpenFor = ix(p); else { painOpenFor = null; painDraftLevel = 0; } }
+  if(p){ if(ix(p) >= 0) painOpenFor = ix(p); else livePainClose(); }
   if(e){ if(ix(e) >= 0) liveEditSet.ex = ix(e); else liveEditSet = null; }
 }
+function livePainClose(){ painOpenFor = null; painDraftLevel = 0; }
 function liveFit(mins){
   if(!live || liveQuickOn('short') || FIT_MINS.indexOf(mins) < 0) return;
   const p = fitPlan(mins);
@@ -14774,7 +14778,7 @@ function liveUpcomingRowHTML(ex,i){
   return '<div class="liveex lv3-row lv4-up" id="liveex-'+i+'" onclick="focusLiveEx('+i+')">'+
     '<div class="lv3-row-in"><span class="lv3-row-n">'+(i+1)+'</span>'+
     '<div class="lv3-row-mid"><b>'+esc(ex.name)+'</b>'+
-    (ex.backoffW ? '<span class="small" style="color:var(--dim)">'+STR_CEIL_SETS+' top sets, then '+ex.backoffW+' lb back-off</span>' : '')+
+    (liveBackoffW(ex) ? '<span class="small" style="color:var(--dim)">'+STR_CEIL_SETS+' top sets, then '+liveBackoffW(ex)+' lb back-off</span>' : '')+
     (_miss ? '<span class="small lv-miss">'+esc(_miss)+'</span>' : '')+'</div>'+
     '<button type="button" class="lv4-up-v why-tap" onclick="event.stopPropagation();whyOpenLive('+i+')" aria-label="'+esc(ex.name)+': why this weight">'+(ex.targetW ? ex.targetW+' \u00b7 ' : '')+planned+' \u00d7 '+(ex.repMode==='str'?'3\u20136':ex.lo+'\u2013'+ex.hi)+'</button></div></div>';
 }
@@ -18312,6 +18316,9 @@ function confirmSwapLiveEx(i){
   // swap of a lift he added is still an addition, and a swap of a swap still points at the original.
   if(ex._added) rebuilt._added = true; else rebuilt._swapFrom = ex._swapFrom || ex.name;
   live.exercises[i] = rebuilt;
+  // The pain form and the set editor were about the lift that went (V7 stage 2A). The rest timer stays: it is the same slot.
+  if(painOpenFor === i) livePainClose();
+  if(liveEditSet && liveEditSet.ex === i) liveEditSet = null;
   if(liveActiveIdx===i || live.exercises[i].done===false) liveActiveIdx = i;
   saveLiveDraft(); closeLiveExEdit(); renderLive();
 }

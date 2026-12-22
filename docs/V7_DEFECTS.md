@@ -68,7 +68,7 @@ enough: it leaves a pointer where it was when its lift is gone.
 **Prescription.** No.
 
 **Fixed in v7h.** As above, and inside `liveReindex()`, so a lift taken out any other way closes them too. LIVE opens the next
-unfinished lift. Not covered: swapping a lift with the form open still leaves it on the lift swapped in.
+unfinished lift. Swapping a lift with the form open was D11.
 
 ### D3. An unknown agent id is allowed every kind of change
 
@@ -184,7 +184,25 @@ is not coming. A slot planned at two sets correctly has none.
 
 **Prescription.** No.
 
-**Fixed in v7h.** As above. A short-on-time trim to two sets still shows one; that path was not part of this item.
+**Fixed in v7h.** As above. A short-on-time trim to two sets was D12.
+
+## Found while fixing the others
+
+Neither changes a prescription. Their tests are in the suite; `v7_repro.js` does not cover them.
+
+### D11. Swapping a lift hands its open pain form to the new lift
+
+He opens the pain form on the incline press, picks "sharp", then swaps the lift. The form was still open on the lift swapped in,
+with "sharp" picked, and Save filed the pain there. An open set editor carried over in the same way.
+
+**Fixed in v7i.** `confirmSwapLiveEx()` closes both when they belong to the lift going out. The rest timer runs on: same slot.
+
+### D12. Short on time leaves the back-off on a lift taken to two sets
+
+Bench goes from 3 sets to 2, and its row still says "2 top sets, then 145 lb back-off".
+
+**Fixed in v7i.** LIVE asks `liveBackoffW()`, which gives none at two sets or fewer. The weight itself stays on the lift, so undoing
+the trim brings the back-off back with the set.
 
 ---
 

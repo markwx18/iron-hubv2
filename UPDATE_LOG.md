@@ -836,6 +836,7 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Switch the rest to recover** now sticks for the rest of the session. After it, "Train the normal plan instead" doesn't bring the weights back up, and Live says so.
 - **Opening a 1RM test keeps the sets you already logged** on that lift. Cancel it and you're back where you were. Changing something else no longer closes the test.
 - **Removing a lift** closes its pain form and rest timer, so a pain note can't land on the wrong lift. Live then opens the next lift instead of going back to the first.
-- Cutting a lift to **two sets for today** no longer shows a back-off set that isn't coming.
+- Cutting a lift to **two sets**, for today or with Short on time, no longer shows a back-off set that isn't coming. Undo brings it back.
+- **Swapping a lift** closes its pain form too.
 - New in Settings, **off for now**: the deload check can read all your strength lifts, instead of only bench and squat by their exact names.
 - Your planned weights didn't change.

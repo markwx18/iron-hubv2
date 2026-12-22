@@ -24480,6 +24480,55 @@ setTimeout(async () => {
   }
   ok('stage 2A: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2aBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v72") === 'undefined');
 
+  console.log('\n=== V7 STAGE 2A, PART TWO: A SWAP CLOSES THE PAIN FORM, A TRIM TO TWO HAS NO BACK-OFF (2026-12-22) ===');
+  /* D11 and D12 in docs/V7_DEFECTS.md, on the shared fixture. */
+  const _2bBefore = ev('JSON.stringify(S)');
+  try {
+    V7FX.open();
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    ev("window.__v73 = {dc: dayCall, pw: plateauWatch, cf: window.confirm}; plateauWatch = function(){ return []; };");
+    const start = (benchSets) => { F.seed(); F.sw('000'); F.day('D1'); if(benchSets) ev('S.split.D1.exercises[0].sets = ' + benchSets); ev("MODE = 'live'; stopRest(); rest.exIdx = -1; painOpenFor = null; painDraftLevel = 0; liveEditSet = null; liveDockEff = ''; liveDockLever = null; dayCall = function(){ return {call: 'normal', score: 0, conf: 'high', why: [], whoop: true, checkIn: true}; }; _startLiveNow('D1');"); };
+    const body = () => ev("document.getElementById('liveBody').innerHTML"), text = () => ev("document.getElementById('liveBody').textContent");
+    const put = (i, w0, r) => ev('live.exercises[' + i + '].sets.push({w: ' + w0 + ', r: ' + r + ", e: 'solid', ef: 62, ts: 1800000000000})");
+    const swap = (i, nm) => ev('openLiveExEdit(' + i + "); document.getElementById('liveEditName').value = '" + nm + "'; confirmSwapLiveEx(" + i + ');');
+    const nm = (i) => ev('(live.exercises[' + i + '] || {}).name');
+
+    // ================= D11: SWAPPING A LIFT WITH ITS PAIN FORM OPEN =================
+    start(); ev('focusLiveEx(1); liveFeelsOff(1); painPickLevel(3); startRest(90, 1);');
+    ok('D11: the fixture: the form is open on the press, with sharp picked', nm(ev('painOpenFor')) === N.press && ev('painDraftLevel') === 3 && /pain-row/.test(body()));
+    swap(1, N.row);
+    ok('D11: the lift swapped in does not get the form, nor the answer picked for the old one', nm(1) === N.row && ev('painOpenFor') === null && ev('painDraftLevel') === 0 && !/pain-row/.test(body()));
+    ok('D11: so no pain can be filed under it', (() => { ev('painSubmit(1);'); return J('S.pain').length === 0; })(), q(J('S.pain')));
+    ok('D11: the rest timer runs on, on the same slot, and LIVE stays there', ev('rest.running') === true && ev('rest.exIdx') === 1 && ev('liveActiveIdx') === 1);
+    start(); put(1, 60, 9); ev('focusLiveEx(1); editLiveSet(1, 0);'); const editing = /lv3-edit-row/.test(body()); swap(1, N.row); put(1, 120, 12); ev('renderLive();');
+    ok('D11: the set editor closes too, so the first set on the new lift is not opened for editing', editing && ev('liveEditSet') === null && !/lv3-edit-row/.test(body()));
+    start(); put(4, 65, 10); ev('painOpenFor = 4; painDraftLevel = 2; liveEditSet = {ex: 4, set: 0};'); swap(1, N.row);
+    ok('D11: a form and an editor on another lift stay where they are', nm(ev('painOpenFor')) === N.curl && ev('painDraftLevel') === 2 && q(J('liveEditSet')) === '{"ex":4,"set":0}');
+    start(); put(1, 60, 9); ev('focusLiveEx(1); liveFeelsOff(1); painPickLevel(3); window.confirm = function(){ return false; };'); swap(1, N.row); ev('window.confirm = window.__v73.cf;');
+    ok('D11: a swap he says no to leaves the form open with its answer', nm(1) === N.press && ev('painOpenFor') === 1 && ev('painDraftLevel') === 3);
+
+    // ================= D12: SHORT ON TIME TAKES A STRENGTH LIFT TO TWO SETS =================
+    const row = () => (text().match(/2 top sets, then .{1,12} lb back-off/) || ['none'])[0];
+    // What LIVE says after two sets at the top weight, on a copy, so the lift itself stays unstarted.
+    const next = () => J("intraAdvice(Object.assign({}, live.exercises[0], {sets: [0, 1].map(function(){ return {w: live.exercises[0].targetW, r: 5, e: 'solid', ef: 62}; })}))");
+    start(); ev('focusLiveEx(1);'); const had = row();
+    ok('D12: the fixture: bench is three sets, two at 160 and a 145 back-off', ev('live.exercises[0].planned') === 3 && had === '2 top sets, then 145 lb back-off' && next().tag === 'Backoff' && next().w === 145, had + ' ' + q(next()));
+    ev('liveShortOnTime();');
+    ok('D12: taken to two sets, its row promises no back-off, and none is asked for after the second', ev('live.exercises[0].planned') === 2 && row() === 'none' && next().tag !== 'Backoff', row() + ' ' + q(next()));
+    ev('liveShortOnTime();');
+    ok('D12: undone, the third set and its back-off are both back', ev('live.exercises[0].planned') === 3 && row() === had && next().w === 145, row());
+    ev("liveShortOnTime(); coachExecuteAction('adjust_today', {changes: " + q([{exercise: N.bench, weight: 150}]) + "}, 'delta');"); const cut = row(); ev('liveShortOnTime();');
+    ok('D12: the weight changed from chat meanwhile, the back-off that returns is the new weight’s', cut === 'none' && row() === '2 top sets, then 135 lb back-off', cut + ' ' + row());
+    ok('D12: a lift with no set count on it is three sets, as everywhere else', ev('liveBackoffW({backoffW: 145})') === 145 && ev('liveBackoffW({backoffW: 145, planned: 2})') === null);
+    start(4); ev('focusLiveEx(1); liveShortOnTime();');
+    ok('D12: four sets taken to three keep it', ev('live.exercises[0].planned') === 3 && row() === had && next().tag === 'Backoff', row());
+  } catch (e) {
+    ok('V7 stage 2A part two section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__v73){ dayCall = window.__v73.dc; plateauWatch = window.__v73.pw; window.confirm = window.__v73.cf; delete window.__v73; } liveDockEff = ''; liveDockLever = null; painDraftLevel = 0; closeLiveExEdit(); }catch(e){}");
+    V7FX.close();
+  }
+  ok('stage 2A part two: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2bBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v73") === 'undefined');
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);
