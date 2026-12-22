@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6597 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6633 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -933,11 +933,17 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **"Workout time" on LIVE is the time of day he trains** (`liveWhenHTML()`, `v7d`), not minutes: the Fuel Planner's own
   setting and writer (`setFuelWorkoutTime()`), on the start screen's welcome card. Its change never repaints LIVE.
 
-**LIVE keeps what he already tapped** (built 2026-12-22, `v7h`; no switch: no prescription changes; the defects are in `docs/V7_DEFECTS.md`)
+**LIVE keeps what he already tapped** (built 2026-12-22, `v7h` to `v7j`; no switch: no prescription changes; the defects are in `docs/V7_DEFECTS.md`)
 - **`liveRebuild()` is the one way to rebuild the lifts he has not started** (the call toggle, a today-only card, the recover
   switch). Never write a second loop. It never touches a lift with a set logged, keeps a 1RM test open, and keeps the
   short-on-time trim. A set count he asks for after the trim wins on that lift.
-- **Once "Switch the rest to recover" is on, `liveEffectiveCall()` is recover for the rest of the session**, and LIVE says so.
+- **While "Switch the rest to recover" is on, `liveEffectiveCall()` is recover**, and LIVE says so on every lift he opens.
+  `liveRecoverUndo()` is the way back (his call, `v7j`): the lifts he has not started return to the call from before the
+  switch, the pain flag stays, and the offer returns. The call card has no button meanwhile. A lift done under recover keeps
+  its `call-recover` mark; a lift swapped in or added while on recover keeps its recover weight after the undo.
+- **Swapping a lift closes its pain form and set editor** (`confirmSwapLiveEx()`, `v7i`); the rest timer stays.
+- **Whether a back-off is still coming is asked through `liveBackoffW()`**, never read from `backoffW`: a trim or a today-only
+  cut to two sets or fewer has none.
 - **The trim's undo is worked out under the call in force** (`liveTrimKeep()`), never an old count put back.
 - **A lift leaves the list only through `liveReindex()`**: it closes the pain form and set editor, stops the rest timer when
   their lift is gone, and opens the next unfinished lift.
