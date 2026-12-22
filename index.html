@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7j">
+<meta name="ironhub-build" content="2026-12-22-v7k">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4455,6 +4455,61 @@ function engStuck(nm){
   }catch(e){ return null; }
   finally{ _engStuckBusy = false; }
 }
+/* ================= V7: WHICH RULE WINS (2026-12-22) =================
+   Mark's answers to the questions in docs/V7_PRECEDENCE.md, plus D7 of docs/V7_DEFECTS.md, all behind `ruleOrder`: free, and
+   HELD, because it changes what he lifts. Off, every weight, code, card and prompt is as in 2026-12-22-v7j. Read it through
+   ruleOrderOn(). It is its own switch: each rule stands whatever engine2, strRules and repBand say.
+   1. A deload on a lift with a dated second day reads that day's own last weight (deloadExercise()). It can be HEAVIER than
+      before on the day whose own last weight is the heavier one.
+   2. A deload on a home day rounds DOWN to a weight he has at home (homeDown()). Two sets, as always.
+   3. Form Focus: three easy sessions ask the spike guard and the passed-up-jump check first (formJumpHold(): 'form-spike',
+      'form-pass', 'step-small'), as every other jump does. Only ever less.
+   4. A failed set under the range beats a stall and steps back ('stall-back'). Only ever less. Never a strength lift: that
+      one keeps the two-miss rule, or, with strRules off, the stall it always had.
+   5. A home session does not use up one of a reset's sessions (invResetSessionsSince()), unless the lift is only ever trained
+      at home, which is historyFor()'s own exception. The reset then holds longer, so it can be heavier or lighter.
+   6. A step back or a deload is never heavier than his last top weight (D7: stepBackTo(), 'back-floor'). It used to climb to
+      one increment when the load was already under it: a dip at 0.5 lb was told to step back to 5. */
+OV.ruleOrder = {label:'Engine: your answers on which rule wins', paid:false, hold:true, note:'Changes what the app prescribes, from your answers of Dec 22. A deload on a lift you train on two days uses that day’s own last weight. A deload at home rounds down to a dumbbell or kettlebell you have. Three easy Form Focus sessions still wait if the last one was a spike or you keep passing the jump up. A failed set under the range steps the weight back even when the lift is flat (strength lifts keep their own rule). A home session does not use up a reset. A step back never goes up. A deload can come out heavier on your heavier day, and a reset can hold longer. Read the replay in the update notes first.'};
+function ruleOrderOn(){ try{ return ovOn('ruleOrder'); }catch(e){ return false; } }
+function stepBackTo(topW, inc){ const dw = Math.max(topW - inc, inc); return ruleOrderOn() ? Math.min(topW, dw) : dw; }
+/* A step back with nowhere to go: the load is already at or under one increment. null = there is a lighter step, take it. */
+function stepBackHold(topW, dw, lo, did){
+  if(!ruleOrderOn() || dw < topW) return null;
+  return {code:'back-floor', w:topW, target:topW+' lb × build to '+lo,
+    detail:'That session called for a step back ('+did+'), but '+topW+' lb is already under one step. Stay at '+topW+' lb and own '+lo+' clean reps.',
+    reason:'Called for a step back, but there is no lighter step than '+topW+' lb — held there to own '+lo+' reps.'};
+}
+/* Three easy sessions on a Form Focus lift, after MAXED and a low day have spoken: is there a reason not to take the jump?
+   ONE answer, read by both trees. null = take it. Once the jump has been passed up ENG_PASS_JUMPS times: a smaller step if his
+   gear has one, else a plain hold ONCE and then the jump is asked again, which is his rule for the bands too. Never a rep
+   target: his reps are nowhere near the top of the range here, the sets were just easy. */
+function formJumpHold(nm, hist, topW, lo, hi, inc, streak){
+  if(!ruleOrderOn()) return null;
+  const did = summ(hist[0].sets), nw = Math.round((topW + inc) * 100) / 100;
+  const hold = function(code, tail, detail, reason){ return {code:code, w:topW, target:topW+' lb × '+lo+'–'+hi+tail, detail:detail, reason:reason}; };
+  const sp = e1Spike(hist);
+  if(sp) return hold('form-spike', ' (confirm it)', 'Form Focus: '+streak+' easy sessions in a row, but the last one ('+did+') read as an e1RM of '+sp.cur+' lb, well above your recent ~'+sp.base+' lb. Repeat '+topW+' lb and back it up before the weight moves.',
+    'Form Focus: '+streak+' easy sessions, but the last one read as an e1RM of '+sp.cur+' lb against a recent ~'+sp.base+' — repeated '+topW+' lb until a second session backs it up.');
+  const p = engPasses(nm, hist);
+  if(p.passed < ENG_PASS_JUMPS) return null;
+  const small = engSmallerStep(nm, topW, inc), to = Math.round((topW + (small || 0)) * 100) / 100;
+  if(small && p.small < ENG_SMALL_TRIES) return {code:'step-small', w:to, target:to+' lb × '+lo+'+',
+    detail:'Form Focus: '+streak+' easy sessions in a row, and the last '+p.passed+' jumps asked on this lift were not taken ('+did+'). A smaller step than '+nw+' lb: take '+to+' lb, reps reset to '+lo+'.',
+    reason:'Form Focus: '+streak+' easy sessions, and the last '+p.passed+' jumps asked were not taken — a smaller step, '+topW+'→'+to+' lb, instead of '+nw+'.'};
+  if(p.last === 'form-pass' || p.last === 'band-hold') return null;
+  return hold('form-pass', '', 'Form Focus: '+streak+' easy sessions in a row ('+did+'), and the last '+p.passed+' jumps asked on this lift were not taken. Repeat '+topW+' lb this time. '+nw+' lb is there when you want it, and comes up again next session.',
+    'Form Focus: '+streak+' easy sessions, and the last '+p.passed+' jumps asked were not taken — held at '+topW+' lb this once; '+nw+' lb is asked again next session.');
+}
+/* The heaviest weight he has at home that is not over w. Under his lightest, the lightest: he cannot load less. But never one
+   heavier than `cap`, his last top weight: then w stands as it is. */
+function homeDown(w, cap, list){
+  const all = (list || []).slice().sort(function(a, b){ return a - b; }), under = all.filter(function(v){ return v <= w; });
+  const out = under.length ? under[under.length - 1] : all[0];
+  return (out > 0 && out <= cap) ? out : w;
+}
+/* A weight worked out mid-session, snapped to what is at home. A deload lift only carries its list with the switch on. */
+function homeSnap(ex, w){ return ex._deload ? homeDown(w, w, ex._homeEquipList) : roundToEquipList(w, ex._homeEquipList); }
 function recommend(ex, ready){
   const hist = engHist(ex);   // this slot's own sessions when the lift stands on two days (slotScope), less any 1RM test
   const ff = isFormFocus(ex);
@@ -4512,7 +4567,8 @@ function recommend(ex, ready){
   if(ff){
     const streak = consecutiveEasyStreak(hist);
     if(hadFail){
-      const dw = Math.max(topW - inc, inc);
+      const dw = stepBackTo(topW, inc), _bf = stepBackHold(topW, dw, lo, summ(last.sets));
+      if(_bf) return {target:_bf.target, detail:_bf.detail, sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
       return {target:dw+' lb \u00d7 '+lo+'+', detail:'Form Focus, but a set broke down ('+summ(last.sets)+'). Step back to '+dw+' lb and rebuild clean reps \u2014 control over load here.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
     }
     /* The Form Focus bump obeys the same two limits as every other jump: a MAXED machine has no
@@ -4528,6 +4584,8 @@ function recommend(ex, ready){
       return {target:topW+' lb \u00d7 '+lo+'\u2013'+hi+' (bump deferred)', detail:'Form Focus: you earned the bump ('+streak+' easy sessions in a row), but today is a low day. Repeat '+topW+' lb clean and take the bump next session.', sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
     }
     if(streak >= FORM_STREAK_NEEDED){
+      const _fj = formJumpHold(ex, hist, topW, lo, hi, inc, streak);   // V7 (ruleOrder): null with the switch off
+      if(_fj) return {target:_fj.target, detail:_fj.detail+pushNote, sets:[{w:_fj.w,r:''},{w:_fj.w,r:''},{w:_fj.w,r:''}]};
       const nw = topW + inc;
       return {target:nw+' lb \u00d7 '+lo+'+', detail:'Form Focus: '+streak+' sessions in a row tagged easy across the board ('+summ(last.sets)+'). Your control has outpaced the weight \u2014 bump to '+nw+' lb, reps reset to '+lo+'.', sets:[{w:nw,r:''},{w:nw,r:''},{w:nw,r:''}]};
     }
@@ -4625,13 +4683,18 @@ function recommend(ex, ready){
      ('str-drop', 'str-miss'). Off: _sr is null and everything below is as it was. */
   const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO, hi) : null;
   if(_sr && _sr.run >= STR_MISS_RUN){
-    const dw = Math.max(topW - inc, inc);
+    const dw = stepBackTo(topW, inc), _bf = stepBackHold(topW, dw, lo, summ(last.sets));
+    if(_bf) return {target:_bf.target, detail:_bf.detail, sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
     return {target:dw+' lb \u00d7 '+lo+'+', detail:'Under '+STR_LO+' reps at '+topW+' lb '+_sr.run+' sessions in a row (last: '+summ(last.sets)+'). The weight drops one step, to '+dw+' lb: own '+lo+' reps there, then climb back.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
   }
   if(_sr && _sr.run >= 1){
     const _left = STR_MISS_RUN - _sr.run;
     return {target:topW+' lb \u00d7 build to '+lo, detail:'Under '+STR_LO+' reps at '+topW+' lb last session ('+summ(last.sets)+'). One miss holds the weight on a strength lift: '+topW+' lb again, and build to '+lo+'. '+_left+' more miss'+(_left === 1 ? '' : 'es')+' at '+topW+' lb before the weight drops.'+(ready==='low'?' Low readiness: no heroics today.':''), sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
   }
+  /* V7 (ruleOrder): a failed set under the range beats a flat run, on any lift but a strength one: the stall and the MAXED line
+     below only ever hold, and without two flat sessions before it this same session would step back. classifyDecision() too. */
+  const _failWins = stall && !str && hadFail && minReps < lo && ruleOrderOn();
+  if(_failWins) stall = false;
   if(stall && isMaxed(ex)){
     // A flat load on a maxed machine is the equipment ceiling, not a stall. Mirrors
     // classifyDecision()'s 'maxed-hold'.
@@ -4668,8 +4731,9 @@ function recommend(ex, ready){
   }
   // V6: with the strength rules on, a strength lift's weight drops only through the two-miss rule above.
   if(hadFail && !strHeavyAttempt && !(str && strRulesOn())){
-    const dw = Math.max(topW - inc, inc);
-    return {target:dw+' lb \u00d7 '+lo+'+', detail:'Below range with failure tags ('+summ(last.sets)+'). Step back '+inc+' lb, own the rep range, then climb \u2014 backing up to speed up.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
+    const dw = stepBackTo(topW, inc), _bf = stepBackHold(topW, dw, lo, summ(last.sets));
+    if(_bf) return {target:_bf.target, detail:_bf.detail, sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
+    return {target:dw+' lb \u00d7 '+lo+'+', detail:(_failWins ? 'Three flat sessions, and a set failed under the range. ' : '')+'Below range with failure tags ('+summ(last.sets)+'). Step back '+inc+' lb, own the rep range, then climb \u2014 backing up to speed up.', sets:[{w:dw,r:''},{w:dw,r:''},{w:dw,r:''}]};
   }
   if(strHeavyAttempt){
     const moveTxt = (prevTopW && topW>prevTopW) ? 'heavier than last session\u2019s '+prevTopW+' lb'
@@ -13218,9 +13282,9 @@ function buildOneLiveExerciseBase(nm, homeEquipList, opts){
   // the check-in's tier, as it always was.
   const tier = o.call ? callTier(o.call) : currentReadinessTier();
   if(deloadActive()){
-    const dex = deloadExercise(nm);
+    const dex = deloadExercise(nm, homeEquipList);
     // .to is the weight on screen, so the engine log and the prescription record agree with it.
-    dex._decision = {code:'deload', from:null, to:(dex.targetW===''?null:+dex.targetW), moved:false, reason:'Deload week — loaded ~60% for 2 light sets. This session is excluded from progression and trend charts.'};
+    dex._decision = {code:'deload', from:null, to:(dex.targetW===''?null:+dex.targetW), moved:false, reason:'Deload week — loaded ~60% for 2 light sets. This session is excluded from progression and trend charts.'+(dex._deloadWhy ? ' '+dex._deloadWhy : '')};
     return dex;
   }
   const rec = recommend(nm, tier);
@@ -13244,7 +13308,7 @@ function buildOneLiveExerciseBase(nm, homeEquipList, opts){
     rec.detail = _ov.note+'. Keep every rep clean \u2014 climbing back fast is the point.';
     const _st = invOverrideState(nm, _ov);
     decision = {code:'inv-override', from:(decision && decision.from != null ? decision.from : null), to:+_ov.w, moved:true,
-      reason:'Reset in force: '+_ov.w+' lb '+(_st && _st.left ? 'for '+_st.left+' more session'+(_st.left===1?'':'s') : 'through '+fmtDate(_ov.until))+', to rebuild momentum.'};
+      reason:'Reset in force: '+_ov.w+' lb '+(_st && _st.left ? 'for '+_st.left+' more session'+(_st.left===1?'':'s') : 'through '+fmtDate(_ov.until))+', to rebuild momentum.'+(ruleOrderOn() && invResetSessionsSince(nm, +_ov.at, true) ? ' A home session does not use one up.' : '')};
   }
   // A slot's own set count (Settings, or an approved setCount) wins over the engine's default.
   let planned = (o.sets >= 2 && o.sets <= 5) ? Math.round(o.sets) : ((rec.sets||[]).length||3);
@@ -13453,7 +13517,7 @@ function intraAdviceCalc(ex){
   const _str = ex.repMode==='str';
   if(e==='fail' || (!_str && r>0 && r<lo)){
     let dw=Math.max(w-inc,inc);
-    if(ex._homeEquipList) dw = roundToEquipList(dw, ex._homeEquipList);
+    if(ex._homeEquipList) dw = homeSnap(ex, dw);
     return {w:dw, lo:lo, hi:hi, tag:'Back off', cls:'back', msg:'That set fell short — drop to '+dw+' lb and keep the reps clean.', aim:lo};
   }
   // Top sets are done \u2014 drop to the backoff load for the remaining sets. Deliberately placed
@@ -13481,7 +13545,7 @@ function intraAdviceCalc(ex){
       return {w:w, lo:lo, hi:hi, tag:'Strong', cls:'up', msg:'Two easy sets at the top of the range \u2014 stay at '+w+' and go for '+(hi+1)+'.', aim:hi+1};
     if(!_str && effBucket(prev) === 'grind' && e === 'grind' && r < mid && pr < mid){
       let dw = Math.max(w-inc, inc);
-      if(ex._homeEquipList) dw = roundToEquipList(dw, ex._homeEquipList);
+      if(ex._homeEquipList) dw = homeSnap(ex, dw);
       return {w:dw, lo:lo, hi:hi, tag:'Back off', cls:'back', msg:'Two grinders under '+Math.ceil(mid)+' reps \u2014 drop to '+dw+' lb and keep the rest clean.', aim:lo};
     }
   }
@@ -17569,13 +17633,15 @@ function classifyDecision(ex, ready){
 
   if(ff){
     const streak = consecutiveEasyStreak(hist);
-    if(hadFail){ const dw=Math.max(topW-inc,inc); return {code:'form-back', from:topW, to:dw, moved:true,
+    if(hadFail){ const dw=stepBackTo(topW, inc); const _bf = stepBackHold(topW, dw, lo, summ(last.sets)); if(_bf) return {code:_bf.code, from:topW, to:topW, moved:false, reason:_bf.reason}; return {code:'form-back', from:topW, to:dw, moved:true,
       reason:'Form Focus: a set broke down last time \u2014 stepped back '+topW+'\u2192'+dw+' lb to rebuild clean reps.'}; }
     // Mirrors recommend(): a MAXED machine and a low tier both hold the Form Focus bump.
     if(streak>=FORM_STREAK_NEEDED && isMaxed(nm)) return {code:'form-maxed', from:topW, to:topW, moved:false,
       reason:'Form Focus: '+streak+' easy sessions earned a bump, but this machine is MAXED — held at '+topW+' lb; '+(band ? 'slow the eccentric or add a set.' : 'add reps or slow the eccentric.')};
     if(streak>=FORM_STREAK_NEEDED && ready==='low') return {code:'form-defer', from:topW, to:topW, moved:false,
       reason:'Form Focus: earned the bump, but today was a low day — repeated '+topW+' lb to take it fresh.'};
+    const _fj = streak>=FORM_STREAK_NEEDED ? formJumpHold(nm, hist, topW, lo, hi, inc, streak) : null;   // mirrors recommend() (V7)
+    if(_fj) return {code:_fj.code, from:topW, to:_fj.w, moved:_fj.w !== topW, reason:_fj.reason};
     if(streak>=FORM_STREAK_NEEDED){ const nw=topW+inc; return {code:'form-increase', from:topW, to:nw, moved:true,
       reason:'Form Focus: '+streak+' straight sessions tagged easy across all sets \u2014 control earned the bump '+topW+'\u2192'+nw+' lb.'}; }
     // Mirrors recommend() (V6): every set at the top of the band.
@@ -17633,10 +17699,13 @@ function classifyDecision(ex, ready){
   }
   // Mirrors recommend()'s two-miss rule (V6), in the same place: after the ceiling, before the stall branch.
   const _sr = (str && minReps < STR_LO && strRulesOn()) ? strMissRun(hist, STR_LO, hi) : null;
-  if(_sr && _sr.run >= STR_MISS_RUN){ const dw=Math.max(topW-inc,inc); return {code:'str-drop', from:topW, to:dw, moved:true,
+  if(_sr && _sr.run >= STR_MISS_RUN){ const dw=stepBackTo(topW, inc); const _bf = stepBackHold(topW, dw, lo, summ(last.sets)); if(_bf) return {code:_bf.code, from:topW, to:topW, moved:false, reason:_bf.reason}; return {code:'str-drop', from:topW, to:dw, moved:true,
     reason:_sr.run+' sessions in a row under '+STR_LO+' reps at '+topW+' lb: dropped '+topW+'\u2192'+dw+' lb to own '+lo+' reps, then climb back.'}; }
   if(_sr && _sr.run >= 1){ const _left = STR_MISS_RUN - _sr.run; return {code:'str-miss', from:topW, to:topW, moved:false,
     reason:'Under '+STR_LO+' reps at '+topW+' lb ('+summ(last.sets)+'): one miss, so the load holds. '+_left+' more miss'+(_left === 1 ? '' : 'es')+' at '+topW+' lb before the weight drops.'}; }
+  // Mirrors recommend() (V7): a failed set under the range beats a flat run, on any lift but a strength one.
+  const _failWins = stall && !str && hadFail && minReps < lo && ruleOrderOn();
+  if(_failWins) stall = false;
   if(stall && isMaxed(nm)) return {code:'maxed-hold', from:topW, to:topW, moved:false,
     reason:'Holding at '+topW+' lb \u2014 this machine is MAXED, so a flat weight here is the ceiling, not a stall. Chase reps or an extra set.'};
   if(stall){
@@ -17663,8 +17732,8 @@ function classifyDecision(ex, ready){
     reason:'Top set '+summ(last.sets)+' at '+topW+' lb'+((prevTopW && topW>prevTopW)?' (up from '+prevTopW+')':'')+
            '. Strength lift \u2014 low reps at a top weight are intentional, so the load holds and the reps build toward '+lo+'.'};
   // Mirrors recommend(): with the strength rules on, a strength lift never takes the single-failure step-back.
-  if(hadFail && !(str && strRulesOn())){ const dw=Math.max(topW-inc,inc); return {code:'deload-back', from:topW, to:dw, moved:true,
-    reason:'Below range with failure tags \u2014 stepped back '+topW+'\u2192'+dw+' lb to own the range, then climb.'}; }
+  if(hadFail && !(str && strRulesOn())){ const dw=stepBackTo(topW, inc); const _bf = stepBackHold(topW, dw, lo, summ(last.sets)); if(_bf) return {code:_bf.code, from:topW, to:topW, moved:false, reason:_bf.reason}; return {code:_failWins ? 'stall-back' : 'deload-back', from:topW, to:dw, moved:true,
+    reason:(_failWins ? 'Three flat sessions, but the last had a failed set under the range, which wins. ' : '')+'Below range with failure tags \u2014 stepped back '+topW+'\u2192'+dw+' lb to own the range, then climb.'}; }
   return {code:'build', from:topW, to:topW, moved:false,
     reason:'Below range \u2014 held at '+topW+' lb to climb back to '+lo+' reps per set before adding load.'};
 }
@@ -17817,24 +17886,39 @@ function fatigueBannerHTML(){
     '</div></div>';
 }
 /* build deload version of an exercise: 60% of last real working weight, 2 sets */
-function deloadExercise(nm){
-  const hist = engHist(nm, {}); // already excludes prior deloads; a 1RM test is not a working weight (V6)
+function deloadExercise(nm, homeEquipList){
+  const _ro = ruleOrderOn();   // V7: this day's own last weight, never over it, and down to what is at home
+  const hist = _ro ? engHist(nm) : engHist(nm, {}); // already excludes prior deloads; a 1RM test is not a working weight (V6)
   const _ff = isFormFocus(nm);
   const rm = _ff ? formRange() : exRepMode(nm);
   let baseW = '';
   if(hist.length){ const topW = Math.max(...hist[0].sets.map(s=>+s.w||0)); baseW = topW; }
-  const dw = baseW ? Math.max(roundToInc(baseW*0.6, incForExercise(nm)), 5) : '';
+  let dw = baseW ? Math.max(roundToInc(baseW*0.6, incForExercise(nm)), 5) : '';
+  let _from = '~60% of your '+baseW+' lb working weight';
+  const _why = [];
+  if(_ro && baseW){
+    const _sc = slotScope(nm), _dk = histSlotDay();
+    if(_sc && _dk && hist[0].day === _dk && hist[0].date >= _sc.from){ _from += ' on '+_dk; _why.push('Worked out from '+_dk+'’s own last weight, '+baseW+' lb.'); }
+    if(dw > baseW){ dw = baseW; _from = 'your last '+baseW+' lb, already as light as this lift steps'; _why.push('Kept at his last '+baseW+' lb: a deload is never heavier.'); }
+    if(homeEquipList && homeEquipList.length){
+      const _h = homeDown(dw, baseW, homeEquipList);
+      if(_h !== dw){ _from += ', '+(_h < dw ? 'down to' : 'at')+' a weight you have at home'; _why.push('Rounded '+(_h < dw ? 'down ' : '')+'from '+dw+' to '+_h+' lb, '+(_h < dw ? 'the nearest lighter weight' : 'the lightest')+' at home.'); dw = _h; }
+    }
+  }
   const reps = rm.lo;
-  return {
+  const dex = {
     name:nm, repMode:(isStrMode(nm) && !_ff)?'str':'hyp', formFocus:_ff,
     targetW:dw, lo:rm.lo, hi:rm.hi,
     recTarget:(dw?dw+' lb':'light')+' \u00d7 '+reps+' (deload)',
-    recDetail:'Deload: '+(dw?'~60% of your '+baseW+' lb working weight':'go light')+', 2 easy sets at '+reps+' reps. Stay 3\u20134 reps from failure \u2014 this is active recovery, not training.',
+    recDetail:'Deload: '+(dw?_from:'go light')+', 2 easy sets at '+reps+' reps. Stay 3\u20134 reps from failure \u2014 this is active recovery, not training.',
     planned:2, _deload:true,
     sets:[], done:false,
     advW:dw, advLo:rm.lo, advHi:rm.hi, advTag:'DELOAD', advCls:'hold',
     advMsg:'Deload set \u2014 keep it light and clean, well short of failure.'
   };
+  if(_why.length) dex._deloadWhy = _why.join(' ');
+  if(_ro && homeEquipList && homeEquipList.length) dex._homeEquipList = homeEquipList;   // a rebuild mid-session keeps the rounding
+  return dex;
 }
 
 /* ===================== IDEAL PROJECTION + DUAL LINE CHART ===================== */
@@ -18742,11 +18826,15 @@ function invNormName(s){
    the logs, never written back: a pull cannot un-count a session. Resets written before `at`
    existed keep the old pin until their date. The date is still the backstop for both. */
 const RESET_HOLD_SESSIONS = 2;
-function invResetSessionsSince(nm, at){
+/* V7 (ruleOrder): a home session does not use one up, unless the lift is only ever trained at home (historyFor()'s own
+   exception: it would otherwise hold until its date). skipped = true counts the home sessions that were left out. */
+function invResetSessionsSince(nm, at, skipped){
   const want = invNormName(nm);
-  return (S.logs||[]).filter(function(l){
-    return l && !l.deload && !logOff(l) && +l.id > at && (l.entries||[]).some(function(e){ return invNormName(e.exercise) === want && e.sets && e.sets.length; });
-  }).length;
+  const did = (S.logs||[]).filter(function(l){
+    return l && !l.deload && !logOff(l) && (l.entries||[]).some(function(e){ return invNormName(e.exercise) === want && e.sets && e.sets.length; });
+  });
+  const gymOnly = ruleOrderOn() && did.some(function(l){ return !l.home; });
+  return did.filter(function(l){ return +l.id > at && (skipped ? gymOnly && l.home : !(gymOnly && l.home)); }).length;
 }
 /* Whether a stored reset is still in force: null when expired or released, else {left} -- the
    sessions it still holds for (null for a legacy pin, which only its date ends). The Investigation

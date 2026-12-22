@@ -2,8 +2,9 @@
 
 V7 stage 1A, 2026-12-22, build `2026-12-22-v7g`.
 
-**Fixed in `2026-12-22-v7h` (stage 2A): all but D7.** D4 is fixed behind a switch that is off. Each item below keeps its old
-description and ends with a line on the fix. On `v7h` the script prints NOT REPRODUCED for the rest and CONFIRMED for D7 only.
+**Fixed in `2026-12-22-v7h` (stage 2A): all but D7, which was built in `v7k` and is off.** D4 is fixed behind a switch that is off. Each item below keeps its old
+description and ends with a line on the fix. On `v7h` the script prints NOT REPRODUCED for the rest and CONFIRMED for D7 only,
+and so it does on `v7k` while the `ruleOrder` switch is off.
 
 Each one was reproduced by `node scripts/v7_repro.js`, which works the same functions the buttons call and prints what it saw.
 **Confirmed on `v7g`: 12 checks across 10 defects. Dropped: none.** No test in the suite holds any of these in place, so a fix will not
@@ -146,7 +147,8 @@ His dips are logged at 0.5, so the first one can happen to him.
 
 **Prescription.** Yes. It only ever goes lighter. It needs a replay over his sessions and his yes.
 
-**Open.** Not touched in v7h. It waits for the replay and his yes.
+**Built in v7k, off.** Behind the `ruleOrder` switch, with his answers in `V7_PRECEDENCE.md`. A step back that would not be lighter
+holds the weight (`back-floor`), and a deload is capped at the last top weight. It waits for the replay over his sessions and his yes.
 
 ### D8. Undoing "Short on time" hands back too many sets
 

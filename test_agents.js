@@ -24067,7 +24067,7 @@ setTimeout(async () => {
     H('Zz Press', {}, flat(row(100, [9, 9, 8])));
     is('tree-14: three flat sessions in range are a stall before they are "in range"', go('000', 'Zz Press'), 'stall', 100);
     H('Zz Press', {}, flat([s(100, 9), s(100, 7, X)]));
-    is('tree-14: and a stall holds the weight before a failed set can step it back (as built; see the questions)', go('000', 'Zz Press'), 'stall', 100);
+    is('tree-14: and a stall holds the weight before a failed set can step it back, with ruleOrder off (ro-4 has it on)', go('000', 'Zz Press'), 'stall', 100);
     H('Zz Press', {}, [[s(100, 9), s(100, 8, X)], row(95, [12, 12, 12])]);
     is('tree-15: a failed set inside the range holds, it does not step back', go('000', 'Zz Press'), 'hold', 100);
     H('Zz Press', {}, [[s(100, 9), s(100, 7, X)], row(95, [12, 12, 12])]);
@@ -24169,10 +24169,10 @@ setTimeout(async () => {
     b = F.build(N.curl, {call: 'recover', sets: 4});
     ok('load-2: a deload beats a reset, the day’s call and the slot’s own sets: 60% of 65, two sets', b.w === 40 && b.n === 2 && b.code === 'deload' && b.to === 40, q(b));
     b = F.build(N.bench, {call: 'normal'});
-    ok('load-2: it is measured from the last session that counts (165), not the uncounted 205, and on whichever day that was (as built; see the questions)', b.w === 100 && b.n === 2, q(b));
+    ok('load-2: it is measured from the last session that counts (165), not the uncounted 205, and on whichever day that was, with ruleOrder off (ro-1 has it on)', b.w === 100 && b.n === 2, q(b));
     set(adj(N.curl, {sets: 3, w: 55}));
     b = F.build(N.curl, {call: 'recover', sets: 4});
-    ok('load-1: a change he made for today only goes over a deload (as built; see the questions)', b.w === 55 && b.n === 3 && b.code === 'chat-today' && b.deload === true, q(b));
+    ok('load-1: a change he made for today only goes over a deload (his answer, 2026-12-22)', b.w === 55 && b.n === 3 && b.code === 'chat-today' && b.deload === true, q(b));
     set({deload: null});
     b = F.build(N.curl, {call: 'recover', sets: 4});
     ok('load-1: over a reset, and over the day’s call', b.w === 55 && b.n === 3 && b.code === 'chat-today', q(b));
@@ -24594,6 +24594,154 @@ setTimeout(async () => {
     V7FX.close();
   }
   ok('stage 2A part three: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2cBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v74") === 'undefined');
+  console.log('\n=== V7 STAGE 5: WHICH RULE WINS, HIS SEVEN ANSWERS (2026-12-22) ===');
+  /* Six rules behind `ruleOrder`, free and held. Every rule runs with engine2, strRules and repBand each off and on, and each id
+     has a mutant that turns it red. The training history is V7FX, the shared fixture above the suite. */
+  const _roBefore = ev('JSON.stringify(S)');
+  try {
+    V7FX.open();
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const row = F.row, s = F.s, E = 'easy', X = 'fail';
+    const set = (o) => ev('Object.assign(S, ' + q(o) + ')');
+    const sw = (c, on) => { F.sw(c); if(on) ev('S.overhaul.ruleOrder = true'); };
+    const H = (nm, patch, sess) => {
+      const logs = sess.map((x, i) => F.log(-3 - 7 * i, 'D2', {[nm]: x.sets || x}, x.more));
+      F.seed({logs: logs, sessionMeta: [], split: {D2: {name: 'Zz', exercises: [Object.assign({name: nm, inc: 5}, patch || {})]}}});
+      F.day('D2');
+    };
+    // The same answer from both trees, under all eight settings of the other switches, with this one on.
+    const everyOn = (name, nm, code, w0, tier) => { const bad = [];
+      F.COMBOS.forEach(c => { sw(c, true); const b = F.both(nm, tier); if(b.code !== code || +b.w !== w0 || +b.to !== w0) bad.push([c, b.code, b.w, b.to]); }); ok(name, bad.length === 0, q(bad)); };
+    // With it off: the code is one of these, the weight is this.
+    const everyOff = (name, nm, codes, w0, tier) => { const bad = [];
+      F.COMBOS.forEach(c => { sw(c, false); const b = F.both(nm, tier); if(codes.indexOf(b.code) < 0 || (w0 !== null && +b.w !== w0)) bad.push([c, b.code, b.w]); }); ok(name, bad.length === 0, q(bad)); };
+    const each = (name, fn) => { const bad = []; F.COMBOS.forEach(c => { const r = fn(c); if(r !== true) bad.push([c, r]); }); ok(name, bad.length === 0, q(bad)); };
+    const dl = {deload: {startedAt: F.d(-1), until: F.d(5)}}, home = {homeToday: {date: F.TODAY}};
+    const why = (nm, opts, list) => J("buildOneLiveExercise(" + q(nm) + ", " + q(list || null) + ", " + q(opts || {}) + ")");
+
+    ok('ro-0: the switch is free, waits for him, and is off until he turns it on', (() => { const o = J('OV.ruleOrder'); ev('S.overhaul = {}'); const d = ev("ovOn('ruleOrder')"); sw('111', false); return o.paid === false && o.hold === true && d === false && ev('ruleOrderOn()') === false; })());
+    ok('ro-0: none of the other engine switches turns it on, and it turns on none of them', (() => { sw('111', false); const alone = ev('ruleOrderOn()'); sw('000', true); return alone === false && ev('ruleOrderOn()') === true && !ev('engOn()') && !ev('strRulesOn()') && !ev('bandOn()'); })());
+
+    // ================= 1. A DELOAD READS ITS OWN DAY =================
+    F.seed(dl);
+    each('ro-1: D1 bench last ran at 160 and D5 at 165: each day’s deload is worked out from its own', c => { sw(c, true); F.day('D1'); const a = F.build(N.bench); F.day('D5'); const b = F.build(N.bench); return a.w === 95 && b.w === 100 && a.to === 95 && a.code === 'deload' ? true : [a.w, b.w]; });
+    each('ro-1: with the switch off both read the newest session, whichever day it was', c => { sw(c, false); F.day('D1'); const a = F.build(N.bench).w; F.day('D5'); return a === 100 && F.build(N.bench).w === 100 ? true : a; });
+    sw('111', true); F.day('D1');
+    ok('ro-1: the card and the stored reason both say whose weight it was', /your 160 lb working weight on D1/.test(why(N.bench).recDetail) && /Worked out from D1.s own last weight, 160 lb\./.test(why(N.bench)._decision.reason), q([why(N.bench).recDetail, why(N.bench)._decision.reason]));
+    ok('ro-1: a lift on one day says nothing new', (() => { const on = why(N.curl); sw('111', false); return q(on) === q(why(N.curl)); })());
+    ok('ro-1: it can come out heavier: a lighter D1 session since does not pull the heavy day down', (() => {
+      ev('S.logs.push(' + q(F.log(-1, 'D1', {[N.bench]: row(140, [5, 5, 5])})) + ')'); F.day('D5'); sw('000', false); const a = F.build(N.bench).w; sw('000', true); return a === 85 && F.build(N.bench).w === 100; })());
+    ok('ro-1: a second day with no date on it has one history, as before', (() => { F.seed(dl); ev('delete S.split.D5.exercises[0].since'); sw('000', true); F.day('D1'); return F.build(N.bench).w === 100; })());
+
+    // ================= 2. A DELOAD AT HOME ROUNDS DOWN =================
+    const HP = 'Dumbbell Zz Press', HK = 'Kettlebell Zz Row';
+    const homeDay = (w0, over) => { F.seed(Object.assign({}, dl, home, over || {})); ev("S.split.D1.exercises[1].homeSub = {name: '" + HP + "', equip: 'db'}; S.split.D1.exercises[4].homeSub = {name: '" + HK + "', equip: 'kb'}; S.logs.push(" +
+      q(F.log(-2, 'D1', {[HP]: row(w0, [10, 10, 9]), [HK]: row(60, [10, 10, 9])}, {home: true})) + ")"); F.day('D1'); };
+    const day = () => { ev("_startLiveNow('D1')"); return J('live.exercises.map(function(e){ return {name: e.name, w: e.targetW, adv: e.advW, n: e.planned, why: e._decision.reason, detail: e.recDetail, target: e.recTarget}; })'); };
+    const at = (l, nm) => l.filter(x => x.name === nm)[0];
+    homeDay(60);
+    each('ro-2: 35 lb with 30 and 40 at home is 30, and 35 with a 26 and a 35 kettlebell stays 35; two sets each', c => { sw(c, true); const l = day(), a = at(l, HP), b = at(l, HK); ev('live = null'); return a.w === 30 && a.adv === 30 && a.n === 2 && /^30 lb/.test(a.target) && b.w === 35 && b.n === 2 ? true : [a, b]; });
+    each('ro-2: with the switch off a deload at home is not rounded', c => { sw(c, false); const a = at(day(), HP); ev('live = null'); return a.w === 35 && a.n === 2 ? true : a; });
+    sw('000', true);
+    ok('ro-2: it says so, on the card and in the reason', (() => { const a = at(day(), HP); ev('live = null'); return /down to a weight you have at home/.test(a.detail) && /Rounded down from 35 to 30 lb/.test(a.why); })());
+    ok('ro-2: a lift with no home swap is not rounded: barbell work at home has plates', (() => { const a = at(day(), N.bench); ev('live = null'); return a.w === 95; })());
+    ok('ro-2: under his lightest it is the lightest', (() => { homeDay(60, {homeEquipment: {dumbbells: [40, 50], kettlebells: [18], hasBarbellRackBench: true}}); sw('000', true); const a = at(day(), HP); ev('live = null'); return a.w === 40 && /the lightest at home/.test(a.why); })());
+    ok('ro-2: but never one over what he last lifted', (() => { homeDay(15, {homeEquipment: {dumbbells: [20, 30], kettlebells: [18], hasBarbellRackBench: true}}); sw('000', true); const a = at(day(), HP); ev('live = null'); return a.w === 10; })());
+    ok('ro-2: a change to its sets for today rebuilds the lift and keeps the rounding', (() => { homeDay(60); sw('000', true); day(); set({todayAdjust: {date: F.TODAY, lifts: {[HP]: {sets: 3}}}}); ev("liveTodayAdjRebuild(['" + HP + "'])"); const a = J("live.exercises.find(function(e){ return e.name === '" + HP + "'; })"); ev('live = null'); return a.targetW === 30 && a.planned === 3; })());
+    ok('ro-2: and a set that falls short goes down to the next one he has, not back up to the same', (() => { homeDay(60); sw('000', true); day(); const w0 = ev("(function(){ var e = live.exercises.find(function(x){ return x.name === '" + HP + "'; }); e.sets.push({w: 30, r: 5, e: 'fail', ef: 8}); return intraAdviceCalc(e).w; })()"); ev('live = null'); return w0 === 20; })());
+    ok('ro-2: an ordinary home day still rounds to the nearest', (() => { F.seed(); F.day('D1'); sw('000', true); return F.build(N.press, {call: 'recover'}, [35, 45, 57]).w === 57; })());
+
+    // ================= 3. FORM FOCUS: THREE EASY SESSIONS ASK BOTH CHECKS =================
+    const RZ = 'Cable Zz Raise', DZ = 'Dumbbell Zz Raise', ez = (w0) => row(w0, [16, 15, 15], E), FF = {formFocus: true};
+    H(RZ, FF, [ez(45), ez(30), ez(30)]);
+    everyOn('ro-3: three easy sessions, the last far over his level: the weight repeats', RZ, 'form-spike', 45);
+    everyOff('ro-3: (off, it is built on)', RZ, ['form-increase'], 50);
+    everyOn('ro-3: a low day still speaks first', RZ, 'form-defer', 45, 'low');
+    H(RZ, Object.assign({maxed: true}, FF), [ez(45), ez(30), ez(30)]);
+    everyOn('ro-3: and so does a MAXED machine', RZ, 'form-maxed', 45);
+    H(RZ, FF, [ez(30), ez(30), ez(30)]);
+    everyOn('ro-3: with neither, the jump is asked as before', RZ, 'form-increase', 35);
+    const asks = (nm, w0, to, code) => ({sets: ez(w0), more: {decisions: {[nm]: F.asked(code || 'form-increase', w0, to)}}});
+    H(RZ, FF, [asks(RZ, 30, 35), asks(RZ, 30, 35), ez(30)]);
+    everyOn('ro-3: a jump passed up twice, and no smaller step known on a cable: hold it once', RZ, 'form-pass', 30);
+    everyOff('ro-3: (off, the same jump is asked again)', RZ, ['form-increase'], 35);
+    H(RZ, FF, [asks(RZ, 30, 30, 'form-pass'), asks(RZ, 30, 35), asks(RZ, 30, 35), ez(30)]);
+    everyOn('ro-3: and once held, it is asked again', RZ, 'form-increase', 35);
+    H(RZ, FF, [asks(RZ, 30, 35), ez(30), ez(30)]);
+    everyOn('ro-3: passed up once is not twice', RZ, 'form-increase', 35);
+    H(DZ, Object.assign({inc: 10}, FF), [asks(DZ, 30, 40), asks(DZ, 30, 40), ez(30)]);
+    everyOn('ro-3: with dumbbells the next pair is asked instead', DZ, 'step-small', 35);
+    H(DZ, Object.assign({inc: 10}, FF), [asks(DZ, 30, 35, 'step-small'), asks(DZ, 30, 35, 'step-small'), asks(DZ, 30, 40), asks(DZ, 30, 40)]);
+    everyOn('ro-3: that passed up twice too, it is the plain hold', DZ, 'form-pass', 30);
+    H(DZ, Object.assign({inc: 10}, FF), [asks(DZ, 45, 55), asks(DZ, 30, 40), asks(DZ, 30, 40), ez(30)]);
+    everyOn('ro-3: a spike comes before the passed-up jump', DZ, 'form-spike', 45);
+
+    // ================= 4. A FAILED SET UNDER THE RANGE BEATS A STALL =================
+    const flat = (last) => [last, row(100, [9, 9, 8]), row(100, [9, 9, 8])], ZP = 'Zz Press';
+    H(ZP, {}, flat([s(100, 9), s(100, 7, X)]));
+    everyOn('ro-4: a third flat session with a failed set under the range steps back', ZP, 'stall-back', 95);
+    everyOff('ro-4: (off, the stall holds it)', ZP, ['stall', 'hold'], 100);
+    ok('ro-4: and both lines say why', (() => { sw('000', true); return /^Three flat sessions, and a set failed under the range\./.test(F.both(ZP).detail) && /^Three flat sessions, but the last had a failed set/.test(why(ZP)._decision.reason); })());
+    H(ZP, {maxed: true}, flat([s(100, 9), s(100, 7, X)]));
+    everyOn('ro-4: on a MAXED machine too: there is always a lighter pin', ZP, 'stall-back', 95);
+    H(ZP, {}, flat([s(100, 9), s(100, 7)]));
+    each('ro-4: under the range with nothing failed is still the flat run', c => { sw(c, false); const a = F.both(ZP); sw(c, true); const b = F.both(ZP); return +b.w === 100 && (b.code === 'stall' || b.code === 'hold') && q(a) === q(b) ? true : b.code; });
+    H(ZP, {}, flat([s(100, 9), s(100, 8, X)]));
+    each('ro-4: and so is a failed set inside the range', c => { sw(c, false); const a = F.both(ZP); sw(c, true); const b = F.both(ZP); return +b.w === 100 && (b.code === 'stall' || b.code === 'hold') && q(a) === q(b) ? true : b.code; });
+    H(ZP, {}, [[s(100, 9), s(100, 7, X)], row(95, [12, 12, 12])]);
+    everyOn('ro-4: without the flat run it is the step back it always was, under its own name', ZP, 'deload-back', 95);
+    H(N.squat, {inc: 10, repMode: 'str'}, [row(275, [2, 2], X), row(275, [4, 4]), row(275, [5, 5])]);
+    each('ro-4: a strength lift keeps the two-miss rule, and with that off the stall it had', c => { sw(c, true); const b = F.both(N.squat); sw(c, false); const a = F.both(N.squat); return +b.w === 275 && b.code === a.code && (c[1] === '1' ? b.code === 'str-miss' : b.code !== 'stall-back') ? true : [a.code, b.code, b.w]; });
+
+    // ================= 5. A HOME SESSION DOES NOT USE UP A RESET =================
+    const inv = (nm, r) => ({invest: {flags: [], history: [], lastAuto: {}, overrides: {[nm]: r}}}), left = (nm) => { const r = J("invOverrideState('" + nm + "', S.invest.overrides['" + nm + "'])"); return r ? r.left : 0; };
+    F.seed(inv(N.press, F.reset(50, -14))); F.day('D1');   // since then: a home session on -13 and a gym one on -9
+    each('ro-5: a reset of two sessions, one at home and one at the gym since: one is left', c => { sw(c, true); const b = F.build(N.press); return left(N.press) === 1 && b.w === 50 && b.code === 'inv-override' ? true : [left(N.press), b.w]; });
+    each('ro-5: (off, the home session used one up and the engine has the lift back)', c => { sw(c, false); return left(N.press) === 0 && F.build(N.press).code !== 'inv-override' ? true : left(N.press); });
+    ok('ro-5: the reason says the home session was left out, and only when one was', (() => { sw('000', true); const a = why(N.press)._decision.reason; set(inv(N.press, F.reset(50, -10))); const b = why(N.press)._decision.reason; return /A home session does not use one up\.$/.test(a) && /to rebuild momentum\.$/.test(b); })());
+    ok('ro-5: a lift only ever trained at home counts its home sessions, or its reset would hold until its date', (() => { F.seed(inv(HP, F.reset(30, -14))); [-12, -6].forEach(n => ev('S.logs.push(' + q(F.log(n, 'D1', {[HP]: row(40, [10, 10, 9])}, {home: true})) + ')')); sw('000', true); return left(HP) === 0; })());
+    ok('ro-5: one gym session from before the reset makes it a gym lift', (() => { set(inv(HP, F.reset(30, -14))); ev('S.logs.push(' + q(F.log(-20, 'D1', {[HP]: row(40, [10, 10, 9])})) + ')'); return left(HP) === 2; })());
+    ok('ro-5: a deload or an uncounted session still uses none up', (() => { F.seed(inv(N.curl, Object.assign(F.reset(50, -31), {sessions: 4}))); sw('000', true); return left(N.curl) === 1; })());
+    F.seed(inv(N.curl, F.reset(60, -1))); F.day('D1');
+    ok('ro-6: under a reset a recover or easy day still takes a set off an accessory and none off a compound, switch on or off (his answer: keep it)', [false, true].every(on => { sw('000', on); const a = F.build(N.curl, {sets: 4, call: 'recover'}), b = F.build(N.curl, {sets: 4, call: 'easy'}); return a.n === 3 && b.n === 3 && a.w === 60; }) && (() => { set(inv(N.press, F.reset(50, -1))); return F.build(N.press, {sets: 4, call: 'recover'}).n === 4; })());
+
+    // ================= 6. A STEP BACK OR A DELOAD IS NEVER HEAVIER =================
+    H(N.dip, {}, [[s(0.5, 9), s(0.5, 6, X)], row(0.5, [12, 10, 9])]);
+    everyOn('ro-7: a dip at the 0.5 lb placeholder with a failed set stays at 0.5', N.dip, 'back-floor', 0.5);
+    everyOff('ro-7: (off, it "steps back" to 5)', N.dip, ['deload-back'], 5);
+    H(N.legp, {inc: 90}, [[s(50, 9), s(50, 6, X)], row(45, [12, 10, 9])]);
+    everyOn('ro-7: 50 lb on the leg press with a 90 lb step stays at 50', N.legp, 'back-floor', 50);
+    H(N.dip, {}, [[s(0.5, 9), s(0.5, 6, X)], row(0.5, [9, 9, 8]), row(0.5, [9, 9, 8])]);
+    everyOn('ro-7: also when it is the flat run that gave way', N.dip, 'back-floor', 0.5);
+    H(RZ, FF, [[s(2, 13), s(2, 10, X)], ez(2)]);
+    everyOn('ro-7: a Form Focus set that broke down: the same', RZ, 'back-floor', 2);
+    everyOff('ro-7: (off, 2 lb goes "back" to 5)', RZ, ['form-back'], 5);
+    H(N.squat, {inc: 50, repMode: 'str'}, [row(45, [2, 2]), row(45, [2, 2])]);
+    each('ro-7: and a strength lift’s two misses', c => { sw(c, true); const b = F.both(N.squat); sw(c, false); const a = F.both(N.squat); return c[1] === '0' || (b.code === 'back-floor' && +b.w === 45 && +b.to === 45 && a.code === 'str-drop' && +a.w === 50) ? true : [a.w, b.code, b.w]; });
+    H(ZP, {}, [[s(5, 9), s(5, 6, X)], row(5, [12, 10, 9])]);
+    everyOn('ro-7: a load of exactly one step has nowhere lighter to go, and is not called a move', ZP, 'back-floor', 5);
+    H(ZP, {}, [[s(7.5, 9), s(7.5, 6, X)], row(5, [12, 10, 9])]);
+    everyOn('ro-7: a little over one step still steps back to it', ZP, 'deload-back', 5);
+    F.seed(dl); F.day('D1');
+    each('ro-7: a deload of a 0.5 lb dip is 0.5, not 5', c => { sw(c, true); const b = F.build(N.dip); sw(c, false); return b.w === 0.5 && b.to === 0.5 && F.build(N.dip).w === 5 ? true : b.w; });
+    ok('ro-7: and says it is as light as it goes', (() => { sw('000', true); return /already as light as this lift steps/.test(why(N.dip).recDetail) && /a deload is never heavier/.test(why(N.dip)._decision.reason); })());
+
+    // ================= THE TWO TREES, AND NEVER HEAVIER =================
+    const grid = [], up = [], reach = {};
+    const sweep = (nm, dk) => F.COMBOS.forEach(c => { F.day(dk); ['ok', 'low', 'high'].forEach(t => { sw(c, false); const a = F.both(nm, t); sw(c, true); const b = F.both(nm, t); reach[b.code] = 1;
+      if(b.to !== null && +b.to !== +b.w) grid.push([dk, nm, c, t, b.code, b.to, b.w]); if(+b.w > +a.w) up.push([dk, nm, c, t, a.w, b.w]); }); });
+    F.seed(); [['D1', N.bench], ['D5', N.bench], ['D5', N.row], ['D1', N.press], ['D1', N.dip], ['D1', N.raise], ['D1', N.curl], ['D2', N.squat], ['D2', N.legp], ['D2', N.stack], ['D2', N.hang], ['D2', N.fresh]].forEach(([dk, nm]) => sweep(nm, dk));
+    [[ZP, {}, flat([s(100, 9), s(100, 7, X)])], [RZ, FF, [ez(45), ez(30), ez(30)]], [DZ, Object.assign({inc: 10}, FF), [asks(DZ, 30, 40), asks(DZ, 30, 40), ez(30)]], [RZ, FF, [asks(RZ, 30, 35), asks(RZ, 30, 35), ez(30)]], [N.dip, {}, flat([s(100, 9), s(100, 7, X)]).map(r => r.map(x => Object.assign({}, x, {w: 0.5})))]]
+      .forEach(([nm, p, h]) => { H(nm, p, h); sweep(nm, 'D2'); });
+    ok('ro-8: with the switch on the two trees put the same weight on every lift, on a low, an ordinary and a high day', grid.length === 0, q(grid.slice(0, 4)));
+    ok('ro-8: and neither tree is ever heavier than with it off', up.length === 0, q(up.slice(0, 4)));
+    ok('ro-8: every new code was reached', ['form-spike', 'form-pass', 'stall-back', 'back-floor'].every(c => reach[c]), Object.keys(reach).join());
+  } catch (e) {
+    ok('V7 stage 5 section', false, e.stack);
+  } finally {
+    V7FX.close();
+  }
+  ok('stage 5: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _roBefore && ev("typeof window.__v7fx") === 'undefined');
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

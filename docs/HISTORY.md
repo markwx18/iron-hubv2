@@ -4563,3 +4563,38 @@ finished and swapped-in lifts, a 1RM test, the trim and today-only changes are k
 
 22 checks, 17 mutants, all red (one survived the first pass: the draft was read after another tap had saved it). `v7i` against
 `v7j` on the shared fixture: 2,880 compared, 0 differences. The replay over his real sessions was not run in this stage.
+
+### V7 stage 5: which rule wins, his answers (2026-12-22, `v7k`)
+
+Stage 1A wrote down the order the engine's rules are read in (`docs/V7_PRECEDENCE.md`) and asked Mark the seven places where the
+order looked like an accident. Two he left alone. The other five, and D7 of `docs/V7_DEFECTS.md`, are built behind one switch,
+`ruleOrder`, free and held. It is its own switch, read through `ruleOrderOn()`: none of the six rules needs `engine2`,
+`strRules` or `repBand`, and the tests run each rule with those three off and on.
+- **A deload reads its own day** (`deloadExercise()`): `engHist(nm)` instead of `engHist(nm, {})`. Bench last at 160 on D1 and 165
+  on D5 gave 100 on both; now 95 and 100. **It can be heavier**: after a light D1 session, D5's deload no longer follows it down.
+  (So can a deload at home under his lightest dumbbell, which goes up to that one, never over his last top weight.)
+- **A deload at home rounds down** (`homeDown()`). Never through `roundToEquipList()`, which takes the nearest and sends a tie up. The
+  deload lift now carries `_homeEquipList` (switch on only), so a rebuild mid-session keeps the rounding. That list also reaches
+  `intraAdviceCalc()`, where a set that falls short at 30 works out to 25, and with 20 and 30 at home the
+  tie went back up to 30, so a deload lift snaps down there too (`homeSnap()`). An ordinary home lift still has that tie; it was left alone.
+- **Form Focus asks both checks** (`formJumpHold()`, one answer for both trees). The passed-up check here does not wait for
+  `engine2`, as `bandFormPlan()`'s does: he answered about this path, not about that switch. After two passes: the smaller step his
+  gear has, twice, then one plain hold (`form-pass`), then the jump is asked again. Never a rep target: the sets were easy, not
+  near the top of the range. The smaller step keeps the code `step-small`, so `engPasses()` goes on counting it.
+- **A failed set beats a flat run** (`_failWins`, both trees). The stall is switched off for that read, and the old step back
+  answers under its own code (`stall-back`). MAXED gives way too: its line only ever holds, and there is always a lighter pin.
+  Never a strength lift: with `strRules` on the two-miss rule speaks first, and with it off the stall he has had stays.
+- **A home session does not use up a reset** (`invResetSessionsSince()`), with `historyFor()`'s exception for a lift only ever trained at
+  home, whose reset would otherwise hold until its date.
+- **A step back never goes up** (`stepBackTo()`, `stepBackHold()`). When there is no lighter step it holds and says so
+  (`back-floor`), at a load of exactly one step as well, where the old tree called 5 to 5 a move.
+
+Checked. Off against `v7j`: 5,040 comparisons on the shared fixture (both trees, LIVE's first build, deloads at the gym and at home,
+the deload check, the chat prompts and the base context) and 3,440 more on ten made-up histories that reach every new branch, 0
+differences. 59 new checks (6633 to 6692), 62 mutants, all red on their own test (four were not on the first pass: two were aimed wrong, two
+checks accepted a stall without comparing it with the switch off). On a made-up state the replay changed 4 of 73 prescriptions,
+none heavier. **Nothing was run on his sessions**: that is the step before the switch goes on.
+
+**What the replay cannot see.** It rewinds logs only: it skips deload and home sessions and clears resets. It covers Form Focus, the
+failed set and the step back. `scripts/v7_preview.js --state <file>` prints the rest from today's state, off against on: every day's
+deload at the gym and at home, today's plan, and the sessions left on each reset. It marks a heavier weight HEAVIER.

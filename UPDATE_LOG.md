@@ -840,3 +840,22 @@ This costs less: about half the nightly calls, and fewer briefs.
 - **Swapping a lift** closes its pain form too.
 - New in Settings, **off for now**: the deload check can read all your strength lifts, instead of only bench and squat by their exact names.
 - Your planned weights didn't change.
+
+---
+
+## Your seven answers, built and switched off (Dec 22)
+
+You answered seven questions about which rule should win when two of them meet. Two stay as they were: a change you make for
+today still beats a deload, and an accessory still loses a set on an easy day during a reset. The rest are built behind one switch,
+**off for now**, so nothing about your weights has changed.
+
+**What it will do once you turn it on** (Settings, V5 switches, "Engine: your answers on which rule wins")
+
+- **Deload on a lift you train on two days:** each day uses its own last weight. On your heavier day the deload can come out a little heavier than it does now.
+- **Deload at home:** rounds down to a dumbbell or kettlebell you have there. Still two sets.
+- **Form Focus:** three easy sessions no longer move the weight if the last one was way above your usual, or if you've passed the jump up twice. Then it asks for a smaller step, or holds once and asks again.
+- **A failed set under the range** steps the weight back, even when the lift has been flat for three sessions. Your strength lifts keep the two-miss rule.
+- **A home session** doesn't use up one of a reset's two sessions.
+- **A step back never goes up.** A dip logged at 0.5 lb used to be told to step back to 5 lb.
+
+Before you turn it on, you'll get a list of what it would have changed in your own sessions.
