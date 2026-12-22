@@ -24322,6 +24322,164 @@ setTimeout(async () => {
   }
   ok('fixture: it leaves the state, the clock and LIVE as it found them', ev('JSON.stringify(S)') === _fxBefore && ev("typeof window.__v7fx") === 'undefined' && ev("todayKey()") !== '' && ev('_slotDayForce') === undefined);
 
+  console.log('\n=== V7 STAGE 2A: LIVE KEEPS WHAT HE ALREADY TAPPED, AND THE OTHER CONFIRMED DEFECTS (2026-12-22) ===');
+  /* One group per defect in docs/V7_DEFECTS.md, by its id. D7 is left out on purpose: it changes a prescription. */
+  const _2aBefore = ev('JSON.stringify(S)');
+  try {
+    V7FX.open();
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    ev("window.__v72 = {dc: dayCall, pw: plateauWatch, pr: window.prompt, dl: S.deload}; plateauWatch = function(){ return []; }; window.prompt = function(){ return '185'; };");
+    const start = (c, strain) => { F.seed(); F.sw('000'); F.day('D1'); ev("MODE = 'live'; stopRest(); rest.exIdx = -1; painOpenFor = null; painDraftLevel = 0; liveEditSet = null; liveDockEff = ''; liveDockLever = null; dayCall = function(){ return {call: '" + c + "', score: 0, conf: 'high', why: [], whoop: true, checkIn: true" + (strain ? ", strain: {score: 20, tier: 'allout', readAt: 1}" : '') + "}; }; _startLiveNow('D1');"); };
+    const sets = () => J('live.exercises.map(function(e){ return e.planned; })').join();
+    const names = () => J('live.exercises.map(function(e){ return e.name; })').join();
+    const lift = (nm) => J('live.exercises.filter(function(e){ return e.name === ' + q(nm) + '; })')[0];
+    const body = () => ev("document.getElementById('liveBody').innerHTML");
+    const text = () => ev("document.getElementById('liveBody').textContent");
+    const card = (ch) => ev("coachExecuteAction('adjust_today', {changes: " + q(ch) + "}, 'delta')");
+    const put = (i, w0, r) => ev('live.exercises[' + i + '].sets.push({w: ' + w0 + ', r: ' + r + ", e: 'solid', ef: 62, ts: 1800000000000})");
+    const type = (id, v) => ev("document.getElementById('" + id + "').value = '" + v + "'");
+
+    // ================= D1: THE SHORT-ON-TIME TRIM =================
+    start('recover'); const plain = sets(); ev('liveShortOnTime();');
+    ok('D1: the fixture: a recover day, and one set off each', plain === '2,2,2,2,3' && sets() === '2,2,2,2,2', plain + ' ' + sets());
+    ev('liveCallToggle();');
+    ok('D1: the normal plan gives back the call’s set, and the one he took off stays off', sets() === '3,3,3,3,3' && lift(N.press).targetW === 60, sets());
+    ev('liveCallToggle();');
+    ok('D1: and today’s call again leaves the trim where it was', sets() === '2,2,2,2,2' && /Short on time · undo/.test(text()), sets());
+    ev('liveShortOnTime();');
+    ok('D1: undoing it then gives the day’s own counts', sets() === plain && ev('live.quick.length') === 0, sets());
+    start('normal'); ev('liveFit(45);'); const fit = sets();
+    card([{exercise: N.press, weight: 55}]);
+    ok('D1: a session fitted to his minutes stays fitted when chat changes another lift', fit === '3,3,3,3,3' && sets() === fit && lift(N.press).targetW === 55 && /Fitted to 45 min\. Cable Curl to 3 sets\./.test(text()), fit + ' ' + sets());
+    card([{exercise: N.curl, sets: 4}]);
+    ok('D1: a set count he asks for on the trimmed lift itself is newer, so it wins, and the line stops naming the lift', lift(N.curl).planned === 4 && !/Cable Curl to/.test(text()), sets());
+    ev('S.todayAdjust = {date: todayKey(), lifts: {}}; liveTodayAdjRebuild();');
+    ok('D1: undoing that card hands it back to the trim', lift(N.curl).planned === 3 && /Cable Curl to 3 sets/.test(text()), sets());
+    start('recover'); ev('liveFit(20);'); ev('liveCallToggle();');
+    ok('D1: a fitted lift keeps the count it was fitted to when the call goes off; a lift the fit never cut gets its plan back', (() => { const to = J('live.quick[0].to'), cut = J('live.quick[0].lifts'); return J('live.exercises').every(e => cut.indexOf(e.name) >= 0 ? e.planned === to[e.name] : e.planned === 3); })() && ev('live.exercises.length') === 3, sets());
+
+    // ================= D5: THE RECOVER SWITCH =================
+    start('normal'); ev('liveRecoverRest();'); const rec = q(J('live.exercises.map(function(e){ return [e.targetW, e.planned]; })'));
+    ok('D5: the fixture: the press steps down to 55', lift(N.press).targetW === 55 && ev('liveEffectiveCall()') === 'recover', rec);
+    card([{exercise: N.curl, sets: 2}]);
+    ok('D5: a change to the curl leaves the rest on the recover weights', q(J('live.exercises.map(function(e){ return [e.targetW, e.planned]; })')) === q(JSON.parse(rec).map((x, i) => i === 4 ? [x[0], 2] : x)), q(J('live.exercises.map(function(e){ return [e.targetW, e.planned]; })')));
+    start('easy'); const easyP = lift(N.press).targetW; ev('liveRecoverRest(); liveCallToggle();');
+    ok('D5: nor does the day’s call going off, and LIVE says why', easyP === 60 && lift(N.press).targetW === 55 && /You switched the rest of this session to recover/.test(text()), easyP + ' ' + lift(N.press).targetW);
+    ev('liveCallToggle();');
+    ok('D5: nor coming back on', lift(N.press).targetW === 55 && /You switched the rest of this session to recover/.test(text()));
+    ev("openLiveAddEx(); document.getElementById('liveEditName').value = '" + N.squat + "'; confirmAddLiveEx();");
+    ok('D5: a compound he adds after the switch is on recover too', lift(N.squat)._decision.code === 'call-recover' && lift(N.squat).targetW === 315, q(lift(N.squat)._decision));
+    start('easy');
+    ok('D5: without the switch the day’s call answers, and nothing is said about it', ev('liveEffectiveCall()') === 'easy' && !/You switched the rest/.test(text()) && (() => { ev('liveCallToggle();'); return ev('liveEffectiveCall()') === 'normal' && !/You switched the rest/.test(text()); })());
+
+    // ================= D8: UNDOING SHORT ON TIME =================
+    start('normal'); ev('liveShortOnTime(); liveRecoverRest();'); const both = sets(); ev('liveShortOnTime();');
+    ok('D8: undone on a recover call, the counts are the recover day’s, not the ones from before it', both === '2,2,2,2,2' && sets() === '2,2,2,2,3', both + ' ' + sets());
+    start('normal'); ev('liveFit(20);'); const out = J('live.quick[0].dropped').map(d => d.ex.name).join(); ev('liveRecoverRest(); liveShortOnTime();');
+    ok('D8: a lift the fit left out comes back on the recover call as well, in its place', out === [N.raise, N.curl].join() && names() === [N.bench, N.press, N.dip, N.raise, N.curl].join() && lift(N.curl).planned === 3 && lift(N.press).targetW === 55, out + ' ' + sets());
+
+    // ================= D6: AN OPENED 1RM TEST =================
+    start('recover'); const benchRec = q(lift(N.bench)); ev('activate1RM(0); cancel1RM(0);');
+    ok('D6: opening a test and cancelling it gives the lift back as it was', (() => { const a = JSON.parse(benchRec), c = lift(N.bench); return ['targetW', 'planned', 'lo', 'hi', 'recDetail', 'backoffW', 'repMode'].every(k => q(a[k]) === q(c[k])) && !c._1rm && c.sets.length === 0; })());
+    ev('activate1RM(0); liveCallToggle();');
+    ok('D6: the normal plan does not close an opened test', lift(N.bench)._1rm === true && lift(N.bench)._1rmTarget === 185 && /1RM TEST/.test(text()) && lift(N.press).targetW === 60);
+    card([{exercise: N.curl, sets: 2}]);
+    ok('D6: nor does a today-only change to another lift', lift(N.bench)._1rm === true && lift(N.curl).planned === 2);
+    ev('cancel1RM(0);');
+    ok('D6: cancelled after the call changed, the lift is on the call in force, not the old one', !lift(N.bench)._1rm && lift(N.bench).targetW === 160 && lift(N.bench).planned === 3 && JSON.parse(benchRec).targetW === 155 && JSON.parse(benchRec).planned === 2, q([lift(N.bench).targetW, lift(N.bench).planned, JSON.parse(benchRec).targetW]));
+    start('normal'); put(1, 60, 9); ev('live.exercises[2].done = true;'); const kept = q([lift(N.press), lift(N.dip)]);
+    ev('liveShortOnTime(); liveCallToggle(); liveRecoverRest(); liveCallToggle();'); card([{exercise: N.press, sets: 1}, {exercise: N.dip, sets: 1}]); ev('liveShortOnTime();');
+    ok('rebuild: a lift with a set logged, and a finished one, are never touched by any of it', q([lift(N.press), lift(N.dip)]) === kept, q(lift(N.press)));
+    start('normal'); ev("openLiveExEdit(3); document.getElementById('liveEditName').value = '" + N.row + "'; confirmSwapLiveEx(3);"); const swapped = q(lift(N.row)); ev('liveCallToggle(); liveRecoverRest();'); card([{exercise: N.curl, sets: 2}]);
+    ok('rebuild: nor is a lift he swapped in', q(lift(N.row)) === swapped);
+    start('normal'); ev("live.exercises[4]._coachNote = 'slow on the way down'; liveCallToggle(); liveRecoverRest();"); card([{exercise: N.press, weight: 50}]);
+    ok('rebuild: a coach’s note survives, said once', lift(N.curl)._coachNote === 'slow on the way down' && (lift(N.curl).recDetail.match(/slow on the way down/g) || []).length === 1, lift(N.curl).recDetail);
+
+    start('normal'); ev("live = null; S.deload = " + q({startedAt: F.d(-1), until: F.d(5)}) + "; _startLiveNow('D1');"); const dl0 = lift(N.press); ev("live.quick = []; live.exercises[1].planned = 1; liveRecoverRest();");
+    ok('rebuild: a deload lift is left alone by the recover switch', dl0._deload === true && dl0.targetW === 35 && lift(N.press).planned === 1, q([dl0.targetW, lift(N.press).planned]));
+    card([{exercise: N.press, weight: 45}]);
+    ok('rebuild: but a today-only change still reaches it', lift(N.press).targetW === 45 && lift(N.press)._deload === true, q(lift(N.press).targetW));
+
+    // ================= D2: REMOVING A LIFT =================
+    start('normal'); put(0, 160, 5); ev("live.exercises[0].done = true; focusLiveEx(1); pickEff('grind'); liveFeelsOff(1); painPickLevel(3); startRest(90, 1);");
+    ok('D2: the fixture: the pain form is open on the press, with sharp picked', ev('live.exercises[painOpenFor].name') === N.press && /pain-row/.test(body()) && ev('rest.running') === true);
+    ev('removeLiveEx(1);');
+    ok('D2: the form closes with its lift, and its answer goes', ev('painOpenFor') === null && ev('painDraftLevel') === 0 && !/pain-row/.test(body()));
+    ok('D2: so no pain can be filed under the next lift', (() => { ev('painSubmit(liveActiveIdx);'); return J('S.pain').length === 0; })(), q(J('S.pain')));
+    ok('D2: its rest timer stops, and is nobody else’s', ev('rest.running') === false && ev('rest.exIdx') === -1);
+    ok('D2: an effort picked for it is not on the next lift', ev('liveDockEff') === '' && ev('liveDockLever') === null);
+    start('normal'); put(1, 60, 9); ev('focusLiveEx(1); editLiveSet(1, 0);'); const editing = /lv3-edit-row/.test(body()); ev('removeLiveEx(1);');
+    ok('D2: the set editor closes with its lift', editing && ev('liveEditSet') === null && !/lv3-edit-row/.test(body()));
+    start('normal'); put(3, 30, 15); ev('painOpenFor = 4; painDraftLevel = 2; startRest(90, 3); focusLiveEx(1); removeLiveEx(1);');
+    ok('D2: what belongs to another lift stays with it, one place up', ev('live.exercises[painOpenFor].name') === N.curl && ev('painDraftLevel') === 2 && ev('live.exercises[rest.exIdx].name') === N.raise && ev('rest.running') === true, q([ev('painOpenFor'), ev('rest.exIdx')]));
+    start('normal'); ev('focusLiveEx(3); removeLiveEx(3);');
+    ok('D2b: with nothing finished, removing lift 4 opens lift 5, not lift 1', ev('live.exercises[liveActiveIdx].name') === N.curl, ev('live.exercises[liveActiveIdx].name'));
+    start('normal'); ev('live.exercises[2].done = true; focusLiveEx(1); removeLiveEx(1);');
+    ok('D2b: a finished lift is passed over', ev('live.exercises[liveActiveIdx].name') === N.raise, ev('live.exercises[liveActiveIdx].name'));
+    start('normal'); ev('focusLiveEx(4); removeLiveEx(4);');
+    ok('D2b: the last on the list goes back to the first unfinished', ev('live.exercises[liveActiveIdx].name') === N.bench && q(J('live.removed')) === q([N.curl]));
+    start('normal'); ev('for(var k = 0; k < 5; k++) removeLiveEx(0);');
+    ok('D2: removing every lift still ends the session', ev('live') === null && ev('localStorage.getItem(LIVE_KEY)') === null);
+    start('recover', true); ev('liveCallToggle(); focusLiveEx(4); liveFeelsOff(4); painPickLevel(3);'); const onLast = ev('live.exercises[painOpenFor].name'); ev('liveCallToggle();');
+    ok('D2: the lift an all-out day takes out again closes its own form too', onLast === N.curl && names().indexOf(N.curl) < 0 && ev('painOpenFor') === null && ev('live.exercises[liveActiveIdx].done') === false, names());
+
+    // ================= D9: THE 1RM TEST KEEPS LOGGED SETS =================
+    start('normal'); put(0, 160, 5); put(0, 160, 4); ev('renderLive();'); type('dockW', 165); ev('activate1RM(0);');
+    ok('D9: the sets he logged are still there with the test open, on the card and on the lift', q(lift(N.bench).sets.map(s => [s.w, s.r])) === '[[160,5],[160,4]]' && (body().match(/lset logged/g) || []).length === 2 && /Set 2/.test(text()), q(lift(N.bench).sets));
+    ok('D9: the ramp starts at its own first step, and a number typed for the work set is not carried into it', /Step 1\/8/.test(text()) && ev("document.getElementById('dockW').value") === '45', ev("document.getElementById('dockW').value"));
+    ev("window.__v72r = []; window.__v72s = startRest; startRest = function(s, i){ window.__v72r.push(s); };");
+    [[45, 8], [75, 5], [110, 3]].forEach(x => { type('dockW', x[0]); type('dockR', x[1]); ev('logLiveSet(0);'); });
+    ev('startRest = window.__v72s;');
+    ok('D9: three ramp sets in, it is on step 4 with the ramp’s own rests', /Step 4\/8/.test(text()) && q(J('window.__v72r')) === q(J('oneRMRamp(185).slice(0, 3).map(rampRestSecs)')) && lift(N.bench).sets.length === 5, q(J('window.__v72r')));
+    ok('D9: only the ramp sets are marked as the test', q(lift(N.bench).sets.map(s => s.rm || 0)) === '[0,0,1,1,1]');
+    const mid = J('live');
+    ev('cancel1RM(0);');
+    ok('D9: cancelling puts the lift back with both sets, on the third', q(lift(N.bench).sets.map(s => [s.w, s.r])) === '[[160,5],[160,4]]' && !lift(N.bench)._1rm && /set 3 of 3/i.test(text()), text().slice(0, 300));
+    ev('live = ' + q(mid) + '; S.logs = S.logs.filter(function(l){ return l.date < todayKey(); }); endLiveSession(); closeSummary();');
+    ok('D9: a session ended on the test logs all five, and the engine reads the two that were work', (() => { const l = J('S.logs[S.logs.length - 1]'), e = l.entries.filter(x => x.exercise === N.bench)[0]; F.day('D1'); const h = J("engHist('" + N.bench + "')[0]"); return e.sets.length === 5 && e.sets.filter(s => s.rm).length === 3 && h.date === F.TODAY && q(h.sets.map(s => [s.w, s.r])) === '[[160,5],[160,4]]'; })());
+    start('normal'); ev('activate1RM(0);');
+    ok('D9: with nothing logged the test is the card it was', /Step 1\/8/.test(text()) && !/lset logged/.test(body()));
+    type('dockW', 45); type('dockR', 8); ev('logLiveSet(0); cancel1RM(0); stopRest();');
+    ok('D9: and cancelling it leaves an empty lift, as before', lift(N.bench).sets.length === 0 && lift(N.bench)._1rm === false);
+
+    // ================= D10: NO BACK-OFF AFTER A CUT TO TWO =================
+    F.seed(); F.sw('000'); F.day('D5');
+    const cut = (o) => { ev('S.todayAdjust = ' + q({date: F.TODAY, lifts: {[N.bench]: o}})); const b = F.build(N.bench, {sets: 3}); ev('S.todayAdjust = null'); return b; };
+    ok('D10: the fixture: three sets carry a 155 back-off', F.build(N.bench, {sets: 3}).back === 155);
+    ok('D10: cut to two sets, or one, for today, there is none', cut({sets: 2}).back === null && cut({sets: 2}).n === 2 && cut({sets: 1}).back === null && cut({sets: 2, w: 160}).back === null);
+    ok('D10: at three sets or more it stays, on the weight he asked for', cut({w: 160}).back > 0 && cut({w: 160}).back < 160 && cut({sets: 4}).back === 155 && cut({sets: 4}).n === 4, q([cut({w: 160}).back, cut({sets: 4}).back]));
+
+    // ================= D3: AN ID WITH NO LIST =================
+    const may = (who) => J('AG_FIX_TYPES.filter(function(t){ return agFixAllowedFor(' + q(who) + ', t); })');
+    ok('D3: an id nobody gave a list is allowed nothing, whatever it is called', ['someone', 'constructor', 'toString', 'foxtrot', 'ZULU'].every(x => may(x).length === 0), q(may('someone')));
+    ok('D3: so a fix from it is refused, and the reason says so', J("agValidateFix({type: 'pro', payload: {to: 200}}, 'someone')") === null && /outside someone/.test(ev("agRejectReason({type: 'pro', payload: {to: 200}}, 'someone')")));
+    ok('D3: ZULU keeps every kind it had, written out', q(may('zulu')) === q(J('AG_FIX_TYPES')) && q(J('AG_FIX_ALLOWED.zulu')) === q(J('AG_FIX_TYPES')) && !!J("agValidateFix({type: 'pro', payload: {to: 200}}, 'zulu')"));
+    ok('D3: the three specialists keep theirs', q([may('charlie'), may('delta').sort(), may('echo').sort()]) === q([['schedule', 'cycleSchedule'], ['addEx', 'deload', 'experiment', 'liftReset', 'setCount', 'swapEx'], ['cal', 'experiment', 'fuelFood', 'pro']]));
+    ok('D3: a call with no id asks about the fix alone, as before', !!J("agValidateFix({type: 'pro', payload: {to: 200}})") && ev("agFixAllowedFor(undefined, 'pro')") === true);
+    ok('D3: every coach the queue and the chat hand over has a list', J('Object.keys(AGENTS)').every(x => may(x).length > 0));
+
+    // ================= D4: THE DELOAD CHECK AND A RENAMED LIFT, BEHIND ITS SWITCH =================
+    const OTHER = 'Bench Press (Barbell)';
+    const slip = (nm, on, patch) => {
+      F.seed({logs: [-4, -11, -18, -25, -32].map((n, i) => F.log(n, 'D1', {[nm]: F.row([150, 155, 160, 165, 170][i], [5, 5, 4])}))});
+      ev('S.overhaul = ' + q(on === undefined ? {} : {deloadMains: on}) + '; S.split.D1.exercises = ' + q([Object.assign({name: nm, inc: 5, repMode: 'str'}, patch || {})]) + '; S.split.D5.exercises = [];');
+      return J('deloadCheck()');
+    };
+    const said = (r) => r.reasons.some(x => /Bench Press.* has slipped/.test(x));
+    ok('D4: the switch is free, and off until he turns it on', ev("ovOn('deloadMains')") === false && J('OV.deloadMains').paid === false && J('OV.deloadMains').hold === true);
+    ok('D4: off, the two names and nothing else, exactly as before', said(slip(N.bench)) && !said(slip(OTHER)) && slip(OTHER).score === 0 && q(J('deloadMainLifts()')) === q([N.bench, N.squat]));
+    ok('D4: on, a falling bench counts whatever it is called', said(slip(OTHER, true)) && slip(OTHER, true).score === slip(N.bench).score && slip(N.bench).score === 2, q(slip(OTHER, true)));
+    ok('D4: on, only lifts in strength mode count', slip(OTHER, true, {repMode: 'hyp'}).score === 0 && slip(OTHER, true, {formFocus: true}).score === 0);
+    ok('D4: on, with no lift in strength mode, the two names are the fallback', (() => { slip(N.bench, true, {repMode: 'hyp'}); ev("S.split.D2.exercises = [];"); return q(J('deloadMainLifts()')) === q([N.bench, N.squat]) && said(J('deloadCheck()')); })());
+    ok('D4: on, the split in force decides, not the saved one', (() => { slip(OTHER, true); ev("window.__v72a = activeSplitObj; activeSplitObj = function(){ return {S1: {name: 'Zz', exercises: [{name: 'Zz Row', inc: 5, repMode: 'str'}]}}; };"); const r = J('deloadMainLifts()'); ev('activeSplitObj = window.__v72a;'); return q(r) === q(['Zz Row']); })());
+  } catch (e) {
+    ok('V7 stage 2A section', false, e.stack);
+  } finally {
+    ev("try{ if(window.__v72){ dayCall = window.__v72.dc; plateauWatch = window.__v72.pw; window.prompt = window.__v72.pr; } if(window.__v72s) startRest = window.__v72s; if(window.__v72a) activeSplitObj = window.__v72a; ['__v72', '__v72s', '__v72r', '__v72a'].forEach(function(k){ delete window[k]; }); liveDockEff = ''; liveDockLever = null; painDraftLevel = 0; closeLiveExEdit(); }catch(e){}");
+    V7FX.close();
+  }
+  ok('stage 2A: it leaves the state and LIVE as it found them', ev('JSON.stringify(S)') === _2aBefore && ev("typeof window.__v7fx") === 'undefined' && ev("typeof window.__v72") === 'undefined');
+
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

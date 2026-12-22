@@ -1,9 +1,12 @@
 # Defects confirmed before the V7 work
 
-V7 stage 1A, 2026-12-22, build `2026-12-22-v7g`. Nothing here is fixed yet.
+V7 stage 1A, 2026-12-22, build `2026-12-22-v7g`.
+
+**Fixed in `2026-12-22-v7h` (stage 2A): all but D7.** D4 is fixed behind a switch that is off. Each item below keeps its old
+description and ends with a line on the fix. On `v7h` the script prints NOT REPRODUCED for the rest and CONFIRMED for D7 only.
 
 Each one was reproduced by `node scripts/v7_repro.js`, which works the same functions the buttons call and prints what it saw.
-**Confirmed: 12 checks across 10 defects. Dropped: none.** No test in the suite holds any of these in place, so a fix will not
+**Confirmed on `v7g`: 12 checks across 10 defects. Dropped: none.** No test in the suite holds any of these in place, so a fix will not
 turn the suite red. The stage that fixes one adds its own test.
 
 **Which to fix first.** D9 loses logged sets. D2 can file pain under the wrong lift. D1, D5, D6 and D8 share one cause: LIVE
@@ -44,6 +47,9 @@ D8 changes what LIVE shows for the rest of that session, back to what he had tap
 
 **Prescription.** The engine is untouched. LIVE keeps the sets he asked for.
 
+**Fixed in v7h.** `liveRebuild()` is the one step behind all three taps, and it takes the trim off again after building
+(`liveTrimKeep()`). A set count he asks DELTA for after the trim wins on that lift.
+
 ### D2. Removing a lift moves the pain form to the next lift
 
 **At the rack.** He opens the pain form on the incline press, picks "sharp", then decides to drop the lift instead. The form is
@@ -61,6 +67,9 @@ enough: it leaves a pointer where it was when its lift is gone.
 
 **Prescription.** No.
 
+**Fixed in v7h.** As above, and inside `liveReindex()`, so a lift taken out any other way closes them too. LIVE opens the next
+unfinished lift. Not covered: swapping a lift with the form open still leaves it on the lift swapped in.
+
 ### D3. An unknown agent id is allowed every kind of change
 
 **At the rack.** Nothing today. The queue and the chat only pass the four real coaches. This is a gap in the safety check that
@@ -74,6 +83,8 @@ tightens `agValidateFix()`. A call that passes no id at all skips the check toda
 
 **Prescription.** No.
 
+**Fixed in v7h.** As above. A call with no id still skips this one check, as before.
+
 ### D4. The deload check misses a renamed main lift
 
 **At the rack.** `deloadCheck()` looks for "Barbell Bench Press" and "Barbell Back Squat" by exact name. If he renames one, a
@@ -86,6 +97,9 @@ Under "Bench Press (Barbell)" it scores 0 with no reason. His lifts have the exp
 fallback. If another lift is in strength mode it would start to count, so compare the result on his history first.
 
 **Prescription.** No. It can change when a deload is suggested, and starting one is still his tap.
+
+**Fixed in v7h, behind a switch that is off** (`deloadMains`, "Deload check reads your strength lifts"). Off, the check is as
+it was, so a renamed lift is still missed until he turns it on. More strength lifts can add to the score, so compare first.
 
 ## Found while writing the fixtures
 
@@ -102,6 +116,9 @@ of them ask.
 
 **Prescription.** The engine is untouched. LIVE stays on the lighter weights he chose.
 
+**Fixed in v7h.** `liveEffectiveCall()` answers "recover" once the switch is on, and LIVE says so on the call card. It also
+means "Train the normal plan instead" no longer brings the rest of the session back up.
+
 ### D6. An opened 1RM test turns back into an ordinary lift
 
 **At the rack.** He opens the 1RM test on bench and types his target. Before the first ramp set he taps "Train the normal plan
@@ -110,6 +127,9 @@ instead", or applies a today-only card for another lift. The test is gone and be
 **Smallest fix.** Both rebuilds skip a lift in test mode, as `liveRecoverRest()` already does.
 
 **Prescription.** No.
+
+**Fixed in v7h.** `liveRebuild()` leaves a lift in test mode alone. If the call changed meanwhile, cancelling the test builds
+the lift under the call in force.
 
 ### D7. A step back on a very light load goes up
 
@@ -126,6 +146,8 @@ His dips are logged at 0.5, so the first one can happen to him.
 
 **Prescription.** Yes. It only ever goes lighter. It needs a replay over his sessions and his yes.
 
+**Open.** Not touched in v7h. It waits for the replay and his yes.
+
 ### D8. Undoing "Short on time" hands back too many sets
 
 **At the rack.** Curl is 4 sets. Short on time makes it 3, and switching to recover makes it 2. Undoing short on time gives 4.
@@ -136,6 +158,8 @@ A recover day alone would be 3.
 **Smallest fix.** On undo, work the count out again under the call in force instead of restoring the number saved earlier.
 
 **Prescription.** The engine is untouched. LIVE keeps the recover day's count.
+
+**Fixed in v7h.** The count the undo gives back is worked out again at every rebuild, so it is always the call in force.
 
 ### D9. Opening a 1RM test deletes the sets logged on that lift
 
@@ -148,6 +172,9 @@ gone, and cancelling the test does not bring them back. The only question asked 
 
 **Prescription.** No.
 
+**Fixed in v7h, the second way.** The sets stay on the lift and on the screen, the ramp counts from the first set after them,
+and cancelling takes away only the ramp. Asking first would still have lost them on a yes.
+
 ### D10. A cut to two sets still shows a back-off set
 
 **At the rack.** Bench is cut from 3 sets to 2 for today. The card still carries a 155 lb back-off weight for a third set that
@@ -156,6 +183,8 @@ is not coming. A slot planned at two sets correctly has none.
 **Smallest fix.** `todayAdjApply()` drops the back-off when it leaves two sets or fewer.
 
 **Prescription.** No.
+
+**Fixed in v7h.** As above. A short-on-time trim to two sets still shows one; that path was not part of this item.
 
 ---
 

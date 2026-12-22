@@ -4501,3 +4501,38 @@ check. Both tests were strengthened, and five more mutants were added with their
 Moved clocks: a Monday morning (2026-12-28T07:30), a Sunday late evening (2026-12-27T23:30) and the 2027 DST-end day
 (2027-11-07T12:00) are green. On the 2026 DST-end day (2026-11-01) 13 checks in older sections are red, the same 13 with and
 without this stage; the new section is green there at 00:30, 01:30, 12:00 and 23:30. Their cause was not looked into.
+
+### V7 stage 2A: LIVE keeps what he already tapped, and the other confirmed defects (2026-12-22, `v7h`)
+
+Nine of the ten defects from stage 1A (`docs/V7_DEFECTS.md`). D7 is the one that changes a prescription, and it was left out.
+
+**One cause behind four of them (D1, D5, D6, D8).** Three taps rebuild the lifts he has not started: the call toggle, a
+today-only card and "Switch the rest to recover". Each had its own loop, and only the last remembered the trim and the 1RM test.
+`liveRebuild(call, keepDeload)` is now the only loop. A lift with a set logged, swapped in or finished is never touched; a lift
+in 1RM test mode stays, marked `_1rmRedo` so cancelling the test builds it under the call in force. `liveTrimKeep()` works the
+untrimmed count out again at every rebuild, then takes the trim off, so the undo gives back what the call in force would.
+- Precedence: a set count asked for in chat AFTER the trim wins on that lift (`short.own`); undoing that card hands it back.
+- `liveEffectiveCall()` answers "recover" once the switch is on. What follows: the header reads recover, rests are 20 s longer,
+  a lift added or swapped in after is built on recover, and "Train the normal plan instead" no longer lifts the rest of the
+  session. LIVE says that on the call card. It used to bring the weights back up by accident; there is now no way back.
+
+**Removing a lift (D2, D2b).** Goes through `liveReindex()`, which now closes the pain form and the set editor and stops the
+rest timer when their lift is gone, for any caller. LIVE opens the next unfinished lift, and the picked effort is cleared.
+
+**A 1RM test keeps the sets logged before it (D9).** Asking first was the smaller choice and still lost them on a yes. The sets
+stay in `ex.sets`; `_1rmFrom` is how many there were, and `rm1Step()` counts the ramp from there. They show above the ramp.
+Cancelling takes away only the ramp sets. A weight typed on the work card is not carried into the test's box.
+
+**The rest.** A today-only cut to two sets or fewer drops the back-off (D10). ZULU has a list of its own (the same 11 kinds) and
+an id with no list is refused (D3); a call with no id skips that check as before. `deloadMainLifts()` reads the strength lifts
+of the split in force behind `deloadMains`, held off (D4); off, the two names, exactly as before.
+
+**Checked.** Suite section "V7 STAGE 2A", 61 checks; 43 mutants, each landed once, all red. `v7g` against `v7h` on the shared
+fixture (8 switch settings, 5 states, 3 days): both trees 1,440, LIVE's first build and its HTML 1,200, the deload check 40,
+prompts 200, 0 differences. D1, D2 and D9 were worked in a real browser at 393 px and 320 px on made-up data. **The replay over
+his real sessions was not run in this stage**: his state file was not available to it.
+
+**Found and left alone.** Swapping a lift with the pain form open leaves the form on the lift swapped in. A short-on-time trim
+that takes a strength lift to two sets still shows its back-off. After the recover switch, tapping "Train the normal plan
+instead" changes nothing on screen, but the log records the call as turned off. Cancelling a 1RM test drops its ramp sets
+without asking, as it always did.

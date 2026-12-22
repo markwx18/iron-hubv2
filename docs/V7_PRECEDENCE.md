@@ -62,7 +62,7 @@ trial's view: `lifts-4`, and the suite's "SELECTOR" section.
 
 | # | The rule | Enforced by | Proved by |
 |---|---|---|---|
-| 0 | A 1RM test he has opened runs its own ramp to the number he typed | `liveExHTML()`, `activate1RM()` 17283 | `load-0` (but see D6 and D9 in `V7_DEFECTS.md`) |
+| 0 | A 1RM test he has opened runs its own ramp to the number he typed | `liveExHTML()`, `activate1RM()` 17283 | `load-0` (D6 and D9 in `V7_DEFECTS.md` were fixed in `v7h`) |
 | 1 | A change he made for today only (a chat card). It beats a deload (**as built, question 1**), a reset, the day's call and home rounding | `todayAdjApply()` 13090 | `load-1`, `load-9` |
 | 2 | A deload: 60% of the last top weight. It beats a reset, the day's call and the engine. It reads the newest session on any day (**as built, question 2**) and is not rounded to home gear (**question 3**) | `deloadExercise()` 17735 | `load-2`; the home part is untested |
 | 3 | On a home day, the nearest weight he has at home. Applied after everything below it | `roundToEquipList()` in the base | `load-9` |
@@ -148,15 +148,15 @@ With `engine2` or `repBand` on, one set at the top weight is neither a ceiling n
 
 | # | The rule | Enforced by | Proved by |
 |---|---|---|---|
-| 1 | On LIVE, a short-on-time fit cuts from whatever the rows below gave: accessory sets, then whole accessories from the end of the list down to three lifts, then sets off compounds. Switching the rest to recover does not hand them back. Two other taps do (D1 in `V7_DEFECTS.md`) | `fitPlan()` 14581, `liveFit()` 14618, `liveRecoverRest()` 14687 | `sets-7`, `sets-8` |
+| 1 | On LIVE, a short-on-time fit cuts from whatever the rows below gave: accessory sets, then whole accessories from the end of the list down to three lifts, then sets off compounds. Switching the rest to recover does not hand them back. Nor do the call toggle or a today-only change to another lift, since `v7h` (D1 in `V7_DEFECTS.md`) | `fitPlan()` 14581, `liveFit()` 14618, `liveRecoverRest()` 14687 | `sets-7`, `sets-8` |
 | 2 | A change he made for today only: 1 to 5 sets, over a deload too | `todayAdjApply()` | `sets-5` |
 | 3 | A deload is two sets, whatever the slot says (**question 3**) | `deloadExercise()` | `sets-4` |
 | 4 | An easy or recover day takes one set off an accessory; a recover day takes one off a compound. Never under two. An accessory loses it under a reset as well (**question 6**) | the call branch of the base | `sets-2`, `sets-3`; the reset part is untested |
 | 5 | The slot's own count, 2 to 5 | `liveSlotSets()` | `sets-1` |
 | 6 | Three | `recommend()` | `sets-1` |
 
-A strength lift planned at two sets or fewer has no back-off set (`sets-6`). That is checked before a today-only change, so a
-today-only cut to two leaves it showing (D10).
+A strength lift planned at two sets or fewer has no back-off set (`sets-6`). A today-only cut to two drops it as well, since
+`v7h` (D10).
 
 ---
 

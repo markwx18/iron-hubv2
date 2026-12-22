@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7g">
+<meta name="ironhub-build" content="2026-12-22-v7h">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13102,22 +13102,66 @@ function todayAdjApply(ex){
     bits.push(a.w+' lb');
   }
   if(!bits.length) return ex;
+  // Cut to two sets or fewer, there is no third set to back off on: the same rule the base applies to a two-set slot.
+  if(ex.backoffW && ex.planned <= STR_CEIL_SETS) ex.backoffW = null;
   ex._todayAdj = true;
   ex.recDetail = 'Today only: '+bits.join(', ')+', changed from chat. '+(ex.recDetail || '');
   ex.advMsg = ex.recDetail;
   return ex;
 }
-/* A today-only change made while a session runs: rebuild the lifts not started yet, the way liveCallToggle()
-   does. A lift with a logged set is never rewritten. */
-function liveTodayAdjRebuild(){
-  if(!live || live.date !== todayKey()) return;
-  const c = liveEffectiveCall(), sets = liveSlotSets(live.day);
+/* ---- one rebuild for every change made while a session runs (V7 stage 2A) ----
+   Three taps rebuild the lifts he has not started: the day's call off or on, "Switch the rest to recover", and a
+   today-only change from chat. Each had its own copy of the loop, and two of the three forgot something he had already
+   tapped. liveRebuild() is the one loop. What it keeps:
+   - a lift with a set logged, a finished one and a swapped-in one are never touched;
+   - a lift in 1RM test mode stays in the test. It is marked, so cancelling the test gives him the lift as the call in
+     force has it now, not as it was when the test was opened (cancel1RM());
+   - a short-on-time trim stays, on the lifts it took sets from (liveTrimKeep()).
+   The call it is handed is liveEffectiveCall(), which stays on recover once he has switched the rest to it.
+   keepDeload: a deload lift is left alone, except by a today-only change, which may change a deload. */
+function liveShortQuick(){ return (live.quick || []).find(function(q){ return q.k === 'short'; }) || null; }
+function liveRebuild(call, keepDeload){
+  const sets = liveSlotSets(live.day), short = liveShortQuick(), hit = [];
   live.exercises = live.exercises.map(function(ex){
-    if((ex.sets && ex.sets.length) || ex._swapped || ex.done) return ex;
-    const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:c, sets:sets[ex.name]});
-    if(ex._coachNote){ nb._coachNote = ex._coachNote; nb.recDetail = 'Coach: '+ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
-    return nb;
+    if((ex.sets && ex.sets.length) || ex._swapped || ex.done || (keepDeload && ex._deload)) return ex;
+    if(ex._1rm){ ex._1rmRedo = true; return ex; }
+    hit.push(ex.name);
+    return liveBuildAgain(ex, call, sets, short);
   });
+  // The lifts a fit left out are off the list, but undoing it puts them back, so they follow the call too.
+  ((short && short.dropped) || []).forEach(function(d){ if(d && d.ex) d.ex = liveBuildAgain(d.ex, call, sets, short); });
+  return hit;
+}
+function liveBuildAgain(ex, call, sets, short){
+  const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:call, sets:sets[ex.name]});
+  // The plan that carried a coach note was consumed at start, so the rebuild cannot re-read it.
+  if(ex._coachNote){ nb._coachNote = ex._coachNote; nb.recDetail = 'Coach: '+ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
+  if(short) liveTrimKeep(short, nb, ex);
+  return nb;
+}
+/* Whether the short-on-time trim still holds a lift. A set count he asked chat for AFTER the trim is his newer answer on
+   that lift, so it wins (own); undoing that card hands the lift back to the trim. */
+function liveTrimOn(q, nm){
+  if(!q || (q.lifts || []).indexOf(nm) < 0) return false;
+  const a = todayAdjFor(nm);
+  return !(q.own && q.own[nm] && a && a.sets >= 1);
+}
+/* prev is what the undo gives back, so it is worked out again here, under the call this rebuild used. The number saved
+   when he tapped Short on time could be a set more than the recover day he is on now. */
+function liveTrimKeep(q, nb, was){
+  if((q.lifts || []).indexOf(nb.name) < 0) return;
+  (q.prev || (q.prev = {}))[nb.name] = nb.planned;
+  if(!liveTrimOn(q, nb.name)) return;
+  // A fitted session keeps the sets it was fitted to (was.planned: a draft from before `to` was kept); one set off each takes one, never below two.
+  if(q.fit) nb.planned = Math.min(nb.planned, (q.to || {})[nb.name] || was.planned || nb.planned);
+  else if(nb.planned > FIT_MIN_SETS) nb.planned -= 1;
+}
+/* A today-only change made while a session runs. setLifts: the lifts whose SET COUNT the card changed. */
+function liveTodayAdjRebuild(setLifts){
+  if(!live || live.date !== todayKey()) return;
+  const short = liveShortQuick();
+  if(short) (setLifts || []).forEach(function(nm){ (short.own || (short.own = {}))[nm] = 1; });
+  liveRebuild(liveEffectiveCall(), false);
   saveLiveDraft();
   try{ renderLive(); }catch(e){}
 }
@@ -13694,7 +13738,7 @@ function liveInputCtx(id){
   if(!live) return '';
   if(id === 'dockW' || id === 'dockR'){
     const ex = live.exercises[liveActiveIdx];
-    return ex ? liveActiveIdx+'|'+ex.name+'|'+ex.sets.length+'|'+(ex.done ? 1 : 0) : '';
+    return ex ? liveActiveIdx+'|'+ex.name+'|'+ex.sets.length+'|'+(ex.done ? 1 : 0)+(ex._1rm ? '|1rm' : '') : '';   // the 1RM card's boxes ask for another number
   }
   if(id === 'esW' || id === 'esR') return liveEditSet ? liveEditSet.ex+'|'+liveEditSet.set : '';
   if(id === 'painNote') return (painOpenFor === null) ? '' : String(painOpenFor);
@@ -14604,16 +14648,23 @@ function fitPlan(mins){
     trims:st.filter(function(x){ return !x.out && x.n !== was[x.i]; }).map(function(x){ return {name:x.name, from:was[x.i], to:x.n}; }),
     drops:st.filter(function(x){ return x.out; }).map(function(x){ return x.i; })};
 }
-/* Lifts are added to or taken from the list, and four things point at a lift by its place in it. */
+/* Lifts are added to or taken from the list, and four things point at a lift by its place in it. When the lift one of them
+   points at is gone, that thing closes (V7 stage 2A): left where it was, the pain form was open on the NEXT lift with his
+   answer still picked, and Save filed the pain there. If it was the lift he was on, LIVE opens the next one not finished. */
 function liveReindex(fn){
-  const ex = live.exercises, at = function(i){ return (i === null || i === undefined) ? null : ex[i] || null; };
+  const ex = live.exercises.slice(), on = liveActiveIdx, at = function(i){ return (i === null || i === undefined) ? null : ex[i] || null; };
   const a = at(liveActiveIdx), r = at(rest.exIdx), p = at(painOpenFor), e = liveEditSet ? at(liveEditSet.ex) : null;
   fn();
   const ix = function(x){ return live.exercises.indexOf(x); };
   if(a && ix(a) >= 0) liveActiveIdx = ix(a);
-  if(r && ix(r) >= 0) rest.exIdx = ix(r);
-  if(p && ix(p) >= 0) painOpenFor = ix(p);
-  if(e && ix(e) >= 0) liveEditSet.ex = ix(e);
+  else if(a){
+    const open = function(x){ return !x.done && ix(x) >= 0; }, nx = ex.slice(on + 1).find(open) || live.exercises.find(open);
+    liveActiveIdx = nx ? ix(nx) : 0;
+    liveDockEff = ''; liveDockLever = null;   // an effort picked for the lift that went is not the next lift's
+  }
+  if(r){ if(ix(r) >= 0) rest.exIdx = ix(r); else { stopRest(); rest.exIdx = -1; } }
+  if(p){ if(ix(p) >= 0) painOpenFor = ix(p); else { painOpenFor = null; painDraftLevel = 0; } }
+  if(e){ if(ix(e) >= 0) liveEditSet.ex = ix(e); else liveEditSet = null; }
 }
 function liveFit(mins){
   if(!live || liveQuickOn('short') || FIT_MINS.indexOf(mins) < 0) return;
@@ -14622,12 +14673,12 @@ function liveFit(mins){
     _liveFitMsg = p.fits ? 'It already fits: about '+p.mins+' min left.' : 'About '+p.mins+' min is the least left without cutting a main lift or one on the plateau watch.';
     renderLive(); return;
   }
-  const prev = {};
-  p.trims.forEach(function(x){ prev[x.name] = x.from; const ex = live.exercises.find(function(z){ return z.name === x.name; }); ex.planned = x.to; });
+  const prev = {}, to = {};
+  p.trims.forEach(function(x){ prev[x.name] = x.from; to[x.name] = x.to; const ex = live.exercises.find(function(z){ return z.name === x.name; }); ex.planned = x.to; });
   const dropped = p.drops.map(function(i){ return {i:i, ex:live.exercises[i]}; });
   liveReindex(function(){ live.exercises = live.exercises.filter(function(ex, i){ return p.drops.indexOf(i) < 0; }); });
   live.quick = live.quick || [];
-  live.quick.push({k:'short', at:Date.now(), lifts:p.trims.map(function(x){ return x.name; }), prev:prev, dropped:dropped, fit:mins, est:p.mins, fits:p.fits});
+  live.quick.push({k:'short', at:Date.now(), lifts:p.trims.map(function(x){ return x.name; }), prev:prev, to:to, dropped:dropped, fit:mins, est:p.mins, fits:p.fits});
   _liveFitOpen = false; _liveFitMsg = '';
   saveLiveDraft(); renderLive();
 }
@@ -14635,7 +14686,7 @@ function liveFitHTML(short){
   if(short){
     const q = (live.quick || []).find(function(x){ return x.k === 'short'; });
     if(!q || !q.fit) return '';
-    const cut = (q.lifts || []).map(function(nm){ const ex = live.exercises.find(function(z){ return z.name === nm; }); return ex ? nm+' to '+ex.planned+' sets' : ''; }).filter(Boolean);
+    const cut = (q.lifts || []).filter(function(nm){ return liveTrimOn(q, nm); }).map(function(nm){ const ex = live.exercises.find(function(z){ return z.name === nm; }); return ex ? nm+' to '+ex.planned+' sets' : ''; }).filter(Boolean);
     return '<p class="small lv-fit">'+(q.fits ? 'Fitted to '+q.fit+' min.' : 'About '+q.est+' min is the least without cutting a main lift or one on the plateau watch.')+
       (cut.length ? ' '+esc(cut.join(', '))+'.' : '')+((q.dropped || []).length ? ' Left out: '+esc(q.dropped.map(function(d){ return d.ex.name; }).join(', '))+'.' : '')+'</p>';
   }
@@ -14681,23 +14732,12 @@ function liveFeelsOff(i){
   smoothScroll(document.getElementById('liveex-'+i), 'center');
 }
 /* The rest of the session as a recover day: the lifts with no set logged are rebuilt with the recover
-   call, exactly the way liveCallToggle() rebuilds them, so the same hard bounds hold (never heavier
+   call through liveRebuild(), so the same hard bounds hold (never heavier
    than the plan, at most one set fewer). A compound that steps down records call-recover, which
    sessionModLift() already sets apart from his trend. */
 function liveRecoverRest(){
   if(!live || liveQuickOn('off')) return;
-  const sets = liveSlotSets(live.day), lifts = [];
-  const short = (live.quick || []).find(function(q){ return q.k === 'short'; });
-  live.exercises = live.exercises.map(function(ex){
-    if((ex.sets && ex.sets.length) || ex._swapped || ex.done || ex._deload || ex._1rm) return ex;
-    const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:'recover', sets:sets[ex.name]});
-    if(ex._coachNote){ nb._coachNote = ex._coachNote; nb.recDetail = 'Coach: '+ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
-    // A Short on time trim survives the rebuild, still never below 2.
-    if(short && short.fit) nb.planned = Math.min(nb.planned, ex.planned || nb.planned);   // V6: a fitted session keeps the sets it was fitted to
-    else if(short && short.lifts.indexOf(ex.name) >= 0 && nb.planned > 2) nb.planned -= 1;
-    lifts.push(ex.name);
-    return nb;
-  });
+  const lifts = liveRebuild('recover', true);
   live.quick = live.quick || [];
   live.quick.push({k:'off', at:Date.now(), lifts:lifts});
   saveLiveDraft(); renderLive();
@@ -14803,7 +14843,7 @@ function logLiveSet(i){
   liveDockEff = ''; liveDockLever = null;
   saveLiveDraft();
   if(ex._1rm && ex._1rmRamp){
-    const step = ex._1rmRamp[ex.sets.length-1];
+    const step = ex._1rmRamp[rm1Step(ex)-1];
     startRest(step ? rampRestSecs(step) : 180, i);
   } else {
     startRest(smartRestSecs(ex).secs, i);
@@ -16044,10 +16084,20 @@ function bwProjectionCardHTML(){
 }
 
 /* ===================== 5. DELOAD DETECTION ===================== */
+/* Which lifts signal 1 reads. By name, a renamed bench stopped counting and nothing said so. With `deloadMains` on (free,
+   HELD: it can change when a deload is suggested) they are the lifts in strength mode in the split in force, and the two
+   names when there are none. Form Focus wins over strength mode on a lift, here as everywhere. */
+OV.deloadMains = {label:'Deload check reads your strength lifts', paid:false, hold:true, note:'Changes when a deload is suggested. The fatigue check looks for a falling or flat main lift. Off, it looks for “Barbell Bench Press” and “Barbell Back Squat” by those exact names, so a renamed lift is missed. On, it reads every lift you have in strength mode, whatever it is called. More strength lifts means more that can count, so check what it says before you rely on it. No model call.'};
+const DELOAD_MAIN_NAMES = ['Barbell Bench Press','Barbell Back Squat'];
+function deloadMainLifts(){
+  if(!ovOn('deloadMains')) return DELOAD_MAIN_NAMES;
+  const on = strModeList().filter(function(nm){ return !isFormFocus(nm); });
+  return on.length ? on : DELOAD_MAIN_NAMES;
+}
 function deloadCheck(){
   if(restBreakNear()) return {severity:'clear', score:0, reasons:[]};
   const reasons=[]; let score=0;
-  const mains=['Barbell Bench Press','Barbell Back Squat'];
+  const mains=deloadMainLifts();
   // Signals 1 and 2 read only sessions since the last deload ended. A stall or a run of grinders
   // from before it is what the deload was for; counting it afterwards had the forecast say "about
   // 1-2 weeks" the day his Oct 10-15 deload ended, on bench sessions from September, with his load
@@ -17280,6 +17330,10 @@ function rampRestSecs(step){
   if(/3/.test(r)&&/5/.test(r)) return 240;
   return 120;
 }
+/* The test keeps the sets he already logged on the lift (V7 stage 2A; opening it used to throw them away, and cancelling it
+   did not bring them back). They were lifted, so they stay where every reader looks: in ex.sets, in front of the ramp.
+   _1rmFrom is how many there are; the ramp counts its own steps from there. */
+function rm1Step(ex){ return Math.max(0, ex.sets.length - (+ex._1rmFrom || 0)); }
 function activate1RM(i){
   if(event) event.stopPropagation();
   const ex = live.exercises[i];
@@ -17292,7 +17346,8 @@ function activate1RM(i){
   ex._1rm = true;
   ex._1rmTarget = target;
   ex._1rmRamp = oneRMRamp(target);
-  ex.sets = [];
+  ex._1rmFrom = ex.sets.length;
+  if(liveEditSet && liveEditSet.ex === i) liveEditSet = null;   // the test card has no set editor
   liveDockEff = ''; liveDockLever = null;
   saveLiveDraft();
   renderLive();
@@ -17300,15 +17355,17 @@ function activate1RM(i){
 }
 function cancel1RM(i){
   if(event) event.stopPropagation();
-  live.exercises[i]._1rm = false;
-  live.exercises[i]._1rmRamp = null;
-  live.exercises[i].sets = [];
+  const ex = live.exercises[i], redo = ex._1rmRedo;
+  ex.sets = ex.sets.slice(0, +ex._1rmFrom || 0);   // the lift as it was when he opened the test
+  ex._1rm = false; ex._1rmRamp = null; ex._1rmFrom = 0; ex._1rmRedo = false;
+  // The call or today's change moved while the test was open, and this lift sat it out: give it what the others got.
+  if(redo && !ex.sets.length) live.exercises[i] = liveBuildAgain(ex, liveEffectiveCall(), liveSlotSets(live.day), liveShortQuick());
   saveLiveDraft();
   renderLive();
 }
 function liveExHTML_1rm(ex, i, active){
   const ramp = ex._1rmRamp || oneRMRamp(ex._1rmTarget||ex.targetW||135);
-  const curStep = ex.sets.length;
+  const curStep = rm1Step(ex), from = ex.sets.length - curStep;
   const allDone = ex.done || curStep >= ramp.length;
 
   let h = '<div class="liveex '+(active?'active':'')+' '+(allDone?'done':'')+'" id="liveex-'+i+'">';
@@ -17323,10 +17380,11 @@ function liveExHTML_1rm(ex, i, active){
   h += '<button class="ex-info-btn" onclick="cancel1RM('+i+')" style="color:var(--muted);font-size:11px;margin-left:4px">\u00d7 cancel</button>';
   h += '</div></div>';
 
-  // ramp step list
+  // the sets he logged before the test, then the ramp step list
   h += '<div class="liveex-sets">';
+  for(let j = 0; j < from; j++) h += liveSetRowHTML(i, j, ex.sets[j], false);
   ramp.forEach((step, si)=>{
-    const logged = ex.sets[si];
+    const logged = ex.sets[from + si];
     const isPast = si < curStep;
     const isCur  = si === curStep && !allDone;
     h += '<div class="lset '+(isPast?'logged':'')+'" style="'+(isCur?'background:color-mix(in srgb, var(--amber) 5%, transparent)':'')+'">'+
@@ -18263,13 +18321,11 @@ function removeLiveEx(i){
   // A planned lift he dropped used to vanish before the log's plan was built, so it read as
   // neither skipped nor prescribed. Removing something he added himself drops nothing planned.
   if(!ex._added){ live.removed = live.removed || []; const was = ex._swapFrom || ex.name; if(live.removed.indexOf(was) < 0) live.removed.push(was); }
-  live.exercises.splice(i,1);
+  liveReindex(function(){ live.exercises.splice(i, 1); });
   if(!live.exercises.length){
     // nothing left; just clear the draft entirely
     live=null; clearLiveDraft(); closeLiveExEdit(); renderLive(); return;
   }
-  liveActiveIdx = live.exercises.findIndex(e=>!e.done);
-  if(liveActiveIdx<0) liveActiveIdx = 0;
   saveLiveDraft(); closeLiveExEdit(); renderLive();
 }
 function openLiveAddEx(){
@@ -19817,7 +19873,7 @@ function coachExecuteAction(name, inp, agent){
     a.by = agent || 'zulu'; a.at = Date.now();
     S.todayAdjust = a;
     save();
-    liveTodayAdjRebuild();
+    liveTodayAdjRebuild(inp.changes.filter(function(c){ return c.sets != null; }).map(function(c){ return c.exercise; }));
     return 'Today only: '+inp.changes.map(function(c){
       return c.exercise+(c.sets != null ? ' '+c.sets+' set'+(c.sets === 1 ? '' : 's') : '')+(c.weight != null ? ' at '+c.weight+' lb' : '');
     }).join(', ')+'.';
@@ -23803,7 +23859,13 @@ function intelSummary(){
 }
 
 /* ---- today's call on screen ---- */
-function liveEffectiveCall(){ return (live && live.call) ? (live.callOff ? 'normal' : live.call.call) : undefined; }
+/* The call the lifts he has not started are built under. Once he has switched the rest to recover it stays recover for the
+   session (V7 stage 2A): anything that rebuilt a lift later asked here and got the day's own call back, so his lighter
+   weights went back up while LIVE still said the rest was on recover. */
+function liveEffectiveCall(){
+  if(liveQuickOn('off')) return 'recover';
+  return (live && live.call) ? (live.callOff ? 'normal' : live.call.call) : undefined;
+}
 function liveSlotSets(dk){
   const out = {};
   try{
@@ -23821,15 +23883,16 @@ function liveCallHTML(){
   // A normal day changes nothing, so it takes no space at the rack.
   if(live.call.call === 'normal' && !live.callOff) return '';
   const c = live.call, off = !!live.callOff, adj = c.call === 'easy' || c.call === 'recover';
+  const kept = liveQuickOn('off') ? ' You switched the rest of this session to recover, so the lifts you have not started stay on that.' : '';
   let h = '<div class="card daycall" style="color:'+DC_COL[c.call]+'">'+
     '<div class="dc-top"><span class="pill">'+esc(DC_LABEL[c.call])+'</span>'+
     (off ? '<span class="small">normal plan instead</span>' : '')+'</div>';
   if(off){
-    h += '<p class="small dc-why">You chose the normal plan today. Anything you have already logged stays as it is.</p>'+
+    h += '<p class="small dc-why">You chose the normal plan today. Anything you have already logged stays as it is.'+kept+'</p>'+
          '<button class="btn ghost sm" onclick="liveCallToggle()">Use today\u2019s call again</button>';
   } else {
     h += '<p class="small dc-why">'+esc((c.why||[]).join(' \u00b7 ') || 'No recovery data today')+'.</p>'+
-         '<p class="small dc-what">'+esc(DC_WHAT[c.call])+'</p>';
+         '<p class="small dc-what">'+esc(DC_WHAT[c.call])+kept+'</p>';
     // Pre-workout strain set a floor under the call. The reasons above already give the number; say when WHOOP read
     // it and what came out.
     if(c.strain) h += '<p class="small dc-what dc-strain">'+(c.strain.readAt ? 'WHOOP read that strain at '+esc(strainReadWhen(c.strain.readAt))+', before you started.' : 'That strain was read before you started.')+
@@ -23847,29 +23910,17 @@ function liveCallToggle(){
   if(!live || !live.call) return;
   live.callOff = !live.callOff;
   live.callToggledAt = Date.now();   // lifts logged before this keep the old prescription
-  const c = liveEffectiveCall(), sets = liveSlotSets(live.day);
-  live.exercises = live.exercises.map(function(ex){
-    if((ex.sets && ex.sets.length) || ex._swapped || ex.done || ex._deload) return ex;
-    const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:c, sets:sets[ex.name]});
-    // The plan that carried a coach note was consumed at start, so the rebuild cannot re-read it.
-    if(ex._coachNote){ nb._coachNote = ex._coachNote; nb.recDetail = 'Coach: '+ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
-    return nb;
-  });
+  liveRebuild(liveEffectiveCall(), true);
   // The lift an all-out day left out comes back at its place with the normal plan, and goes again on
   // re-apply only while it has nothing logged.
   const dr = live.callDrop;
   if(dr && dr.name){
     const at = live.exercises.findIndex(function(e){ return e && e.name === dr.name; });
     if(live.callOff && at < 0){
-      const nb = buildOneLiveExercise(dr.name, dr.ex && dr.ex._homeEquipList, {call:'normal', sets:sets[dr.name]});
-      if(dr.ex && dr.ex._coachNote){ nb._coachNote = dr.ex._coachNote; nb.recDetail = 'Coach: '+dr.ex._coachNote+'. '+(nb.recDetail||''); nb.advMsg = nb.recDetail; }
-      const ins = Math.min(dr.idx, live.exercises.length);
-      live.exercises.splice(ins, 0, nb);
-      if(ins <= liveActiveIdx) liveActiveIdx++;   // the lift he is on moved down one
+      const nb = liveBuildAgain(Object.assign({}, dr.ex, {name:dr.name}), liveEffectiveCall(), liveSlotSets(live.day), liveShortQuick());
+      liveReindex(function(){ live.exercises.splice(Math.min(dr.idx, live.exercises.length), 0, nb); });
     } else if(!live.callOff && at >= 0 && !(live.exercises[at].sets || []).length && !live.exercises[at].done){
-      live.exercises.splice(at, 1);
-      if(liveActiveIdx > at) liveActiveIdx--;
-      if(liveActiveIdx >= live.exercises.length) liveActiveIdx = Math.max(0, live.exercises.length - 1);
+      liveReindex(function(){ live.exercises.splice(at, 1); });
     }
   }
   live.trimmed = !live.callOff && (live.exercises.some(function(e){ return e._callTrim; }) ||
@@ -28071,14 +28122,16 @@ function exAcceptName(raw){
 }
 /* The fix types each agent may raise. AG_FIX_MENU only shows each agent its own; this enforces it,
    because a prompt is a hint and ECHO could otherwise queue a liftReset. ZULU, the lead, may use
-   any of the specialists' shapes. */
+   any of the specialists' shapes, and that is written out (V7 stage 2A): it used to follow from having no list, so any
+   id nobody had heard of was allowed everything too. A new fix type is added to ZULU's list by hand. */
 // experiment: DELTA and ECHO, each only its OWN templates (EXP_TEMPLATES[t].owner, checked in expValidate).
-const AG_FIX_ALLOWED = {charlie:['schedule','cycleSchedule'], delta:['liftReset','deload','addEx','swapEx','setCount','experiment'], echo:['cal','pro','fuelFood','experiment']};
+const AG_FIX_ALLOWED = {charlie:['schedule','cycleSchedule'], delta:['liftReset','deload','addEx','swapEx','setCount','experiment'], echo:['cal','pro','fuelFood','experiment'],
+  zulu:['cal','pro','liftReset','deload','addEx','swapEx','setCount','schedule','cycleSchedule','fuelFood','experiment']};
 function agFixAllowedFor(who, type){
+  if(!who) return true;   // no id: the caller is asking about the fix's shape, not about an agent
   // An analyst (V5 stage 4) has no fix types at all. Nothing hands the validator an analyst's id; this is the guarantee.
   try{ if(Object.prototype.hasOwnProperty.call(ANALYSTS, who)) return false; }catch(e){}
-  const list = AG_FIX_ALLOWED[who];
-  return !list || list.indexOf(type) >= 0;
+  return Object.prototype.hasOwnProperty.call(AG_FIX_ALLOWED, who) && AG_FIX_ALLOWED[who].indexOf(type) >= 0;
 }
 /* The heaviest a liftReset may set. A reset exists to rebuild from a lighter weight, and DELTA also
    uses it to name a next target, so it may sit at most two steps over the last top set. A MAXED

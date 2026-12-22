@@ -77,7 +77,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6536 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 6597 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -186,7 +186,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
-| Live session | `renderLive()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
+| Live session | `renderLive()`, `liveRebuild()` (the one rebuild), `liveReindex()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
 | LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()`; the plates `livePlatesHTML()`, `plateSVG()`; the set just logged `liveSetPop()` |
 | Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `nutTierCal()`, `nutTierPro()` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
@@ -932,6 +932,19 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   rows keep the six, for the sets done.
 - **"Workout time" on LIVE is the time of day he trains** (`liveWhenHTML()`, `v7d`), not minutes: the Fuel Planner's own
   setting and writer (`setFuelWorkoutTime()`), on the start screen's welcome card. Its change never repaints LIVE.
+
+**LIVE keeps what he already tapped** (built 2026-12-22, `v7h`; no switch: no prescription changes; the defects are in `docs/V7_DEFECTS.md`)
+- **`liveRebuild()` is the one way to rebuild the lifts he has not started** (the call toggle, a today-only card, the recover
+  switch). Never write a second loop. It never touches a lift with a set logged, keeps a 1RM test open, and keeps the
+  short-on-time trim. A set count he asks for after the trim wins on that lift.
+- **Once "Switch the rest to recover" is on, `liveEffectiveCall()` is recover for the rest of the session**, and LIVE says so.
+- **The trim's undo is worked out under the call in force** (`liveTrimKeep()`), never an old count put back.
+- **A lift leaves the list only through `liveReindex()`**: it closes the pain form and set editor, stops the rest timer when
+  their lift is gone, and opens the next unfinished lift.
+- **A 1RM test never loses logged sets**: they stay in `ex.sets`, and the ramp counts from `_1rmFrom` (`rm1Step()`).
+- **An agent id with no list in `AG_FIX_ALLOWED` is refused**, ZULU included. A call with no id skips only that check.
+- **The deload check reads the strength lifts of the split in force only with `ovOn('deloadMains')`** (free and held, off);
+  off, it reads the two names. Compare it on his history before it goes on.
 
 ## V6 (started 2026-12-13)
 

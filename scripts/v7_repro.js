@@ -62,7 +62,7 @@ setTimeout(() => {
     const now = ev('(painOpenFor === null || painOpenFor !== liveActiveIdx) ? "closed" : live.exercises[painOpenFor].name');
     let filed = '(form closed)';
     if(now !== 'closed'){ ev('painSubmit(painOpenFor);'); filed = ev('S.pain.length ? S.pain[S.pain.length - 1].ex || S.pain[S.pain.length - 1].exercise || JSON.stringify(S.pain[S.pain.length - 1]) : "nothing"'); }
-    return {hit: now !== 'closed' && now !== on, saw: ['form opened on:     ' + on + ', "' + ev('(PAIN_LEVELS.find(function(x){ return x.v === 3; }) || {}).label') + '" picked', 'lift removed, and the form is now on: ' + now, 'saving it files the pain under: ' + filed, 'the rest timer now belongs to: ' + ev('(live.exercises[rest.exIdx] || {}).name')]};
+    return {hit: now !== 'closed' && now !== on, saw: ['form opened on:     ' + on + ', "' + ev('(PAIN_LEVELS.find(function(x){ return x.v === 3; }) || {}).label') + '" picked', 'lift removed, and the form is now on: ' + now, 'saving it files the pain under: ' + filed, 'the rest timer now belongs to: ' + ev('rest.exIdx < 0 ? "nothing (stopped)" : (live.exercises[rest.exIdx] || {}).name')]};
   });
   item('D2b', 'removing a lift sends him back to the first unfinished lift, not to the next one', () => {
     start('normal'); ev('focusLiveEx(3); removeLiveEx(3);');
@@ -74,9 +74,13 @@ setTimeout(() => {
     return {hit: ev("AG_FIX_TYPES.every(function(t){ return agFixAllowedFor('someone', t); })") === true, saw: ['fix types allowed, of ' + ev('AG_FIX_TYPES.length') + ':  ' + got.join(', '), 'a protein target from "someone": ' + (v ? 'passes the validator' : 'refused'), 'who the queue and the chat really hand it: ' + ev('Object.keys(AGENTS).join(", ")') + ' (no other id reaches it today)']};
   });
   item('D4', 'the deload check cannot see a main lift under another name', () => {
-    const slip = (nm) => { ev('S.logs = ' + JSON.stringify([-4, -11, -18, -25, -32].map((n, i) => F.log(n, 'D1', {[nm]: F.row([150, 155, 160, 165, 170][i], [5, 5, 4])})))); return J('deloadCheck()'); };
-    const x = slip('Barbell Bench Press'), y = slip('Bench Press (Barbell)');
-    return {hit: x.score > y.score, saw: ['bench down 170 to 150 as "Barbell Bench Press":   score ' + x.score + ' (' + x.reasons.join('; ') + ')', 'the same sessions as "Bench Press (Barbell)":     score ' + y.score + ' (' + (y.reasons.join('; ') || 'no reason given') + ')']};
+    // The lift carries its new name in the split too, in strength mode, as it would after a rename. The fix (v7h) sits behind
+    // a switch that is off, so it is judged with the switch on; the "off" line shows what he has until he turns it on. An
+    // older build has no such switch and reads the same either way.
+    const slip = (nm, on) => { ev('S.overhaul = ' + JSON.stringify(on ? {deloadMains: true} : {}) + '; S.split.D1.exercises = ' + JSON.stringify([{name: nm, inc: 5, repMode: 'str'}]) + '; S.split.D5.exercises = []; S.logs = ' + JSON.stringify([-4, -11, -18, -25, -32].map((n, i) => F.log(n, 'D1', {[nm]: F.row([150, 155, 160, 165, 170][i], [5, 5, 4])})))); return J('deloadCheck()'); };
+    const has = ev("typeof deloadMainLifts === 'function'"), why = (r) => 'score ' + r.score + ' (' + (r.reasons.join('; ') || 'no reason given') + ')';
+    const x = slip('Barbell Bench Press', true), y = slip('Bench Press (Barbell)', true), z = slip('Bench Press (Barbell)', false);
+    return {hit: x.score > y.score, saw: ['bench down 170 to 150 as "Barbell Bench Press":   ' + why(x), 'the same sessions as "Bench Press (Barbell)":     ' + why(y), has ? 'and with the new switch off, as he has it:        ' + why(z) + ', so it is still missed until he turns it on' : 'this build has no switch for it']};
   });
 
   // ---- found while writing the fixtures ----
@@ -104,7 +108,7 @@ setTimeout(() => {
   item('D9', 'opening the 1RM test on a lift with sets logged throws those sets away', () => {
     start('normal'); log(0, 160, 5); log(0, 160, 4); const n0 = ev('live.exercises[0].sets.length');
     ev('activate1RM(0);'); const n1 = ev('live.exercises[0].sets.length'); ev('cancel1RM(0);');
-    return {hit: n0 === 2 && n1 === 0 && ev('live.exercises[0].sets.length') === 0, saw: ['bench: ' + n0 + ' sets logged; after 1RM and OK: ' + n1 + '; after cancelling the test: ' + ev('live.exercises[0].sets.length'), 'the only question asked is the target weight; nothing says the sets go']};
+    return {hit: n0 === 2 && n1 === 0 && ev('live.exercises[0].sets.length') === 0, saw: ['bench: ' + n0 + ' sets logged; after 1RM and OK: ' + n1 + '; after cancelling the test: ' + ev('live.exercises[0].sets.length'), 'the only question asked is the target weight']};
   });
   item('D10', 'a today-only cut to two sets leaves the back-off set on the card', () => {
     F.sw('000'); F.day('D5'); ev('S.todayAdjust = ' + JSON.stringify({date: F.TODAY, lifts: {[N.bench]: {sets: 2}}})); const x = F.build(N.bench, {sets: 3}); ev('S.todayAdjust = null'); const y = F.build(N.bench, {sets: 2});

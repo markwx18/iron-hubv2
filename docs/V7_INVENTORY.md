@@ -236,7 +236,7 @@ The repo is public, and so is every Actions log. The sync gist is unlisted, not 
 
 ## 11. Suspected defects (none reproduced yet)
 
-**Update, stage 1A (2026-12-22):** the engine and LIVE rows below were reproduced, with six more found, in `docs/V7_DEFECTS.md` (D1 to D10, `node scripts/v7_repro.js`). The order of every rule in section 4 is now `docs/V7_PRECEDENCE.md`. The sync rows are still unreproduced and wait for stage 2C.
+**Update, stage 1A (2026-12-22):** the engine and LIVE rows below were reproduced, with six more found, in `docs/V7_DEFECTS.md` (D1 to D10, `node scripts/v7_repro.js`). **Stage 2A (`v7h`) fixed all but D7**, D4 behind a switch that is off. The order of every rule in section 4 is now `docs/V7_PRECEDENCE.md`. The sync rows are still unreproduced and wait for stage 2C.
 
 Each needs a failing test before it is called a bug. Stage 1A tries the engine and LIVE ones, stage 2C the sync ones. The lines quoted for `delLog()`, `save()`, `removeLiveEx()`, `agFixAllowedFor()` and `deloadCheck()` were re-read on `v7g` on 2026-12-22 and are as described; whether each one causes a wrong result is still unproven.
 

@@ -827,3 +827,15 @@ This costs less: about half the nightly calls, and fewer briefs.
 
 - The heatmap is back to **Untouched, Minimal, Low, Ideal, High, Over**, for the sets you’ve done so far. “On track” and “plan short” are gone.
 - Sets still scheduled are shown beside it, as before. The muscle viewer is unchanged.
+
+---
+
+## Live remembers what you tapped (Dec 22)
+
+- **Short on time** stays on when you switch the day's call or apply a change from DELTA. Undoing it gives back the right number of sets for the day.
+- **Switch the rest to recover** now sticks for the rest of the session. After it, "Train the normal plan instead" doesn't bring the weights back up, and Live says so.
+- **Opening a 1RM test keeps the sets you already logged** on that lift. Cancel it and you're back where you were. Changing something else no longer closes the test.
+- **Removing a lift** closes its pain form and rest timer, so a pain note can't land on the wrong lift. Live then opens the next lift instead of going back to the first.
+- Cutting a lift to **two sets for today** no longer shows a back-off set that isn't coming.
+- New in Settings, **off for now**: the deload check can read all your strength lifts, instead of only bench and squat by their exact names.
+- Your planned weights didn't change.
