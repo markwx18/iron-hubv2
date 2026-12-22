@@ -53,7 +53,7 @@ the Trello job.
 |---|---|---|---|
 | `backup-failing` | The *device* could not back up its data (*n* tries since *day*). | Changes made there exist only on that device until a push gets through. | Settings › Sync on that device; read the error. |
 | `backup-recovered` | The *device* is backing up again after *n* failed tries since *day*. | Anything logged in between has now uploaded. | none |
-| `stale` | Nothing has reached the sync gist since *time*. | A session logged since then exists only on the device it was logged on. | Open Iron Hub on the phone, check Settings › Sync. |
+| `stale` | Nothing has reached the sync gist since *time*. (When the server wrote the snapshot: No device has backed up since *time*.) | A session logged since then exists only on the device it was logged on. | Open Iron Hub on the phone, check Settings › Sync. |
 | `clock-missed` | No server run has started on its own since *day*. | The nightly check and the morning brief wait for a device. | Check the clock Worker's GitHub token (`clock/README.md`). |
 | `runner-error` | The server's agents run on *day* failed. | That night's check or brief may not have been written. | GitHub › Actions › Agents. |
 | `spend-80` | API spend for *month* has passed 80% of the monthly cap. | At the cap, automatic runs pause. | Hub › API spend. |
@@ -203,8 +203,8 @@ At most 4 agents, 8 analysts (`[]` with analysts off) and 80 switches. Strings a
 
 - **The Worker is deployed** and `/ironhub status` answers: Recovery, Streak, Today, Next up, Daily brief and a build
   footer. The snapshot it read was 7 hours old, built by `2026-12-21-v7f`, and the reply shows the snapshot's own age
-  and build. Keep that. **The health post should show the same two facts. Not built yet:** its footer is the backup,
-  clock and spend line only.
+  and build. Keep that. The health post shows the same two facts: the snapshot's age under its last message, and the
+  build after the backup, clock and spend line.
 - **Posts arrive**, so the Worker's four webhook secrets (`WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`,
   `WEBHOOK_LETTER`) are set.
 - **`/ironhub standards`, `desk`, `plan` and `away` do not exist.** The slash commands were not registered again after

@@ -331,10 +331,13 @@ export function diffAlerts(data, prevSeen, view, nowMs) {
   }
   const health = [];
   if (tracked('ops')) ops.fresh.ops.forEach((e) => health.push(healthEmbed(e)));
-  if (tracked('stale') && ops.fresh.stale) health.push(staleEmbed(ops.fresh.stale));
+  if (tracked('stale') && ops.fresh.stale) health.push(staleEmbed(ops.fresh.stale, view.generatedAt));
   if (health.length) {
-    const foot = healthLine(view);
-    if (foot) health[health.length - 1].footer = { text: foot };
+    // The two facts /ironhub status shows, in the same places: the snapshot's age in the text (a footer cannot draw a
+    // Discord timestamp) and its build at the foot, after the state line.
+    const last = health[health.length - 1];
+    last.description += '\n\n' + snapshotNote(view, nowMs);
+    last.footer = { text: [healthLine(view), 'build ' + (isBuild(view.build) ? view.build : '?')].filter(Boolean).join(' · ') };
     channels.health = packEmbeds(health);
   }
   if (tracked('activity') && ops.fresh.runs.length) channels.activity = packEmbeds(ops.fresh.runs.map(runEmbed));
@@ -429,10 +432,12 @@ function healthEmbed(e) {
   const k = KINDS[e.kind];
   return { title: clip(SEV_ICON[k.sev] + ' ' + k.title(e), LIM.title), color: SEV_COLOR[k.sev], description: eventText(e) };
 }
-function staleEmbed(ref) {
+function staleEmbed(ref, generatedAt) {
   const k = KINDS.stale;
+  // `ref` is older than the snapshot when the server wrote it: something did reach the gist, just nothing from a device.
+  const what = ref < generatedAt ? 'No device has backed up since ' : 'Nothing has reached the sync gist since ';
   return { title: SEV_ICON[k.sev] + ' ' + k.title(), color: SEV_COLOR[k.sev],
-    description: 'Nothing has reached the sync gist since <t:' + unix(ref) + ':f> (<t:' + unix(ref) + ':R>).\n' + k.why + '\n→ ' + k.next };
+    description: what + '<t:' + unix(ref) + ':f> (<t:' + unix(ref) + ':R>).\n' + k.why + '\n→ ' + k.next };
 }
 /* The state line under the health posts: codes and two numbers, each checked. */
 function healthLine(view) {

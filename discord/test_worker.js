@@ -627,6 +627,9 @@ console.log('=== OPS ALERTS ===');
       /nightly check call failed on 2026-09-10 \(HTTP 529\)/.test(t), t);
     ok('ops: nothing from the event is shown but its checked codes', !/SHOULD NOT SHOW|Bench/.test(t), t);
     ok('ops: the health line is under the post', /Backup: ok · Server clock: ok · \$4\.10 of \$20 this month/.test(one.embeds('50')[1].footer.text), JSON.stringify(one.embeds('50')[1].footer));
+    const [e1, e2] = one.embeds('50'), snap = 'Snapshot <t:' + VIEW.generatedAt / 1000 + ':R>';
+    ok('ops: ...with the snapshot\'s age and build, as status shows them, once per post', e2.description.endsWith('\n\n' + snap) && / · build 2026-09-13-v1$/.test(e2.footer.text) &&
+      !/Snapshot/.test(e1.description) && !e1.footer, e2.description + ' | ' + e2.footer.text);
     ok('ops: mentions are off and the post waits', one.posts.every((c) => c.url.endsWith('?wait=true') && payloadOf(c).allowed_mentions.parse.length === 0));
 
     const same = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-10')]));
@@ -636,7 +639,8 @@ console.log('=== OPS ALERTS ===');
     await go(env, withEvents([]));
     const back = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-10')]));
     ok('ops: dropping out of one snapshot and back the same day does not repost', back.posts.length === 0);
-    const next = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-11')]));
+    const next = await go(env, withEvents([ev('agent-missing', 'echo', '2026-09-11')], { health: null, build: 'latest @everyone' }));
+    ok('ops: with the health section off the foot is the build alone, and a marker that does not parse is not shown', next.embeds('50')[0].footer.text === 'build ?', JSON.stringify(next.embeds('50')[0].footer));
     ok('ops: a later incident of the same key posts again', /ECHO did not report/.test(next.text('50')));
 
     const junk = await go(env, withEvents([ev('stale', 'push', '2026-09-11'), ev('made-up', 'x', '2026-09-11'), ev('agent-missing', 'bench-185', '2026-09-11'), ev('__proto__', 'x', '2026-09-11'),
@@ -701,6 +705,7 @@ console.log('=== OPS ALERTS ===');
     ok('stale: 35 hours is not 36', early.posts.length === 0);
     const late = await go(env, at(T), T + 37 * H);
     ok('stale: over 36 hours with no push posts to #system-health', /Nothing backed up for 36 hours/.test(late.text('50')) && late.text('50').includes('<t:' + T / 1000 + ':f>'), late.text('50'));
+    ok('stale: ...saying how old the snapshot is and which build wrote it', late.text('50').includes('Snapshot <t:' + T / 1000 + ':R> — stale') && /build 2026-09-13-v1/.test(late.embeds('50')[0].footer.text), late.text('50'));
     const still = await go(env, at(T), T + 60 * H);
     ok('stale: once per quiet stretch', still.posts.length === 0);
     await go(env, at(T + 61 * H), T + 62 * H);
@@ -722,6 +727,8 @@ console.log('=== OPS ALERTS ===');
     ok('stale: ...but is kept to the hour', puts === 1 && seenOf(env3).devAt === T + 2 * H, puts + ' ' + seenOf(env3).devAt);
     const masked = await go(env3, at(T + 30 * H, 'server'), T + 39 * H);
     ok('stale: a server push does not hide a quiet phone', /36 hours/.test(masked.text('50')) && masked.text('50').includes('<t:' + (T + 2 * H) / 1000 + ':f>'), masked.text('50'));
+    ok('stale: ...worded about devices, beside the server snapshot\'s own age', /No device has backed up since/.test(masked.text('50')) && !/Nothing has reached/.test(masked.text('50')) &&
+      masked.text('50').includes('Snapshot <t:' + (T + 30 * H) / 1000 + ':R>') && /Nothing has reached the sync gist since/.test(late.text('50')), masked.text('50'));
     const again = await go(env3, at(T + 54 * H, 'server'), T + 60 * H);
     ok('stale: ...and is not reposted by the next server push', again.posts.length === 0);
 
