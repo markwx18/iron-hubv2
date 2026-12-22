@@ -4466,5 +4466,5 @@ nothing did) and draw a stale card away.
 **Folds that could not close.** `.sub.open .sub-body` matched every fold inside an open one, so Today's fuel timing, inside
 "Details & raw data", could not be closed. Child selectors.
 
-Tests: "THE BODYWEIGHT RATE OVER FINISHED WEEKS, REQUESTS THAT LEAVE ON THE FIRST TAP, FOLDS THAT CLOSE". 12 mutants, all red.
+Tests: "THE BODYWEIGHT RATE OVER FINISHED WEEKS, REQUESTS THAT LEAVE ON THE FIRST TAP, FOLDS THAT CLOSE". 13 mutants, all red.
 Older fixtures with fewer than 4 weigh-ins a week are filled out by `__full()`, which keeps each week's average.
