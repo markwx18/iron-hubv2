@@ -213,7 +213,7 @@ export async function runSync({ env, fetch: fetchFn, now, log }) {
       }
     }
     // A rolling kind's day moves with every snapshot, so the next day is the same incident: remembered, not filed again.
-    if (rec && KINDS[ev.kind].rolling && ev.since > rec.since && daysApart(rec.since, ev.since) <= 1) {
+    if (rec && KINDS[ev.kind].rolling && ev.since > rec.since && daysApart(rec.since, ev.since) <= KINDS[ev.kind].rolling(ev)) {
       map.cards[key] = Object.assign({}, rec, { since: ev.since }); changed = true;
       return;
     }

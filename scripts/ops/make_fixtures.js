@@ -7,11 +7,8 @@
    It loads the page the way scripts/agents/run.js does (jsdom, IRONHUB_HEADLESS, so the boot never runs) with the
    network off. Every value is invented here. Never point it at real state.
 
-   Two sets are written:
-     views     what the app sends today.
-     proposed  the same states with the app changes docs/V7_OPS_SPEC.md still asks for (section 3, "Not sent by the app
-               yet") applied on top, so the readers are tested for them before the app has them. Delete withProposed()
-               once the app does it itself: the two sets must then be equal. */
+   After a change to the app's ops sections, rebuild and run both suites: they hold the app to what the readers need.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,42 +115,12 @@ const SCENARIOS = {
     S.agents.brief = {date: todayKey(), at: new Date().toISOString(), text: 'Push day. Recovery is high, so run the plan. Bench 225 for 5.', short: 'Push day, run the plan: bench 225 for 5.'};`,
 };
 
-/* The app changes the spec still asks for. */
-function withProposed(w){
-  w.eval(`
-    var add = function(k, re){ OPS_KINDS[k].send = re; };
-    add('store-failing', /^(phone|computer|server)$/);
-    add('clock-quiet', /^server$/);
-    add('spend-day', /^\\d{4}-\\d{2}-\\d{2}$/);
-    add('watch-broken', /^[A-Za-z0-9]{4,32}$/);
-    add('unread', /^(backup|clock|spend|agents|calls|standards|watches)$/);
-    var row = opsRow;
-    opsRow = function(kind, subject, text, more){
-      var r = row(kind, subject, text, more);
-      if(kind === 'unread') r.since = todayKey();
-      if(kind === 'watch-broken') r.since = (watchRows().filter(function(x){ return x.id === subject; })[0] || {}).day;
-      return r;
-    };
-    var health = dvHealth;
-    dvHealth = function(){
-      var h = health();
-      if(!h) return h;
-      h.auto = !autoOff();
-      h.spend.day = todayKey();
-      h.spend.dayUsd = Math.round(spendDay() * 100) / 100;
-      h.spend.dayCap = spendDayCap();
-      return h;
-    };
-  `);
-}
-
 const KEEP = ['v', 'generatedAt', 'date', 'build', 'health', 'activity', 'events'];
 const MORE = { quiet: ['directory'], 'standard-red': ['standards'], 'watch-fired': ['desk'], shape: ['brief'] };
 
-function build(html, name, proposed){
+function build(html, name){
   const w = load(html);
   w.eval(BASE);
-  if(proposed) withProposed(w);
   if(SCENARIOS[name]) w.eval('(function(){ ' + SCENARIOS[name] + ' })()');
   const full = w.eval('JSON.parse(JSON.stringify(discordView()))');
   const view = {};
@@ -169,10 +136,9 @@ function build(html, name, proposed){
 function main(){
   const html = fs.readFileSync(HTML_PATH, 'utf8');
   const marker = /<meta name="ironhub-build" content="([^"]+)"/.exec(html);
-  const out = { note: 'Made by scripts/ops/make_fixtures.js from made-up state. Do not edit by hand.', build: marker ? marker[1] : '', views: {}, proposed: {} };
+  const out = { note: 'Made by scripts/ops/make_fixtures.js from made-up state. Do not edit by hand.', build: marker ? marker[1] : '', views: {} };
   Object.keys(SCENARIOS).forEach(function(name){
-    out.views[name] = build(html, name, false);
-    out.proposed[name] = build(html, name, true);
+    out.views[name] = build(html, name);
   });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');

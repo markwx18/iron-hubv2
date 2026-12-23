@@ -22,8 +22,8 @@ export const isBuild = (s) => typeof s === 'string' && BUILD_RE.test(s);
 const tries = (e) => (e.count || 1) + ' ' + ((e.count || 1) === 1 ? 'try' : 'tries');
 
 /* channel: the Discord channel. trello: whether it becomes a card. card: the kind whose card it files under. dedupAs: the
-   kind it counts as for "already posted" in Discord. rolling: the app cannot tell when it began, so `since` moves with
-   each snapshot; it is new only after a day without being seen. */
+   kind it counts as for "already posted" in Discord. rolling(e): the app's `since` can move while nothing new has
+   happened, by at most this many days at a step; a step that small is the same incident. */
 export const KINDS = {
   'backup-failing': {
     sev: 'high', channel: 'health', trello: true, subject: oneOf(DEVICES),
@@ -138,7 +138,7 @@ export const KINDS = {
     next: 'Open the Desk, remove the watch and make it again.',
   },
   unread: {
-    sev: 'warn', channel: 'health', trello: true, rolling: true, subject: (s) => own(SOURCE_NAMES, s),
+    sev: 'warn', channel: 'health', trello: true, rolling: () => 1, subject: (s) => own(SOURCE_NAMES, s),
     title: (e) => 'Could not check: ' + SOURCE_NAMES[e.subject],
     what: (e) => 'The app could not check the ' + SOURCE_NAMES[e.subject] + ' on ' + e.since + '.',
     why: 'What it would have reported is unknown, which is not an all-clear.',
@@ -147,7 +147,9 @@ export const KINDS = {
     accept: 'The source reads again, and this card gets no new occurrence for 7 days.',
   },
   'standard-red': {
-    sev: 'warn', channel: 'alerts', trello: false, subject: (s) => own(PILLAR_NAMES, s),
+    // The app carries a level over a fixed window, so a red older than it is dated from the window's edge: that date
+    // moves a day at a time (bulk pace, judged by the week, moves a week at a time).
+    sev: 'warn', channel: 'alerts', trello: false, rolling: (e) => (e.subject === 'bulk' ? 7 : 1), subject: (s) => own(PILLAR_NAMES, s),
     title: (e) => PILLAR_NAMES[e.subject] + ' is off standard',
     what: (e) => 'The ' + PILLAR_NAMES[e.subject] + ' standard is off.',
     why: 'It stays flagged until its exit condition is met.',

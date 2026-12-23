@@ -86,7 +86,8 @@ Each alert channel keeps its own record of what it has already posted. If `#aler
 the next check retries `#alerts` only, so `#prs` never gets a duplicate.
 
 **The ops channels** (and the two new `#alerts` posts) read four sections of `discord_view.json`:
-`health`, `activity`, `events` and `directory`. The app writes them from build `2026-12-22-v7p`; with an older
+`health`, `activity`, `events` and `directory`. The app writes them from build `2026-12-22-v7p` (every
+condition from `v7r`); with an older
 app the only thing that can post there is the 36-hour check. Kinds, keys, the contract and the dedup
 rules are in [`docs/V7_OPS_SPEC.md`](../docs/V7_OPS_SPEC.md). Trello is separate: it is filed by a job in
 GitHub Actions (`scripts/ops/`), not by this Worker.

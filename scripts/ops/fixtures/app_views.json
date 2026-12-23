@@ -1,1787 +1,13 @@
 {
  "note": "Made by scripts/ops/make_fixtures.js from made-up state. Do not edit by hand.",
- "build": "2026-12-22-v7q",
+ "build": "2026-12-22-v7r",
  "views": {
   "quiet": {
    "view": {
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [],
-    "directory": {
-     "build": "2026-12-22-v7q",
-     "agents": [
-      {
-       "id": "zulu",
-       "name": "ZULU",
-       "role": "Lead — oversight, coaching and cross-domain synthesis"
-      },
-      {
-       "id": "charlie",
-       "name": "CHARLIE",
-       "role": "Consistency, recovery, schedule and logistics"
-      },
-      {
-       "id": "delta",
-       "name": "DELTA",
-       "role": "Workouts, splits and progressive overload"
-      },
-      {
-       "id": "echo",
-       "name": "ECHO",
-       "role": "Bulk, fuel and bodyweight trend"
-      }
-     ],
-     "analysts": [
-      {
-       "name": "KILO",
-       "lead": "zulu",
-       "job": "Evidence librarian"
-      },
-      {
-       "name": "HOTEL",
-       "lead": "charlie",
-       "job": "Consistency"
-      },
-      {
-       "name": "GOLF",
-       "lead": "charlie",
-       "job": "Recovery against your usual"
-      },
-      {
-       "name": "ALPHA",
-       "lead": "delta",
-       "job": "Strength trend, main lifts"
-      },
-      {
-       "name": "FOXTROT",
-       "lead": "delta",
-       "job": "Weekly volume per muscle"
-      },
-      {
-       "name": "INDIA",
-       "lead": "delta",
-       "job": "Lift fit and noise"
-      },
-      {
-       "name": "BRAVO",
-       "lead": "echo",
-       "job": "Bulk pace"
-      },
-      {
-       "name": "JULIET",
-       "lead": "echo",
-       "job": "Intake against targets"
-      }
-     ],
-     "switches": [
-      {
-       "key": "engineRecord",
-       "label": "Engine record",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "engine2",
-       "label": "Engine: learns from the jumps you pass up",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "engPrompts",
-       "label": "Engine record in DELTA’s nightly prompt",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "strRules",
-       "label": "Strength block: two misses before a strength lift drops; accessories 6–8",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "repBand",
-       "label": "Rep bands: add weight at the top, stop chasing reps",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "ruleOrder",
-       "label": "Engine: your answers on which rule wins",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "evidence",
-       "label": "Evidence Library",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "evidencePrompts",
-       "label": "Evidence in the agents’ prompts",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "maintEst",
-       "label": "Maintenance estimate",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "organize",
-       "label": "Organization: one Inbox, lighter screens",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "deloadMains",
-       "label": "Deload check reads your strength lifts",
-       "paid": false,
-       "on": false
-      },
-      {
-       "key": "warmupStep",
-       "label": "Warm-up screen and gear",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "webLookup",
-       "label": "Web lookup in the Hub chats",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "standards",
-       "label": "Standards",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "opsFeed",
-       "label": "Health report for Discord and Trello",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "holds",
-       "label": "Holds (away, sick, exams)",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "awayPlan",
-       "label": "Plan my trip",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "msgShape",
-       "label": "One message shape for the agents",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "deskPlus",
-       "label": "Desk: analyst cards and watches",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "watchKey",
-       "label": "Watch proposals and wider charts from the coaches",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "planRecord",
-       "label": "Plan of Record",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "weeklyReview",
-       "label": "Weekly Review: ZULU writes the Plan of Record",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "monthlyReview",
-       "label": "Monthly Review: standing orders",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "videoLetter",
-       "label": "Video letter",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "videoScript",
-       "label": "Video letter in ZULU’s words",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "analysts",
-       "label": "Analysts and squads",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "squadPrompts",
-       "label": "Squad readings in the nightly prompts",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "dossiers",
-       "label": "Lift dossiers from DELTA",
-       "paid": true,
-       "on": false
-      },
-      {
-       "key": "selector",
-       "label": "Selector and swap trials",
-       "paid": false,
-       "on": true
-      },
-      {
-       "key": "swapKey",
-       "label": "Swap trials from DELTA",
-       "paid": true,
-       "on": false
-      }
-     ]
-    }
-   },
-   "rows": []
-  },
-  "store-failing": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "store-failing",
-     "subject": "computer",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "backup-recovered": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797850800000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "backup-recovered",
-      "subject": "computer",
-      "key": "backup-recovered:computer",
-      "since": "2026-12-21",
-      "count": 4,
-      "build": "2026-12-22-v7q",
-      "device": "computer"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "backup-recovered",
-     "subject": "computer",
-     "since": "2026-12-21"
-    }
-   ]
-  },
-  "clock-missed": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "missed",
-      "autoAt": 1797814800000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "clock-missed",
-      "subject": "server",
-      "key": "clock-missed:server",
-      "since": "2026-12-20",
-      "at": 1797904800000,
-      "build": "2026-12-22-v7q"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "clock-missed",
-     "subject": "server",
-     "since": "2026-12-20"
-    }
-   ]
-  },
-  "runner-error": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "failed",
-      "autoAt": 1797940800000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "runner-error",
-      "subject": "agents",
-      "key": "runner-error:agents",
-      "since": "2026-12-22",
-      "at": 1797940800000,
-      "build": "2026-12-22-v7q"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "runner-error",
-     "subject": "agents",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "clock-quiet": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797811200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "clock-quiet",
-     "subject": "server",
-     "since": "2026-12-20"
-    }
-   ]
-  },
-  "spend-80": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 16.5,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "spend-80",
-      "subject": "2026-12",
-      "key": "spend-80:2026-12",
-      "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "spend-80",
-     "subject": "2026-12",
-     "since": "2026-12-19"
-    }
-   ]
-  },
-  "spend-cap": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 20.2,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "spend-cap",
-      "subject": "2026-12",
-      "key": "spend-cap:2026-12",
-      "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "spend-cap",
-     "subject": "2026-12",
-     "since": "2026-12-19"
-    }
-   ]
-  },
-  "spend-day": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 2.35,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "spend-day",
-     "subject": "2026-12-22",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "auto-off": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "auto-off",
-     "subject": "agents",
-     "since": null
-    }
-   ]
-  },
-  "fix-refused": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ac",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 0,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 3,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "fix-refused",
-      "subject": "night",
-      "key": "fix-refused:night",
-      "since": "2026-12-22",
-      "at": 1797958800000,
-      "count": 3,
-      "build": "2026-12-22-v7q",
-      "device": "server"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "fix-refused",
-     "subject": "night",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "agent-missing": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ad",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 0,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": false,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "agent-missing",
-      "subject": "echo",
-      "key": "agent-missing:echo",
-      "since": "2026-12-22",
-      "at": 1797958800000,
-      "count": 1,
-      "status": 529,
-      "build": "2026-12-22-v7q",
-      "device": "server"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "agent-missing",
-     "subject": "echo",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "model-call-night": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ae",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 0,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": false,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": false,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": false,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": false,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "model-call",
-      "subject": "night",
-      "key": "model-call:night",
-      "since": "2026-12-22",
-      "at": 1797958800000,
-      "count": 1,
-      "status": 529,
-      "build": "2026-12-22-v7q",
-      "device": "server"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "model-call",
-     "subject": "night",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "model-call-brief": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "model-call",
-      "subject": "brief",
-      "key": "model-call:brief",
-      "since": "2026-12-22",
-      "at": 1797958800000,
-      "count": 1,
-      "status": 529,
-      "build": "2026-12-22-v7q"
-     }
-    ]
-   },
-   "rows": [
-    {
-     "kind": "model-call",
-     "subject": "brief",
-     "since": "2026-12-22"
-    }
-   ]
-  },
-  "standard-red": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "standard-red",
-      "subject": "bulk",
-      "key": "standard-red:bulk",
-      "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
-     }
-    ],
-    "standards": {
-     "rows": [
-      {
-       "pillar": "bulk",
-       "label": "Bulk pace",
-       "lvl": "red",
-       "word": "Off standard",
-       "icon": "✖",
-       "why": "Two weeks under the band.",
-       "clears": "Two weeks inside it.",
-       "motion": "",
-       "held": ""
-      }
-     ]
-    }
-   },
-   "rows": [
-    {
-     "kind": "standard-red",
-     "subject": "bulk",
-     "since": "2026-12-19"
-    }
-   ]
-  },
-  "watch-fired": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": [
-     {
-      "kind": "watch-fired",
-      "subject": "wamxyy8ww0j6eb",
-      "key": "watch-fired:wamxyy8ww0j6eb",
-      "since": "2026-12-21",
-      "build": "2026-12-22-v7q"
-     }
-    ],
-    "desk": {
-     "analysts": [],
-     "steady": 8,
-     "watches": [
-      {
-       "text": "calories below 2500 kcal on one logged day",
-       "state": "fired",
-       "progress": "Fired Dec 21: 2100 kcal on the last reading."
-      }
-     ],
-     "posts": []
-    }
-   },
-   "rows": [
-    {
-     "kind": "watch-fired",
-     "subject": "wamxyy8ww0j6eb",
-     "since": "2026-12-21"
-    }
-   ]
-  },
-  "watch-broken": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "watch-broken",
-     "subject": "wamxyy8ww0j6eb",
-     "since": null
-    }
-   ]
-  },
-  "unread": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9ab",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 1,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        }
-       ]
-      }
-     ]
-    },
-    "events": []
-   },
-   "rows": [
-    {
-     "kind": "unread",
-     "subject": "calls",
-     "since": null
-    }
-   ]
-  },
-  "shape": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
-    "health": {
-     "writer": "device",
-     "backup": {
-      "state": "ok",
-      "okAt": 1797955200000
-     },
-     "clock": {
-      "state": "off",
-      "autoAt": 1797955200000
-     },
-     "spend": {
-      "month": "2026-12",
-      "usd": 0,
-      "cap": 20
-     }
-    },
-    "activity": {
-     "runs": [
-      {
-       "id": "nlx2k9af",
-       "day": "2026-12-22",
-       "at": 1797958800000,
-       "by": "server",
-       "waiting": 0,
-       "agents": [
-        {
-         "id": "charlie",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0
-        },
-        {
-         "id": "delta",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0,
-         "short": "Bench held at 225; get 5 reps first."
-        },
-        {
-         "id": "echo",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0,
-         "short": "Protein short on 2 of 7 days."
-        },
-        {
-         "id": "zulu",
-         "reported": true,
-         "requests": 0,
-         "refused": 0,
-         "notes": 0,
-         "short": "Nothing to change tonight."
-        }
-       ]
-      }
-     ]
-    },
-    "events": [],
-    "brief": {
-     "date": "2026-12-22",
-     "short": "Push day, run the plan: bench 225 for 5."
-    }
-   },
-   "rows": [],
-   "data": {
-    "agents": {
-     "brief": {
-      "date": "2026-12-22",
-      "text": "Push day. Recovery is high, so run the plan. Bench 225 for 5."
-     }
-    }
-   }
-  }
- },
- "proposed": {
-  "quiet": {
-   "view": {
-    "v": 1,
-    "generatedAt": 1797958800000,
-    "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -1845,7 +71,7 @@
     },
     "events": [],
     "directory": {
-     "build": "2026-12-22-v7q",
+     "build": "2026-12-22-v7r",
      "agents": [
       {
        "id": "zulu",
@@ -2101,7 +327,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2170,7 +396,7 @@
       "key": "store-failing:computer",
       "since": "2026-12-22",
       "at": 1797958800000,
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2187,7 +413,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2256,7 +482,7 @@
       "key": "backup-recovered:computer",
       "since": "2026-12-21",
       "count": 4,
-      "build": "2026-12-22-v7q",
+      "build": "2026-12-22-v7r",
       "device": "computer"
      }
     ]
@@ -2274,7 +500,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2343,7 +569,7 @@
       "key": "clock-missed:server",
       "since": "2026-12-20",
       "at": 1797904800000,
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2360,7 +586,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2429,7 +655,7 @@
       "key": "runner-error:agents",
       "since": "2026-12-22",
       "at": 1797940800000,
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2446,7 +672,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2514,7 +740,7 @@
       "subject": "server",
       "key": "clock-quiet:server",
       "since": "2026-12-20",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2531,7 +757,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2599,7 +825,7 @@
       "subject": "2026-12",
       "key": "spend-80:2026-12",
       "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2616,7 +842,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2684,7 +910,7 @@
       "subject": "2026-12",
       "key": "spend-cap:2026-12",
       "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2701,7 +927,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2769,7 +995,7 @@
       "subject": "2026-12-22",
       "key": "spend-day:2026-12-22",
       "since": "2026-12-22",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -2786,7 +1012,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2863,7 +1089,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -2933,7 +1159,7 @@
       "since": "2026-12-22",
       "at": 1797958800000,
       "count": 3,
-      "build": "2026-12-22-v7q",
+      "build": "2026-12-22-v7r",
       "device": "server"
      }
     ]
@@ -2951,7 +1177,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3022,7 +1248,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-22-v7q",
+      "build": "2026-12-22-v7r",
       "device": "server"
      }
     ]
@@ -3040,7 +1266,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3111,7 +1337,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-22-v7q",
+      "build": "2026-12-22-v7r",
       "device": "server"
      }
     ]
@@ -3129,7 +1355,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3200,7 +1426,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -3217,7 +1443,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3285,7 +1511,7 @@
       "subject": "bulk",
       "key": "standard-red:bulk",
       "since": "2026-12-19",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ],
     "standards": {
@@ -3317,7 +1543,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3385,7 +1611,7 @@
       "subject": "wamxyy8ww0j6eb",
       "key": "watch-fired:wamxyy8ww0j6eb",
       "since": "2026-12-21",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ],
     "desk": {
@@ -3414,7 +1640,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3482,7 +1708,7 @@
       "subject": "wamxyy8ww0j6eb",
       "key": "watch-broken:wamxyy8ww0j6eb",
       "since": "2026-12-17",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -3499,7 +1725,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {
@@ -3567,7 +1793,7 @@
       "subject": "calls",
       "key": "unread:calls",
       "since": "2026-12-22",
-      "build": "2026-12-22-v7q"
+      "build": "2026-12-22-v7r"
      }
     ]
    },
@@ -3584,7 +1810,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-22-v7q",
+    "build": "2026-12-22-v7r",
     "health": {
      "writer": "device",
      "backup": {

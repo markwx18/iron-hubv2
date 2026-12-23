@@ -385,8 +385,8 @@ export function diffOps(view, prevSeen, nowMs) {
       const k = KINDS[e.kind], map = maps[slotOf(e)], key = k.dedupAs ? eventKey(k.dedupAs, e.subject) : e.key, had = map[key];
       // New: never posted, or a later incident. Two devices dating one incident differently post it once.
       if (had !== undefined && !(e.since > had)) return;
-      // A rolling kind moves its day with every snapshot: the next day is the same incident, remembered and not posted.
-      const same = had !== undefined && !!k.rolling && daysApart(had, e.since) <= 1;
+      // A day that has only slid forward is the same incident: remembered, not posted.
+      const same = had !== undefined && !!k.rolling && daysApart(had, e.since) <= k.rolling(e);
       delete map[key];                          // re-inserted last, so trimMap() drops the longest unchanged
       map[key] = e.since;
       if (!same) fresh[slotOf(e)].push(e);

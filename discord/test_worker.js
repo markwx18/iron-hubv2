@@ -827,12 +827,11 @@ console.log('=== OPS ALERTS ===');
     ok('ops: the ops run writes only to discord.com', r.posts.length >= 2 && r.d.calls.every((c) => c.method === 'GET' || c.url.startsWith('https://discord.com/')));
   }
 
-  /* ---- what the app really produces (scripts/ops/make_fixtures.js) ----
-     `views` is the app's own discordView() today; `proposed` adds the app changes the spec still asks for. */
+  /* ---- what the app really produces (scripts/ops/make_fixtures.js): its own discordView() on made-up state ---- */
   {
     const FX = JSON.parse(fs.readFileSync(path.join(here, '..', 'scripts', 'ops', 'fixtures', 'app_views.json'), 'utf8'));
     const NOW = FX.views.quiet.view.generatedAt + H;
-    const fx = (name, set) => clone(FX[set || 'proposed'][name].view);
+    const fx = (name) => clone(FX.views[name].view);
     const adopted = async () => { const env = running(); await go(env, fx('quiet'), NOW); return env; };
     const health = (r) => r.embeds('50');
 
@@ -854,13 +853,13 @@ console.log('=== OPS ALERTS ===');
       const r = await go(env, fx(name), NOW);
       ok('real app: ' + name + ' raises no alert', r.embeds('50').length === 0 && r.embeds('20').length === 0, r.text('50') + r.text('20'));
     }
-    /* The app as it is today: the five conditions it does not send yet reach nothing, and the rest are the same. */
-    for (const [name, [hook]] of Object.entries(sent)) {
-      const env = running(); await go(env, fx('quiet', 'views'), NOW);
-      const r = await go(env, fx(name, 'views'), NOW);
-      const notYet = ['store-failing', 'clock-quiet', 'spend-day', 'watch-broken', 'unread'].includes(name);
-      ok('today\'s app: ' + name + (notYet ? ' is not sent yet' : ' posts'), r.embeds(hook).length === (notYet ? 0 : 1), r.text(hook));
-    }
+    /* The five conditions and four fields the app added for this side (v7r). A rebuild from a build that stops sending
+       one must fail here, not go quiet. */
+    for (const name of ['store-failing', 'clock-quiet', 'spend-day', 'watch-broken', 'unread'])
+      ok('app sends: ' + name, fx(name).events.some((e) => e.kind === name && /^\d{4}-\d{2}-\d{2}$/.test(e.since)), JSON.stringify(fx(name).events));
+    const hs = fx('spend-day').health;
+    ok('app sends: today, the day\'s spend, the daily limit and the switch', hs.spend.day === '2026-12-22' && hs.spend.dayUsd === 2.35 && hs.spend.dayCap === 2 && hs.auto === true && fx('auto-off').health.auto === false, JSON.stringify(hs));
+    ok('app sends: the automatic switch is never an event', fx('auto-off').events.length === 0, JSON.stringify(fx('auto-off').events));
     ok('real app: every scenario in the fixtures is expected here', Object.keys(FX.views).sort().join() === Object.keys(sent).concat('quiet', 'auto-off', 'shape').sort().join(), Object.keys(FX.views).join());
 
     /* ---- each new kind is adopted silently on a first run ---- */
@@ -905,6 +904,47 @@ console.log('=== OPS ALERTS ===');
       ok('unread: the silent day is saved even when the post beside it fails, and the failed item is not marked', s['unread:calls'] === day(1) && !s['runner-error:agents'], JSON.stringify(s));
     }
 
+    /* ---- a Standard red for longer than the app's window: its date slides ---- */
+    {
+      const at = (since, pillar) => { const v = fx('standard-red'); v.events = [ev('standard-red', pillar || 'show', since)]; return v; };
+      const env = await adopted();
+      const a = await go(env, at('2026-11-10'), NOW);
+      const slid = [];
+      for (const d of ['2026-11-11', '2026-11-12', '2026-11-13']) slid.push(await go(env, at(d), NOW));
+      ok('red: posted once while its date slides a day at a time', a.embeds('20').length === 1 && slid.every((r) => r.posts.length === 0) && seenOf(env).red['standard-red:show'] === '2026-11-13',
+        slid.map((r) => r.text('20')).join() + JSON.stringify(seenOf(env).red));
+      const back = await go(env, at('2026-12-01'), NOW);
+      ok('red: a later red of the same Standard posts again', back.embeds('20').length === 1, back.text('20'));
+      const env2 = await adopted();
+      await go(env2, at('2026-10-05', 'bulk'), NOW);
+      const week = await go(env2, at('2026-10-12', 'bulk'), NOW);
+      const more = await go(env2, at('2026-11-02', 'bulk'), NOW);
+      ok('red: bulk pace slides by the week, and a red weeks later is new', week.posts.length === 0 && more.embeds('20').length === 1, week.text('20') + ' / ' + more.text('20'));
+      const env3 = await adopted();
+      await go(env3, at('2026-11-10', 'recovery'), NOW);
+      const two = await go(env3, at('2026-11-12', 'recovery'), NOW);
+      ok('red: a daily Standard that jumps two days is new', two.embeds('20').length === 1, two.text('20'));
+    }
+
+    /* ---- day one, in the order of the go-live steps ---- */
+    {
+      const env = running({ WEBHOOK_HEALTH: '', WEBHOOK_ACTIVITY: '', WEBHOOK_DIRECTORY: '' });
+      const server = fx('spend-cap');                              // the first snapshot the new Worker reads already holds things
+      server.events = server.events.concat(fx('agent-missing').events, fx('standard-red').events, fx('watch-fired').events);
+      server.directory = fx('quiet').directory;
+      const deploy = await go(env, server, NOW);
+      env.WEBHOOK_HEALTH = 'https://discord.com/api/webhooks/50/health'; env.WEBHOOK_ACTIVITY = 'https://discord.com/api/webhooks/60/activity';
+      const hooked = await go(env, server, NOW + 300000);
+      ok('day one: nothing already true posts, at the deploy or once the webhooks are added', deploy.posts.length === 0 && hooked.posts.length === 0, deploy.posts.concat(hooked.posts).map((c) => c.url).join());
+      // His phone's snapshot holds something only a device can see, true since before the deploy.
+      const phone = clone(server); phone.events = phone.events.concat(fx('clock-missed').events);
+      const first = await go(env, phone, NOW + 600000), again = await go(env, phone, NOW + 900000);
+      ok('day one: what only a later device can see posts once when it arrives', first.posts.length === 1 && first.embeds('50').length === 1 && again.posts.length === 0, first.posts.map((c) => c.url).join());
+      const next = clone(phone); next.activity.runs.unshift({ ...next.activity.runs[0], id: 'nnextcheck' });
+      const check = await go(env, next, NOW + 1200000);
+      ok('day one: the next check posts its digest', check.posts.length === 1 && check.embeds('60').length === 1, check.posts.map((c) => c.url).join());
+    }
+
     /* ---- the two clock readings are one incident ---- */
     {
       const quiet = fx('clock-quiet'), missed = fx('clock-quiet');
@@ -936,7 +976,8 @@ console.log('=== OPS ALERTS ===');
       const f = await go(env3, off, NOW);
       ok('health line: automatic runs off is a line, not an alert of its own', health(f).length === 1 && / · Automatic runs off · build /.test(health(f)[0].footer.text), health(f)[0] && health(f)[0].footer.text);
       const env4 = await adopted();
-      const asSent = fx('spend-day', 'views');
+      const asSent = fx('spend-day');                              // an app before v7r: none of the four fields
+      delete asSent.health.auto; delete asSent.health.spend.day; delete asSent.health.spend.dayUsd; delete asSent.health.spend.dayCap;
       asSent.events = [ev('runner-error', 'agents', '2026-12-22')];
       const t = await go(env4, asSent, NOW);
       ok('health line: without the new fields it reads as before', health(t)[0].footer.text === 'Backup: ok · Server clock: off · $2.35 of $20 this month · build ' + FX.build, health(t)[0].footer.text);
@@ -952,7 +993,7 @@ console.log('=== OPS ALERTS ===');
 
     /* ---- the app's short lines (its msgShape switch) ---- */
     {
-      const shape = FX.proposed.shape;
+      const shape = FX.views.shape;
       const shaped = () => clone(shape.view);
       const plain = () => { const v = shaped(); delete v.brief; v.activity.runs.forEach((x) => x.agents.forEach((a) => delete a.short)); return v; };
       const digest = async (view) => { const env = await adopted(); return (await go(env, view, NOW)).embeds('60')[0].description; };

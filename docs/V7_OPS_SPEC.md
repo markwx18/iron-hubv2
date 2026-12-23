@@ -12,9 +12,9 @@ app (device or runner) --push--> sync gist: ironhub_data.json + discord_view.jso
 ```
 
 **Status (2026-12-22).** The Worker, the Trello job and the workflow job are built and tested with a fake network. None of
-this is pushed, deployed or connected. An earlier Worker is live (section 4). The app side writes the four sections since
-build `2026-12-22-v7p`, and the short lines since `v7q`, both on the local `v7-build` branch: not on `main`, so not on the
-live page. Five things the app knows are not sent yet (section 3, "Not sent by the app yet").
+this is pushed, deployed or connected. An earlier Worker is live (section 4). The app side is complete as of build
+`2026-12-22-v7r` (the four sections, every condition in section 1 and the short lines), on the local `v7-build` branch: not
+on `main`, so not on the live page.
 
 The tests read `scripts/ops/fixtures/app_views.json`: what the app's own `discordView()` produced on made-up state, quiet
 and with each condition forced. Rebuild it from the repo's `index.html` after any change to the app's sections (before the
@@ -114,6 +114,10 @@ and what clears it (`standards`), and the fired watch's text (`desk.watches`). T
 5. **`unread` cannot be dated**: the app keeps no memory of when a read began to fail, so it sends the day of the
    snapshot. Both readers take the next day as the same incident (Discord posts it once, Trello adds no comment) and
    count it again only after a full day without it.
+6. **A Standard red for a long time has a sliding date.** The app carries a level over a fixed window (42 days; 12 weeks
+   for bulk pace), so once a red is older than that, `since` is the window's edge and moves: a day at a time, or a week at a
+   time for bulk pace. Discord takes a step that small as the same red. After a longer gap with no snapshot it can post
+   it once more.
 
 ---
 
@@ -123,9 +127,8 @@ and what clears it (`standards`), and the fired watch's text (`desk.watches`). T
   A condition that stays, or that two devices date differently, is posted once. So the same key is posted at most
   once a day.
 - **First run.** Each new kind is adopted silently the first time its section appears: nothing already true is
-  posted. An empty list counts as appearing, so the first real event after it does post. This covers the Worker's first
-  sight of the section, not of each kind: if the app starts sending a kind after that, a condition already true posts
-  once.
+  posted. An empty list counts as appearing, so the first real event after it does post. It is the Worker's first sight
+  of the section that counts, not of each device: a condition only a later device can see posts once when it arrives.
 - **A deploy over an older Worker** posts no old items. Each kind its record has never held is adopted silently on
   first sight, however long ago that record was started. The older keys (`prs`, `flags`, `proposals`, `brief`,
   `letter`) have kept their format, so they carry on from where they were.
@@ -231,7 +234,7 @@ The conditions that are true now, or happened in the last 48 hours, at most **20
 | `kind` | yes | a kind from section 1, never `stale` |
 | `subject` | yes | that kind's subjects |
 | `key` | yes | exactly `kind:subject` |
-| `since` | yes | the day **this incident** began. It must not change while the incident lasts. Two exceptions: `watch-broken` sends the day the watch was made, `unread` the day of the snapshot (note 5) |
+| `since` | yes | the day **this incident** began. It must not change while the incident lasts. Three exceptions: `watch-broken` sends the day the watch was made, `unread` the day of the snapshot (note 5), and a long-standing `standard-red` a date that slides (note 6) |
 | `at` | no | when it last happened. Never the time the view was built |
 | `count` | no | whole number 1 to 999 (tries, refusals, occurrences in this incident) |
 | `status` | no | an HTTP status, 100 to 599 |
@@ -242,27 +245,11 @@ The conditions that are true now, or happened in the last 48 hours, at most **20
 text. The Trello job refuses a whole event that has a field outside this table (`run` and `commit` exist only for the
 events the job makes itself).
 
-### Not sent by the app yet
-
-Build `v7q` knows these and sends none of them. The readers are ready and tested against the app's real output with
-these changes applied on top (`proposed` in the fixtures, `withProposed()` in `make_fixtures.js`).
-
-| In `iron_hub.html` | Change |
-|---|---|
-| `OPS_KINDS['store-failing']` | `send:/^(phone\|computer\|server)$/` |
-| `OPS_KINDS['clock-quiet']` | `send:/^server$/` |
-| `OPS_KINDS['spend-day']` | `send:/^\d{4}-\d{2}-\d{2}$/` |
-| `OPS_KINDS['watch-broken']` | `send:/^[A-Za-z0-9]{4,32}$/`, and the row needs `since`: the watch row's `day` |
-| `OPS_KINDS['unread']` | `send:/^(backup\|clock\|spend\|agents\|calls\|standards\|watches)$/`, and the row needs `since`: today |
-| `dvHealth()` | add `auto` (`!autoOff()`), and in `spend`: `day` (`todayKey()`), `dayUsd` (`spendDay()`), `dayCap` (`spendDayCap()`) |
-
-`auto-off` stays without `send`.
-
 ### Sent and not used
 
 The readers ignore `health.backup.okAt`, `health.clock.autoAt`, `health.spend.month`, `activity.runs[].at`,
 `events[].at`, `events[].device` and `events[].build` (Discord; Trello keeps all three), `directory.agents[].id` and
-`directory.switches[].paid`. Nothing the readers require is missing from the four sections beyond the table above.
+`directory.switches[].paid`. Nothing the readers require is missing.
 
 ### `directory`
 
@@ -406,8 +393,7 @@ calls used (`GET /1/boards/{id}`, `GET /1/boards/{id}/lists`, `GET /1/boards/{id
 
 None of these steps has been done. Do them in this order.
 
-**Before your steps** (a session does these, after your yes)
-- The app sends what section 3 lists as not sent yet.
+**Before your steps** (a session does this, after your yes)
 - "Ship": `v7-build` and the ops branch merged to `main` and pushed. The live page then writes the sections, and the
   `ops` job runs after each agents run (with no Trello secrets it says so and does nothing).
 
@@ -418,7 +404,7 @@ None of these steps has been done. Do them in this order.
    git pull
    ```
 
-2. From `discord/`:
+2. From `discord/` (this also installs the chart library; only this folder's chart test needs it, besides the Worker):
 
    ```powershell
    npm install
@@ -474,6 +460,17 @@ None of these steps has been done. Do them in this order.
 
 **After**
 14. Watch `#system-health` for a day before adding more (stage 4's order: health, then alerts, then the digest).
+
+**What to expect on day one**
+
+| Where | What posts |
+|---|---|
+| `#system-health` | Nothing that was already true when the Worker first looked. Only a new problem, or one that only a later device can see (its storage, its backup, its clock reading, something it could not read), once. An empty channel is normal. |
+| `#agent-activity` | A digest after the next agent check: every other night, or right after **Run cycle now** (about $0.65). Earlier checks are not posted. This is the first proof that a new webhook works. |
+| `#alerts` | Flags and requests as now. A Standard or a watch only if it turns red or fires from now on. |
+| `#daily-brief`, `#prs`, `#weekly-letter` | As now. |
+| `#system-directory` | Nothing: no channel. |
+| Trello | **Different: it has no silent first run.** The first `ops` job after step 13 (it follows the next agents run) files a card for everything true then that section 1 marks for Trello. That may be none. |
 
 **Optional, costs money:** the short lines are the app's `msgShape` switch (an estimated 7 to 18 cents a month). Read
 `docs/V7_MSG_SHAPE.md` first. Your paid parts go on one at a time, a week apart.
