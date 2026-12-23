@@ -4993,3 +4993,31 @@ planned". A goal with a deadline and no start date said "no date set".
 first; the three that passed showed a tap test whose lift was already the one on top, a missing window never tried on a lift he trains, and an escape
 check the browser's own serializer was making for us. All 49 are red now. Three moved clocks green. Measured at 393 and 320 px, with the real fonts as well.
 The app's own muscle map keeps its small buttons and legend: no map is restyled.
+
+### V7 stage 5C, Body: Weight, Fuel and Recovery drawn to the locked design (2026-12-22, `v7x`, tag `v7-stage-12c`)
+
+**Why.** The third of the six screens.
+
+**What was built.**
+- *Weight*: the week's weight, the rate in its band, weekly averages by change or by weight, what is ahead, and bulk quality. *Fuel*: today's intake with
+  range chips, two weeks of days judged one by one, closing the gap, food around training, what food did, the pantry. *Recovery*: today's reading and the
+  same day call Today shows, fourteen days against his usual, sleep, what moves his sessions, and check-ins.
+- *Ten pieces cut out of old functions, word for word*, so both looks read one source (`bwVerdictHTML()`, `bwChartData()`, `fuelTargetsHTML()`,
+  `nutHist14()`, `nutHistRows()`, `mtSayHTML()`, `fvrWhyHTML()`, `anReadinessHTML()`, `rdCheckinRows()`, `maintBodyHTML()`).
+- *`pfBars()` learned three things*: a caller can judge each bar itself, a bar can be grey for "not judged", and a touch reads one bar into the line under the chart.
+
+**Decisions.**
+- *A box left empty keeps what the day has.* Saving calories with the protein box empty never writes a protein of 0, and an empty form is refused.
+- *A day of plates alone is grey, not red*, as everywhere else in the app.
+- *"Usual" is one number*, the app's own median, not a range the app does not work out.
+- *No import row for a food app.* The design drew one; the app has no such import, and this stage adds no feature.
+- *The maintenance estimate shows only with its own switch*, which is still off.
+
+**Found on the way.** Opening a row dropped a number he had typed and not saved, because the section is drawn again: `pfTap()` now keeps typed text by id.
+The maintenance estimate is read once for both looks (`maintParts()`), so the fold and the new card cannot say two things, and one that throws says so.
+A new check assumed today was a training day; the moved clocks (two Sundays) caught it, and it now names its day.
+
+**Checked.** `v7w` against `v7x` with the look off: 264 screens, prompts and snapshots, 0 differ. 66 more checks (7585 to 7651). 64 mutants, all red. Of the first 62, 53 were red at first;
+six of the others were real gaps in the tests and three were anchors that had not landed. Three moved clocks green. (The first clock
+run was stretched over two hours by the PC sleeping and showed three reds that did not come back in a clean run.) Measured at 393
+and 320 px, with the real fonts as well. The app's own nested parts keep their small type (the chart hint 11.5px, intake badges 9.5px, plate macros 11px).

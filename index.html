@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7w">
+<meta name="ironhub-build" content="2026-12-22-v7x">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3249,6 +3249,118 @@
     html[data-look="performance"] .pf-lf{grid-template-columns:minmax(0,1fr) 42px 38px; padding:5px 10px;}
     html[data-look="performance"] .pf-lf > svg{display:none;}
     html[data-look="performance"] .pf-pt{grid-template-columns:82px minmax(0,1fr) 54px; padding:0 12px;}
+  }
+  /* Body: one of a few, a form in the card, ranges to tap */
+  html[data-look="performance"] .pf-modes{display:grid; gap:4px; padding:8px 8px 0;}
+  html[data-look="performance"] .pf-modes button{min-width:0; min-height:var(--pf-tap); padding:0 4px; border:none; border-radius:var(--r-ctl); background:none; font:400 13.5px/1.2 var(--body); letter-spacing:0; text-transform:none; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-modes [aria-pressed="true"]{background:var(--panel2); font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-modes button:focus-visible, html[data-look="performance"] .pf-pan:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  html[data-look="performance"] .pf-inl{display:flex; gap:8px; align-items:flex-end; padding:10px 12px 8px; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-inl label{flex:1 1 0; display:grid; gap:4px; min-width:0; margin:0; font:400 13px/1.2 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-inl .u{display:flex; align-items:center; min-width:0; padding-right:10px; border-radius:var(--r-ctl); background:var(--base);}
+  html[data-look="performance"] .pf-inl .u i{flex:none; font-style:normal; font-size:13px; color:var(--dim);}
+  html[data-look="performance"] .pf-inl input{width:100%; min-width:0; height:50px; margin:0; padding:0 4px 0 13px; border:0; border-radius:var(--r-ctl); background:none; font:600 23px/1 var(--disp); color:var(--text);}
+  html[data-look="performance"] .pf-inl input[type="date"]{padding:0 0 0 11px; font:400 16px/1 var(--body);}
+  html[data-look="performance"] .pf-inl .u:has(input[type="date"]){padding-right:4px;}
+  html[data-look="performance"] .pf-inl .pf-btn{flex:none; height:50px; min-width:62px;}
+  html[data-look="performance"] .pf-rg{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:0 12px 10px;}
+  html[data-look="performance"] .pf-rg.two{grid-template-columns:1fr 1fr; padding-top:10px;}
+  html[data-look="performance"] .pf-rg.four{grid-template-columns:repeat(4,minmax(0,1fr)); padding:8px 0 0;}
+  html[data-look="performance"] .pf-rg .pf-chip{justify-content:center; padding:0 4px; font-size:13px; text-align:center;}
+  html[data-look="performance"] .pf-rgl{margin:0; padding:2px 16px 6px; font-size:13px; color:var(--muted);}
+  html[data-look="performance"] .pf-read{min-height:20px; margin:0; padding:4px 12px 6px; font-size:13px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-bars .hit{fill:transparent; cursor:pointer;}
+  html[data-look="performance"] .pf-key2.top, html[data-look="performance"] .pf-top{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-key2.top{padding-top:9px;}
+  html[data-look="performance"] .pf-sm{font-size:12.5px;}
+  html[data-look="performance"] .pf-pt.wide{grid-template-columns:128px minmax(0,1fr) 62px;}
+  html[data-look="performance"] .pf-list > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 0; border-top:1px solid var(--line); font-size:var(--pf-t-body); color:var(--text);}
+  html[data-look="performance"] .pf-list > div:first-child{border-top:none;}
+  html[data-look="performance"] .pf-list small{display:block; font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-list b{font:700 19px/1 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  html[data-look="performance"] .pf-dn{display:grid; grid-template-columns:18px minmax(0,1fr); gap:10px; align-items:center; min-height:var(--pf-row); padding:7px 16px; border-top:1px solid var(--line); font-size:var(--pf-t-body); font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-dn:first-child{border-top:none;}
+  html[data-look="performance"] .pf-dn small{display:block; font-size:13px; font-weight:400; line-height:1.35; color:var(--muted);}
+  /* Body: weight */
+  html[data-look="performance"] .pf-wt{display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; padding:14px 16px 6px;}
+  html[data-look="performance"] .pf-w, html[data-look="performance"] .pf-w2{display:block; font:700 62px/.95 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text);}
+  html[data-look="performance"] .pf-w2{font-size:30px; line-height:1;}
+  html[data-look="performance"] .pf-w small, html[data-look="performance"] .pf-w2 small{margin-left:5px; font:600 20px/1 var(--disp); color:var(--muted);}
+  html[data-look="performance"] .pf-w2 small{font-size:15px;}
+  html[data-look="performance"] .pf-wt > div > span:last-child{font-size:13px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-wt .pf-vb{margin:9px 0 7px;}
+  html[data-look="performance"] .pf-wt .pf-vb .vz{background:var(--pf-in);}
+  html[data-look="performance"] .pf-wt .pf-vb .at{top:0; bottom:0; width:4px; margin-left:-2px; border-radius:2px; background:var(--text);}
+  html[data-look="performance"] .pf-bwc .ck-trend path{stroke:var(--pf-body);}
+  html[data-look="performance"] .pf-fan path[stroke="var(--amber)"]{stroke:var(--pf-body);}
+  html[data-look="performance"] .pf-fan circle[fill="var(--amber)"]{fill:var(--pf-body);}
+  html[data-look="performance"] .pf-wkr{display:grid; padding:0 8px 0 34px;}
+  html[data-look="performance"] .pf-wkr > div{padding:6px 0 8px; text-align:center;}
+  html[data-look="performance"] .pf-wkr b{display:block; font:700 19px/1.1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-wkr span{font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-say h3{font-size:24px;}
+  html[data-look="performance"] .pf-say p{display:flex; gap:7px;}
+  html[data-look="performance"] .pf-say .pf-shape{flex:none; margin-top:3px;}
+  html[data-look="performance"] .pf-split{display:flex; gap:3px; margin:12px 16px 7px;}
+  html[data-look="performance"] .pf-split i{height:12px; border-radius:4px;}
+  html[data-look="performance"] .pf-splk{display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; padding:0 16px 8px; font-size:13px; color:var(--muted);}
+  /* Body: fuel */
+  html[data-look="performance"] .pf-fu2{display:flex; justify-content:space-evenly; padding:16px 10px 12px;}
+  html[data-look="performance"] .pf-fu2 .o, html[data-look="performance"] .pf-rc .o{position:relative;}
+  html[data-look="performance"] .pf-fu2 .o > div, html[data-look="performance"] .pf-rc .o > div{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:13px; color:var(--muted);}
+  html[data-look="performance"] .pf-fu2 .o b{font:700 34px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-fu2 .o span{margin-top:2px; font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-nst p{margin-top:4px;}
+  html[data-look="performance"] .pf-nst .err{color:var(--bad);}
+  html[data-look="performance"] .pf-scr .fp-slot{margin:0;}
+  html[data-look="performance"] .pf-scr .fp-chip{min-height:var(--pf-tap); padding:0 14px; font-size:13.5px;}
+  html[data-look="performance"] .pf-scr .pf-in .fp-sel, html[data-look="performance"] .pf-scr .pf-in .fp-q, html[data-look="performance"] .pf-scr .pf-in .fp-add, html[data-look="performance"] .pf-scr .pf-in .fp-eat, html[data-look="performance"] .pf-scr .pf-in .fp-skip{min-height:var(--pf-tap); min-width:var(--pf-tap);}
+  html[data-look="performance"] .pf-in input[type="time"]{width:100%; min-height:var(--pf-tap); padding:0 12px; border:1px solid var(--line); border-radius:var(--r-ctl); background:var(--base); font:400 16px/1.2 var(--body); color:var(--text);}
+  html[data-look="performance"] .pf-in .fopt .rank, html[data-look="performance"] .pf-in .fopt .fm{font-size:12px;}
+  html[data-look="performance"] .pf-tm{list-style:none; margin:0; padding:14px 16px 4px;}
+  html[data-look="performance"] .pf-tm li{position:relative; display:grid; grid-template-columns:44px 11px minmax(0,1fr); gap:12px; padding-bottom:12px;}
+  html[data-look="performance"] .pf-tm li > b{font:700 18px/1.1 var(--disp); font-variant-numeric:tabular-nums; text-align:right; color:var(--text);}
+  html[data-look="performance"] .pf-tm i{width:11px; height:11px; margin-top:4px; border-radius:50%; background:var(--pf-body);}
+  html[data-look="performance"] .pf-tm .on i{background:var(--pf-train);}
+  html[data-look="performance"] .pf-tm li:not(:last-child)::after{content:""; position:absolute; left:60.5px; top:19px; bottom:0; width:2px; background:var(--line2);}
+  html[data-look="performance"] .pf-tm span b{display:block; font-size:var(--pf-t-body); font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-tm small{display:block; margin-top:1px; font-size:13px; line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-pan{display:grid; grid-template-columns:116px minmax(0,1fr) 58px 16px; gap:10px; align-items:center; width:100%; min-height:var(--pf-tap); padding:0 14px 0 16px; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.2 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-pan b{font-weight:600;}
+  html[data-look="performance"] .pf-pan > span:nth-child(3){font-size:13px; text-align:right; color:var(--muted);}
+  html[data-look="performance"] .pf-srch input{width:100%; min-height:var(--pf-tap); margin:0; padding:0 13px; border:none; border-radius:var(--r-ctl); background:var(--base); font-size:16px; color:var(--text);}
+  html[data-look="performance"] .pf-sout{padding:0 16px;}
+  html[data-look="performance"] .pf-fam .card{border-radius:0; border-bottom:1px solid var(--line) !important;}
+  /* Body: recovery */
+  html[data-look="performance"] .pf-rc{display:grid; grid-template-columns:146px minmax(0,1fr); gap:16px; align-items:center; padding:14px 16px;}
+  html[data-look="performance"] .pf-rc .o b{font:700 42px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-rcg{display:grid; grid-template-columns:1fr 1fr; gap:14px 10px;}
+  html[data-look="performance"] .pf-rcg b{display:block; font:700 27px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-rcg span, html[data-look="performance"] .pf-rcg small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-gns.first{border-top:none;}
+  @media (max-width:350px){
+    html[data-look="performance"] .pf-wt{gap:12px; padding:12px 12px 6px;}
+    html[data-look="performance"] .pf-w{font-size:46px;}
+    html[data-look="performance"] .pf-w small{margin-left:3px; font-size:15px;}
+    html[data-look="performance"] .pf-w2{font-size:25px;}
+    html[data-look="performance"] .pf-w2 small{margin-left:3px; font-size:13px;}
+    html[data-look="performance"] .pf-inl{flex-wrap:wrap;}
+    html[data-look="performance"] .pf-inl label{flex-basis:40%;}
+    html[data-look="performance"] .pf-inl .pf-btn{flex:1 1 100%;}
+    html[data-look="performance"] .pf-two:has(input[type="date"]){grid-template-columns:1fr;}
+    html[data-look="performance"] .pf-fu2{padding:14px 4px 10px;}
+    html[data-look="performance"] .pf-fu2 .o svg{width:122px; height:122px;}
+    html[data-look="performance"] .pf-fu2 .o b{font-size:29px;}
+    html[data-look="performance"] .pf-rg{gap:5px; padding:0 10px 10px;}
+    html[data-look="performance"] .pf-rg .pf-chip{font-size:12px;}
+    html[data-look="performance"] .pf-rc{grid-template-columns:118px minmax(0,1fr); gap:12px; padding:12px;}
+    html[data-look="performance"] .pf-rc .o svg{width:118px; height:118px;}
+    html[data-look="performance"] .pf-rc .o b{font-size:34px;}
+    html[data-look="performance"] .pf-rcg b{font-size:23px;}
+    html[data-look="performance"] .pf-pan{grid-template-columns:100px minmax(0,1fr) 52px 16px; gap:8px; padding:0 10px 0 12px;}
+    html[data-look="performance"] .pf-pt.wide{grid-template-columns:104px minmax(0,1fr) 58px;}
+    html[data-look="performance"] .pf-wkr b{font-size:16px;}
+    html[data-look="performance"] .pf-wkr{padding:0 6px 0 28px;}
   }
   /* PERF-CSS-END */
 </style>
@@ -8013,10 +8125,7 @@ function maintEst(endKey){
   return out;
 }
 /* Its place: a fold on Bodyweight, between the weekly averages and the projection chart. */
-function maintFoldHTML(){
-  if(!maintOn()) return '';
-  let m; try{ m = maintEst(); }catch(e){ m = {ok:false, why:'It could not be worked out.'}; }
-  const say = m.ok ? m.lo.toLocaleString()+'–'+m.hi.toLocaleString()+' cal a day, roughly' : /^Not enough logging/.test(m.why) ? 'not enough logging' : 'no estimate yet';
+function maintBodyHTML(m){
   let h = '<div class="card">';
   if(m.ok) h += '<p style="font-size:15px;line-height:1.5">Somewhere between <b>'+m.lo.toLocaleString()+'</b> and <b>'+m.hi.toLocaleString()+'</b> cal a day would have held your weight, by this estimate.</p>'+
     '<p class="small" style="margin-top:6px">From '+esc(homeShortDate(m.from))+' to '+esc(homeShortDate(m.through))+': you logged '+m.n+' of '+m.of+' days'+(m.est ? ' ('+m.est+' estimated)' : '')+', averaging '+m.avg.toLocaleString()+
@@ -8027,7 +8136,19 @@ function maintFoldHTML(){
     '<li>The days you logged are typical of the days you did not.</li>'+
     '<li>Water and what is in your gut move the scale too. The range allows for some of that, not for a big swing.</li></ul>'+
     '<p class="small" style="margin-top:10px;color:var(--dim)">An estimate, not a target. Nothing in the app uses it.</p></div>';
-  return subSection('Maintenance estimate', h, false, {pref:'bulk.maint', cls:'grp', summary:say});
+  return h;
+}
+/* The one read of the estimate, for the two places that show it (its fold on Bodyweight, its card on Fuel under the
+   Performance look). Showing it is all either may do: see maintEst(). */
+function maintParts(){
+  if(!maintOn()) return null;
+  let m; try{ m = maintEst(); }catch(e){ m = {ok:false, why:'It could not be worked out.'}; }
+  const say = m.ok ? m.lo.toLocaleString()+'–'+m.hi.toLocaleString()+' cal a day, roughly' : /^Not enough logging/.test(m.why) ? 'not enough logging' : 'no estimate yet';
+  return {say:say, body:maintBodyHTML(m)};
+}
+function maintFoldHTML(){
+  const p = maintParts();
+  return p ? subSection('Maintenance estimate', p.body, false, {pref:'bulk.maint', cls:'grp', summary:p.say}) : '';
 }
 function projectionHorizons(){ return [{w:13,label:'3 months'},{w:26,label:'6 months'},{w:52,label:'1 year'}]; }
 function projectionRows(){
@@ -11675,10 +11796,20 @@ function bwViewSet(from, to){
   bwView = (from || to) ? {k:'custom', from:from, to:to} : {k:'all', from:null, to:null};
   REVIEW_RENDER.bulk();
 }
-function bwChartCardHTML(w, marks){
+/* The weigh-ins, the marks and the trend inside the range he is looking at. */
+function bwChartData(w, marks){
   const rg = bwViewRange(w);
   const inR = function(k){ return (!rg.from || k >= rg.from) && (!rg.to || k <= rg.to); };
   const pts = w.filter(function(p){ return inR(p.date); }).map(function(p){ return {date:p.date, v:p.lbs}; });
+  // A band that began before the range still shows from its first day inside it.
+  const mk = (marks || []).filter(function(m){ return (!rg.to || m.date <= rg.to) && (!rg.from || (m.end || m.date) >= rg.from); })
+    .map(function(m){ return (rg.from && m.date < rg.from) ? Object.assign({}, m, {date:rg.from}) : m; });
+  let trend = [];
+  try{ trend = bwTrend().filter(function(p){ return inR(p.date); }); }catch(e){ trend = []; }
+  return {rg:rg, pts:pts, marks:mk, trend:trend};
+}
+function bwChartCardHTML(w, marks){
+  const D = bwChartData(w, marks), rg = D.rg, pts = D.pts, trend = D.trend;
   let h = '<div class="card bw-chart"><div class="bw-rng"><div class="bw-pre">'+
     BW_VIEW_PRESETS.map(function(p){ return '<button class="'+(bwView.k === p.k ? 'on' : '')+'" onclick="bwViewPreset(\''+p.k+'\')">'+p.label+'</button>'; }).join('')+
     '</div><div class="bw-dates"><input type="date" id="bwFrom" aria-label="From" value="'+esc(rg.from || w[0].date)+'" min="'+esc(w[0].date)+'" max="'+esc(w[w.length - 1].date)+'"'+
@@ -11686,12 +11817,7 @@ function bwChartCardHTML(w, marks){
     '<input type="date" id="bwTo" aria-label="To" value="'+esc(rg.to || w[w.length - 1].date)+'" min="'+esc(w[0].date)+'" max="'+esc(w[w.length - 1].date)+'"'+
     ' onchange="bwViewSet(document.getElementById(\'bwFrom\').value, this.value)"></div></div>';
   if(!pts.length) return h+'<p class="small" style="color:var(--dim);margin:14px 0 4px">No weigh-ins between those dates.</p></div>';
-  // A band that began before the range still shows from its first day inside it.
-  const mk = (marks || []).filter(function(m){ return (!rg.to || m.date <= rg.to) && (!rg.from || (m.end || m.date) >= rg.from); })
-    .map(function(m){ return (rg.from && m.date < rg.from) ? Object.assign({}, m, {date:rg.from}) : m; });
-  let trend = [];
-  try{ trend = bwTrend().filter(function(p){ return inR(p.date); }); }catch(e){ trend = []; }
-  h += ckHovWrap('bw', lineChart(pts, '#3da25f', {marks:mk, hover:'bw', unit:'lb', trend:trend}), 'bwViewSet');
+  h += ckHovWrap('bw', lineChart(pts, '#3da25f', {marks:D.marks, hover:'bw', unit:'lb', trend:trend}), 'bwViewSet');
   if(trend.length > 1) h += '<div class="ck-key" aria-label="Chart key"><span class="ck-key-i"><i style="--kc:#3da25f"></i>Weigh-ins</span>'+
     '<span class="ck-key-i"><i style="--kc:var(--amber);height:4px"></i>Trend</span></div><p class="bw-tr-say">'+BWT_SAY+'</p>';
   h += '<p class="bw-rng-sum">'+bwRangeSummary(pts)+'</p>';
@@ -11767,12 +11893,8 @@ function bwWeeksHTML(){
     return '<div class="bw-wk"><span>'+esc(homeRange(r.mon, mesoAddDays(r.mon, 6)))+'</span><b>'+r.v.toFixed(1)+'</b><em>'+(r.d === null ? '' : (r.d >= 0 ? '+' : '')+r.d.toFixed(1))+'</em></div>';
   }).join('')+'</div></section>';
 }
-function renderBulk(){
-  const el = $('#bulk');
-  const w = [...S.weights].sort((a,b)=>a.date.localeCompare(b.date));
-  // Single source of truth, shared with Investigation and the projection card. The old
-  // endpoint-to-endpoint math here disagreed with both of them on the same screen.
-  const br = bulkRate(4);
+/* What the pace says, and what to do about the food: one set of words for either look. */
+function bwVerdictHTML(br){
   const rate = br ? br.rate : null;
   let verdict = '';
   if(rate!==null){
@@ -11791,6 +11913,15 @@ function renderBulk(){
     else if(band==='pocket') verdict = '<span class="up">Right in the lean-bulk pocket ('+shown+over+', target 0.5–1). Hold this intake.</span>';
     else                     verdict = '<span class="fl">Gaining at '+shown+over+', faster than ~1 lb/week — some of that is likely fat. Trim ~150–200 cal/day if you want it leaner.</span>';
   }
+  return verdict;
+}
+function renderBulk(){
+  const el = $('#bulk');
+  const w = [...S.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  // Single source of truth, shared with Investigation and the projection card. The old
+  // endpoint-to-endpoint math here disagreed with both of them on the same screen.
+  const br = bulkRate(4);
+  const verdict = bwVerdictHTML(br);
   let html = bwHeroHTML(w, br);
   // Deloads and calorie changes marked on it (V4 stage 5), the events most likely to move the scale.
   let bwMarks = [];
@@ -12747,7 +12878,7 @@ function fpRepaint(){
   try{ if(activeMainTab === 'home' && MODE !== 'live'){ renderHome(); return; } }catch(e){}
   try{ renderFuel(); }catch(e){ console.warn('renderFuel failed', e); }
 }
-function fpRefreshComb(){ const el = document.getElementById('fpCombOut'); if(el) el.innerHTML = fpCombOutHTML(); }
+function fpRefreshComb(){ const el = document.getElementById('fpCombOut'); if(el) el.innerHTML = pfOn() ? pfCombHTML() : fpCombOutHTML(); }
 
 /* ---- taps ---- */
 function fpToggleStock(id, fromPrompt){ const fd = fpFood(id); if(!fd) return; fpSetStock(id, !fd.stocked, !!fromPrompt); save(); fpRepaint(); }
@@ -13137,18 +13268,35 @@ function nutLogHTML(){
   return h+'<div style="margin-top:11px"><button class="btn sm" onclick="addNutrition()">Log Intake</button> <span class="small err" id="nMsg"></span></div>'+
     '<p class="small" style="margin-top:8px;color:var(--dim)">Calories drive the scale; protein decides how much of it is muscle.</p>';
 }
-function nutHistFold(){
-  const pt = proTarget();   // each day against the calorie target it had (V7); protein has no per-day reader
-  const nut = [...S.nutrition].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);
-  if(!nut.length) return '';
-  return rawFold('fuel', 'Last 14 days of intake', nut.length+' day'+(nut.length===1?'':'s')+' logged',
-    '<div class="card">'+nut.map(n=>'<div class="h-ex"><b>'+fmtDate(n.date)+'</b> — '+
+function nutHist14(){ return [...S.nutrition].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14); }
+function nutHistRows(){
+  const pt = proTarget(), nut = nutHist14();   // each day against the calorie target it had (V7); protein has no per-day reader
+  return '<div class="card">'+nut.map(n=>'<div class="h-ex"><b>'+fmtDate(n.date)+'</b> — '+
     (n.est?'~':'')+n.cals+' cal'+(nutPart(n) ? '' : nutBadge(nutTierCal(n.cals, calTargetOn(n.date))))+' · '+
     (n.est?'~':'')+n.protein+'g protein'+(nutPart(n) ? ' <span class="small">plates only, not a full day</span>' : nutBadge(nutTierPro(n.protein, pt)))+'</div>').join('')+
-    '<p class="small" style="margin-top:8px;color:var(--dim)">~ marks a tapped range — the stored number is that range’s midpoint.</p></div>');
+    '<p class="small" style="margin-top:8px;color:var(--dim)">~ marks a tapped range — the stored number is that range’s midpoint.</p></div>';
+}
+function fuelTargetsHTML(){
+  const f = S.fuel;
+  return '<div class="card">'+
+    '<div class="row"><div><label>Daily Calories</label><input inputmode="numeric" id="fCal" value="'+(f.calTarget||3000)+'"></div>'+
+    '<div><label>Daily Protein (g)</label><input inputmode="numeric" id="fPro" value="'+(f.proTarget||150)+'"></div></div>'+
+    '<label>Foods I won’t eat</label>'+
+    '<textarea id="fDislikes" rows="2" placeholder="eggs, cottage cheese…">'+esc(f.dislikes||'')+'</textarea>'+
+    '<label>Allergies / hard limits (optional)</label>'+
+    '<input type="text" id="fLimits" value="'+esc(f.limits||'')+'" placeholder="e.g. lactose, no shellfish">'+
+    '<p class="small" style="margin-top:6px;color:var(--dim)">These match food names, so use the word that appears in them (peanut, not nuts).</p>'+
+    '<div style="margin-top:10px"><button class="btn sm" onclick="saveFuelPrefs()">Save Preferences</button> <span class="small ok" id="fMsg"></span></div></div>';
+}
+function nutHistFold(){
+  const nut = nutHist14();
+  if(!nut.length) return '';
+  return rawFold('fuel', 'Last 14 days of intake', nut.length+' day'+(nut.length===1?'':'s')+' logged',
+    nutHistRows());
 }
 function renderFuel(){
   fuelInit();
+  if(pfOn()){ pfFuel(); return; }
   const el = $('#fuel');
   const f = S.fuel;
   let html = '';
@@ -13161,15 +13309,7 @@ function renderFuel(){
     'It runs on your phone with no API calls. Every macro is approximate (~); tap a food to fix it.</p>'+fpCombinerHTML();
   try{ html += mealTimingCardHTML(); }catch(e){}
   const foods = fpFoods(), ns = foods.filter(function(x){ return x.stocked; }).length, nl = foods.filter(function(x){ return x.pref === 'l'; }).length;
-  const targets = '<div class="card">'+
-    '<div class="row"><div><label>Daily Calories</label><input inputmode="numeric" id="fCal" value="'+(f.calTarget||3000)+'"></div>'+
-    '<div><label>Daily Protein (g)</label><input inputmode="numeric" id="fPro" value="'+(f.proTarget||150)+'"></div></div>'+
-    '<label>Foods I won’t eat</label>'+
-    '<textarea id="fDislikes" rows="2" placeholder="eggs, cottage cheese…">'+esc(f.dislikes||'')+'</textarea>'+
-    '<label>Allergies / hard limits (optional)</label>'+
-    '<input type="text" id="fLimits" value="'+esc(f.limits||'')+'" placeholder="e.g. lactose, no shellfish">'+
-    '<p class="small" style="margin-top:6px;color:var(--dim)">These match food names, so use the word that appears in them (peanut, not nuts).</p>'+
-    '<div style="margin-top:10px"><button class="btn sm" onclick="saveFuelPrefs()">Save Preferences</button> <span class="small ok" id="fMsg"></span></div></div>';
+  const targets = fuelTargetsHTML();
   // The Pantry folds once he has stock; with nothing stocked it is where "Start here" points, so it opens.
   html += '<h2>More</h2>'+famCardHTML()+
     subSection('Pantry', fpPantryHTML(), !ns, {pref:'fuel.pantry', summary:ns+' stocked \u00b7 '+nl+' liked', cls:'grp'})+
@@ -18348,6 +18488,7 @@ function sleepPerfData(){
   return out;
 }
 function renderSleep(){
+  if(pfOn()){ pfRecovery(); return; }   // this card is part of Recovery under that look
   const el=document.getElementById('sleep'); if(!el) return;
   const today=S.readiness.find(r=>r.date===todayKey());
   let h='<p class="small">Log how you slept and the app tracks whether your strength actually tracks with sleep. Sleep is logged automatically when you do a pre-session check-in too.</p>';
@@ -18952,6 +19093,7 @@ function renderRoadV2(){
 }
 /* Bulk: bodyweight chart + sleep/recovery subsection */
 function renderBulkV2(){
+  if(pfOn()){ pfBulk(); return; }
   renderBulk();
   const sec=document.getElementById('bulk'); if(!sec) return;
   if(!sec.querySelector('.p2-sleep')){
@@ -25301,17 +25443,20 @@ function fuelVsResults(){
   const shown = Object.keys(out).filter(function(k){ return out[k].n >= FVR_MIN_WEEKS; });
   return {ok:shown.length >= 2, weeks:weeks, estDays:est, groups:out, shown:shown, target:t, moved:moved};
 }
+function fvrWhyHTML(r){
+  // Plenty of weeks that all sit in one range is a different message from too few weeks.
+  const used = Object.keys(r.groups).filter(function(k){ return r.groups[k].n > 0; });
+  if(r.weeks >= FVR_MIN_WEEKS*2 && used.length === 1)
+    return 'All '+r.weeks+' of your logged weeks average '+esc(r.groups[used[0]].label)+' cal, so there is nothing to compare them against yet. '+
+      'This fills in once some weeks land in a different range.';
+  return 'Not enough yet: '+r.weeks+' week'+(r.weeks===1?'':'s')+' with '+FVR_MIN_DAYS+'+ days logged, '+
+    'and this needs '+FVR_MIN_WEEKS+' weeks in at least two calorie ranges before it compares anything.';
+}
 function fuelVsResultsCardHTML(){
   const r = fuelVsResults();
   let h = '<div class="card"><div class="k">What you ate, and what followed</div>';
   if(!r.ok){
-    // Plenty of weeks that all sit in one range is a different message from too few weeks.
-    const used = Object.keys(r.groups).filter(function(k){ return r.groups[k].n > 0; });
-    if(r.weeks >= FVR_MIN_WEEKS*2 && used.length === 1)
-      return h+'<p class="small" style="color:var(--dim)">All '+r.weeks+' of your logged weeks average '+esc(r.groups[used[0]].label)+' cal, so there is nothing to compare them against yet. '+
-        'This fills in once some weeks land in a different range.</p></div>';
-    return h+'<p class="small" style="color:var(--dim)">Not enough yet: '+r.weeks+' week'+(r.weeks===1?'':'s')+' with '+FVR_MIN_DAYS+'+ days logged, '+
-      'and this needs '+FVR_MIN_WEEKS+' weeks in at least two calorie ranges before it compares anything.</p></div>';
+    return h+'<p class="small" style="color:var(--dim)">'+fvrWhyHTML(r)+'</p></div>';
   }
   const sg = function(v, d){ return v === null ? '\u2014' : (v >= 0 ? '+' : '')+v.toFixed(d); };
   r.shown.forEach(function(k){
@@ -25775,30 +25920,9 @@ function anReadinessOutcome(){
           trim: anReadinessTrim(low)};
 }
 function anRdPct(v){ return Math.round(v*100); }
-function renderAnReadiness(){
-  const el = document.getElementById('an_recovery'); if(!el) return;
-  const r = anReadinessOutcome();
-  let h = '<div class="card"><div class="k">Readiness vs outcome</div>'+
-    '<p class="small">Whether the days you check in under-recovered actually cost you — the share of '+
-    'effort-tagged sets that came back <b>grind</b> or <b>fail</b>, split by that morning’s check-in. '+
-    'Only sessions with '+AN_RD_MIN_TAGGED+'+ tagged sets count; an untagged set is unknown, not clean.</p></div>';
-  // These two stand on their own data (WHOOP history, per-factor answers), so they show even while
-  // the tier comparison below is still waiting.
-  // The A x C hero first (2026-10-05): today's ring, the three numbers against his usual, 14 days,
-  // how recovery affects him, recent check-ins. The analysis cards follow.
-  let top = '';
-  try{ top += rdHeroHTML(); }catch(e){}
-  try{ top += recoveryEffectCardHTML(); }catch(e){}
-  try{ top += rdCheckinsHTML(); }catch(e){}
-  let _extra = '';
-  try{ _extra += readinessFactorsCardHTML(); }catch(e){}
-  if(!r.ok){
-    const g0 = r.groups;
-    el.innerHTML = top + h + _extra + anEmpty('Not enough data yet — '+g0.low.n+' low-readiness and '+g0.rest.n+
-      ' ok/high session'+(g0.rest.n===1?'':'s')+' on record, and this needs '+r.need+' of each before it can say anything real. '+
-      'Lock in the check-in and tag your sets’ effort — it fills in on its own.');
-    return;
-  }
+/* The comparison itself: hard sets, work done, each tier and the trim. */
+function anReadinessHTML(r){
+  let h = '';
   const g = r.groups;
   const worse = r.diff > 0.02, better = r.diff < -0.02;
   const headCol = worse ? 'var(--red)' : better ? 'var(--cyan)' : 'var(--muted)';
@@ -25848,6 +25972,34 @@ function renderAnReadiness(){
          'Sessions logged before this comparison existed never recorded which choice you made, so they sit out rather than get guessed at.</p>';
   }
   h += '</div>';
+  return h;
+}
+function renderAnReadiness(){
+  const el = document.getElementById('an_recovery'); if(!el) return;
+  if(pfOn()){ pfRecovery(); return; }
+  const r = anReadinessOutcome();
+  let h = '<div class="card"><div class="k">Readiness vs outcome</div>'+
+    '<p class="small">Whether the days you check in under-recovered actually cost you — the share of '+
+    'effort-tagged sets that came back <b>grind</b> or <b>fail</b>, split by that morning’s check-in. '+
+    'Only sessions with '+AN_RD_MIN_TAGGED+'+ tagged sets count; an untagged set is unknown, not clean.</p></div>';
+  // These two stand on their own data (WHOOP history, per-factor answers), so they show even while
+  // the tier comparison below is still waiting.
+  // The A x C hero first (2026-10-05): today's ring, the three numbers against his usual, 14 days,
+  // how recovery affects him, recent check-ins. The analysis cards follow.
+  let top = '';
+  try{ top += rdHeroHTML(); }catch(e){}
+  try{ top += recoveryEffectCardHTML(); }catch(e){}
+  try{ top += rdCheckinsHTML(); }catch(e){}
+  let _extra = '';
+  try{ _extra += readinessFactorsCardHTML(); }catch(e){}
+  if(!r.ok){
+    const g0 = r.groups;
+    el.innerHTML = top + h + _extra + anEmpty('Not enough data yet — '+g0.low.n+' low-readiness and '+g0.rest.n+
+      ' ok/high session'+(g0.rest.n===1?'':'s')+' on record, and this needs '+r.need+' of each before it can say anything real. '+
+      'Lock in the check-in and tag your sets’ effort — it fills in on its own.');
+    return;
+  }
+  h += anReadinessHTML(r);
   el.innerHTML = top + h + _extra;
 }
 /* ---- Readiness in the A x C look (his pick, 2026-10-05) ----
@@ -25908,25 +26060,30 @@ function rdBarsHTML(){
     '<div class="rd-bars" aria-label="Recovery, last 14 days">'+bars+'</div><div class="rd-bars-d"><span>'+esc(homeShortDate(days[0]))+'</span><span>Today</span></div></section>';
 }
 const RD_SORE_WORD = {'fresh':'fresh', 'mild':'mildly sore', 'beat up':'beat up'};
-function rdCheckinsHTML(){
+/* The last five days: what he answered, or what there is instead. full: a whole check-in; any: something to show for it. */
+function rdCheckinRows(){
   const t = todayKey(), rows = [];
-  let any = false;
   for(let i = 0; i < 5; i++){
     const d = mesoAddDays(t, -i), r = (S.readiness || []).find(function(x){ return x && x.date === d; });
     const hasW = d === t ? !!(whoopOn(t) || {}).recovery : whoopHistRows().some(function(x){ return x && x.date === d && typeof x.recovery === 'number'; });
-    let txt;
+    let txt, any = false, full = false;
     if(r && rdComplete(r)){
       // Energy is his own read only when it differs from what WHOOP pre-filled (CLAUDE.md).
       const own = !(r.energyPre && r.energy === r.energyPre);
       txt = 'Sleep '+r.sleep+'h \u00b7 '+(RD_SORE_WORD[r.sore] || r.sore || 'soreness not said')+' \u00b7 energy '+(own ? r.energy : 'from WHOOP')+(r.stress ? ' \u00b7 '+r.stress : '');
-      any = true;
+      any = full = true;
     } else if(r && r.sleep){ txt = 'Sleep '+r.sleep+'h only'+(hasW ? ' \u00b7 WHOOP' : ''); any = true; }
     // Today is not over: no check-in yet is not a skip.
     else if(i === 0){ txt = hasW ? 'No check-in yet \u00b7 WHOOP in' : 'No check-in yet'; if(hasW) any = true; }
     else { txt = hasW ? 'Skipped \u00b7 WHOOP only' : 'No check-in'; if(hasW) any = true; }
-    rows.push('<div class="rd-ck"><b>'+(i === 0 ? 'Today' : WP_DOW[new Date(d+'T12:00:00').getDay()])+'</b><span>'+esc(txt)+'</span></div>');
+    rows.push({day:i === 0 ? 'Today' : WP_DOW[new Date(d+'T12:00:00').getDay()], txt:txt, any:any, full:full});
   }
-  if(!any) return '';
+  return rows;
+}
+function rdCheckinsHTML(){
+  const list = rdCheckinRows();
+  if(!list.some(function(r){ return r.any; })) return '';
+  const rows = list.map(function(r){ return '<div class="rd-ck"><b>'+r.day+'</b><span>'+esc(r.txt)+'</span></div>'; });
   return '<section class="str-sec rd-sec" aria-label="Check-ins"><div class="str-sec-h"><span>Check-ins</span></div><div>'+rows.join('')+'</div></section>';
 }
 
@@ -26088,6 +26245,7 @@ function anDualSpark(a, b, w, h, colA, colB){
 function anBqSetWindow(n){ anBqWeeks = +n || 12; renderAnBulkQuality(); }
 function renderAnBulkQuality(){
   const el = document.getElementById('an_dev'); if(!el) return;
+  if(pfOn()){ pfBulkQuality(); return; }
   const picker = '<div style="display:flex;gap:8px;margin-top:10px">'+
     AN_BQ_WINDOWS.map(n=>'<button class="btn sm'+(n===anBqWeeks?' primary':' ghost')+'" onclick="anBqSetWindow('+n+')">'+n+' wk</button>').join('')+
     '</div>';
@@ -28204,6 +28362,13 @@ function mealTimingRead(){
                 confidence: (Math.abs(diff) >= pooled && Math.abs(diff) > 0.005) ? 'moderate' : 'low'};
   return out;
 }
+function mtSayHTML(r){
+  if(!r.result) return 'Each timing needs '+MT_MIN+' sessions before the app compares them.';
+  const x = r.result;
+  return x.confidence === 'moderate'
+      ? 'Your sessions run best '+esc(x.label)+' after eating: '+(x.deltaPct >= 0 ? '+' : '')+x.deltaPct+'% against the other timings ('+x.n+' sessions against '+x.nRest+'), moderate confidence. A small sample, not proof.'
+      : 'No clear difference between the timings yet ('+x.n+' sessions against '+x.nRest+').';
+}
 function mealTimingCardHTML(){
   const r = mealTimingRead();
   const pc = function(m){ return m === null ? '' : (m >= 1 ? '+' : '\u2212')+Math.abs(Math.round((m - 1) * 1000) / 10)+'%'; };
@@ -28214,12 +28379,8 @@ function mealTimingCardHTML(){
     return '<div class="mt-row"><span class="mt-k">'+esc(b.label)+'</span><span class="mt-bar"><i style="width:'+w.toFixed(0)+'%"></i></span>'+
       '<span class="mt-v">'+(b.n >= MT_MIN ? esc(pc(b.mean)) : b.n+' of '+MT_MIN)+'</span></div>';
   }).join('')+'</div>';
-  if(r.result){
-    const x = r.result;
-    h += '<p class="small" style="margin-top:10px">'+(x.confidence === 'moderate'
-      ? 'Your sessions run best '+esc(x.label)+' after eating: '+(x.deltaPct >= 0 ? '+' : '')+x.deltaPct+'% against the other timings ('+x.n+' sessions against '+x.nRest+'), moderate confidence. A small sample, not proof.'
-      : 'No clear difference between the timings yet ('+x.n+' sessions against '+x.nRest+').')+'</p>';
-  } else h += '<p class="small" style="margin-top:10px;color:var(--dim)">Each timing needs '+MT_MIN+' sessions before the app compares them.</p>';
+  if(r.result) h += '<p class="small" style="margin-top:10px">'+mtSayHTML(r)+'</p>';
+  else h += '<p class="small" style="margin-top:10px;color:var(--dim)">'+mtSayHTML(r)+'</p>';
   return h+'</div>';
 }
 /* ---- per-session measures ----
@@ -37215,7 +37376,7 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
    - Every number and status comes from the app's own reader. Nothing here writes: a tap ends in the source's own function.
    - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
    ============================================================ */
-const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue', 'bulk', 'an_dev', 'fuel', 'an_recovery'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
 let pfUi = {};
 function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
 function pfSec(title, note, body, o){
@@ -37255,7 +37416,10 @@ function pfTap(el){
   const k = el && el.getAttribute && el.getAttribute('data-k'), v = el && el.getAttribute('data-v');
   if(!k) return;
   pfUi[k] = pfUi[k] === v ? null : v;
+  // Opening a row redraws the screen, and a number he has typed and not saved is not in S: it is put back.
+  const typed = [].slice.call(document.querySelectorAll('#reviewMode main > section.on input[id], #reviewMode main > section.on textarea[id]')).filter(function(i){ return !/checkbox|radio|file|hidden/.test(i.type) && i.value !== i.defaultValue; }).map(function(i){ return [i.id, i.type, i.value]; });
   pfRepaint();
+  typed.forEach(function(t){ const i = document.getElementById(t[0]); if(i && i.type === t[1]) i.value = t[2]; });
   const at = [].slice.call(document.querySelectorAll('#reviewMode main > section.on [data-k]')).find(function(b){ return b.getAttribute('data-k') === k && b.getAttribute('data-v') === v; });
   if(at) try{ at.focus({preventScroll:true}); }catch(e){}
 }
@@ -37288,8 +37452,8 @@ const PF_PW_TONE = {red:'bad', amber:'warn', calm:'none', green:'good'};
 /* ---- Today ---- */
 function pfHome(el){
   const t = dashToday(), rd = readinessNow();
-  let dc = null, stdNow = null;
-  try{ if(!t.rest && !deloadActive()) dc = dayCall(todayKey(), t.dayKey); }catch(e){ dc = null; }
+  const dc = pfDayCall(t);
+  let stdNow = null;
   const call = (dc && dc.conf !== 'none') ? dc.call : undefined;
   try{ if(stdOn()) stdNow = stdState(); }catch(e){ stdNow = null; }
   let h = pfPart('Today', function(){ return pfHeroHTML(t, rd, dc); });
@@ -37311,6 +37475,15 @@ function pfHome(el){
   el.innerHTML = '<div class="pf-scr" data-cb-root>'+h+'</div>';
   try{ stdMarkTick(stdNow); }catch(e){}
 }
+/* The day's call in a shape, a few words and why: Today and Recovery say the same. */
+function pfDayCall(t){ try{ return !t.rest && !deloadActive() ? dayCall(todayKey(), t.dayKey) : null; }catch(e){ return null; } }
+function pfCallSay(t, rd, dc){
+  const dl = deloadActive();
+  const word = dl ? ['none', 'Deload week'] : dc && dc.conf !== 'none' ? [PF_DC_TONE[dc.call], DC_LABEL[dc.call]] : t.rest ? ['good', 'Rest day'] : ['none', rd ? 'Normal plan' : 'No reading yet'];
+  const why = dl ? 'Lighter loads, same movements.' : dc && dc.conf !== 'none' ? (dc.why && dc.why.length ? dc.why.join(' · ')+'. ' : '')+(DC_WHAT[dc.call] || '')
+    : t.rest ? 'Recover, eat your surplus, sleep.' : rd ? 'Readiness '+rd.label+(rd.source === 'WHOOP' ? ', from WHOOP.' : ', from your check-in.') : 'You’ll be asked when you start a session.';
+  return {tone:word[0], word:word[1], why:why};
+}
 function pfHeroHTML(t, rd, dc){
   const s = todayPlanShape(t.dayKey), w = whoopOn() || {}, C = 2 * Math.PI * 112, pct = rd && isFinite(rd.pct) ? +rd.pct : null, dl = deloadActive();
   let ticks = '';
@@ -37320,9 +37493,7 @@ function pfHeroHTML(t, rd, dc){
     : ['Start', out ? 'Out by '+out : t.dayKey, "setMode('live');liveStartSession()"];
   const hs = +w.sleepHours > 0 ? Math.floor(w.sleepHours)+':'+String(Math.floor(w.sleepHours * 60 % 60)).padStart(2, '0') : null;
   const corner = function(cls, v, l){ return '<div class="pf-r '+cls+'"><b>'+(v == null || v === '' ? '–' : esc(v))+'</b><span>'+l+'</span></div>'; };
-  const word = dl ? ['none', 'Deload week'] : dc && dc.conf !== 'none' ? [PF_DC_TONE[dc.call], DC_LABEL[dc.call]] : t.rest ? ['good', 'Rest day'] : ['none', rd ? 'Normal plan' : 'No reading yet'];
-  const why = dl ? 'Lighter loads, same movements.' : dc && dc.conf !== 'none' ? (dc.why && dc.why.length ? dc.why.join(' · ')+'. ' : '')+(DC_WHAT[dc.call] || '')
-    : t.rest ? 'Recover, eat your surplus, sleep.' : rd ? 'Readiness '+rd.label+(rd.source === 'WHOOP' ? ', from WHOOP.' : ', from your check-in.') : 'You’ll be asked when you start a session.';
+  const say = pfCallSay(t, rd, dc);
   return '<div class="pf-sec pf-hero" data-pf="hero"><h2 class="pf-day">'+esc(t.rest ? 'Rest day' : t.name)+'</h2>'+
     '<p class="pf-sub">'+esc(homeEyebrow(t))+(t.rest ? '' : ' · '+stdPl(s.lifts, 'lift')+' · '+stdPl(s.sets, 'set')+(s.mins ? ' · about '+s.mins+' min' : ''))+'</p>'+
     '<div class="pf-dial"><svg class="pf-dial-o" width="254" height="254" viewBox="0 0 254 254" aria-hidden="true">'+ticks+'<g transform="rotate(-90 127 127)"><circle cx="127" cy="127" r="112"/>'+
@@ -37330,7 +37501,7 @@ function pfHeroHTML(t, rd, dc){
       '<button type="button" class="pf-rec" onclick="showMainTab(\'body\',\'an_recovery\')" aria-label="Recovery '+(pct == null ? 'not read yet' : pct+' percent, '+esc(rd.label))+'"><b>'+(pct == null ? '–' : pct+'%')+'</b><span>'+(rd && rd.source !== 'WHOOP' ? 'Check-in' : 'Recovery')+'</span></button>'+
       '<button type="button" class="pf-start'+(go[0] === 'Start' || live ? '' : ' alt')+'" onclick="'+go[2]+'">'+go[0]+'<small>'+esc(go[1])+'</small></button>'+
       corner('a', w.hrv == null ? null : Math.round(w.hrv), 'HRV')+corner('b', w.rhr == null ? null : Math.round(w.rhr), 'Rest HR')+corner('c', hs, 'Sleep')+corner('d', w.strainYday == null ? null : (+w.strainYday).toFixed(1), 'Strain')+'</div>'+
-    '<div class="pf-call">'+pfStatus(word[0], word[1])+'<p>'+esc(why)+(w.provisional ? ' WHOOP is still scoring today.' : '')+'</p></div></div>';
+    '<div class="pf-call">'+pfStatus(say.tone, say.word)+'<p>'+esc(say.why)+(w.provisional ? ' WHOOP is still scoring today.' : '')+'</p></div></div>';
 }
 function pfWeekHTML(){
   const t = todayKey(), mon = weekKeyOf(t), say = [];
@@ -37544,36 +37715,42 @@ function pfOpenRow(k, label, o){
 function pfKey(list){ return '<div class="pf-keys">'+list.map(function(x){ return '<span><i style="background:var('+x[0]+')"></i>'+esc(x[1])+'</span>'; }).join('')+'</div>'; }
 let pfBarN = 0;
 /* Bars over time. o.band: judged against a range, so coloured by it, with the range as two dashed lines and a key under it.
+   o.j(v, i): the caller judges each bar, against a range that can differ by day; o.line draws it. o.mute(v, i): too thin to judge, grey.
+   o.say(v, i): what a tap on that bar says. A least value under 0 (o.min) puts the bars on a line at 0.
    o.col: only an amount, one colour. o.open: the last one is not over yet, so it is hatched. A null is a dashed place, never a 0. */
 function pfBars(vals, o){
   const n = vals.length;
   if(!n) return pfEmpty(o.none || 'Nothing to draw yet');
-  const W = Math.max(270, Math.min(560, ckW() + 16)), H = o.h || 150, T = o.lab ? 18 : 12, B = 20, L = 36, R = 10, bw = (W - L - R) / n, lo = o.min || 0;
-  const seen = vals.filter(function(v){ return v !== null; }).concat(o.band ? [o.band[1]] : []);
+  const W = Math.max(270, Math.min(560, ckW() + 16)), H = o.h || 150, T = o.lab ? 18 : 12, B = 20, L = 36, R = 10, bw = (W - L - R) / n, neg = o.min < 0;
+  let lo = o.min || 0;
+  const seen = vals.filter(function(v){ return v !== null; }).concat(o.band ? [o.band[1]] : [], o.line || []);
   let hi = o.max || Math.max.apply(null, seen.concat([lo + 1])) * 1.06;
   const step = ckNiceStep(lo, hi), y = function(v){ return T + (hi - v) / (hi - lo) * (H - T - B); }, z = n > 12 ? 2 : 3;
   if(!o.max) hi = Math.ceil(hi / step) * step;
+  if(neg) lo = Math.floor(lo / step) * step;
+  const y0 = neg ? y(0) : H - B, judged = !!(o.band || o.j);
   let defs = '', s = '';
   for(let v = lo; v <= hi + step / 1000; v += step) s += '<line class="g" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text x="'+(L - 6)+'" y="'+(y(v) + 4).toFixed(1)+'" text-anchor="end">'+(Math.round(v * 100) / 100)+(v ? o.u || '' : '')+'</text>';
   vals.forEach(function(v, i){
     const x = L + i * bw + z, w = Math.max(2, bw - 2 * z);
     if(v === null) s += '<rect class="none" x="'+x.toFixed(1)+'" y="'+(T + 8)+'" width="'+w.toFixed(1)+'" height="'+(H - B - T - 8)+'" rx="4"/>';
     else {
-      const j = !o.band ? '' : v < o.band[0] ? '--pf-under' : v > o.band[1] ? '--pf-over' : '--pf-in';
+      const j = o.mute && o.mute(v, i) ? '--dim' : o.j ? o.j(v, i) : !o.band ? '' : v < o.band[0] ? '--pf-under' : v > o.band[1] ? '--pf-over' : '--pf-in';
       let f = j ? 'var('+j+')' : o.col || 'var(--pf-train)';
       if(o.open && i === n - 1){
         const id = 'pfh'+(++pfBarN);
-        defs = '<defs><pattern id="'+id+'" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--panel2)"/><rect width="2.4" height="5" style="fill:'+(o.band ? 'var(--muted)' : f)+'"/></pattern></defs>';
+        defs = '<defs><pattern id="'+id+'" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--panel2)"/><rect width="2.4" height="5" style="fill:'+(judged ? 'var(--muted)' : f)+'"/></pattern></defs>';
         f = 'url(#'+id+')';
       }
-      s += '<rect data-j="'+(o.open && i === n - 1 ? 'open' : j.slice(5))+'" x="'+x.toFixed(1)+'" y="'+Math.min(y(v), H - B - 2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(2, H - B - y(v)).toFixed(1)+'" rx="4" style="fill:'+f+'"/>';
-      if(o.lab) s += '<text class="lab" x="'+(x + w / 2).toFixed(1)+'" y="'+(y(v) - 4).toFixed(1)+'" text-anchor="middle">'+esc(o.lab(v))+'</text>';
+      s += '<rect data-j="'+(o.open && i === n - 1 ? 'open' : (j === '--dim' ? 'thin' : j.slice(5)))+'" x="'+x.toFixed(1)+'" y="'+(v < 0 ? y0 : Math.min(y(v), y0 - 2)).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(2, Math.abs(y0 - y(v))).toFixed(1)+'" rx="4" style="fill:'+f+'"/>';
+      if(o.lab) s += '<text class="lab" x="'+(x + w / 2).toFixed(1)+'" y="'+(v < 0 ? y(v) + 13 : y(v) - 4).toFixed(1)+'" text-anchor="middle">'+esc(o.lab(v))+'</text>';
     }
     if(o.x) s += '<text x="'+(x + w / 2).toFixed(1)+'" y="'+(H - 5)+'" text-anchor="middle">'+esc(o.x[i])+'</text>';
   });
-  (o.band || []).forEach(function(v){ if(v > lo && v < hi) s += '<line class="r" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/>'; });
+  (o.band || []).concat(o.line || []).forEach(function(v){ if(v > lo && v < hi) s += '<line class="r" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/>'; });
   if(!o.x) s += '<text x="'+L+'" y="'+(H - 5)+'">'+esc(o.a || '')+'</text><text x="'+(W - R)+'" y="'+(H - 5)+'" text-anchor="end">'+esc(o.z || '')+'</text>';
-  return '<svg class="pf-bars" viewBox="0 0 '+W.toFixed(0)+' '+H+'" role="img" aria-label="'+esc(o.t || '')+'">'+defs+s+'</svg>';
+  if(o.say) vals.forEach(function(v, i){ s += '<rect class="hit" x="'+(L + i * bw).toFixed(1)+'" y="0" width="'+bw.toFixed(1)+'" height="'+H+'" data-say="'+esc(o.say(v, i))+'"/>'; });
+  return '<svg class="pf-bars" viewBox="0 0 '+W.toFixed(0)+' '+H+'" role="img" aria-label="'+esc(o.t || '')+'"'+(o.say ? ' onpointerdown="pfBarRead(event)" onpointermove="pfBarRead(event)"' : '')+'>'+defs+s+'</svg>';
 }
 /* A half dial. seg: so many of n steps. Otherwise frac with the good part of the range, and a needle. */
 function pfDial(o){
@@ -37887,6 +38064,273 @@ function pfMovedHTML(){
   const k = v.map(function(x){ return Math.round(x.v / 100) / 10; }), now = v[v.length - 1].date === weekKeyOf(todayKey());
   return pfSec('Weight moved', 'Thousand lb a week', '<div class="pf-chb">'+pfBars(k, {h:140, open:now, col:'var(--pf-train)', u:'k', a:homeShortDate(v[0].date), z:now ? 'This week so far' : 'Week of '+homeShortDate(v[v.length - 1].date), t:'Thousands of pounds lifted a week: '+k.join(', ')})+'</div>', {k:'moved'});
 }
+/* ---- 5C: Body. Weight is #bulk and #an_dev; Fuel and Recovery are one section each. ---- */
+/* A tap on a bar says its day in the line under the chart (.pf-read). It changes that line and nothing else. */
+function pfBarRead(ev){
+  const b = ev.target && ev.target.closest ? ev.target.closest('.hit') : null, box = ev.currentTarget.parentNode, out = box && box.querySelector('.pf-read');
+  if(b && out) out.textContent = b.getAttribute('data-say');
+}
+function pfModes(label, list){   // [{t, on, tap}]: one of a few
+  return '<div class="pf-modes" role="group" aria-label="'+esc(label)+'" style="grid-template-columns:repeat('+list.length+',1fr)">'+list.map(function(x){ return '<button type="button" aria-pressed="'+!!x.on+'" onclick="'+esc(x.tap)+'">'+esc(x.t)+'</button>'; }).join('')+'</div>';
+}
+function pfSign(v, d){ const x = +(+v).toFixed(d === undefined ? 1 : d); return (x < 0 ? '−' : '+')+Math.abs(x).toFixed(d === undefined ? 1 : d); }
+
+/* ---- Weight ---- */
+function pfBulk(){
+  pfScr('bulk', [pfPart('Bodyweight', pfWeightHTML), pfPart('Week by week', pfWeighWeeksHTML), pfPart('Where it’s heading', pfBwAheadHTML)]);
+  // Every weigh-in and what the pace says stand at the foot of the screen, in the other section: a weigh-in just logged is in them too.
+  const q = document.getElementById('an_dev'); if(q && q.classList.contains('on')) pfBulkQuality();
+}
+const PF_BAND_SAY = {losing:['bad', 'Losing weight. Your range is '], flat:['warn', 'Flat. Your range is '], under:['warn', 'Under your range, '], pocket:['good', 'In your range, '], hot:['warn', 'Over your range, ']};
+function pfWeightHTML(){
+  const w = [...S.weights].sort(function(a, b){ return a.date.localeCompare(b.date); }), last = w[w.length - 1] || null, t = todayKey(), br = bulkRate(4), rng = BULK_LO.toFixed(1)+' to '+BULK_HI.toFixed(1);
+  let tv = null; try{ const tr = bwTrend(), z = tr[tr.length - 1]; if(last && z && z.date === last.date) tv = z.v; }catch(e){}
+  let why = ''; try{ why = bwRateWhy(); }catch(e){}
+  const say = br ? PF_BAND_SAY[bulkBand(br.rate)] : null, pc = function(v){ return (Math.max(0, Math.min(1, v / 1.5)) * 100).toFixed(1)+'%'; };
+  let h = '<div class="pf-wt"><div><b class="pf-w">'+(last ? esc(tv !== null ? tv.toFixed(1) : String(last.lbs)) : '–')+'<small>lb</small></b><span>'+(!last ? 'No weigh-in yet' : tv !== null ? 'Trend, last '+BWT_DAYS+' days' : 'Last weigh-in')+'</span></div>'+
+    '<div><b class="pf-w2">'+(br ? pfSign(br.rate, 2) : '–')+'<small>lb a week</small></b><span class="pf-vb" aria-hidden="true"><i class="vz" style="left:'+pc(BULK_LO)+';width:'+((BULK_HI - BULK_LO) / 1.5 * 100).toFixed(1)+'%"></i>'+(br ? '<i class="at" style="left:'+pc(br.rate)+'"></i>' : '')+'</span>'+
+    pfStatus(say ? say[0] : 'none', say ? say[1]+rng : 'No pace yet', 14)+'</div></div>';
+  if(w.length){
+    let marks = []; try{ marks = ckEventMarks(w[0].date, ['deload', 'cal']); }catch(e){}
+    const c = bwChartData(w, marks);
+    h += pfModes('How far back', BW_VIEW_PRESETS.map(function(p){ return {t:p.label, on:bwView.k === p.k, tap:"bwViewPreset('"+p.k+"')"}; }))+
+      '<div class="pf-ch pf-bwc">'+(c.pts.length ? ckHovWrap('bw', lineChart(c.pts, 'var(--muted)', {marks:c.marks, hover:'bw', unit:'lb', trend:c.trend}), 'bwViewSet') : pfEmpty('No weigh-ins between those dates'))+
+      (c.trend.length > 1 ? pfKey([['--muted', 'Weigh-ins'], ['--pf-body', 'Trend']]) : '')+(why ? '<p>'+why+'</p>' : '')+'</div>';
+    h += pfOpenRow('bwDates', 'Between two dates', {sub:c.pts.length ? homeShortDate(c.pts[0].date)+' to '+homeShortDate(c.pts[c.pts.length - 1].date) : 'None in this range', end:pfPl(c.pts.length, 'weigh-in'), body:function(){
+      const f = function(id, lab, v, js){ return '<label class="pf-fld">'+lab+'<input type="date" id="'+id+'" value="'+esc(v)+'" min="'+esc(w[0].date)+'" max="'+esc(last.date)+'" onchange="'+js+'"></label>'; };
+      return '<div class="pf-two">'+f('bwFrom', 'From', c.rg.from || w[0].date, "bwViewSet(this.value, document.getElementById('bwTo').value)")+f('bwTo', 'To', c.rg.to || last.date, "bwViewSet(document.getElementById('bwFrom').value, this.value)")+'</div>'+(c.pts.length ? '<p>'+bwRangeSummary(c.pts)+'</p>' : ''); }});
+  } else h += pfEmpty('Log a weigh-in to start', 'A pace needs 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins each.');
+  h += '<div class="pf-inl"><label>Weigh-in<span class="u"><input inputmode="decimal" id="wLbs" placeholder="'+(last ? esc(String(last.lbs)) : '150.5')+'"><i>lb</i></span></label><label>Day<span class="u"><input type="date" id="wDate" value="'+t+'"></span></label><button type="button" class="pf-btn go" onclick="addWeight()">Log</button></div>'+
+    '<p class="pf-key2">First thing in the morning, after the bathroom, before food.</p>';
+  return pfSec('Bodyweight', !last ? '' : last.date === t ? 'Scale today '+last.lbs : 'Scale '+last.lbs+' on '+homeShortDate(last.date), h, {k:'weight'});
+}
+/* The change on the week before, against his range. A week is judged only when it and the one before it have the weigh-ins the rate itself needs. */
+function pfWeighWeeksHTML(){
+  const rows = bwWeeklyRows(7).reverse().filter(function(r){ return r.d !== null; }).slice(-6), now = weekKeyOf(todayKey());
+  if(!rows.length) return pfSec('Week by week', '', pfEmpty('Needs two weeks with a weigh-in'), {k:'weeks'});
+  const n = rows.map(function(r){ return bwDaysIn(r.mon); }), thin = rows.map(function(r, i){ return n[i] < BW_MIN_WEIGHS || bwDaysIn(mesoAddDays(r.mon, -7)) < BW_MIN_WEIGHS; }), open = rows[rows.length - 1].mon === now;
+  const lo = Math.min.apply(null, rows.map(function(r){ return r.d; }).concat([0]));
+  return pfSec('Week by week', 'Change on the week before, lb', '<div class="pf-chb">'+pfBars(rows.map(function(r){ return r.d; }), {h:158, min:lo, band:[BULK_LO, BULK_HI], open:open, mute:function(v, i){ return thin[i]; }, x:rows.map(function(r){ return homeShortDate(r.mon); }), lab:function(v){ return pfSign(v); },
+      t:'Weekly change in bodyweight against the range '+BULK_LO+' to '+BULK_HI+' lb: '+rows.map(function(r){ return homeShortDate(r.mon)+' '+pfSign(r.d); }).join(', ')})+'</div>'+
+    pfKey([['--pf-under', 'Under'], ['--pf-in', 'In range'], ['--pf-over', 'Above']].concat(thin.some(function(x, i){ return x && !(open && i === rows.length - 1); }) ? [['--dim', 'Too few weigh-ins']] : []))+
+    '<div class="pf-wkr" style="grid-template-columns:repeat('+rows.length+',1fr)">'+rows.map(function(r, i){ return '<div><b>'+r.v.toFixed(1)+'</b><span>'+n[i]+' of 7</span></div>'; }).join('')+'</div><p class="pf-key2">Under each week: its average, and the days you weighed.'+(open ? ' This week is hatched, it is not over.' : '')+'</p>', {k:'weeks'});
+}
+function pfBwAheadHTML(){
+  const res = bwProjectFor(bwProjRange), nt = 'A range, not a promise';
+  if(!res.ok) return pfSec('Where it’s heading', '', pfEmpty('No pace to draw yet', res.why), {k:'bwAhead'});
+  const cw = ckW(), end = function(p){ const a = res.series[p]; return a[a.length - 1].v; };
+  let held = ''; try{ const B = predRecord().bw7; held = B.n ? B.hits+' of '+pfPl(B.n, 'weekly forecast')+' landed within '+PRED_BW_TOL+' lb.' : B.pending ? 'No weekly forecast scored yet, '+B.pending+' waiting.' : ''; }catch(e){}
+  return pfSec('Where it’s heading', nt, pfModes('How far ahead', BW_RANGES.map(function(r){ return {t:r.label, on:r.days === bwProjRange, tap:'bwProjChangeRange('+r.days+')'}; }))+
+    '<div class="pf-ch pf-fan">'+anFanChartSVG(res, cw, ckH(cw, 190), {bandFill:'color-mix(in srgb, var(--pf-body) 22%, transparent)', noMeter:true, bandOnly:true, fromFit:true, shortDates:true})+'</div>'+
+    pfStats(AN_ENS_PCTS.map(function(p){ return {v:end(p.p).toFixed(0), u:'lb', l:(p.p === 50 ? BW_PACE_LABEL[p.p] : BW_PACE_LABEL[p.p].replace(' pace', ''))+', '+pfSign((end(p.p) - res.cur) / (bwProjRange / 7), 2)}; }))+
+    '<p class="pf-key2 top">'+(res.sd === 0 ? 'Your weeks sit exactly on the line, so all three paces are the same for now. ' : 'The spread is how much your own weeks have bounced round the line. ')+esc(held)+'</p>', {k:'bwAhead'});
+}
+const PF_BQ_SAY = {strong:'The surplus is going somewhere useful.', good:'That is the shape a lean bulk is meant to have.', even:'Not a problem on its own, but the bar should move faster than the scale.',
+  weak:'That can be a stall, a bad stretch of sleep, or gaining faster than you can use.', flat:'There is no bulk to judge in this window. The strength number still stands.', losing:'Holding or gaining strength while it falls is a good outcome. Losing both is worth a look.'};
+const PF_BQ_TONE = {strong:'good', good:'good', even:'warn', weak:'bad', flat:'none', losing:'none'};
+function pfBulkQuality(){
+  const w = [...S.weights].sort(function(a, b){ return b.date.localeCompare(a.date); });
+  pfScr('an_dev', [pfPart('Is it good weight?', pfQualityHTML),
+    w.length ? pfSec('', '', pfOpenRow('weigh', 'Every weigh-in', {end:String(w.length), body:function(){ return '<div class="pf-list">'+w.map(function(p){ return '<div><span>'+esc(fmtDate(p.date))+'</span><b>'+esc(String(p.lbs))+' lb</b></div>'; }).join('')+'</div>'; }}), {k:'weigh'}) : '',
+    pfMore('What the pace says', pfPart('What the pace says', function(){
+      const v = bwVerdictHTML(bulkRate(4)); let eat = ''; try{ eat = bulkIntakeHTML(); }catch(e){}
+      return v || eat ? '<div class="card">'+(v ? '<p class="bw-verdict">'+v+'</p>' : '')+(eat ? '<p class="bw-eat">'+eat+'</p>' : '')+'</div>' : ''; }))]);
+}
+function pfQualityHTML(){
+  const r = anBulkQuality(anBqWeeks), modes = pfModes('Over how long', AN_BQ_WINDOWS.map(function(n){ return {t:n+' weeks', on:n === anBqWeeks, tap:'anBqSetWindow('+n+')'}; }));
+  if(!r.ok) return pfSec('Is it good weight?', '', modes+pfEmpty('Too little to compare yet', r.why), {k:'quality'});
+  const cw = ckSparkW(300, true), s = r.spread, seg = function(n, c){ return n ? '<i style="flex:'+n+';background:var('+c+')"></i>' : ''; };
+  let h = modes+'<div class="pf-pad pf-say"><h3>'+esc(AN_BQ_VERDICTS[r.key].label)+'</h3><p>'+pfShape(PF_BQ_TONE[r.key], 14)+'<span>'+esc(PF_BQ_SAY[r.key])+'</span></p></div>'+
+    '<div class="pf-ch pf-spk">'+anDualSpark(r.bwLine, r.stLine, cw, Math.max(110, Math.round(cw * 0.3)), 'var(--pf-body)', 'var(--pf-train)')+anDualSparkDates(r.bwLine, r.stLine)+'</div>'+
+    pfKey([['--pf-train', 'Strength, middle lift'], ['--pf-body', 'Bodyweight']])+
+    pfStats([{v:pfSign(r.stPct)+'%', l:'Middle lift'}, {v:pfSign(r.bwPct)+'%', l:'Bodyweight, '+pfSign(r.bwLb)+' lb'}, {v:r.ratio === null ? null : (Math.round(r.ratio * 100) / 100)+'×', l:'Strength per 1%'}])+
+    '<div class="pf-split" aria-hidden="true">'+seg(s.up, '--good')+seg(s.level, '--dim')+seg(s.down, '--bad')+'</div><div class="pf-splk">'+pfStatus('good', pfPl(s.up, 'lift')+' up', 13)+pfStatus('none', s.level+' flat', 13)+pfStatus('bad', s.down+' down', 13)+'</div>'+
+    '<p class="pf-key2">Percent change since the start of the window. The scale moved '+pfSign(r.bwPerWeek, 2)+' lb a week over it.</p>';
+  h += pfOpenRow('bqLifts', 'Every lift in this number', {end:pfPl(r.lifts.length, 'lift'), body:function(){
+    return '<div class="pf-list">'+r.lifts.map(function(l){ return '<div><span>'+esc(l.ex)+'<small>'+pfSign(l.perWeek)+' lb a week, '+pfPl(l.n, 'session')+'</small></span><b>'+pfSign(l.pct)+'%</b></div>'; }).join('')+'</div>'+
+      '<p>Every lift with 4 or more sessions across 3 weeks here. Each trend is fitted, not first against last. Deload weeks are left out.'+(r.noLoad.length ? ' Left out, no weight to compare: '+esc(r.noLoad.join(', '))+'.' : '')+'</p>'; }});
+  return pfSec('Is it good weight?', r.weeks+' weeks', h, {k:'quality'});
+}
+
+/* ---- Fuel ---- */
+function pfFuel(){
+  const stock = fpStockCardHTML('fuel');
+  pfScr('fuel', [pfPart('Today so far', pfIntakeHTML), pfPart('Two weeks', pfTwoWeeksHTML), stock ? '<div class="pf-sec" data-pf="stock">'+stock+'</div>' : '', pfPart('Close the gap', pfGapHTML), pfPart('Around training', pfAroundHTML),
+    pfPart('Maintenance', function(){ const p = maintParts(); return p ? pfSec('Maintenance', 'An estimate', p.body, {k:'maint', bare:true}) : ''; }),
+    pfPart('What food did', pfFoodDidHTML), pfPart('Pantry', pfPantryHTML), pfPart('More on food', pfFuelRowsHTML)]);
+}
+function pfIntakeHTML(){
+  const t = todayKey(), n = (S.nutrition || []).find(function(r){ return r && r.date === t; }) || null, ct = calTarget(), pt = proTarget(), est = n && n.est ? '~' : '', other = pfUi.nutDay === 'open';
+  const ring = function(v, of, u, lab){ const ok = v !== null; return '<div class="o">'+pfRing(138, ok && of > 0 ? v / of : null, 'var(--pf-body)', {w:11})+'<div><b>'+(ok ? est+v.toLocaleString()+u : '–')+'</b>of '+of.toLocaleString()+u+'<span>'+lab+'</span></div></div>'; };
+  const c = n && +n.cals > 0 ? +n.cals : null, p = n ? +n.protein || 0 : null, left = c === null ? ct : ct - c, exact = n && !n.est && !other;
+  const st = !n ? pfStatus('none', 'Not logged yet today', 14) : nutPart(n) ? pfStatus('none', 'So far, from the plates you tapped. Log the day’s total tonight', 14) : pfStatus('good', 'Logged for today', 14);
+  const chips = function(kind, lab){ return '<p class="pf-rgl">'+lab+'</p><div class="pf-rg" data-kind="'+kind+'">'+nutBuckets(kind).map(function(b){ return pfChip(b.label.replace(/^</, 'Under ').replace(/^(.*)\+$/, 'Over $1'), {on:nutPick[kind] === b.mid, tap:'pfNutPick(this)', data:{kind:kind, mid:b.mid}}); }).join('')+'</div>'; };
+  return pfSec('Today so far', left > 0 ? left.toLocaleString()+' cal to go' : 'Target reached', '<div class="pf-fu2">'+ring(c, ct, '', 'Calories')+ring(p, pt, ' g', 'Protein')+'</div>'+
+    '<div class="pf-inl"><label>Calories<span class="u"><input inputmode="numeric" id="nCals" oninput="pfNutTyped(this)" data-kind="cal" value="'+(exact && c !== null ? c : '')+'" placeholder="'+(c !== null ? est+c : ct)+'"></span></label><label>Protein<span class="u"><input inputmode="numeric" id="nProt" oninput="pfNutTyped(this)" data-kind="pro" value="'+(exact ? p : '')+'" placeholder="'+(p !== null ? est+p : pt)+'"><i>g</i></span></label><button type="button" class="pf-btn go" onclick="pfNutSave()">Save</button></div>'+
+    '<div class="pf-pad pf-nst">'+st+'<p>Type the numbers, or tap the ranges the day ended in and save.'+(n && !other ? ' A box left empty keeps what today has.' : '')+' <span class="err" id="nMsg" role="status"></span></p></div>'+
+    chips('cal', 'Calories')+chips('pro', 'Protein, g')+
+    pfOpenRow('nutDay', 'Log another day', {end:other ? '' : 'Today', body:'<label class="pf-fld">Day<input type="date" id="nDate" max="'+t+'" value="'+mesoAddDays(t, -1)+'"></label><p>Save writes to this day while this is open. It replaces what that day held.</p>'})+(other ? '' : '<input type="hidden" id="nDate" value="'+t+'">'), {k:'intake'});
+}
+/* A number and a range for the same thing cannot both be meant: the last one he touched is the one that counts. */
+function pfNutPick(el){
+  const k = el.getAttribute('data-kind'), m = +el.getAttribute('data-mid'); nutPick[k] = nutPick[k] === m ? null : m;
+  [].slice.call(el.parentNode.querySelectorAll('.pf-chip')).forEach(function(b){ b.setAttribute('aria-pressed', String(nutPick[k] === +b.getAttribute('data-mid'))); });
+  const i = document.getElementById(k === 'cal' ? 'nCals' : 'nProt'); if(i && nutPick[k] !== null) i.value = '';
+}
+function pfNutTyped(el){
+  const k = el.getAttribute('data-kind'); if(!el.value.trim() || nutPick[k] === null) return;
+  nutPick[k] = null; [].slice.call(document.querySelectorAll('#fuel .pf-rg[data-kind="'+k+'"] .pf-chip')).forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
+}
+/* Through the app's own writer. Any range in it makes the row an estimate, exactly as on the old screen. */
+function pfNutSave(){
+  const c = document.getElementById('nCals'), p = document.getElementById('nProt'), was = nutExact; if(!c || !p) return;
+  const cv = c.value.trim(), pv = p.value.trim(), other = pfUi.nutDay, d = (document.getElementById('nDate') || {}).value, r = (S.nutrition || []).find(function(n){ return n && n.date === d; });
+  const got = cv || pv || nutPick.cal !== null || nutPick.pro !== null, had = function(k){ return got && r && +r[k] > 0 ? +r[k] : null; };   // a box left empty keeps what the day has, never a 0
+  const cal = cv ? parseInt(cv) || null : nutPick.cal !== null ? nutPick.cal : had('cals'), pro = pv ? parseInt(pv) || null : nutPick.pro !== null ? nutPick.pro : had('protein');
+  const est = (!cv && (nutPick.cal !== null || (cal && r.est))) || (!pv && (nutPick.pro !== null || (pro && r.est)));
+  nutExact = !est; if(est) nutPick = {cal:cal, pro:pro}; else { if(cal && !cv) c.value = cal; if(pro && !pv) p.value = pro; }
+  try{ pfUi.nutDay = null; addNutrition(); }finally{ nutExact = was; }
+  const m = document.getElementById('nMsg'); if(m && m.textContent) pfUi.nutDay = other;   // refused: the day he chose is still open
+}
+function pfTwoWeeksHTML(){
+  const t = todayKey(), by = {}, ds = []; (S.nutrition || []).forEach(function(n){ if(n && +n.cals > 0) by[n.date] = n; });
+  for(let i = 13; i >= 0; i--) ds.push(mesoAddDays(t, -i));
+  if(!ds.some(function(d){ return by[d]; })) return pfSec('Two weeks', '', pfEmpty('No day logged in the last two weeks', 'Log today above and it starts here.'), {k:'two'});
+  // Finished days with a day's total: today and a day of plates alone are drawn and never averaged or judged.
+  const done = ds.filter(function(d){ return d < t && by[d] && !nutPart(by[d]); }).map(function(d){ return by[d]; }), mean = function(f){ return done.length ? Math.round(done.reduce(function(a, n){ return a + f(n); }, 0) / done.length) : null; };
+  const avg = mean(function(n){ return +n.cals; }), pro = mean(function(n){ return +n.protein || 0; }), want = mean(function(n){ return calTargetOn(n.date); }), hit = done.filter(function(n){ return +n.cals >= calTargetOn(n.date); }).length;
+  const say = function(d){ const n = by[d]; if(!n) return fmtDate(d)+': not logged'; const e = n.est ? '~' : '';
+    return fmtDate(d)+': '+e+(+n.cals).toLocaleString()+' cal, '+e+(+n.protein || 0)+' g protein. '+(d === t ? 'So far today' : nutPart(n) ? 'Plates only, not a full day' : 'Target that day '+calTargetOn(d).toLocaleString()); };
+  return pfSec('Two weeks', avg === null ? '' : avg < want ? (want - avg).toLocaleString()+' a day under target' : (avg - want).toLocaleString()+' a day over target', '<div class="pf-chb">'+pfBars(ds.map(function(d){ return by[d] ? +by[d].cals : null; }), {h:158, line:[calTarget()], open:!!by[t], j:function(v, i){ return v >= calTargetOn(ds[i]) ? '--pf-in' : '--pf-under'; },
+      mute:function(v, i){ return nutPart(by[ds[i]]); }, a:homeShortDate(ds[0]), z:'Today', say:function(v, i){ return say(ds[i]); }, t:'Calories a day for two weeks against the target of '+calTarget()+'. '+ds.map(say).join('. ')})+
+    '<p class="pf-read" aria-live="polite">Touch a bar to read a day. Hatched is today, dashed is a day not logged.</p></div>'+pfKey([['--pf-under', 'Under target'], ['--pf-in', 'Reached it']])+
+    pfStats([{v:avg === null ? null : avg.toLocaleString(), l:'Calories a day'}, {v:pro, u:'g', l:'Protein a day'}, {v:done.length ? hit : null, l:'Of '+done.length+' reached target'}, {v:done.length, l:'Of 13 days logged'}]), {k:'two'});
+}
+function pfGapHTML(){
+  const o = fpOptsNow(), e = fpEatenToday(), left = Math.max(0, calTarget() - e.cal);
+  return pfSec('Close the gap', 'From what you have at home', '<div class="pf-rg two">'+pfChip('Quick or no-cook', {on:o.quickOnly, tap:"fpToggleOpt('quickOnly')"})+pfChip('Include things to buy', {on:o.includeLiked, tap:"fpToggleOpt('includeLiked')"})+'</div>'+
+    '<div id="fpCombOut">'+pfCombHTML()+'</div>'+
+    pfOpenRow('ate', 'Plan from another number', {sub:e.log ? 'It starts from today’s log' : '', end:left.toLocaleString()+' cal left', body:'<div class="pf-two"><label class="pf-fld">Already eaten, cal<input inputmode="numeric" id="fpEatCal" placeholder="optional" value="'+(e.cal || '')+'" onchange="fpSetEaten(\'cal\',this.value)"></label>'+
+      '<label class="pf-fld">Protein, g<input inputmode="numeric" id="fpEatPro" placeholder="optional" value="'+(e.pro || '')+'" onchange="fpSetEaten(\'pro\',this.value)"></label></div><p>Only for this plan. The log does not change.</p>'}), {k:'gap'});
+}
+/* The planner's own plates, one row a slot. A row opens the planner's own card for it, with every food and portion to change. */
+function pfCombHTML(){
+  if(pfUi.slot) fpDayOpen[pfUi.slot] = true;
+  const box = document.createElement('div'); box.innerHTML = fpCombOutHTML();
+  let h = '', notes = '';
+  [].slice.call(box.children).forEach(function(c){
+    if(c.classList.contains('fp-gap')) return;
+    if(!c.classList.contains('fp-slot')){ notes += '<p class="pf-key2">'+(c.querySelector('p') || c).innerHTML+'</p>'; return; }
+    const tx = function(q){ const x = c.querySelector(q); return x ? x.textContent : ''; }, el = c.querySelector('[data-slot]'), k = el && el.getAttribute('data-slot'), at = tx('.fp-st')+', '+tx('.fp-ct');
+    if(!k){ h += '<div class="pf-dn">'+pfShape('good', 14)+'<span>'+esc(at)+'<small>'+esc(tx('.fp-sg').replace(/^✓\s*/, ''))+'</small></span></div>'; return; }
+    const P = fpShown.find(function(p){ return p.slot === k; }), sh = c.querySelector('.fp-sh'); if(sh) sh.remove();
+    h += pfOpenRow('slot', P && P.items.length ? P.items.map(function(i){ return i.n; }).join(', ') : 'Nothing on this plate yet', {of:k, sub:at+(P ? ', '+P.p+' g protein' : ''), end:P ? '~'+P.cal.toLocaleString() : '', body:c.innerHTML});
+  });
+  return h+notes;
+}
+function pfAroundHTML(){
+  const t = S.fuel.workoutTime || '', len = S.fuel.sessionLen || 60, tok = fuelExclusionTokens();
+  const row = pfOpenRow('wtime', 'Workout time', {sub:'Also sets the plan above. What to eat at each is inside', end:t ? fuelClockFrom(t, 0) : 'Not set', body:function(){ return fuelTimingHTML({bare:true}); }});
+  if(!t) return pfSec('Around training', '', pfEmpty('No workout time set', 'Set it and the meals are placed around it.')+row, {k:'around'});
+  const rows = FUEL_WINDOWS.map(function(w){
+    const f = (FUEL_TIMING_FOODS[w.key] || []).filter(function(x){ return fuelFoodAllowed(x, tok) && !(w.key === 'during' && len < 75 && /sportsdrink|banana/.test(x.t)); })[0];
+    return {off:w.off, t:w.title, s:w.span.charAt(0).toUpperCase()+w.span.slice(1)+(f ? '. '+f.n : '')};
+  }).concat([{off:0, t:'Train', s:len+' minutes planned', on:true}]).sort(function(a, b){ return a.off - b.off; });
+  return pfSec('Around training', currentDayKey() === 'REST' ? 'Rest day today' : 'At '+fuelClockFrom(t, 0), '<ol class="pf-tm">'+rows.map(function(r){ return '<li'+(r.on ? ' class="on"' : '')+'><b>'+esc(fuelClockFrom(t, r.off).replace(/\s*[AP]M$/, ''))+'</b><i aria-hidden="true"></i><span><b>'+esc(r.t)+'</b><small>'+esc(r.s)+'</small></span></li>'; }).join('')+'</ol>'+row, {k:'around'});
+}
+function pfFoodDidHTML(){
+  const m = mealTimingRead(), f = fuelVsResults(), col = function(v){ return v < BULK_LO ? '--pf-under' : v > BULK_HI ? '--pf-over' : '--pf-in'; };
+  return pfSec('What food did', '', '<div class="pf-pad"><h3>When you last ate</h3></div>'+m.buckets.map(function(b){
+      return '<div class="pf-pt"><span>'+esc(b.label)+'</span><span class="pf-meter" aria-hidden="true"><i style="width:'+Math.min(100, b.n / MT_MIN * 100).toFixed(0)+'%;background:var(--pf-body)"></i></span><span>'+(b.n >= MT_MIN ? pfSign((b.mean - 1) * 100)+'%' : b.n+' of '+MT_MIN)+'</span></div>'; }).join('')+
+    '<p class="pf-key2">'+mtSayHTML(m)+' Each session is read against that lift’s own trend.</p>'+
+    '<div class="pf-pad pf-top"><h3>What the scale did after</h3></div>'+(f.ok ? f.shown.map(function(k){ const g = f.groups[k], v = g.bwPerWeek;
+      return '<div class="pf-gn"><b>'+esc(g.label)+' cal</b><span>'+(v === null ? '–' : pfSign(v, 2)+' lb')+(g.strPctPerWeek === null ? '' : ', '+pfSign(g.strPctPerWeek)+'% strength')+'</span>'+(v === null ? '' : '<span class="pf-meter" aria-hidden="true"><i style="width:'+(Math.max(0, Math.min(1, v / 1.5)) * 100).toFixed(0)+'%;background:var('+col(v)+')"></i></span>')+'<span class="pf-sm">'+pfPl(g.n, 'week')+'</span></div>'; }).join('')+
+      '<p class="pf-key2">Average calories in a week, and what bodyweight and estimated max did the week after. It shows what happened, not why.'+(f.moved ? ' Each week is measured against the target it had.' : '')+(f.estDays ? ' '+pfPl(f.estDays, 'day')+' were tapped ranges.' : '')+'</p>'
+      : '<p class="pf-key2">'+fvrWhyHTML(f)+'</p>'), {k:'did'});
+}
+function pfPantryHTML(){
+  const foods = fpFoods(), q = fpNorm(fpSearch), stocked = function(l){ return l.filter(function(f){ return f.stocked; }).length; }, hid = foods.filter(function(f){ return f.pref === 'h'; });
+  const row = function(k, lab, list, end, frac){
+    const on = pfUi.pan === k;
+    return '<button type="button" class="pf-pan" data-k="pan" data-v="'+esc(k)+'" aria-expanded="'+on+'" onclick="pfTap(this)"><b>'+esc(lab)+'</b><span class="pf-meter" aria-hidden="true"><i style="width:'+(frac * 100).toFixed(0)+'%;background:var(--pf-body)"></i></span><span>'+end+'</span>'+pfGo(on ? 'up' : 'down')+'</button>'+
+      (on ? '<div class="pf-in"><p>✓ is at home now. Like, No and Hide decide what the planner suggests. Tap a food to fix its numbers.</p><div class="fp-list">'+list.map(fpRowHTML).join('')+'</div></div>' : '');
+  };
+  const fam = famInboxCardHTML();
+  return pfSec('Pantry', stocked(foods)+' stocked, '+pfPl(foods.length, 'food'), (fam ? '<div class="pf-fam">'+fam+'</div>' : '')+
+    '<div class="pf-pad pf-srch"><input type="search" id="fpSearch" aria-label="Search foods" placeholder="Search foods" value="'+esc(fpSearch)+'" oninput="fpFilter(this.value)"></div><div id="fpSearchOut" class="pf-sout">'+(q.length >= 2 ? fpSearchHTML(q) : '')+'</div>'+
+    '<div id="fpGroups"'+(q.length >= 2 ? ' style="display:none"' : '')+'>'+FP_CATS.map(function(c){ const l = foods.filter(function(f){ return f.cat === c[0] && f.pref !== 'h'; }); return l.length ? row(c[0], c[1], l, stocked(l)+' of '+l.length, stocked(l) / l.length) : ''; }).join('')+(hid.length ? row('hidden', 'Hidden', hid, String(hid.length), 0) : '')+'</div>'+
+    '<div class="pf-pad pf-top"><div class="pf-two"><button type="button" class="pf-btn" onclick="famShare()">Share with family</button><button type="button" class="pf-btn" onclick="famPaste()">Paste an update</button></div><p id="famShareMsg" role="status">They tick what is in the house and send it back. Nothing changes until you apply it.</p></div>', {k:'pantry', id:'fpPantry'});
+}
+function pfFuelRowsHTML(){
+  const n = (S.nutrition || []).filter(function(x){ return x && x.date; }).length;
+  return pfSec('', '', pfOpenRow('targets', 'Targets and foods to leave out', {end:calTarget().toLocaleString()+' and '+proTarget()+' g', body:fuelTargetsHTML})+
+    pfOpenRow('addfood', 'Add a food', {sub:'For anything the list is missing', body:fpAddFormHTML})+(n ? pfOpenRow('days', 'Every logged day', {sub:'The last 14, newest first', end:String(n), body:nutHistRows}) : ''), {k:'fuelRows'});
+}
+
+/* ---- Recovery ---- */
+function pfRecovery(){
+  let detail = ''; try{ const r = anReadinessOutcome(); if(r.ok) detail = anReadinessHTML(r); }catch(e){ console.warn('readiness detail failed', e); }
+  pfScr('an_recovery', [pfPart('Recovery', pfRecHTML), pfPart('Recovery, 14 days', pfRec14HTML), pfPart('Sleep, 14 nights', pfSleepHTML), pfPart('How recovery affects you', pfEffectHTML), pfPart('What moves sessions', pfMovesHTML), pfPart('Check-ins', pfChecksHTML), pfMore('Check-ins, in full', detail)]);
+}
+function pfRecHTML(){
+  const t = dashToday(), rd = readinessNow(), k = todayKey(), w = whoopOn(k) || {}, b = recoveryBaseline(k) || {}, dc = pfDayCall(t), say = pfCallSay(t, rd, dc), pct = rd && isFinite(rd.pct) ? Math.max(0, Math.min(100, Math.round(rd.pct))) : null;
+  const n = function(v, d){ return +v > 0 ? (+v).toFixed(d || 0) : null; }, cell = function(lab, v, u){ return '<div><b>'+(v === null ? '–' : esc(v))+'</b><span>'+lab+'</span><small>'+(u === null ? 'No usual yet' : 'Usual '+esc(u))+'</small></div>'; };
+  return pfSec('Recovery', !rd ? 'No reading yet today' : rd.source === 'WHOOP' ? (w.provisional ? 'WHOOP, still scoring' : 'WHOOP, this morning') : 'From your check-in', '<div class="pf-rc"><div class="o">'+pfRing(146, pct === null ? null : pct / 100, rd ? readinessColor(rd.tone) : '', {w:12})+'<div><b>'+(pct === null ? '–' : pct+'%')+'</b>'+(rd ? esc(rd.label.charAt(0).toUpperCase()+rd.label.slice(1)) : 'No reading')+'</div></div>'+
+    '<div class="pf-rcg">'+cell('HRV', n(w.hrv), n(b.hrv))+cell('Resting HR', n(w.rhr), n(b.rhr))+cell('Sleep', w.sleepHours > 0 ? pfHM(w.sleepHours) : null, b.sleepHours > 0 ? pfHM(b.sleepHours) : null)+cell('Strain, yesterday', n(w.strainYday, 1), pfUsualStrain())+'</div></div>'+
+    '<div class="pf-pad pf-top">'+pfStatus(say.tone, say.word, 15)+'<p>'+esc(say.why)+'</p></div>', {k:'rec'});
+}
+function pfHM(h){ const m = Math.round(h * 60); return Math.floor(m / 60)+':'+String(m % 60).padStart(2, '0'); }
+function pfUsualStrain(){   // the same 30 days and the same 7 readings the baseline asks for
+  const t = todayKey(), from = mesoAddDays(t, -30), v = whoopHistRows().filter(function(r){ return r && r.date < t && r.date >= from && typeof r.strain === 'number'; }).map(function(r){ return r.strain; });
+  return v.length < 7 ? null : (+pxMedian(v)).toFixed(1);
+}
+function pfLast14(){ const t = todayKey(), a = []; for(let i = 13; i >= 0; i--) a.push(mesoAddDays(t, -i)); return a; }
+function pfRec14HTML(){
+  const ds = pfLast14(), v = ds.map(function(d){ const w = whoopOn(d); return w && typeof w.recovery === 'number' ? Math.round(w.recovery) : null; }), b = ds.map(function(d){ return recoveryBaseline(d); }), u = b[13];
+  if(!v.some(function(x){ return x !== null; })) return pfSec('Recovery, 14 days', '', pfEmpty('No WHOOP recovery in the last 14 days', 'It fills in when the WHOOP relay brings a reading.'), {k:'rec14'});
+  const low = function(i){ return b[i] && v[i] - b[i].recovery <= -15; };
+  return pfSec('Recovery, 14 days', u ? 'Your usual is '+Math.round(u.recovery)+'%' : '', '<div class="pf-chb">'+pfBars(v, {h:150, max:100, line:u ? [Math.round(u.recovery)] : [], j:function(x, i){ return low(i) ? '--pf-under' : '--pf-in'; }, mute:function(x, i){ return !b[i]; }, a:homeShortDate(ds[0]), z:'Today',
+      say:function(x, i){ return fmtDate(ds[i])+': '+(x === null ? 'no reading' : x+'%'+(b[i] ? ', your usual then was '+Math.round(b[i].recovery)+'%' : ', no usual to compare yet')); }, t:'Recovery for fourteen days: '+v.map(function(x){ return x === null ? 'none' : x; }).join(', ')})+
+    '<p class="pf-read" aria-live="polite">Touch a bar to read a day.'+(u ? ' The dashed line is your usual now.' : '')+'</p></div>'+pfKey([['--pf-under', '15 or more under usual'], ['--pf-in', 'Nearer it, or above']].concat(b.some(function(x, i){ return !x && v[i] !== null; }) ? [['--dim', 'No usual yet']] : [])), {k:'rec14'});
+}
+const PF_BED = {'<6':5.5, '6-7':6.5, '7-8':7.5, '8+':8.5}, PF_SLEEP_LO = 6.5;   // 6.5 hours is where dayCall() starts to count a short night
+function pfSleepHTML(){
+  const t = todayKey(), ds = pfLast14(), rd = {}; (S.readiness || []).forEach(function(r){ if(r && r.sleep && PF_BED[r.sleep]) rd[r.date] = r.sleep; });
+  const rows = ds.map(function(d){ const w = whoopOn(d); return w && w.sleepHours > 0 ? {h:Math.round(w.sleepHours * 100) / 100, low:w.sleepHours < PF_SLEEP_LO, txt:pfHM(w.sleepHours)} : rd[d] ? {h:PF_BED[rd[d]], low:/^(<6|6-7)$/.test(rd[d]), txt:'about '+rd[d].replace('<', 'under ').replace('-', ' to ').replace(/^8\+$/, 'over 8')+' hours, as you logged it'} : null; });
+  const log = pfOpenRow('sleepLog', 'Log last night', {sub:'Only needed when WHOOP has nothing', end:rows[13] ? (whoopOn(t) || {}).sleepHours > 0 ? rows[13].txt : rd[t]+' h' : '', body:'<div class="pf-rg four">'+['<6', '6-7', '7-8', '8+'].map(function(b){ return pfChip(b.replace('-', '–')+' h', {on:rd[t] === b, tap:'quickLogSleep(this.dataset.b)', data:{b:b}}); }).join('')+'</div>'});
+  if(!rows.some(Boolean)) return pfSec('Sleep, 14 nights', '', pfEmpty('No night logged in the last 14')+log, {k:'sleep'});
+  return pfSec('Sleep, 14 nights', 'Hours', '<div class="pf-chb">'+pfBars(rows.map(function(r){ return r && r.h; }), {h:140, line:[PF_SLEEP_LO], j:function(v, i){ return rows[i].low ? '--pf-under' : '--pf-in'; }, a:homeShortDate(ds[0]), z:'Last night', say:function(v, i){ return fmtDate(ds[i])+': '+(rows[i] ? rows[i].txt : 'nothing logged'); },
+      t:'Hours of sleep for fourteen nights: '+rows.map(function(r){ return r ? r.h : 'none'; }).join(', ')})+'<p class="pf-read" aria-live="polite">Touch a bar to read a night.</p></div>'+pfKey([['--pf-under', 'Under 6:30, or logged under 7'], ['--pf-in', 'More']])+log, {k:'sleep'});
+}
+/* Two readings of one question: his WHOOP recovery against his usual, and his own check-in. Both are the share of sets that came back hard. */
+function pfEffectHTML(){
+  const wr = whoopResponse(), b = wr.buckets, ro = anReadinessOutcome(), g = ro.groups;
+  const row = function(lab, rate, n, col, more){ return '<div class="pf-gn"><b>'+lab+'</b><span>'+Math.round(rate * 100)+'% hard</span><span class="pf-meter" aria-hidden="true"><i style="width:'+Math.min(100, rate * 100).toFixed(0)+'%;background:var('+col+')"></i></span><span class="pf-sm">'+pfPl(n, 'session')+(more || '')+'</span></div>'; };
+  const pr = function(x){ return ', a PR on '+Math.round(x.prRate * 100)+'%'; };
+  let h = '';
+  if(wr.n) h += (b.below.n ? row('15 or more under your usual', b.below.hard, b.below.n, '--pf-under', pr(b.below)) : '')+(b.normal.n ? row('About your usual', b.normal.hard, b.normal.n, '--pf-in', pr(b.normal)) : '')+(b.above.n ? row('15 or more over it', b.above.hard, b.above.n, '--pf-in', pr(b.above)) : '');
+  if(ro.ok) h += '<div class="pf-pad'+(h ? ' pf-top' : '')+'"><h3>By your check-in</h3></div>'+row('Low', g.low.rate, g.low.n, '--pf-under')+row('OK or high', g.rest.rate, g.rest.n, '--pf-in');
+  if(!h) return pfSec('How recovery affects you', '', pfEmpty('Too few sessions to compare yet', 'It needs '+ro.need+' sessions on a low check-in and '+ro.need+' on the others ('+g.low.n+' and '+g.rest.n+' so far), or sessions on days with a WHOOP recovery.'), {k:'effect'});
+  return pfSec('How recovery affects you', wr.n ? pfPl(wr.n, 'session') : '', '<div class="pf-gns first">'+h+'</div><p class="pf-key2">The share of sets that came back a grind or a failure. It shows what happened, not why.'+(wr.n ? ' '+(wr.calibrated ? 'Today’s call counts a low recovery '+(wr.weight > 1 ? 'for more' : wr.weight < 1 ? 'for less' : 'at the normal weight')+' because of it (×'+wr.weight+').' : 'Today’s call uses the standard weighting until there are '+WR_MIN+' sessions a side.') : '')+'</p>', {k:'effect'});
+}
+function pfAnswer(v){ return v === '<6' ? 'Under 6' : v === '8+' ? '8 or more' : /^\d-\d$/.test(v) ? v.replace('-', ' to ') : v.charAt(0).toUpperCase()+v.slice(1); }
+const PF_MOVES = [['sleep', 'Sleep, hours'], ['recovery', 'WHOOP recovery'], ['sore', 'Soreness'], ['energy', 'Energy, your own read'], ['stress', 'Stress'], ['motiv', 'Motivation']];
+function pfMovesHTML(){
+  const f = anReadinessFactors(), d = sleepPerfData(), hi = d.filter(function(x){ return x.sleep >= 3; }), lo = d.filter(function(x){ return x.sleep <= 2; }), mean = function(a){ return Math.round(a.reduce(function(s, x){ return s + x.perf; }, 0) / a.length); };
+  const keys = PF_MOVES.filter(function(k){ return f[k[0]]; }), max = Math.max.apply(null, keys.reduce(function(a, k){ return a.concat(f[k[0]].map(function(x){ return x.rate; })); }, [0.01]));
+  const num = function(v){ return v === '<6' ? 5 : parseFloat(v); };   // most first; an answer in words keeps its place
+  const both = d.length >= 3 && hi.length && lo.length ? '<p class="pf-key2">On 7 hours or more your best set of the day averaged an estimated max of '+mean(hi)+' lb ('+pfPl(hi.length, 'day')+'), on less '+mean(lo)+' lb ('+pfPl(lo.length, 'day')+'). Which lifts fell on those days moves this too.</p>' : '';
+  if(!keys.length) return pfSec('What moves sessions', '', pfEmpty('Nothing to compare yet', 'Each answer needs '+AN_RD_MIN_SESSIONS+' sessions at two different values.')+both, {k:'moves'});
+  return pfSec('What moves sessions', 'Share of sets that ran hard', keys.map(function(k, i){ return '<div class="pf-pad'+(i ? ' pf-top' : '')+'"><h3>'+k[1]+'</h3></div>'+f[k[0]].slice().sort(function(a, b){ return num(b.value) - num(a.value) || 0; }).map(function(x){
+      return '<div class="pf-pt wide"><span>'+esc(pfAnswer(x.value))+'</span><span class="pf-meter" aria-hidden="true"><i style="width:'+(x.rate / max * 100).toFixed(0)+'%;background:var(--pf-train)"></i></span><span>'+Math.round(x.rate * 100)+'%, '+x.n+'</span></div>'; }).join('')+(k[0] === 'sleep' ? both : ''); }).join('')+
+    (f.sleep ? '' : both)+'<p class="pf-key2 top">After each percent, the sessions it stands on. Small numbers, so read them loosely.</p>', {k:'moves'});
+}
+function pfChecksHTML(){
+  const t = dashToday(), rows = rdCheckinRows(), any = rows.some(function(r){ return r.any; });
+  return pfSec('Check-ins', 'Before a session', (any ? rows.map(function(r){ return '<div class="pf-dn">'+pfShape(r.full ? 'good' : 'none', 15)+'<span>'+esc(r.day)+'<small>'+esc(r.txt)+'</small></span></div>'; }).join('') : pfEmpty('No check-in in the last five days'))+
+    pfRow('Check in now', {sub:t.rest ? 'On Today, two or three taps. It changes no target' : 'LIVE asks before you start a session', tap:t.rest ? "showMainTab('home','home')" : "setMode('live')"}), {k:'checks'});
+}
+
 const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 
 /* ============================================================

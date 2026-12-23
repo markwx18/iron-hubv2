@@ -972,3 +972,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Lifts shows one lift at a time.** Tap any lift in the lists and it moves to the top: its forecast, milestones, why it is holding, and its full file.
 - **Load** has fatigue, ten weeks of strain, the deload and your pace for each day.
 - It is still off until you pick it in Settings. If you stay on your current look, nothing changed.
+
+---
+
+## The new Body (Dec 22), in the Performance look only
+
+- **Weight** has this week's weight, your pace inside its band, weekly averages, where it is heading and what the gain is made of.
+- **Fuel** lets you log today right on the screen, and shows two weeks of days against the target you had on each one.
+- **Recovery** has today's reading and the same call Today gives you, two weeks against your usual, your sleep, and what your hard days have in common.
+- Leaving a box empty when you log food keeps what the day already had. It never saves a zero.
+- It is still off until you pick it in Settings. If you stay on your current look, nothing changed.
