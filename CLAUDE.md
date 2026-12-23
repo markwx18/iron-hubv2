@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8070 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8187 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -942,7 +942,9 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 **LIVE keeps what he already tapped** (built 2026-12-22, `v7h` to `v7j`; no switch: no prescription changes; the defects are in `docs/V7_DEFECTS.md`)
 - **`liveRebuild()` is the one way to rebuild the lifts he has not started** (the call toggle, a today-only card, the recover
   switch). Never write a second loop. It never touches a lift with a set logged, keeps a 1RM test open, and keeps the
-  short-on-time trim. A set count he asks for after the trim wins on that lift.
+  short-on-time trim. A set count he asks for after the trim wins on that lift. **A lift it leaves alone is marked `_redo`**, and when its
+  last set is deleted or its test cancelled, `liveRedo()` builds that one lift again under the call in force (`v7ze`). No change of call, no
+  mark, no rebuild. A lift he swapped in is never marked. Undo puts the old numbers back in the boxes only when nothing was rebuilt.
 - **While "Switch the rest to recover" is on, `liveEffectiveCall()` is recover**, and LIVE says so on every lift he opens.
   `liveRecoverUndo()` is the way back (his call, `v7j`): the lifts he has not started return to the call from before the
   switch, the pain flag stays, and the offer returns. The call card has no button meanwhile. A lift done under recover keeps
@@ -992,6 +994,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   through `addNutrition(plate)`: it adds, marked `est`, once a slot. Logging the day's total replaces the row.
 - **A day of plates alone is not a day's total** (`part:true`, asked through `nutPart()`). Every reader that judges a past day skips
   it; a new one must too, or one tapped breakfast reads as a day "way under".
+  A save that changes only the protein keeps `part` (`addNutrition(null, true)`, from `pfNutSave()`).
 - **No calorie raise while the target he has is not being eaten** (`calRaiseBlock()`): asked by `agConflict()`, `investigateBulk()`, its
   tap and the Bodyweight verdict. It needs a rate, `BI_MIN_DAYS` (14) logged days over the rate's own weeks, and an average at the target in
   force NOW. It only refuses: a lowering never goes through it, and it never suggests less food.
@@ -1066,6 +1069,10 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   for as long as it runs, released in `finally`.
 - **A gate that holds a run writes one line a day per reason** (`autoNote()`), judged from the feed and never from a module flag: each
   server run is a new page. The server `save()`s it, a device does not. What `runnerTick()` returns is printed in public: no amounts.
+- **A gate asks `spendStop()` with its route** (`'night'`, `'brief'`), as `spendPreflight()` does, or a night just under a limit starts, is
+  held at its first request, and is stamped as run. A Reload the server declines leaves `pause-reload-day` or `pause-reload-month`.
+- **A pause is not a silent agent** (`spendHeld()`, `agMissing()`): the row is `agent-paused`, a word for the feed and Health, never an ops
+  kind. A paused agent neither starts, lengthens nor clears `agent-missing`, and a check that was held whole is not a `model-call`.
 - **The daily limit is `spendDayCap()`** ($2, `S.settings.spendDay`, his tap in Hub › API spend, $1 to $50). It is for the automatic routes;
   a run he tapped is asked once at the start and not cut off halfway by it (the monthly cap still stops it).
 - **The Health card** is in Settings under Connections at a glance (`healthCardHTML()`): one fold while nothing failed, an open card with
@@ -1080,11 +1087,13 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   or repaired. Over `MSG_SHORT_MAX`, a link, markup, a key's shape, or a number its long form does not have drops it. A dropped short costs
   that line only. It is kept only when the call asked for it (`_shape`, read before the await).
 - **`msgNums()` reads digits and number words as one number.** Dates, the app's own lift names and the split's day keys are taken out of BOTH
-  sides first, or a date in the long form would vouch for a count. A numeral it cannot read drops the short. Loosen nothing here to keep a
+  sides first, or a date in the long form would vouch for a count. **The short is read harder than the long form** (`MSG_DATE_STRICT` against
+  `MSG_DATE_RES`, and `msgOneIsNot()`): reading the long form harder would leave more numbers standing for the short to use, so never do
+  that. A numeral it cannot read drops the short. Loosen nothing here to keep a
   line; it cannot see a right number beside the wrong lift, and the sheet says so.
 - **It lives on the report's own feed row and on the brief** (`short`), nowhere else, and is checked again when read (`dvRunShort()`,
   `dvBrief()`). It reaches `activity.runs[].agents[].short` and a top-level `brief:{date, short}`, never `events`: Trello reads those. An
-  agent with a request refused in that check sends none. Over `DV_OPS_MAX` the shorts go first.
+  agent with a request refused in that check sends none, and ZULU sends none when anyone's was. Over `DV_OPS_MAX` the shorts go first.
 
 **The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; the shell built 2026-12-22, `v7t` and `v7u`; the six screens 2026-12-22 and 23, `v7v` to `v7za`; LIVE 2026-12-23, `v7zb`)
 - **Every rule is scoped under `html[data-look="performance"]`, between the `PERF-CSS` markers.** It adds `--pf-` tokens and redefines none of the old ones. No colour is written as a number outside the token rule. A screen is built from the `pf*()` parts; `pfStatus()` with no words reads "No data", never a tick.
@@ -1103,6 +1112,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   `holdFormHTML()`, `logOpenHTML()` and others). Never write a second copy: two copies on the page share their ids, and Save reads the wrong one.
 - **Open state is `pfUi`**, module-scoped, changed by `pfTap()`, which keeps a number he has typed. A row that opens somewhere else goes through `pfRowGo()`, `pfSetOpen()`,
   `pfPlanGo()` or `pfSetGo()`, so he lands on it open.
+  A button whose plan moved under it says so (`pfUi.plateNo`, on Today's Food card), and the words go at his next tap.
 - **Settings shows one card at a time, so a writer there must not read a box that is not on the page** (`saveSettings()`): an absent box is not an empty one.
 - **`enableSplitDrag()` is called once a draw**, by `REVIEW_RENDER.settings`. A second call moves a lift twice on one drop.
 - Moved under this look only: time away and one-week changes are on Plan (Today no longer has them), the prediction record is in the Hub's Lab, sleep is on Recovery.
