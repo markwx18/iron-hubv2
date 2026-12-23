@@ -5101,3 +5101,53 @@ Three moved clocks green. Measured at 393 and 320 px, closed and opened, with th
 
 **Checked.** `v7z` against `v7za` with the look off: 0 differ but the Look card's own sentence. 53 more checks (7861 to 7914). 49 mutants, all red.
 Three moved clocks green. Measured at 393 and 320 px with every row opened, with the real fonts as well.
+
+### V7 stage 5D, LIVE drawn to the locked design (2026-12-23, `v7zb`, tag `v7-stage-13`)
+
+**Why.** The last screen of the Performance look, and the one he uses mid-set.
+
+**What was built.** `renderLive()` hands over at its top to `pfRenderLive()`; the older layout under it is untouched.
+- *One card for the lift he is on*, with the lifts as tabs above it and five tools below it (Swap, Why, DELTA, More, Next lift). While a session runs
+  they stand where the top bar and the bottom bar were (`<html data-pf-live>`). The arrow leaves LIVE and the session keeps running.
+- *One-tap Undo of the last set.* `liveUndoSet()` and Delete take a set out through one function, `liveDropSet()`. Undo puts the weight, the reps and the
+  effort back in the boxes, and stops the rest only if that lift started it. Delete still asks. A 1RM test has no Undo.
+- *The rest takes the place of the big number*, with the timer's own ids, and says what comes next: the next set, or after the planned sets the next lift.
+- *After the planned sets* the big button is the next lift, or Finish session on the last one. One more set is under it.
+- *Effort is asked once*, on the 0 to 100 slider. The four preset buttons are not drawn; the slider says their word.
+- *A logged set is fixed with the same plus and minus buttons.* Nothing is written until Save, the effort included.
+- *Sheets* hold the rest. The pain form, DELTA and "how long do you have" keep the flags they had, so the functions that open and close them are as they were.
+- *The warm-up* (no clock, his call), *the screen before a session* and *the summary* are drawn to the same design.
+
+**Taps, measured with real touches in a real browser, the same at 393 and 320 px** (browser "OK" boxes count as taps):
+
+| Action | Before | After |
+|---|---|---|
+| Log as called; log while resting; skip; +15 s | 1 | 1 |
+| Log one step heavier; one rep fewer; with a feel | 2 | 2 |
+| Log a typed weight | 3 and typing | 2 and typing |
+| Fix the reps of a logged set | 4 and typing | 3 |
+| Take back the last set | 3 | 1 |
+| Delete an earlier set | 3 | 3 |
+| Next lift; leave a lift early; go to any lift; why; DELTA; form cues; last ate; leave LIVE | 1 | 1 |
+| Swap for the first suggestion; short on time; end early | 2 | 2 |
+| Say something hurts | 3 | 3 |
+| Finish after the last set | 3 | 2 |
+| Add a lift; keep the screen on | 1 | 2 |
+| Start a 1RM test | 2 | 3 |
+
+At a height of 780 px the older LIVE also needed a scroll for 23 of the 28 measured on a freshly opened lift; this one needs it for one (last ate).
+
+**Decisions.**
+- *Three rare actions gained a tap*, because the locked design puts them in More.
+- *A tap on a box picks the whole number, so typing replaces it*; a second tap places the caret. A repaint that gives the focus back selects nothing.
+- *What he typed for the next set is kept while he fixes another* (`pfLvStash`), through the same lift-and-set check as `LIVE_KEEP_INPUTS`.
+- *The design's "Not finished, keep lifting" on the summary is not built*: reopening a saved session would be a new write path.
+- *Its "Muscles worked" row is not on the summary either*; the app has no such line there.
+- *The engine's sentence is cut at three lines* (two on a short phone); the whole of it is one tap away in Why.
+
+**Found on the way.** On the older LIVE a tap on the slider's exact middle changes no value, so no event fires and the effort is lost. Here the tap itself
+counts. The older looks are byte for byte as they were, so it is still there.
+
+**Checked.** `v7za` against `v7zb` with the look off: 352 screens, prompts and snapshots, 0 differ but the Look card's own sentence. `scripts/look_same.js` now
+walks LIVE through 22 more states, to the summary. 96 more checks (7914 to 8010). 84 mutants, all red. Three moved clocks green. Engine replay on a state copy,
+`v7g` against `v7zb`: 0 differences. Measured at 393 and 320 px, also 375 x 667 and 320 x 568, with the real fonts.

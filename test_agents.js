@@ -27628,7 +27628,7 @@ setTimeout(async () => {
       ok('5C every card of the old Settings is one tap away, one at a time', lost.length === 0, lost.join());
       const dup = Object.keys(want).filter(k => { open(k); const ids = qa('#settings [id]').map(e => e.id); return ids.length !== new Set(ids).size || ids.some(i => qa('[id="' + i + '"]').length > 1); });
       ok('5C and no id is on the page twice with any of them open', dup.length === 0, dup.join());
-      open('Detail and look'); ok('5C how much a screen shows is beside the look', qa('#settings [data-d]').length === 3 && /Every screen but LIVE is drawn for it/.test(q('#settings').textContent));
+      open('Detail and look'); ok('5C how much a screen shows is beside the look', qa('#settings [data-d]').length === 3 && /Every screen is drawn for it, LIVE included/.test(q('#settings').textContent));
       open('Exercises and split'); ok('5C the split can still be dragged into order', qa('#sdWrap .sd-ex').length === 3 && qa('#sdWrap .sd-ex').every(r => r.getAttribute('draggable') === 'true'));
       const mv = (el, t) => { const e = new w.Event(t, {bubbles: true, cancelable: true}); e.dataTransfer = {}; el.dispatchEvent(e); };
       ev('window.__mv = []; __c.moveExTo = moveExTo; moveExTo = function(d, a, b){ __mv.push([d, a, b].join()); };'); const dr = qa('#sdbody-D1 .sd-ex'); mv(dr[0], 'dragstart'); mv(dr[1], 'drop'); ok('5C and one drop moves it once', J('__mv').join('|') === 'D1,0,1', J('__mv').join('|')); ev('moveExTo = __c.moveExTo;');
@@ -27699,6 +27699,183 @@ setTimeout(async () => {
       ev("Object.keys(__c).forEach(function(k){ window[k] = __c[k]; }); _updRemote = __cU; if(__cUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __cUI); if(__cG === null) localStorage.removeItem(GCAL_NOTE_KEY); else localStorage.setItem(GCAL_NOTE_KEY, __cG);" +
          "S = JSON.parse(__cS); live = __cLive; pfUi = {}; sdOpen = {}; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__cNav); Object.keys(n.mem).forEach(function(k){ navMemory[k] = n.mem[k]; }); MODE = n.mode; showMainTab(n.main); })();" +
          "['__c', '__cS', '__cUI', '__cG', '__cLive', '__cNav', '__cU', '__saves', '__at', '__g', '__gs', '__h', '__oo', '__did', '__mv'].forEach(function(k){ delete window[k]; });");
+    }
+  }
+  console.log('\n=== V7 STAGE 5D LIVE UNDER THE PERFORMANCE LOOK (2026-12-23) ===');
+  /* What it draws comes from the app's own reads, and those are tested where they were built. Checked here: the other looks never reach it, every id and
+     handler LIVE runs on is there, a session logged under it is the session the old LIVE would have logged, nothing he typed is lost, and Undo is one tap
+     on the same path as Delete. No layout in jsdom: sizes, scrolling and taps were measured in a real browser at 393 and 320 px. */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)], id = (s) => w.document.getElementById(s);
+    const B = '#liveBody ', txt = (s) => { const e = typeof s === 'string' ? q(s) : s; return e ? e.textContent.replace(/\s+/g, ' ').trim() : '(none)'; };
+    const btn = (re, root) => qa((root || B) + ' button').find(b => re.test((b.getAttribute('aria-label') || '') + ' ' + txt(b)));
+    const look = (l) => ev("uiPrefSet('look', '" + l + "'); lookApply(); lookChromeTick();");
+    const start = (l, dk) => { ev("pfLvShut(); if(rest.running) stopRest(); live = null; liveEditSet = null; liveDockEff = ''; liveDockLever = null; clearLiveDraft(); MODE = 'live';"); if (l !== undefined) look(l); ev("_startLiveNow('" + (dk || 'D1') + "');"); };
+    const put = (d, v) => { const e = id(d); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    const slide = (v) => put('dockLev', String(v)), card = () => txt(B + '.pf-lv-card');
+    ev("window.__5dS = JSON.stringify(S); window.__5dUI = localStorage.getItem(UI_PREF_KEY); window.__5dLive = live; window.__5dNav = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory}); window.__5d = {};" +
+       "['save','smoothScroll','alert','confirm','prompt','scrollTo','warmStepOn','liveWakeSupported','liveWakeWanted','liveWakeToggle','dayCall','setMode','intraAdvice','lfbGhost','lfbChip','renderLive','invBannerHTML','currentDayKey','ovOn','fatigueBannerHTML'].forEach(function(k){ __5d[k] = window[k]; });" +
+       "window.__5dD = {}; ['log','call','wait'].forEach(function(k){ __5dD[k] = []; }); alert = function(t){ __5dD.log.push(t); }; window.__yes = true; confirm = function(t){ __5dD.call.push(t); return __yes; }; prompt = function(){ return '225'; }; save = function(){}; scrollTo = function(){}; smoothScroll = function(){};" +
+       "warmStepOn = function(){ return false; }; liveWakeSupported = function(){ return true; }; dayCall = function(){ return null; };" +
+       "S.split = {D1:{name:'Chest + Triceps', color:'var(--d1)', hex:'#d23b3b', exercises:[{name:'Barbell Bench Press', inc:5, repMode:'str'}, 'Incline Dumbbell Press', 'Pec Deck Fly']}, D2:{name:'Back', color:'var(--d2)', hex:'#2f6fd0', exercises:['Lat Pulldown', 'Pull-Ups', 'Pull-Ups Assisted']}};" +
+       "S.settings.apiKey = ''; S.meso = null; S.deload = null; S.pain = []; S.swapTrials = []; S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:todayKey(), pattern:['D1','D2','REST']}; S.logs = [];" +
+       "[14, 7].forEach(function(d, k){ var day = mesoAddDays(todayKey(), -d), t = new Date(day + 'T17:00').getTime(), st = function(w, r, j){ return {w:w, r:r[j], ts:t + j * 240000}; };" +
+       " S.logs.push({id:'5d' + d, date:day, day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[0,1,2].map(function(j){ return st(180 + k * 5, [5,5,4], j); })}, {exercise:'Incline Dumbbell Press', sets:[3,4,5].map(function(j){ return {w:70, r:[10,9,9][j-3], ts:t + j * 240000}; })}, {exercise:'Pec Deck Fly', sets:[6,7].map(function(j){ return {w:150, r:11, ts:t + j * 240000}; })}]});" +
+       " S.logs.push({id:'5e' + d, date:day, day:'D2', entries:[{exercise:'Pull-Ups', sets:[0,1,2].map(function(j){ return {w:0.5, r:[9,8,7][j], ts:t + 7200000 + j * 200000}; })}]}); });");
+    try {
+      // ---- whose LIVE it is ----
+      ['', 'gunmetal'].forEach(l => { start(l); ev('logLiveSet(0);');
+        ok('5D the ' + (l || 'old') + ' look keeps its own LIVE, and nothing of this one is on the page', !q('.pf-lv') && !!q(B + '.lv4-tools') && !w.document.documentElement.hasAttribute('data-pf-live') && !!q(B + '.liveex .lset.logged')); });
+      start('performance');
+      ok('5D under the Performance look LIVE is drawn by its own function, and the bars give way to its header and its tools', !!q(B + '.pf-lv .pf-lv-h') && !!q(B + '.pf-lv-tl') && w.document.documentElement.hasAttribute('data-pf-live') && !q(B + '.lv4-tools'));
+      ev("setMode('review');"); const away = w.document.documentElement.hasAttribute('data-pf-live'); ev("setMode('live');"); const back = w.document.documentElement.hasAttribute('data-pf-live');
+      look(''); const none = w.document.documentElement.hasAttribute('data-pf-live'); look('performance');
+      ok('5D the frame is there only while LIVE is on screen with a session, under this look', !away && back && !none);
+      ev("__yes = true; renderLive();"); btn(/^Leave LIVE/).click(); ok('5D the arrow leaves LIVE and the session keeps running', ev('MODE') === 'review' && !!ev('!!live')); ev("setMode('live');");
+
+      // ---- the ids and handlers LIVE runs on ----
+      const need = ['liveex-0', 'dockW', 'dockR', 'restSlot', 'livePlates', 'dockEff', 'liveLogBtn', 'sbClock', 'sbFin'];
+      ok('5D every id the rest of LIVE writes to is on the card once', need.every(x => qa('[id="' + x + '"]').length === 1), need.filter(x => qa('[id="' + x + '"]').length !== 1).join());
+      ok('5D the rest line, the clock and the finish time are still filled by the app’s own tick', (ev('_liveFinishSecs = 900; updateSessionBar();'), /^Out by about \d/.test(txt('#sbFin')) && /\d+:\d\d/.test(txt('#sbClock'))), txt('#sbFin'));
+      const taps = () => qa(B + '[onclick], ' + B + '[oninput], ' + B + '[onfocus]').flatMap(e => ['onclick', 'oninput', 'onfocus', 'onpointerup'].map(a => e.getAttribute(a) || '')).join(';').match(/[A-Za-z_]\w*(?=\()/g) || [];
+      const dead = []; const live1 = () => taps().forEach(f => { if (ev('typeof ' + f) !== 'function' && !/^(blur|if)$/.test(f)) dead.push(f); });
+      live1(); ['more', 'gear', 'facts', 'ramp', 'muscles', 'call', 'fit'].forEach(k => { ev("pfLvOpen('" + k + "');"); live1(); }); ev('pfLvClose();');
+
+      // ---- the same session, logged under each ----
+      const run = (l) => { start(l); ev("liveDockLever = null; liveDockEff = '';"); ev("document.getElementById('dockW').value = '190'; document.getElementById('dockR').value = '4'; setEffLever(30, true); logLiveSet(0); logLiveSet(0); deleteLiveSet(0, 1); logLiveSet(0); logLiveSet(0); finishExercise(0); logLiveSet(1);");
+        const r = J("live.exercises.map(function(e){ return {n:e.name, p:e.planned, tw:e.targetW, s:e.sets.map(function(s){ return {w:s.w, r:s.r, e:s.e, ef:s.ef, p:s.p}; }), d:!!e.done, a:[e.advW, e.advLo, e.advHi, e.advTag, e.advMsg]}; })"); return JSON.stringify(r); };
+      const r0 = run(''), r1 = run('performance'); ok('5D the same taps log the same session: weights, reps, effort, and what was called for each set', r0 === r1 && /"ef":30/.test(r0) && /"p":\{"w":/.test(r0), r0.slice(0, 200) + ' | ' + r1.slice(0, 200));
+
+      // ---- the card ----
+      start('performance'); const a = J('intraAdvice(live.exercises[0])');
+      ok('5D the big number is the engine’s call for this set, and the button logs exactly what the boxes say', txt(B + '.call .big') === a.w + '× ' + (ev('!!bandEx(live.exercises[0])') ? a.lo + '–' + a.hi : a.aim) && txt('#liveLogBtn') === 'Log ' + a.w + ' × ' + a.aim, txt(B + '.call .big') + ' ' + txt('#liveLogBtn'));
+      ok('5D it says which set, what sort of lift and what he did last time', /^Set 1 of 3 · Strength/.test(card()) && card().indexOf('Last time 185 × 5, 5, 4') > 0, card().slice(0, 120));
+      ok('5D the lift’s name opens its form cues', /showExInfo/.test(q(B + '.nm button').getAttribute('onclick')) && /Form cues/.test(q(B + '.nm button').getAttribute('aria-label')));
+      q(B + '[aria-label="Weight up"]').click(); ok('5D a step on the weight moves the button and the plates with it', +id('dockW').value > a.w && txt('#liveLogBtn') === 'Log ' + id('dockW').value + ' × ' + a.aim && id('livePlates').getAttribute('data-w') === String(+id('dockW').value), txt('#liveLogBtn') + ' ' + id('livePlates').outerHTML.slice(0, 80));
+      ok('5D the plates are said a side, in words', /a side/.test(txt('#livePlates')), txt('#livePlates')); put('dockW', '187'); ok('5D a weight the plates cannot make is said, never drawn as a near one', !q('#livePlates svg') && /plates|between|cannot|can’t/i.test(txt('#livePlates')), txt('#livePlates'));
+      put('dockW', ''); ok('5D with no weight typed the button promises nothing', txt('#liveLogBtn') === 'Log set');
+      ev("setMode('live'); focusLiveEx(1);"); ok('5D an accessory carries no strength word', !/Strength/.test(card()));
+      start('performance', 'D2'); ev('focusLiveEx(1);'); const pu = J('live.exercises[1].advW');
+      ok('5D a placeholder load is reps, never a weight', pu <= 1 && /reps$/.test(txt(B + '.call .big')) && !/×/.test(txt(B + '.call .big')) && /^Log \d+ reps$/.test(txt('#liveLogBtn')), pu + ' ' + txt(B + '.call .big') + ' ' + txt('#liveLogBtn'));
+
+      // ---- typing ----
+      start('performance'); const sel = []; id('dockW').select = function () { sel.push('all'); }; id('dockW').setSelectionRange = function (x, y) { sel.push(x + '-' + y); };
+      id('dockW').focus(); id('dockW').click(); id('dockW').click(); ok('5D a tap into a box picks the whole number, so typing replaces it; the next tap places the caret', sel.join() === 'all,0-' + id('dockW').value.length, sel.join());
+      put('dockW', '172.5'); id('dockW').focus(); ev('renderLive();'); ok('5D what he typed and where he was survive a repaint, and coming back selects nothing', id('dockW').value === '172.5' && w.document.activeElement === id('dockW') && !id('dockW')._pf, id('dockW').value + ' ' + w.document.activeElement.id);
+      ev('logLiveSet(0);'); put('dockW', '160'); put('dockR', '3'); ev('pfLvTile(0, 0);'); ok('5D fixing a set puts that set in the boxes', id('esW').value === '172.5' && !id('dockW'));
+      ev('renderLive(); cancelLiveSetEdit();'); ok('5D and what he had typed for the next set is there when he comes back', id('dockW').value === '160' && id('dockR').value === '3' && txt('#liveLogBtn') === 'Log 160 × 3', id('dockW').value + ' ' + id('dockR').value);
+      ev('focusLiveEx(1);'); ok('5D it never lands on another lift', id('dockW').value !== '160');
+
+      // ---- effort, once ----
+      start('performance'); ok('5D effort is asked in one place: the slider, 0 to 100, unset until he touches it', qa(B + 'input[type=range]').length === 1 && id('dockLev').min === '0' && id('dockLev').max === '100' && txt('.efflv-val') === 'Not set' && !qa(B + 'button').some(b => /pickEff/.test(b.getAttribute('onclick') || '')));
+      ev('window.__n = 0; renderLive = function(){ __n++; __5d.renderLive(); };'); const node = id('dockLev'); slide(35); slide(65);
+      ok('5D moving it never repaints LIVE, and it says the word and the number', ev('__n') === 0 && id('dockLev') === node && txt('.efflv-val') === 'Solid, 65' && node.getAttribute('aria-valuetext') === 'Solid, 65' && ev('liveDockLever') === 65 && ev('liveDockEff') === 'solid', txt('.efflv-val'));
+      ev('renderLive = __5d.renderLive; liveDockLever = null; liveDockEff = ""; renderLive();'); id('dockLev').dispatchEvent(new w.Event('pointerup', { bubbles: true })); ok('5D a tap on its exact middle, which changes no value, still counts', ev('liveDockLever') === 50 && txt('.efflv-val') === 'Solid, 50' && !id('dockLev').classList.contains('un'));
+      ev('logLiveSet(0);'); ok('5D the set just logged lights once', qa(B + '.pf-lv-sets .just').length === 1); ok('5D the set keeps it, its tile says the word, and the next set starts unset', J('live.exercises[0].sets[0]').ef === 50 && /Solid/.test(txt(B + '.pf-lv-sets .logged')) && txt('.efflv-val') === 'Not set');
+
+      // ---- the rest ----
+      ok('5D the rest is one small card with the timer’s own ids, and says what comes next', ['rtArc', 'rtTime', 'rtLabel', 'rtNext'].every(x => !!q('#restSlot #' + x)) && /^\d:\d\d$/.test(txt('#rtTime')) && /^Rest, then/.test(txt('#rtLabel')) && /\d+ × \d+/.test(txt('#rtNext')), txt('#restSlot'));
+      ok('5D the call is still on the page under it, so Skip needs no repaint', !!q('#restSlot + .call .big'));
+      const e0 = ev('rest.endTime'); btn(/more$|\+15 s/).click(); const e1 = ev('rest.endTime'); btn(/^15 seconds less/).click(); const e2 = ev('rest.endTime'); ok('5D 15 more and 15 less', e1 - e0 === 15000 && e2 - e1 === -15000);
+      ev('rest.endTime = Date.now() + rest.total * 250; paintRest();'); ok('5D the bar is what is left', /^2[45]\.?\d*%$/.test(id('rtArc').style.width), id('rtArc').style.width);
+      ev('rest.endTime = Date.now() - 1000; paintRest();'); ok('5D when it is over it says Ready, in a word', /^Ready/.test(txt('#rtLabel')));
+      ev('startRest(120, 0);'); btn(/^\s*Skip$/).click(); ok('5D Skip clears it and the call is back', !ev('rest.running') && id('restSlot').innerHTML === '');
+
+      // ---- Undo ----
+      start('performance'); ev("document.getElementById('dockW').value = '185'; document.getElementById('dockR').value = '5'; setEffLever(25, true); logLiveSet(0);"); ev("document.getElementById('dockW').value = '195'; document.getElementById('dockR').value = '2'; liveDockEff = 'grind'; logLiveSet(0); window.__k = 0; __5dD.call = []; window.__sd = saveLiveDraft; saveLiveDraft = function(){ __k++; __sd(); };");
+      put('dockW', '200'); btn(/^Undo set 2/).click();
+      ok('5D one tap takes back the last set, with no box to answer, and saves the draft', J('live.exercises[0].sets').length === 1 && J('live.exercises[0].sets')[0].w === 185 && J('__5dD.call').length === 0 && ev('__k') === 1, J('live.exercises[0].sets').length + ' ' + ev('__k'));
+      ok('5D its numbers and its effort are back in the boxes, so a slip is one step and Log', id('dockW').value === '195' && id('dockR').value === '2' && txt('#liveLogBtn') === 'Log 195 × 2' && ev('liveDockEff') === 'grind' && ev('liveDockLever') === null && txt('.efflv-val') === 'Grind', id('dockW').value + ' ' + txt('.efflv-val'));
+      ok('5D and the rest that set started stops', !ev('rest.running'));
+      ev('saveLiveDraft = __sd; delete window.__sd; logLiveSet(0); focusLiveEx(1); logLiveSet(1); focusLiveEx(0); liveUndoSet(0);'); ok('5D a rest another lift started keeps running', ev('rest.running') === true && J('live.exercises[0].sets').length === 1 && J('live.exercises[1].sets').length === 1); ev('stopRest();');
+      ev('window.__dr = []; window.__ld = liveDropSet; liveDropSet = function(i, j){ __dr.push(i + "/" + j); __ld(i, j); }; __yes = false; liveUndoSet(0); deleteLiveSet(1, 0); __yes = true; deleteLiveSet(1, 0); liveDropSet = __ld;');
+      ok('5D Undo and Delete take a set out through one function, and Delete still asks first', J('__dr').join() === '0/0,1/0' && J('live.exercises[1].sets').length === 0, J('__dr').join());
+      ev("liveUndoSet(0); liveUndoSet(9);"); ok('5D with nothing logged there is nothing to undo, and no button for it', J('live.exercises[0].sets').length === 0 && !btn(/^Undo/));
+
+      // ---- fixing a set ----
+      start('performance'); ev("logLiveSet(0); logLiveSet(0); live.exercises[0].sets[0].e = 'solid'; delete live.exercises[0].sets[0].ef;"); qa(B + '.pf-lv-sets .logged')[0].click();
+      ok('5D a tap on a logged set opens it: its numbers, its effort in the word it was logged in, Save, Delete and a way out', id('esW').value === String(J('live.exercises[0].sets[0].w')) && txt('.efflv-val') === 'Solid' && /^Save set 1: \d/.test(txt('#liveSaveBtn')) && !!btn(/^\s*Delete/) && !!btn(/^\s*Leave it as it was/) && !id('liveLogBtn'), txt('.efflv-val') + ' ' + txt('#liveSaveBtn'));
+      q(B + '[aria-label="One rep fewer"]').click(); const rr = +id('esR').value; ok('5D the Save button says what it will save as he steps', txt('#liveSaveBtn') === 'Save set 1: ' + id('esW').value + ' × ' + rr, txt('#liveSaveBtn')); slide(90); const mid = J('live.exercises[0].sets[0]'); btn(/^\s*Leave it as it was/).click(); const aft = J('live.exercises[0].sets[0]');
+      ok('5D nothing is written until Save: leaving it leaves reps and effort as they were', mid.e === 'solid' && mid.ef === undefined && aft.e === 'solid' && aft.ef === undefined && aft.r === rr + 1 && ev('liveDockLever') === null, JSON.stringify([mid, aft]));
+      ev('pfLvTile(0, 0);'); ok('5D and the next time it opens clean', txt('.efflv-val') === 'Solid'); slide(90); put('esR', '0'); ev('__5dD.log = [];'); id('liveSaveBtn').click(); const bad = J('live.exercises[0].sets[0]');
+      ok('5D a save the app refuses changes no effort either', bad.e === 'solid' && bad.ef === undefined && J('__5dD.log').length === 1 && !!id('esR')); put('esR', '3'); id('liveSaveBtn').click(); const good = J('live.exercises[0].sets[0]');
+      ok('5D Save writes the reps and both forms of the effort', good.r === 3 && good.ef === 90 && good.e === 'easy' && !id('esR'), JSON.stringify(good));
+      ev('pfLvTile(0, 1); pfLvTile(0, 1);'); ok('5D a second tap on the set closes it', !id('esR') && !!id('dockW'));
+
+      // ---- the end of a lift ----
+      start('performance'); ok('5D while sets are left the last tool is Next lift', /Next lift$/.test(txt(B + '.pf-lv-tl'))); ev('logLiveSet(0); logLiveSet(0); logLiveSet(0);');
+      ok('5D when the planned sets are done the big button is the next lift, and one more set is still a tap', !!btn(/^\s*Next: Incline Dumbbell Press/) && /^One more set: \d/.test(txt('#liveLogBtn')) && !!btn(/^Undo set 3/) && /All 3 sets done/.test(card()) && /End$/.test(txt(B + '.pf-lv-tl')), card().slice(-90));
+      ok('5D the rest names the lift he walks to and what it asks', /Incline Dumbbell Press · /.test(txt('#rtNext')), txt('#rtNext'));
+      id('liveLogBtn').click(); ok('5D one more set logs one more', J('live.exercises[0].sets').length === 4 && qa(B + '.pf-lv-sets .logged').length === 4 && /4 sets done/.test(card())); btn(/^\s*Next: /).click(); ok('5D Next moves on as Done always did', ev('liveActiveIdx') === 1 && J('live.exercises[0].done') === true);
+      ev("[1, 2].forEach(function(i){ focusLiveEx(i); while(live.exercises[i].sets.length < live.exercises[i].planned) logLiveSet(i); if(i === 1) finishExercise(1); });"); ok('5D on the last lift it is Finish session', !!btn(/^\s*Finish session/) && !btn(/^\s*Next: /) && txt('#rtNext') === 'you are done', card().slice(-80));
+      ev('focusLiveEx(1); renderLive();'); const nf = !!btn(/^\s*Next: Pec Deck Fly/); ev('focusLiveEx(2); renderLive();'); ok('5D a lift left behind is the next one, wherever it is in the list', nf && !!btn(/^\s*Next: Incline Dumbbell Press/), card().slice(-90)); ev('focusLiveEx(1);');
+      ev('live.exercises.forEach(function(e, i){ if(!e.done) finishExercise(i); });'); const ln = qa(B + '.pf-lv-card .ln'); ok('5D with every lift done it lists them, and a tap opens one again', /Every lift done/.test(card()) && ln.length === 3 && (ln[1].click(), ev('liveActiveIdx') === 1 && !J('live.exercises[1].done')), card().slice(0, 60));
+
+      // ---- the tabs ----
+      ok('5D a tab has the lift’s short name, a dot a set, and its whole name read out', qa(B + '.pf-lv-tabs b').map(txt).join() === 'Bench Press,Incline,Pec Deck' && /^Barbell Bench Press, 4 of 4 sets, done/.test(q(B + '.pf-lv-tabs button').getAttribute('aria-label')) && qa(B + '.pf-lv-tabs button')[0].querySelectorAll('i.y').length === 4 && qa(B + '.pf-lv-tabs [aria-current]').length === 1, qa(B + '.pf-lv-tabs b').map(txt).join());
+      ok('5D short names stay the lift', J("['Triceps Pushdown', 'Leg Press', 'Leg Curl', 'Overhead Press Machine', 'Cable Lateral Raise', 'Machine', '', 'Lat Pulldown', 'Row (Chest Supported)', 'Cable Fly', 'Dips'].map(pfLiftShort)").join('|') === 'Pushdown|Leg Press|Leg Curl|Overhead|Lateral|Machine||Pulldown|Row|Cable Fly|Dips', J("['Triceps Pushdown', 'Leg Press', 'Leg Curl', 'Overhead Press Machine', 'Cable Lateral Raise', 'Machine', '', 'Lat Pulldown', 'Row (Chest Supported)', 'Cable Fly', 'Dips'].map(pfLiftShort)").join('|'));
+      start('performance', 'D2'); ok('5D two lifts that would shorten to one name keep their whole names', qa(B + '.pf-lv-tabs b').map(txt).slice(1).join() === 'Pull-Ups,Pull-Ups Assisted', qa(B + '.pf-lv-tabs b').map(txt).join());
+
+      // ---- the readouts ----
+      const fx = () => txt(B + '.pf-lv-fxs'); start('performance'); const fa = fx(); ev("uiPrefSet('live.ghost', false); renderLive();"); const fb = fx(); ev("uiPrefSet('live.ghost', true); logLiveSet(0);");
+      ok('5D before the first set it says how the call stands against last time, unless that switch is off', /last time/i.test(fa) && !/last time/i.test(fb), fa + ' | ' + fb);
+      ev("window.__pa = 4; lfbGhost = function(){ return {ref:null, set:{name:live.exercises[0].name, n:1, planned:3, lastN:3, today:{w:190, r:5}, last:{w:185, r:5}, bw:false}, pace:{n:1, ahead:__pa}}; }; renderLive();"); const f1 = fx(); ev('__pa = -6; renderLive();'); const f2 = fx(); ev('__pa = 0; renderLive();'); const f3 = fx();
+      ok('5D the set against last time, and the pace in words: ahead, on pace or longer, never behind', /Set 1: \+5 lb/.test(f1) && /4 min ahead/.test(f1) && /6 min longer/.test(f2) && /On pace/.test(f3) && !/behind/i.test(f1 + f2 + f3), [f1, f2, f3].join(' | '));
+      ev("uiPrefSet('live.ghost', false); renderLive();"); const g1 = fx(); ev("uiPrefSet('live.e1rm', false); uiPrefSet('live.ghost', true); renderLive();"); const g2 = fx(); ev("uiPrefSet('live.e1rm', true); lfbGhost = __5d.lfbGhost;");
+      ok('5D each of them is off with its own switch in Settings', !/Set 1|ahead|pace/i.test(g1) && !/Max/.test(g2) && /Set 1/.test(g2), g1 + ' | ' + g2);
+      ev('lfbGhost = function(){ throw new Error("no"); }; lfbChip = lfbGhost; renderLive();'); ok('5D one that throws costs its own line, never the card', !!id('liveLogBtn') && !!q(B + '.pf-lv-sets')); ev('lfbGhost = __5d.lfbGhost; lfbChip = __5d.lfbChip;');
+
+      // ---- the chips and the sheets ----
+      const sh = () => (q(B + '.pf-lv-sheet') || { getAttribute() { return ''; } }).getAttribute('data-k');
+      ev('renderLive();'); ok('5D with the warm-up and gear switch off there is no gear on LIVE', !q(B + '.pf-lv-qk [data-gear]') && !btn(/Add gear/)); ev('warmStepOn = function(){ return true; }; S.settings.gear = undefined; pfLvOpen("gear");');
+      const gb = qa(B + '.pf-lv-sheet [data-gear]'); gb[0].click(); const g = J('gearSessionIds(live.exercises[0])'); ok('5D gear: every piece he has is a tap, and the tap is LIVE’s own', gb.length === ev('gearItems().length') && sh() === 'gear' && g.length >= 0 && (ev('pfLvClose();'), !g.length || !!q(B + '.pf-lv-qk [data-gear="' + g[0] + '"][aria-pressed="true"]')), g.join()); ev('warmStepOn = function(){ return false; };');
+      btn(/^\s*Short on time/, B + '.pf-lv-qk').click(); ok('5D Short on time opens the app’s four lengths and one set off each', sh() === 'fit' && qa(B + '.pf-lv-sheet .g2 button').map(txt).join() === J('FIT_MINS').map(m => m + ' min').join() + ',One set off each' && ev('_liveFitOpen') === true);
+      const p0 = J('live.exercises.map(function(e){ return e.planned; })').join(); btn(/^\s*20 min/).click(); const p1 = J('live.exercises.map(function(e){ return e.planned; })').join(), u = btn(/Undo the trim/), said = /2 sets|Left out/.test(txt(B + '.pf-lv-notes')); if (u) u.click();
+      ok('5D a length trims through liveFit(), says so, and one tap puts it all back', p1 !== p0 && !!u && said && sh() === '' && J('live.exercises.map(function(e){ return e.planned; })').join() === p0, [p0, p1, !!u].join(' '));
+      btn(/^\s*Feels off/).click(); ok('5D Feels off is the app’s own form, with its note box', sh() === 'pain' && ev('painOpenFor') === 0 && !!q(B + '.pf-lv-sheet #painNote')); put('painNote', 'left shoulder'); ev('painPickLevel(2);'); ok('5D the note he is writing survives the tap on how bad it is', id('painNote').value === 'left shoulder');
+      ev('painSubmit(0);'); ok('5D saved, the sheet closes, the flag and the way to a recover day stand on the screen', sh() === '' && J('S.pain').length === 1 && J('S.pain')[0].note === 'left shoulder' && /Flagged today/.test(txt(B + '.pf-lv-notes')), txt(B + '.pf-lv-notes').slice(0, 120));
+      const d0 = q(B + '.pf-lv-tl button:nth-child(3)'); d0.focus(); d0.click(); ok('5D DELTA is one tap from any lift, and with no key says what is missing', sh() === 'delta' && /needs an API key/.test(txt(B + '.pf-lv-sheet')) && !id('liveDeltaIn'));
+      ok('5D a sheet is a dialog: named, the rest of LIVE out of reach, and it takes the focus', q(B + '.pf-lv-sheet').getAttribute('aria-modal') === 'true' && txt('#pfLvSheetT') === 'DELTA' && q(B + '.pf-lv-in').hasAttribute('inert') && w.document.activeElement === id('pfLvSheetT'));
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); ok('5D Escape closes it and the focus goes back to what opened it', sh() === '' && ev('liveDeltaOpen') === false && !q(B + '.pf-lv-in').hasAttribute('inert') && w.document.activeElement === q(B + '.pf-lv-tl button:nth-child(3)'), w.document.activeElement.outerHTML.slice(0, 90));
+      ev("S.settings.apiKey = 'x'; liveDeltaToggle();"); put('liveDeltaIn', 'why 185'); ev('renderLive();'); ok('5D with a key it is the same chat, and a half-typed question is kept', !!id('liveDeltaBox') && id('liveDeltaIn').value === 'why 185'); q(B + '.pf-lv-dim').click(); ok('5D a tap beside a sheet closes it', sh() === ''); ev("S.settings.apiKey = '';");
+      ev("liveDeltaOpen = true; pfLvOpen('more');"); ok('5D one sheet at a time', sh() === 'more' && ev('liveDeltaOpen') === false); const more = qa(B + '.pf-lv-sheet .rows button b').map(txt).join();
+      ok('5D More holds what the card does not', ['Form cues', 'Build-up sets', 'Muscles so far', 'Add a lift', '1RM test', 'Keep the screen on'].every(x => more.indexOf(x) >= 0) && qa(B + '.pf-lv-sheet .ate button').length === 4, more);
+      live1(); ev("activate1RM(0);"); ok('5D More closes when the 1RM test opens; the test is the app’s own card', (ev("pfLvClose(); renderLive();"), !!q(B + '.pf-lv-1rm #liveex-0') && !btn(/^Undo/))); const nr = J('live.exercises[0].sets').length; ev('liveUndoSet(0);'); ok('5D Undo leaves a 1RM test alone', J('live.exercises[0].sets').length === nr && nr > 0);
+      ok('5D every tap on LIVE and its sheets is a function the app has', dead.length === 0, [...new Set(dead)].join());
+
+      // ---- what must be said ----
+      start('performance'); ev("live.call = {call:'recover', conf:'high', why:['recovery 34%']}; renderLive();"); ok('5D until the first set the call that changed the plan is on the screen with its way back, and in the header after that', /recovery 34%/.test(txt(B + '.pf-lv-notes')) && !!btn(/normal plan instead/) && (ev('logLiveSet(0);'), !btn(/normal plan instead/)) && /Recover/.test(txt(B + '.pf-lv-h')) && (ev("pfLvOpen('call');"), !!btn(/normal plan instead/)));
+      start('performance'); const ate = () => qa(B + '.pf-lv-notes .ate button'); const n4 = ate().length; ate()[1].click(); ok('5D when he last ate is one tap, and gone once it is answered', n4 === 4 && J('live.ate.b') === '1-2' && ate().length === 0, n4 + ' ' + J('live.ate').b);
+      ev("invBannerHTML = function(){ return '<div class=\"inv-banner\">Row is flagged</div>'; }; renderLive();"); ok('5D a warning that follows him on every screen follows him here', /Row is flagged/.test(txt(B + '.pf-lv-notes'))); ev('invBannerHTML = __5d.invBannerHTML;');
+      ev("live.exercises[0].name = '<img src=x>Bench'; live.exercises[1].name = '<u>x</u>'; renderLive(); pfLvOpen('more');"); ok('5D a name is text, wherever it is drawn', !q(B + 'img, ' + B + 'u') && /<img src=x>Bench/.test(card())); ev('pfLvClose();');
+      ok('5D no status names its level', !/\b(red|amber|green|yellow)\b/i.test(txt('#liveBody')));
+
+      // ---- the warm-up ----
+      ev('warmStepOn = function(){ return true; };'); start('performance'); const wm = txt(B + '.pf-lv-main');
+      ok('5D the warm-up stands in front of the lifts, with no clock and no timer', /Take your time/.test(wm) && !id('dockW') && !q(B + '.pf-lv-tabs') && !id('sbClock') && !id('restSlot') && !/\d:\d\d/.test(txt('#liveBody')), wm.slice(0, 80));
+      q(B + '.wst').click(); ok('5D a step ticks through the app’s own list', q(B + '.wst').getAttribute('aria-pressed') === 'true' && J('live.warm.tick')[0] === true); ok('5D it builds up to the first strength lift and offers the 1RM', /Build up to \d+/.test(wm) && !!btn(/Testing 1RM today/));
+      btn(/^\s*Skip warm-up/).click(); ok('5D and one tap goes to the lifts', !!id('dockW') && !ev('warmOpen()')); ev('warmStepOn = function(){ return false; };');
+
+      // ---- before a session ----
+      ev("live = null; clearLiveDraft(); currentDayKey = function(){ return 'D1'; }; renderLive();"); const s0 = ev('JSON.stringify(S)'); ev('renderLive();'); const idle = txt('#liveBody');
+      ok('5D before a session: the first lift’s weight, the day’s call in words, every lift with last time, and Start', /^Bench Press at \d+, for \d–\d/.test(idle) && qa(B + '.lns .ln').length === 3 && /Last time 185 × 5, 5, 4/.test(idle) && /liveStartSession/.test(btn(/^\s*Start session/).getAttribute('onclick')) && !!btn(/Train at home today/) && !!id('liveWorkTime'), idle.slice(0, 160));
+      ok('5D it only reads', ev('JSON.stringify(S)') === s0 && !w.document.documentElement.hasAttribute('data-pf-live'));
+      ok('5D its weights are the plan’s own', J("todayKeyLifts('D1', undefined, 20)").every(x => txt([...qa(B + '.lns .ln')].find(l => l.getAttribute('data-lift') === x.name)).indexOf(x.w > 1 ? x.w + ' × ' + x.lo + '–' + x.hi : x.lo + '–' + x.hi) > 0));
+      ev("currentDayKey = function(){ return 'REST'; }; renderLive();"); ok('5D on a rest day he can still train', /^Rest day/.test(txt('#liveBody')) && /liveStartPicker/.test(btn(/^\s*Train anyway/).getAttribute('onclick')));
+      ev("currentDayKey = function(){ return 'D1'; }; fatigueBannerHTML = function(){ throw new Error('no'); }; renderLive();"); ok('5D a card that throws costs itself, never the Start button', !!btn(/^\s*Start session/)); ev('currentDayKey = __5d.currentDayKey; fatigueBannerHTML = __5d.fatigueBannerHTML;');
+
+      // ---- the end ----
+      start('performance'); ev("[0, 1].forEach(function(i){ focusLiveEx(i); while(live.exercises[i].sets.length < live.exercises[i].planned) logLiveSet(i); }); endLiveSession();");
+      const su = () => txt('#summaryOverlay'), fig = () => qa('#sumHero .pf-stats > div').map(txt); ok('5D the summary: sets, pounds, minutes and the score, then every lift, a skipped one named', /^Session saved/.test(txt('#sumHero')) && fig().length === 4 && /^6 ?of \d+ sets/.test(fig()[0]) && /Pec Deck Fly ?Skipped/.test(txt('#sumGrid')) && qa('#sumGrid .ln').length >= 3, fig().join(' | ') + ' ' + txt('#sumGrid'));
+      ok('5D every place the app fills is still there, with the question and Done', ['sumFacts', 'sumFlag', 'sumPRs', 'sumNote', 'sumExp', 'sumDrops', 'sumFeel'].every(x => !!id(x)) && qa('#sumFeel button').length >= 5); ev("closeSummary(); uiPrefSet('live.score', false);");
+      start('performance'); ev("live.exercises.forEach(function(e, i){ focusLiveEx(i); while(e.sets.length < e.planned) logLiveSet(i); }); endLiveSession();"); ok('5D "every planned set" is said only when it is so, and the score goes with its switch', /^Every planned set done/.test(txt('#sumHero')) && fig().length === 3 && !fig().some(x => /score/.test(x)), txt('#sumHero')); ev("closeSummary(); uiPrefSet('live.score', true);");
+      start(''); ev('logLiveSet(0); endLiveSession();'); ok('5D the other looks keep their summary', !q('#sumHero .pf-stats') && su().length > 40); ev('closeSummary();');
+    } catch (e) {
+      ok('5D LIVE section', false, e.stack);
+    } finally {
+      ev("Object.keys(__5d).forEach(function(k){ window[k] = __5d[k]; }); if(rest.running) stopRest(); pfLvShut(); pfLvStash = null; pfLvEf = null; liveEditSet = null; liveDockEff = ''; liveDockLever = null; clearLiveDraft(); if(__5dUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __5dUI);" +
+         "S = JSON.parse(__5dS); live = null; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__5dNav); Object.keys(n.mem).forEach(function(k){ navMemory[k] = n.mem[k]; }); live = __5dLive; MODE = n.mode; pfLiveTick(); showMainTab(n.main); })(); document.getElementById('summaryOverlay').classList.remove('show');" +
+         "['__5d', '__5dS', '__5dUI', '__5dLive', '__5dNav', '__5dD', '__yes', '__n', '__k', '__dr', '__ld', '__pa'].forEach(function(k){ delete window[k]; });");
     }
   }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,

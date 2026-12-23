@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7za">
+<meta name="ironhub-build" content="2026-12-23-v7zb">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2523,6 +2523,7 @@
   /* V6: the set just logged, once. Reduced motion switches every animation off, above. */
   .lset.just{animation:setIn .7s ease-out;} .lset.just .lchk{animation:setPop .45s ease-out;}
   @keyframes setIn{from{background:color-mix(in srgb, var(--good) 30%, transparent);} to{background:transparent;}}
+  @keyframes pfLvPop{from{background:color-mix(in srgb, var(--good) 45%, var(--panel2));}}   /* the Performance look, V7 stage 5D */
   @keyframes setPop{0%{transform:scale(.4);} 60%{transform:scale(1.5);} 100%{transform:scale(1);}}
   .lv4 .lv-stepper{gap:0; border:1px solid var(--line2); border-radius:14px; background:var(--base); min-height:58px; overflow:hidden;}
   .lv4 .lv-stepper.aim{border-color:var(--amber);}
@@ -3649,6 +3650,187 @@
   html[data-look="performance"] #settings .pf-in label b, html[data-look="performance"] #settings .pf-in label > span:first-of-type{color:var(--text);}
   html[data-look="performance"] #settings .pf-in input[type="checkbox"]{width:22px; height:22px; flex:none; accent-color:var(--amber);}
   html[data-look="performance"] #settings .pf-in .row > div:has(input[type="date"]){flex:1 1 150px;}
+  /* ---- 5D: LIVE. While a session runs its own header and tools stand where the two bars are ---- */
+  html[data-look="performance"][data-pf-live] .topbar, html[data-look="performance"][data-pf-live] #botnav, html[data-look="performance"][data-pf-live] #globalInvBanner{display:none !important;}
+  html[data-look="performance"][data-pf-live]{scroll-padding:110px 0 calc(env(safe-area-inset-bottom) + 76px);}
+  html[data-look="performance"][data-pf-live] .app-shell{padding-bottom:0;}
+  html[data-look="performance"] #liveBody{display:block; padding:0;}
+  html[data-look="performance"] .pf-lv{max-width:520px; margin:0 auto; font-family:var(--body); font-size:var(--pf-t-read); line-height:1.45; color:var(--text);}
+  html[data-look="performance"] .pf-lv button{font-family:var(--body); letter-spacing:0; text-transform:none; touch-action:manipulation; cursor:pointer;}
+  html[data-look="performance"] .pf-lv .pf-lv-in{display:flex; flex-direction:column; min-height:100vh; min-height:100dvh;}
+  html[data-look="performance"] .pf-lv h1, html[data-look="performance"] .pf-lv h2, html[data-look="performance"] .pf-lv h3{margin:0; border:none; padding:0; font-family:var(--disp); font-weight:700; line-height:1; letter-spacing:.01em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .pf-lv .ib{display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:none; border-radius:var(--r-ctl); background:none; color:var(--muted);}
+  html[data-look="performance"] .pf-lv .ib.end{width:auto; min-width:52px; padding:0 6px; font-size:var(--pf-t-read); font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-lv-h{position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:6px; min-height:calc(env(safe-area-inset-top) + 56px); padding:env(safe-area-inset-top) 6px 0 4px; background:var(--base);}
+  html[data-look="performance"] .pf-lv-h .d{flex:1; min-width:0; line-height:1.2;}
+  html[data-look="performance"] .pf-lv-h .d b{display:block; font:700 18px/1.1 var(--disp); letter-spacing:.01em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text);}
+  html[data-look="performance"] .pf-lv-h small{display:flex; gap:0 8px; font-size:var(--pf-t-note); white-space:nowrap; overflow:hidden; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-h small span{min-width:0; overflow:hidden; text-overflow:ellipsis; font:inherit; color:inherit;}
+  html[data-look="performance"] .pf-lv-h small .cl{flex:none; color:var(--text);}
+  html[data-look="performance"] .pf-lv-h .ck{font:500 17px/1 var(--mono); padding-right:2px; color:var(--text);}
+  html[data-look="performance"] .pf-lv-tabs{position:relative; flex:none; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin-bottom:10px; padding:0 6px; border-bottom:1px solid var(--line);}
+  html[data-look="performance"] .pf-lv-tabs.many{grid-auto-columns:minmax(64px,1fr); overflow-x:auto; scrollbar-width:none;}
+  html[data-look="performance"] .pf-lv-tabs button{min-width:0; min-height:50px; padding:4px 2px; border:none; border-bottom:3px solid transparent; background:none; text-align:center; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-tabs b{display:block; font-size:var(--pf-t-note); font-weight:400; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  html[data-look="performance"] .pf-lv-tabs button[aria-current]{border-bottom-color:var(--amber); color:var(--text);}
+  html[data-look="performance"] .pf-lv-tabs button[aria-current] b{font-weight:600;}
+  html[data-look="performance"] .pf-lv-tabs span{display:flex; justify-content:center; gap:3px; margin-top:5px;}
+  html[data-look="performance"] .pf-lv-tabs i{width:9px; height:9px; border-radius:50%; border:1.5px solid var(--dim);}
+  html[data-look="performance"] .pf-lv-tabs i.y{background:var(--good); border-color:var(--good);}
+  html[data-look="performance"] .pf-lv-main{flex:1; display:flex; flex-direction:column; min-width:0; padding:0 14px 10px;}
+  html[data-look="performance"] .pf-lv-card{margin:0; padding:8px 14px 14px; border:none; border-radius:18px; background:var(--panel); box-shadow:none;}
+  html[data-look="performance"] .pf-lv-card .ct{display:flex; justify-content:space-between; gap:2px 10px; padding:6px 0; font-size:var(--pf-t-body); line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-card .ct span:last-child{text-align:right;}
+  html[data-look="performance"] .pf-lv-card .nm{font-size:29px; overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-lv-card .nm button{display:inline; padding:0; border:none; background:none; font:inherit; letter-spacing:inherit; text-transform:inherit; text-align:left; color:inherit;}
+  html[data-look="performance"] .pf-lv-card .nm button{position:relative;}
+  html[data-look="performance"] .pf-lv-card .nm button::after{content:""; position:absolute; inset:-9px 0;}
+  html[data-look="performance"] .pf-lv-card .nm svg{display:inline-block; margin-left:8px; vertical-align:1px; color:var(--dim);}
+  html[data-look="performance"] .pf-lv .call{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; min-height:78px; margin:10px 0 6px;}
+  html[data-look="performance"] .pf-lv .call .big{font:700 84px/.88 var(--disp); letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  html[data-look="performance"] .pf-lv .call .big i{margin-left:8px; font-size:42px; font-style:normal; letter-spacing:0; color:var(--muted);}
+  html[data-look="performance"] .pf-lv #restSlot:not(:empty) + .call{display:none;}
+  html[data-look="performance"] .pf-lv .pl{display:grid; justify-items:center; justify-self:end; gap:4px; max-width:150px; min-width:0; text-align:center; font-size:12.5px; line-height:1.25; color:var(--muted);}
+  html[data-look="performance"] .pf-lv .pl p{margin:0;} html[data-look="performance"] .pf-lv .pl p b{display:block; font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-lv .pl svg{display:block; max-width:100%; height:auto;}
+  html[data-look="performance"] .pf-lv .pl rect.pl{fill:var(--panel2); stroke:var(--muted); stroke-width:1.5;} html[data-look="performance"] .pf-lv .pl rect.bar{fill:var(--dim);}
+  html[data-look="performance"] .pf-lv .pl text{font:700 12px/1 var(--disp); fill:var(--text); text-anchor:middle;}
+  html[data-look="performance"] .pf-lv .tx{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; min-height:22px; margin:0; font-size:var(--pf-t-read); line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-lv .tx .lv4-tag{font:600 var(--pf-t-read)/1.4 var(--body); letter-spacing:0; text-transform:none;}
+  html[data-look="performance"] .pf-lv .ms{margin:4px 0 0; font-size:var(--pf-t-body);}
+  html[data-look="performance"] .pf-lv .lv-band{justify-content:flex-start; margin:8px 0 0;}
+  html[data-look="performance"] .pf-lv .wm-later{margin:6px 0 0; font-size:var(--pf-t-body); color:var(--muted);}
+  /* the rest, in the call's place */
+  html[data-look="performance"] .pf-lv-rs{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:0 14px; margin:8px 0 2px;}
+  html[data-look="performance"] .pf-lv-rs .t{font:700 66px/.95 var(--disp); font-variant-numeric:tabular-nums;}
+  html[data-look="performance"] .pf-lv-rs .rl{margin-bottom:6px; font-size:var(--pf-t-read); line-height:1.3;}
+  html[data-look="performance"] .pf-lv-rs .b{display:grid; grid-template-columns:repeat(3,1fr); gap:6px;}
+  html[data-look="performance"] .pf-lv-rs .b button{min-height:44px; padding:0; border:none; border-radius:var(--r-ctl); background:var(--panel2); font-size:14.5px; font-weight:500; color:var(--text);}
+  html[data-look="performance"] .pf-lv-rs .bar{grid-column:1/-1; height:6px; margin:6px 0 8px; border-radius:3px; background:var(--panel2);}
+  html[data-look="performance"] .pf-lv-rs .bar i{display:block; height:100%; border-radius:3px; background:var(--amber);}
+  html[data-look="performance"] .pf-lv-rs .rt-over{grid-column:1/-1; margin:0 0 6px; padding:0; background:none; text-align:left; font-size:var(--pf-t-note); line-height:1.4; color:var(--muted);}
+  /* the sets */
+  html[data-look="performance"] .pf-lv-sets{display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:6px; margin:6px 0 12px;}
+  html[data-look="performance"] .pf-lv-sets > *{display:block; min-width:0; min-height:50px; padding:4px 0; border:none; border-radius:var(--r-ctl); background:var(--panel2); font:700 19px/1.1 var(--disp) !important; font-variant-numeric:tabular-nums; text-align:center; white-space:nowrap; color:var(--text);}
+  html[data-look="performance"] .pf-lv-sets small{display:flex; align-items:center; justify-content:center; gap:4px; margin:2px 0; font:400 12.5px/1.2 var(--body); color:var(--muted);}
+  html[data-look="performance"] .pf-lv-sets .f{padding-top:5px; background:none; box-shadow:inset 0 0 0 1px var(--line2); color:var(--muted);}
+  html[data-look="performance"] .pf-lv-sets .now{box-shadow:inset 0 0 0 2px var(--amber); color:var(--text);}
+  html[data-look="performance"] .pf-lv-sets .just{animation:pfLvPop .5s ease-out;}
+  /* weight and reps */
+  html[data-look="performance"] .pf-lv .two{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;}
+  html[data-look="performance"] .pf-lv .lb{display:block; margin:0 0 4px; font:400 var(--pf-t-note)/1.3 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-step{display:grid; grid-template-columns:52px minmax(0,1fr) 52px; height:60px; overflow:hidden; border-radius:14px; background:var(--base);}
+  html[data-look="performance"] .pf-lv-step button{display:grid; place-items:center; padding:0; border:none; background:none; font:600 30px/1 var(--disp) !important; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-step input{width:100%; height:100%; min-width:0; margin:0; padding:0; border:none; border-radius:8px; background:none; box-shadow:none; text-align:center; font:700 31px/1 var(--disp); color:var(--text);}
+  html[data-look="performance"] .pf-lv-step button:active{background:var(--panel2);}
+  /* effort, 0 to 100, asked once */
+  html[data-look="performance"] .pf-lv .ef{display:block; margin:0;}
+  html[data-look="performance"] .pf-lv .ef .t{display:flex; justify-content:space-between; gap:10px; font-size:var(--pf-t-body); color:var(--muted);} html[data-look="performance"] .pf-lv .ef .t b{font:600 var(--pf-t-body)/1.45 var(--body); letter-spacing:0; text-transform:none; color:var(--text);}
+  html[data-look="performance"] .pf-lv input[type=range]{-webkit-appearance:none; appearance:none; display:block; width:100%; height:44px; margin:0; padding:0; border:none; background:none; box-shadow:none; accent-color:auto;}
+  html[data-look="performance"] .pf-lv input[type=range]::-webkit-slider-runnable-track{height:10px; border-radius:5px; background:linear-gradient(90deg,var(--bad),var(--amber) 35%,var(--muted) 65%,var(--good));}
+  html[data-look="performance"] .pf-lv input[type=range]::-moz-range-track{height:10px; border-radius:5px; background:linear-gradient(90deg,var(--bad),var(--amber) 35%,var(--muted) 65%,var(--good));}
+  html[data-look="performance"] .pf-lv input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:30px; height:30px; margin-top:-10px; border:4px solid var(--panel); border-radius:50%; background:var(--text); box-shadow:none;}
+  html[data-look="performance"] .pf-lv input[type=range]::-moz-range-thumb{width:24px; height:24px; border:4px solid var(--panel); border-radius:50%; background:var(--text);}
+  html[data-look="performance"] .pf-lv input[type=range].un::-webkit-slider-thumb{border:3px solid var(--muted); background:var(--panel2);}
+  html[data-look="performance"] .pf-lv input[type=range].un::-moz-range-thumb{border:3px solid var(--muted); background:var(--panel2);}
+  html[data-look="performance"] .pf-lv .ef .e{display:flex; justify-content:space-between; margin-top:-8px; font-size:12.5px; color:var(--muted);}
+  /* log, next, save */
+  html[data-look="performance"] .pf-lv .lg{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:8px;} html[data-look="performance"] .pf-lv .lg.one{grid-template-columns:minmax(0,1fr);}
+  html[data-look="performance"] .pf-lv .go, html[data-look="performance"] .pf-lv .alt, html[data-look="performance"] .pf-lv .line{display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; padding:4px 14px; border:none; border-radius:var(--r-ctl); background:var(--panel2); font:600 17px/1.1 var(--disp) !important; letter-spacing:.04em !important; text-transform:uppercase !important; text-align:center; color:var(--text);}
+  html[data-look="performance"] .pf-lv .go{min-height:62px; background:var(--amber); font-size:22px !important; color:var(--on-accent);} html[data-look="performance"] .pf-lv .go.wide{grid-column:1/-1;}
+  html[data-look="performance"] .pf-lv .line{background:none; box-shadow:inset 0 0 0 1px var(--line2);}
+  html[data-look="performance"] .pf-lv .alt.sm{min-height:44px; font-size:15px !important;}
+  html[data-look="performance"] .pf-lv .quiet{display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:44px; padding:0 14px; border:none; background:none; font-size:var(--pf-t-read); color:var(--muted);}
+  html[data-look="performance"] .pf-lv .go:active, html[data-look="performance"] .pf-lv .alt:active, html[data-look="performance"] .pf-lv .line:active{transform:translateY(1px);}
+  html[data-look="performance"] .pf-lv .un{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:46px; margin-bottom:-6px; font-size:14.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-lv input.un{min-height:0; margin-bottom:0;}
+  /* three facts, three chips, and what must be said */
+  html[data-look="performance"] .pf-lv .fx{display:grid; grid-auto-flow:column; justify-content:space-between; align-items:center; gap:8px; width:100%; min-height:44px; padding:0 4px; border:none; background:none; font-size:var(--pf-t-note); white-space:nowrap; color:var(--muted);}
+  html[data-look="performance"] .pf-lv .fx span{display:flex; align-items:center; gap:5px; min-width:0;} html[data-look="performance"] .pf-lv .fx b{font-weight:600; color:var(--text);} html[data-look="performance"] .pf-lv .fx .up{color:var(--good);}
+  html[data-look="performance"] .pf-lv-qk{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  html[data-look="performance"] .pf-lv-fxs + .pf-lv-qk{margin-top:0;}
+  html[data-look="performance"] .pf-lv-qk button{flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 6px; border:none; border-radius:var(--r-ctl); background:var(--panel); font-size:var(--pf-t-body); font-weight:500; white-space:nowrap; color:var(--text);}
+  html[data-look="performance"] .pf-lv-qk button[aria-pressed="false"]{background:none; box-shadow:inset 0 0 0 1px var(--line2); color:var(--muted);}
+  html[data-look="performance"] .pf-lv-qk.two2{display:grid; grid-template-columns:1fr 1fr;}
+  html[data-look="performance"] .pf-lv-notes .pain-flagged{font-size:var(--pf-t-note);}
+  html[data-look="performance"] .pf-lv-notes{display:grid; gap:8px; margin-top:12px; min-width:0;} html[data-look="performance"] .pf-lv-notes > *{margin:0; min-width:0;}
+  html[data-look="performance"] .pf-lv .ate{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;}
+  html[data-look="performance"] .pf-lv .ate button{min-height:44px; padding:0 2px; border:none; border-radius:var(--r-ctl); background:var(--panel2); font-size:var(--pf-t-body); color:var(--text);} html[data-look="performance"] .pf-lv .ate button[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--violet); font-weight:600;}
+  /* the tools, where the bottom bar was */
+  html[data-look="performance"] .pf-lv-tl{position:sticky; bottom:0; z-index:30; display:grid; grid-template-columns:repeat(5,1fr); padding:4px 6px calc(env(safe-area-inset-bottom) + 6px); background:var(--panel);}
+  html[data-look="performance"] .pf-lv-tl button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:54px; padding:0; border:none; background:none; font-size:12.5px; line-height:1.2; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-tl button:disabled{opacity:.4;} html[data-look="performance"] .pf-lv-tl .pf-badge{border-radius:7px;}
+  html[data-look="performance"] .pf-lv .ln{display:flex; align-items:center; gap:12px; width:100%; min-height:50px; padding:8px 0; border:none; border-top:1px solid var(--line); background:none; font-size:var(--pf-t-read); line-height:1.35; text-align:left; color:var(--text);}
+  html[data-look="performance"] .pf-lv .ln b{font-weight:600; overflow-wrap:anywhere;} html[data-look="performance"] .pf-lv .ln small{display:block; font-size:13.5px; color:var(--muted);} html[data-look="performance"] .pf-lv .ln .v{margin-left:auto; font:700 19px/1.1 var(--disp); font-variant-numeric:tabular-nums; text-align:right;}
+  html[data-look="performance"] .pf-lv-card .ln .v{font-size:16px; color:var(--muted);} html[data-look="performance"] .pf-lv-card .nm + .ln{margin-top:10px;}
+  /* a sheet */
+  html[data-look="performance"] .pf-lv-dim{position:fixed; inset:0; z-index:60; background:color-mix(in srgb, var(--base2) 70%, transparent);}
+  html[data-look="performance"] .pf-lv-sheet{position:fixed; left:0; right:0; bottom:0; z-index:61; display:flex; flex-direction:column; max-width:520px; max-height:86vh; margin:0 auto; border-radius:22px 22px 0 0; background:var(--panel);}
+  html[data-look="performance"] .pf-lv-sheet .sh-h{display:flex; align-items:center; justify-content:space-between; padding:14px 8px 6px 20px;} html[data-look="performance"] .pf-lv-sheet .sh-h h2{font-size:23px; outline:none;}
+  html[data-look="performance"] .pf-lv-sheet .sh-b{overflow-y:auto; overscroll-behavior:contain; padding:4px 20px calc(env(safe-area-inset-bottom) + 28px);}
+  html[data-look="performance"] .pf-lv-sheet .sh-b > p{margin:8px 0; font-size:var(--pf-t-read); color:var(--muted);} html[data-look="performance"] .pf-lv-sheet .sh-b > p.lead, html[data-look="performance"] .pf-lv-sheet .sh-b > p.say{color:var(--text);}
+  html[data-look="performance"] .pf-lv-sheet h3{margin:18px 0 6px; font-size:16px; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-sheet .rows{margin:0 -16px;} html[data-look="performance"] .pf-lv-sheet .st{display:flex; flex-wrap:wrap; gap:2px 14px;}
+  html[data-look="performance"] .pf-lv-sheet .st span{font:400 var(--pf-t-body)/1.4 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-lv-sheet .dl{display:flex; align-items:center; gap:10px;}
+  html[data-look="performance"] .pf-lv-sheet[data-k="delta"] .sub-head{display:none;} html[data-look="performance"] .pf-lv-sheet[data-k="delta"] .card{margin:8px 0 0 !important; border:none !important; background:none;}
+  html[data-look="performance"] .pf-lv-sheet .lv-sec{display:none;} html[data-look="performance"] .pf-lv-sheet .lfb-chip{max-width:none; margin:0 0 10px;} html[data-look="performance"] .pf-lv-sheet .card.daycall{margin:0; padding:0; background:none;}
+  html[data-look="performance"] .pf-lv-sheet .pain-row{flex-wrap:wrap;} html[data-look="performance"] .pf-lv-sheet .pain-lv{width:100%; gap:8px;} html[data-look="performance"] .pf-lv-sheet .pain-lv button{flex:1; min-height:50px;} html[data-look="performance"] .pf-lv-sheet .pain-note{flex:1 1 100%; min-height:44px; font-size:16px;} html[data-look="performance"] .pf-lv .pain-btn, html[data-look="performance"] .pf-lv .btn.sm{min-height:44px; min-width:44px; padding-left:14px; padding-right:14px; border-radius:var(--r-ctl); font-size:var(--pf-t-body);}
+  html[data-look="performance"] .pf-lv-sheet .pain-row .pain-btn{border:none; background:var(--panel2); color:var(--text);} html[data-look="performance"] .pf-lv-sheet .pain-lv button{font-size:var(--pf-t-read); text-transform:capitalize;}
+  html[data-look="performance"][data-pf-live] .exinfo-modal .exinfo-x{display:grid; place-items:center; width:44px; height:44px; font-size:24px;} html[data-look="performance"][data-pf-live] .exinfo-modal input{min-height:44px;}
+  html[data-look="performance"] .pf-lv-1rm input, html[data-look="performance"] .pf-lv-1rm .btn, html[data-look="performance"] .pf-lv #liveWorkTime{min-height:44px;} html[data-look="performance"] .pf-lv-1rm .btn.primary{grid-column:1/-1;} html[data-look="performance"] .pf-lv-1rm .ex-info-btn{min-width:44px; min-height:44px; font-size:var(--pf-t-body) !important;}
+  html[data-look="performance"] .pf-lv-1rm .lset > span:not(.lval), html[data-look="performance"] .pf-lv-1rm .dock-presc{font-family:var(--body) !important; font-size:12.5px !important;} html[data-look="performance"] .pf-lv-1rm .liveex{margin:0;}
+  html[data-look="performance"] .pf-lv .g2{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;} html[data-look="performance"] .pf-lv .g2 .all{grid-column:1/-1;}
+  html[data-look="performance"] .pf-lv .chs{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px;}
+  html[data-look="performance"] .pf-lv .ch{display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 14px; border:none; border-radius:var(--r-ctl); background:var(--panel2); font-size:14.5px; font-weight:500; color:var(--text);}
+  html[data-look="performance"] .pf-lv .ch[aria-pressed="false"]{background:none; box-shadow:inset 0 0 0 1px var(--line2); color:var(--muted);}
+  html[data-look="performance"][data-pf-live] #exInfoOverlay, html[data-look="performance"][data-pf-live] #liveEditOverlay{justify-content:flex-end; padding:0;}
+  html[data-look="performance"][data-pf-live] #exInfoOverlay .exinfo-modal, html[data-look="performance"][data-pf-live] #liveEditOverlay .exinfo-modal{max-width:520px; max-height:86vh; border:none; border-radius:22px 22px 0 0;}
+  /* the warm-up, and before a session */
+  html[data-look="performance"] .pf-lv .pf-lv-main.warm, html[data-look="performance"] .pf-lv.idle .pf-lv-main{padding:0 18px 10px;}
+  html[data-look="performance"] .pf-lv-main h1{margin:6px 0; font-size:40px;} html[data-look="performance"] .pf-lv-main.warm h2{margin:20px 0 6px; font-size:20px;}
+  html[data-look="performance"] .pf-lv .lnote{margin:4px 0; font-size:var(--pf-t-body); line-height:1.4; color:var(--muted);} html[data-look="performance"] .pf-lv .stl{margin:12px 0 0;} html[data-look="performance"] .pf-lv .lns{margin-top:14px;}
+  html[data-look="performance"] .pf-lv .wst{display:flex; align-items:center; gap:14px; width:100%; min-height:52px; padding:6px 0; border:none; border-top:1px solid var(--line); background:none; font-size:16px; line-height:1.35; text-align:left; color:var(--text);}
+  html[data-look="performance"] .pf-lv .wst i{flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:9px; box-shadow:inset 0 0 0 2px var(--dim); color:var(--pf-ink);}
+  html[data-look="performance"] .pf-lv .wst[aria-pressed="true"]{color:var(--muted);} html[data-look="performance"] .pf-lv .wst[aria-pressed="true"] i{background:var(--good); box-shadow:none;}
+  html[data-look="performance"] .pf-lv-foot{position:sticky; bottom:0; z-index:20; display:grid; gap:4px; margin:auto -18px -10px; padding:10px 18px calc(env(safe-area-inset-bottom) + 10px); background:var(--base);}
+  html[data-look="performance"] .pf-lv.idle .pf-lv-foot{margin:0; bottom:calc(env(safe-area-inset-bottom) + 64px); padding-bottom:4px;}
+  html[data-look="performance"] .pf-lv.idle .whn{margin-top:10px;} html[data-look="performance"] .pf-lv.idle .lv-when{margin:0;}
+  /* the end of a session */
+  html[data-look="performance"] #summaryOverlay{justify-content:flex-start; padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px); background:var(--base); backdrop-filter:none; -webkit-backdrop-filter:none; text-align:left;}
+  html[data-look="performance"] .summary{max-width:520px;} html[data-look="performance"] .summary::before, html[data-look="performance"] .summary::after, html[data-look="performance"] .summary .s-sub, html[data-look="performance"] .summary .lfb-score-n{display:none;}
+  html[data-look="performance"] .summary h1{margin:0 0 12px; font:700 40px/1 var(--disp); letter-spacing:.01em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .summary .pf-stats{grid-template-columns:repeat(4,auto);} html[data-look="performance"] .summary .pf-stats > div{padding:4px 6px 4px 14px;} html[data-look="performance"] .summary .pf-stats > div:first-child{padding-left:0;} html[data-look="performance"] .summary .pf-stats b{font-size:32px; overflow-wrap:normal;}
+  html[data-look="performance"] .summary .s-grid{display:block; margin-top:14px;}
+  html[data-look="performance"] .summary .ln{display:flex; align-items:center; gap:12px; min-height:50px; padding:8px 0; border-top:1px solid var(--line); font-size:var(--pf-t-read);} html[data-look="performance"] .summary .ln b{font-weight:600;} html[data-look="performance"] .summary .ln .v{margin-left:auto; font:700 16px/1.2 var(--disp); text-align:right; color:var(--muted);}
+  html[data-look="performance"] .summary .s-facts{justify-content:flex-start;} html[data-look="performance"] .summary .lfb-score{padding:12px 14px;}
+  html[data-look="performance"] .summary .rd3-gl{font:700 20px/1.1 var(--disp); letter-spacing:.01em; text-transform:uppercase; color:var(--text);} html[data-look="performance"] .summary .s-feel .rd3-pill{min-height:44px; border-radius:var(--r-ctl); font-size:var(--pf-t-body);}
+  html[data-look="performance"] .summary .s-feel-note{min-height:44px; font-size:16px;}
+  html[data-look="performance"] .summary .s-btns .btn{flex:1; min-height:62px; border:none; border-radius:var(--r-ctl); background:var(--amber); font:600 22px/1 var(--disp); letter-spacing:.04em; text-transform:uppercase; color:var(--on-accent);}
+  html[data-look="performance"] .pf-lv button:focus-visible, html[data-look="performance"] .pf-lv input:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  @media (min-width:900px){ html[data-look="performance"] .pf-lv.idle .pf-lv-foot{bottom:0; padding-bottom:10px;} html[data-look="performance"] .pf-lv-sheet{left:212px;} html[data-look="performance"] .app-shell.nav-collapsed .pf-lv-sheet{left:64px;} }
+  @media (max-height:815px){   /* a phone whose bars take height away: the same parts, closer together */
+    html[data-look="performance"] .pf-lv-h{min-height:calc(env(safe-area-inset-top) + 48px);} html[data-look="performance"] .pf-lv-tabs{margin-bottom:6px;} html[data-look="performance"] .pf-lv-tabs button{min-height:44px; padding:0 2px;}
+    html[data-look="performance"] .pf-lv-tl{padding-top:0;} html[data-look="performance"] .pf-lv-tl button{min-height:50px;}
+    html[data-look="performance"] .pf-lv-card{padding:4px 14px 10px;} html[data-look="performance"] .pf-lv-card .ct{padding:4px 0 3px;} html[data-look="performance"] .pf-lv-card .nm{font-size:25px;}
+    html[data-look="performance"] .pf-lv .call{min-height:62px; margin:4px 0;} html[data-look="performance"] .pf-lv .call .big{font-size:64px;} html[data-look="performance"] .pf-lv .call .big i{font-size:36px;}
+    html[data-look="performance"] .pf-lv-rs{margin:2px 0 0;} html[data-look="performance"] .pf-lv-rs .t{font-size:54px;} html[data-look="performance"] .pf-lv-rs .bar{margin:4px 0 5px;}
+    html[data-look="performance"] .pf-lv .tx{font-size:var(--pf-t-body); -webkit-line-clamp:2;} html[data-look="performance"] .pf-lv-sets{margin:4px 0 7px;} html[data-look="performance"] .pf-lv-sets > *{min-height:46px;}
+    html[data-look="performance"] .pf-lv .two{margin-bottom:6px;} html[data-look="performance"] .pf-lv-step{height:50px;} html[data-look="performance"] .pf-lv .two .lb{margin-bottom:2px;} html[data-look="performance"] .pf-lv .ef .e{display:none;}
+    html[data-look="performance"] .pf-lv-card .lg{margin-top:2px;} html[data-look="performance"] .pf-lv-card .go{min-height:52px;} html[data-look="performance"] .pf-lv-card .alt, html[data-look="performance"] .pf-lv-card .line{min-height:44px;} html[data-look="performance"] .pf-lv .un{min-height:44px;} html[data-look="performance"] .pf-lv-main{padding-bottom:6px;}
+  }
+  @media (max-height:620px){
+    html[data-look="performance"] .pf-lv .tx{-webkit-line-clamp:1; min-height:20px;} html[data-look="performance"] .pf-lv-card{padding-top:0;} html[data-look="performance"] .pf-lv-tabs{margin-bottom:4px;} html[data-look="performance"] .pf-lv .call{min-height:50px; margin:2px 0;} html[data-look="performance"] .pf-lv-sets{margin:3px 0 5px;} html[data-look="performance"] .pf-lv-sets > *{min-height:44px; padding:2px 0;} html[data-look="performance"] .pf-lv-step{height:46px;} html[data-look="performance"] .pf-lv .two{margin-bottom:2px;}
+  }
+  @media (max-width:380px){ html[data-look="performance"] .pf-lv-tabs button{padding-left:0; padding-right:0;} html[data-look="performance"] .pf-lv-tabs b{font-size:12px;} }
+  @media (max-width:350px){
+    html[data-look="performance"] .pf-lv-h .d b{font-size:16px;} html[data-look="performance"] .pf-lv-h .ck{font-size:15px;} html[data-look="performance"] .pf-lv-main{padding-left:10px; padding-right:10px;}
+    html[data-look="performance"] .pf-lv-card{padding:4px 10px 10px;} html[data-look="performance"] .pf-lv-card .nm{font-size:25px;} html[data-look="performance"] .pf-lv .call .big{font-size:60px;} html[data-look="performance"] .pf-lv .call .big i{margin-left:5px; font-size:32px;} html[data-look="performance"] .pf-lv-rs{gap:0 10px;} html[data-look="performance"] .pf-lv-rs .t{font-size:48px;}
+    html[data-look="performance"] .pf-lv-card .go{padding:4px 10px; font-size:19px !important;} html[data-look="performance"] .pf-lv .line{font-size:15px !important;} html[data-look="performance"] .pf-lv-step{grid-template-columns:44px minmax(0,1fr) 44px;} html[data-look="performance"] .pf-lv-step input{font-size:26px;}
+    html[data-look="performance"] .pf-lv-qk button{font-size:var(--pf-t-note);} html[data-look="performance"] .pf-lv .fx{gap:4px; padding:0 2px; font-size:12px;} html[data-look="performance"] .pf-lv-main h1, html[data-look="performance"] .summary h1{font-size:34px;}
+    html[data-look="performance"] .summary .pf-stats b{font-size:26px;} html[data-look="performance"] .summary .pf-stats > div{padding-left:9px;}
+  }
+  @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .pf-lv .go:active, html[data-look="performance"] .pf-lv .alt:active, html[data-look="performance"] .pf-lv .line:active{transform:none;} }
   /* PERF-CSS-END */
 </style>
 
@@ -6208,6 +6390,8 @@ function prefersReducedMotion(){
 }
 function smoothScroll(el, block){
   if(!el || !el.scrollIntoView) return;
+  // The Performance look keeps the lift card in one place, so there is nothing to scroll to. The 1RM test is a long list, and does.
+  if(pfOn() && /^liveex-/.test(el.id) && !(live && live.exercises[liveActiveIdx] && live.exercises[liveActiveIdx]._1rm)) return;
   el.scrollIntoView({behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: block || 'center'});
 }
 function weekStartKey(){
@@ -15603,7 +15787,7 @@ function liveStep(id, dir, i){
   const el = document.getElementById(id), ex = live && live.exercises[i];
   if(!el || !ex) return;
   const cur = parseFloat(el.value);
-  if(id === 'dockR'){
+  if(id === 'dockR' || id === 'esR'){
     el.value = String(Math.max(1, (isFinite(cur) ? Math.round(cur) : (+ex.advLo || 1)) + dir));
   } else {
     const base = isFinite(cur) ? cur : (+ex.advW || 0);
@@ -15626,6 +15810,7 @@ function plateSVG(list){
     }).join('')+'</svg>';
 }
 function livePlatesHTML(nm, w){
+  const pf = pfOn();
   const x = +w, bar = gearBar(nm);
   if(bar === null || !(x > 0)) return '';
   if(!gearLoadable(nm, x)){
@@ -15634,6 +15819,7 @@ function livePlatesHTML(nm, w){
   }
   const pc = plateCalc(x, bar);
   if(!pc || pc.plates.length > PLATE_DRAW_MAX) return '';
+  if(pf) return plateSVG(pc.plates)+'<p>'+esc(gearLine(nm, x))+'</p>';
   return plateSVG(pc.plates)+'<p><b>'+x+' lb</b>'+(pc.plates.length ? 'one side shown' : bar ? 'the empty bar' : 'no plates')+'</p>';
 }
 function livePlatesTick(){
@@ -15647,11 +15833,12 @@ function livePlatesTick(){
    cannot replay it. Nothing here under reduced motion: the row and its tick already say it. */
 function liveSetPop(i){
   if(prefersReducedMotion()) return;
-  const r = document.querySelectorAll('#liveex-'+i+' .lset.logged'), el = r[r.length - 1];
+  const r = document.querySelectorAll(pfOn() ? '#liveex-'+i+' .pf-lv-sets .logged' : '#liveex-'+i+' .lset.logged'), el = r[r.length - 1];
   if(el) el.classList.add('just');
 }
 function liveLogText(w, r){ return (+w > 0 && +r > 0) ? 'Log '+(+w)+' × '+(+r) : 'Log set'; }
 function liveLogLabel(){
+  if(pfOn()) return pfLvLabel();
   const b = document.getElementById('liveLogBtn'); if(!b) return;
   const w = document.getElementById('dockW'), r = document.getElementById('dockR');
   b.textContent = liveLogText(w ? parseFloat(w.value) : NaN, r ? parseInt(r.value, 10) : NaN);
@@ -15810,6 +15997,7 @@ function setEffLever(v, dragging){
   renderLive();
 }
 function effLeverPatch(){
+  if(pfOn()) return pfLvEffSay(liveDockLever, liveDockLever === null ? liveDockEff : '');
   const val = document.querySelector('#liveBody .efflv-val');
   if(!val) return false;
   const r = effLeverReadout();
@@ -15867,6 +16055,7 @@ function liveRestoreInputs(kept){
 function renderLive(){
   try{ invUpdateBadge(); }catch(e){}
   const body = document.getElementById('liveBody');
+  if(pfOn()) return pfRenderLive(body);   // V7 stage 5D: LIVE as he locked it, drawn on its own
   if(!live){
     let bp = '';
     try{ bp = bpCardHTML('live'); }catch(e){ console.warn('bench practice card failed', e); }
@@ -15934,19 +16123,8 @@ function renderLive(){
    check-in); the key lifts with the weight LIVE will prescribe; PR watch on the first of them; and the
    minutes only when his own timed sessions give them. Nothing on a rest day or once today is logged.
    It reads only: todayKeyLifts() builds through buildOneLiveExercise(), never buildLiveExercises(). */
-function liveBriefHTML(){
-  const dk = currentDayKey();
-  if(!dk || dk === 'REST' || live) return '';
-  try{ if((S.logs || []).some(function(l){ return l.date === todayKey(); })) return ''; }catch(e){}
-  let dc = null;
-  try{ if(!deloadActive()) dc = dayCall(todayKey(), dk); }catch(e){ dc = null; }
-  const call = (dc && dc.conf !== 'none') ? dc.call : undefined;
-  let lifts = [], shape = {lifts:0, sets:0, mins:null}, pw = null;
-  try{ lifts = todayKeyLifts(dk, call, 3); }catch(e){ lifts = []; }
-  try{ shape = todayPlanShape(dk); }catch(e){}
-  try{ if(lifts[0] && lifts[0].w){ const ex0 = buildOneLiveExercise(lifts[0].name, null, {call:call}); pw = livePrWatch(ex0, {w:lifts[0].w}); } }catch(e){ pw = null; }
-  if(!lifts.length && !call) return '';
-  // Today's WHOOP strain so far, how old the reading is, and a way to ask for a fresh one (pre-workout strain).
+/* Today's WHOOP strain so far, how old the reading is, and a way to ask for a fresh one (pre-workout strain). */
+function liveStrainHTML(dc){
   let strainLine = '';
   try{
     const sn = whoopStrainNow();
@@ -15959,6 +16137,21 @@ function liveBriefHTML(){
       (syncReady() ? ' <button class="btn ghost sm" onclick="strainRefresh()">Refresh</button>' : '')+
       ' <span id="strainRefreshMsg" class="dim"></span></p>';
   }catch(e){ strainLine = ''; }
+  return strainLine;
+}
+function liveBriefHTML(){
+  const dk = currentDayKey();
+  if(!dk || dk === 'REST' || live) return '';
+  try{ if((S.logs || []).some(function(l){ return l.date === todayKey(); })) return ''; }catch(e){}
+  let dc = null;
+  try{ if(!deloadActive()) dc = dayCall(todayKey(), dk); }catch(e){ dc = null; }
+  const call = (dc && dc.conf !== 'none') ? dc.call : undefined;
+  let lifts = [], shape = {lifts:0, sets:0, mins:null}, pw = null;
+  try{ lifts = todayKeyLifts(dk, call, 3); }catch(e){ lifts = []; }
+  try{ shape = todayPlanShape(dk); }catch(e){}
+  try{ if(lifts[0] && lifts[0].w){ const ex0 = buildOneLiveExercise(lifts[0].name, null, {call:call}); pw = livePrWatch(ex0, {w:lifts[0].w}); } }catch(e){ pw = null; }
+  if(!lifts.length && !call) return '';
+  const strainLine = liveStrainHTML(dc);
   return '<div class="card lv-brief"><div class="k">Before you start · '+esc(dk)+'</div>'+
     (call ? '<p class="small lv-brief-call"><b>'+esc(DC_LABEL[call])+'</b>'+(dc.why && dc.why.length ? ' · '+esc(dc.why.join(' · ')) : '')+'</p>' : '')+
     strainLine+
@@ -16942,6 +17135,10 @@ function saveLiveSetEdit(i,j){
 }
 function deleteLiveSet(i,j){
   if(!confirm('Delete this set?')) return;
+  liveDropSet(i, j);
+}
+/* The one way a logged set leaves a session: Delete, and the Performance look's Undo (V7 stage 5D). */
+function liveDropSet(i,j){
   live.exercises[i].sets.splice(j,1);
   liveEditSet = null; saveLiveDraft(); renderLive();
 }
@@ -16998,7 +17195,7 @@ function updateSessionBar(){
   const prog = document.getElementById('sbProg');
   if(prog){ const done=live.exercises.filter(e=>e.done).length; prog.textContent=done+' / '+live.exercises.length+' done'; }
   const fin = document.getElementById('sbFin');
-  if(fin) fin.textContent = (_liveFinishSecs > 0) ? 'finish about '+homeClock(new Date(Date.now() + _liveFinishSecs * 1000).toISOString()) : '';
+  if(fin) fin.textContent = (_liveFinishSecs > 0) ? (pfOn() ? 'Out by about ' : 'finish about ')+homeClock(new Date(Date.now() + _liveFinishSecs * 1000).toISOString()) : '';
   const stg = document.getElementById('lvStage');
   if(stg){ const s = liveStage(); stg.textContent = s; stg.setAttribute('data-stage', s.toLowerCase().replace(/[^a-z]+/g, '-')); }
 }
@@ -17274,12 +17471,16 @@ function summaryFeelNote(txt){
    plan behind it (a free session, or one from before plans were recorded) shows the sets alone. */
 const SUM_TROPHY = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" '+
   'stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10v4a5 5 0 0 1-10 0zM12 13.5v3M8.5 20h7l-1-3.5h-5z"/></svg>';
-function summaryHeroHTML(d){
+function summaryNums(d){
   const sm = d.sum || {}, l = d.logId ? (S.logs || []).find(function(x){ return x.id === d.logId; }) : null;
   const ts = [];
   ((l && l.entries) || []).forEach(function(e){ (e.sets || []).forEach(function(s){ if(+s.ts > 0) ts.push(+s.ts); }); });
   const mins = ts.length >= 2 ? Math.round((Math.max.apply(null, ts) - Math.min.apply(null, ts)) / 60000) : 0;
   const done = sm.planned ? Math.max(0, sm.planned - (sm.skipped || 0)) : (+d.sets || 0);
+  return {l:l, mins:mins, done:done, planned:+sm.planned || 0};
+}
+function summaryHeroHTML(d){
+  const sm = d.sum || {}, n = summaryNums(d), l = n.l, mins = n.mins, done = n.done;
   const lab = (sm.planned ? 'of '+sm.planned+' planned sets' : 'sets')+(mins > 0 ? ' · '+mins+' min' : '');
   return '<span class="s-eye">Saved'+(l && l.day ? ' · '+esc(l.day) : '')+'</span>'+
     '<div class="s-big">'+done+(sm.planned ? '<span>/'+sm.planned+'</span>' : '')+'</div>'+
@@ -17292,14 +17493,14 @@ function showSummary(d){
   if(sm && sm.warmup){ const wl = warmLineHTML(sm.warmup); if(wl) facts.push(wl); }
   if(sm && sm.felt) facts.push('Effort <b>RPE '+sm.felt.rpe+'</b> \u00b7 target '+sm.felt.lo+'\u2013'+sm.felt.hi);
   // Sets against the plan are the big number now (summaryHeroHTML), so they are not repeated here.
-  const he = document.getElementById('sumHero'); if(he) he.innerHTML = summaryHeroHTML(d);
+  const he = document.getElementById('sumHero'); if(he) he.innerHTML = pfOn() ? pfSumHero(d) : summaryHeroHTML(d);
   document.getElementById('sumFacts').innerHTML = facts.map(function(x){ return '<span class="s-fact">'+x+'</span>'; }).join('');
   document.getElementById('sumFlag').textContent = (sm && sm.flag) ? sm.flag.text : '';
   const fe = document.getElementById('sumFeel'); if(fe) fe.innerHTML = _sumLogId ? summaryFeelHTML(_sumLogId) : '';
   const xe = document.getElementById('sumExp'); if(xe) xe.innerHTML = (_sumLogId && typeof expSummaryHTML === 'function') ? expSummaryHTML(_sumLogId) : '';
   const de = document.getElementById('sumDrops'); if(de){ try{ de.innerHTML = _sumLogId ? summaryDropsHTML(_sumLogId) : ''; }catch(e){ de.innerHTML = ''; } }
   try{ lfbSummaryApply(_sumLogId); }catch(e){}   // LIVE feedback: the score and the plan, nothing with both off
-  document.getElementById('sumGrid').innerHTML =
+  document.getElementById('sumGrid').innerHTML = pfOn() ? pfSumGrid(d) :
     '<div class="s-cell"><div class="n">'+d.exercises+'</div><div class="l">Exercises</div></div>'+
     '<div class="s-cell"><div class="n">'+d.sets+'</div><div class="l">Sets</div></div>'+
     '<div class="s-cell"><div class="n">'+d.vol.toLocaleString()+'</div><div class="l">Lb volume</div></div>';
@@ -17349,6 +17550,7 @@ document.addEventListener('visibilitychange', function(){ if(!document.hidden &&
 function mountRestTimer(){
   const slot = document.getElementById('restSlot');
   if(!slot){ return; }
+  if(pfOn()){ slot.innerHTML = pfLvRestHTML(); paintRest(); return; }
   slot.innerHTML =
     '<div class="resttimer"><div class="rt-arcwrap"><svg width="158" height="158" viewBox="0 0 158 158">'+
     '<circle class="rt-bg" cx="79" cy="79" r="70"></circle>'+
@@ -17387,9 +17589,11 @@ function paintRest(){
   const secs = restSecsRemaining();
   const frac = rest.total>0 ? Math.max(0,secs/rest.total) : 0;
   arc.style.strokeDashoffset = (RT_C*(1-frac)).toFixed(1);
+  if(pfOn()) arc.style.width = (frac * 100).toFixed(1)+'%';
   t.textContent = Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   if(secs<=0){ arc.style.stroke='var(--cyan)'; t.style.color='var(--cyan)'; if(l) l.textContent='Ready — go'; }
   else { arc.style.stroke='var(--amber)'; t.style.color='var(--text)'; if(l) l.textContent='Rest'; }
+  if(l && pfOn()){ const nx = document.getElementById('rtNext'), has = nx && nx.textContent; l.textContent = secs <= 0 ? (has ? 'Ready: ' : 'Ready') : (has ? 'Rest, then ' : 'Rest'); }
   const o = document.getElementById('rtOver');
   if(o){
     const on = restOver();
@@ -39367,6 +39571,396 @@ function pfSetDataHTML(){
     pfRow('Reset everything', {val:'Asks twice', tap:'resetAll()'}))+'<p class="pf-dimp pf-libn">Version '+esc(appBuild())+'. The same settings as the other looks, in five groups.</p>';
 }
 
+/* ---------- 5D: LIVE (the pick is the mix in prototypes/live-mix.html). It draws; every tap is the app's own function, or one of
+   the few below that only open, close or put a number back in a box. No prescription, set count or call is worked out here.
+   - renderLive() hands over at its top (pfRenderLive()), so the older layout under it is untouched.
+   - A SHEET is open because of a flag. The pain form, DELTA and "how long do you have" keep the flags they always had
+     (painOpenFor, liveDeltaOpen, _liveFitOpen), so the functions that open and close them work as they are; the rest is pfLvSheet.
+   - The frame (header, lift tabs, card, tools) takes the place of the top bar and the bottom bar while a session runs, on
+     <html data-pf-live> (pfLiveTick()). Leaving is the arrow: the session keeps running, as it does on any other screen. */
+let pfLvSheet = '';      // more, gear, facts, ramp, muscles, call
+let pfLvEf = null;       // the effort he is putting on a set he is fixing: {k:'lift|set', v}. Written only by Save.
+let pfLvStash = null;    // weight and reps typed for the next set, while the set editor stands where their boxes were
+let pfLvAt = '';         // the lift drawn last, so opening another one starts at its top
+let pfLvBack = null;     // what opened a sheet, so closing it gives the focus back
+const PF_EFF = {fail:'Failure', grind:'Grind', solid:'Solid', easy:'Easy'};
+const PF_LV_IC = {left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', swap:'M4 8h14l-4-4M20 16H6l4 4', info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.5v.2', more:'M5 12h.01M12 12h.01M19 12h.01', flag:'M6 21V4h11l-2.5 4L17 12H6', undo:'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3', x:'M6 6l12 12M18 6L6 18'};
+function pfLvIc(k, z){ return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="'+(k === 'more' ? 3.4 : 2)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+PF_LV_IC[k]+'"/></svg>'; }
+function pfLiveOn(){ return pfOn() && MODE === 'live' && !!live; }
+function pfLiveTick(){
+  const de = document.documentElement;
+  if(pfLiveOn()) de.setAttribute('data-pf-live', ''); else de.removeAttribute('data-pf-live');
+}
+/* A lift's name in one or two words, for a tab. The whole name is always on the card and in the tab's label. */
+function pfLiftShort(nm){
+  let w = String(nm || '').replace(/\([^)]*\)/g, ' ').split(/\s+/).filter(function(x){ return x && !/^(barbell|bb|dumbbell|db|machine|cable|smith|seated|standing|supported|assisted|ez|bar|plate|loaded)$/i.test(x); });
+  if(!w.length) return String(nm || '');
+  if(w.length > 2) w = /^pec$/i.test(w[0]) ? w.slice(0, 2) : w.slice(-2);
+  const s = w.join(' ');
+  if(s.length <= 3 && String(nm).length <= 11) return String(nm);   // "Cable Fly", not "Fly"
+  if(s.length <= 11 || w.length < 2) return s;
+  if(/^(triceps?|biceps?|lat|leg|back|chest|shoulder)$/i.test(w[0]) && !/^(press|raise|fly|curl|row)$/i.test(w[1])) return w[1];
+  return /^(leg|calf|calve|chest)$/i.test(w[0]) ? s : w[0];
+}
+function pfLvNext(i){ const a = live.exercises, n = a.findIndex(function(e, k){ return k > i && !e.done; }); return n >= 0 ? n : a.findIndex(function(e, k){ return k !== i && !e.done; }); }
+function pfLvLoad(w, r){ return +w > 1 ? (+w)+' × '+r : r+' reps'; }   // a placeholder load is reps only
+function pfLvLast(nm){ const l = lastSessionFor(nm, true); return l && l.sets && l.sets.length ? 'Last time '+pfSetsTxt(l.sets) : 'No history yet'; }
+function pfEffTxt(v, b){ const k = b || (v === null ? '' : effBucketFromLever(v)); return k ? PF_EFF[k]+(v === null ? '' : ', '+v) : 'Not set'; }
+/* The whole number is picked when he taps into a box, so typing replaces it. A second tap in the same box places the caret. */
+let _pfRestoring = false;
+function pfSel(el, first){
+  if(_pfRestoring) return;
+  if(first){ el._pf = 1; try{ el.select(); }catch(e){} return; }
+  if(el._pf){ el._pf = 0; try{ el.setSelectionRange(0, el.value.length); }catch(e){} }   // iOS drops a selection made on focus
+}
+
+function pfRenderLive(body){
+  pfLiveTick();
+  if(!live){
+    pfLvSheet = ''; pfLvStash = null; pfLvEf = null; pfLvAt = '';
+    body.innerHTML = '<div class="pf-lv idle">'+pfLvIdle()+'</div>';
+    try{ initBodyMap('live'); }catch(e){}
+    liveWakeApply();
+    return;
+  }
+  const kept = liveKeepInputs(), f = pfFocusRead(body), tabs = body.querySelector('.pf-lv-tabs'), tx = tabs ? tabs.scrollLeft : 0, sb = body.querySelector('.pf-lv-sheet .sh-b'), sy = sb ? sb.scrollTop : 0;
+  if(liveEditSet){ if(kept.dockW || kept.dockR) pfLvStash = {dockW:kept.dockW, dockR:kept.dockR}; }
+  else { if(pfLvStash){ ['dockW', 'dockR'].forEach(function(k){ if(!kept[k] && pfLvStash[k]) kept[k] = pfLvStash[k]; }); pfLvStash = null; } }
+  liveKeptNow = kept;
+  try{ const fe = liveFinishEstimate(); _liveFinishSecs = fe ? fe.secs : null; }catch(e){ _liveFinishSecs = null; }
+  const warm = warmOpen(), i = liveActiveIdx, ex = live.exercises[i];
+  if(warm){ pfLvSheet = ''; }
+  const which = warm ? '' : pfLvWhich();
+  let h = pfLvHead(warm);
+  if(warm) h += '<div class="pf-lv-main warm">'+pfLvWarm()+'</div>';
+  else {
+    h += pfLvTabs();
+    let c = '';
+    if(!ex || ex.done) c = pfLvDone();
+    else if(ex._1rm) c = '<div class="pf-lv-1rm">'+liveExHTML_1rm(ex, i, true)+'</div>';
+    else c = pfLvCard(ex, i);
+    h += '<div class="pf-lv-main">'+c+'</div>'+pfLvTools(ex, i);
+  }
+  const s = which ? pfLvSheetHTML(which, ex, i) : '', at = warm ? 'warm' : i+'|'+(ex ? ex.name : ''), had = !!sb;
+  body.innerHTML = '<div class="pf-lv" data-sheet="'+which+'"><div class="pf-lv-in"'+(s ? ' inert' : '')+'>'+h+'</div>'+s+'</div>';
+  liveRestoreInputs(kept);
+  pfLvLabel();   // after the restore: a typed value is what the button must say
+  updateSessionBar();
+  liveWakeApply();
+  if(rest.running && !warm) mountRestTimer();
+  const nt = body.querySelector('.pf-lv-tabs'), cur = nt && nt.querySelector('[aria-current]');
+  if(nt){ nt.scrollLeft = tx; if(cur && (cur.offsetLeft < nt.scrollLeft || cur.offsetLeft + cur.offsetWidth > nt.scrollLeft + nt.clientWidth)) nt.scrollLeft = cur.offsetLeft - 40; }
+  const ns = body.querySelector('.pf-lv-sheet .sh-b'); if(ns && had) ns.scrollTop = sy;
+  const dbox = document.getElementById('liveDeltaBox'); if(dbox) dbox.scrollTop = dbox.scrollHeight;
+  if(s && !had){ pfLvBack = f; const t = document.getElementById('pfLvSheetT'); if(t) try{ t.focus({preventScroll:true}); }catch(e){} }
+  else if(!s && had){ pfFocusBack(body, pfLvBack); pfLvBack = null; }
+  else pfFocusBack(body, f);
+  if(at !== pfLvAt){ pfLvAt = at; try{ window.scrollTo({top:0, behavior:'instant'}); }catch(e){} }
+}
+/* A repaint replaces every node, so what held the focus is found again: by id, or by what it does. */
+function pfFocusRead(body){
+  const a = document.activeElement; if(!a || a === body || !body.contains(a)) return null;
+  const o = {id:a.id, tap:a.getAttribute('onclick') || '', s:null};
+  if(/^(INPUT|TEXTAREA)$/.test(a.tagName)){ try{ o.s = [a.selectionStart, a.selectionEnd]; }catch(e){} o.typed = !/^(range)$/.test(a.type); }
+  if(o.tap) o.n = [].slice.call(body.querySelectorAll('[onclick]')).filter(function(b){ return b.getAttribute('onclick') === o.tap; }).indexOf(a);
+  return o;
+}
+function pfFocusBack(body, f){
+  if(!f) return;
+  let el = f.id ? document.getElementById(f.id) : null;
+  if(!el && f.tap) el = [].slice.call(body.querySelectorAll('[onclick]')).filter(function(b){ return b.getAttribute('onclick') === f.tap; })[Math.max(0, f.n)] || null;
+  if(!el){ if(f.typed) return; el = document.getElementById('liveLogBtn'); }
+  if(!el) return;
+  _pfRestoring = true;
+  try{ el.focus({preventScroll:true}); if(f.s && f.s[0] !== null && el.setSelectionRange) el.setSelectionRange(f.s[0], f.s[1]); }catch(e){}
+  _pfRestoring = false;
+}
+
+function pfLvHead(warm){
+  const c = liveEffectiveCall(), day = [live.day, dayName(live.day) && dayName(live.day) !== live.day ? dayName(live.day) : ''].filter(Boolean).join(' · ');
+  return '<div class="pf-lv-h"><button type="button" class="ib" onclick="pfLvLeave()" aria-label="Leave LIVE. The session keeps running.">'+pfLvIc('left', 24)+'</button>'+
+    '<div class="d"><b class="sb-day">'+esc(warm ? 'Warm-up' : day)+'</b><small>'+(warm ? '<span>'+esc(day)+'</span>' : '<span class="sb-fin" id="sbFin"></span>')+(c && c !== 'normal' ? '<span class="cl">'+esc(DC_LABEL[c] || c)+'</span>' : '')+'</small></div>'+
+    (warm ? '' : '<span class="ck sb-clock" id="sbClock" aria-label="Session time">00:00</span>')+
+    '<button type="button" class="ib end" onclick="endLiveSessionConfirm()">'+(warm ? 'Cancel' : 'End')+'</button></div>';
+}
+function pfLvLeave(){ pfLvShut(); setMode('review'); }
+function pfLvTabs(){
+  const a = live.exercises, sh = a.map(function(x){ return pfLiftShort(x.name); });
+  return '<div class="pf-lv-tabs'+(a.length > 5 ? ' many' : '')+'" role="group" aria-label="Lifts today">'+a.map(function(x, k){
+    const n = x.sets.length, p = Math.max(x._1rm ? (x._1rmRamp || []).length : x.planned || 3, n), nm = sh.indexOf(sh[k]) !== sh.lastIndexOf(sh[k]) ? x.name : sh[k];
+    let d = ''; for(let j = 0; j < p; j++) d += '<i'+(j < n ? ' class="y"' : '')+'></i>';
+    return '<button type="button" onclick="focusLiveEx('+k+')"'+(k === liveActiveIdx && !x.done ? ' aria-current="true"' : '')+' aria-label="'+esc(x.name)+', '+n+' of '+p+' sets'+(x.done ? ', done' : '')+'"><b>'+esc(nm)+'</b><span aria-hidden="true">'+d+'</span></button>';
+  }).join('')+'</div>';
+}
+function pfLvTools(ex, i){
+  const on = ex && !ex.done, w = on && !ex._1rm && +ex.advW > 1 ? ' '+(+ex.advW) : '', left = on && pfLvNext(i) >= 0 && (ex._1rm || ex.sets.length < (ex.planned || 3));
+  const b = function(tap, ic, t, off){ return '<button type="button" onclick="'+tap+'"'+(off ? ' disabled' : '')+'>'+ic+'<span>'+t+'</span></button>'; };
+  return '<div class="pf-lv-tl" role="group" aria-label="Tools">'+b('openLiveExEdit('+i+')', pfLvIc('swap', 21), 'Swap', !on)+b('whyOpenLive('+i+')', pfLvIc('info', 21), 'Why'+w, !on)+
+    b('liveDeltaToggle()', pfBadge('delta', 22), 'DELTA')+b('pfLvOpen(\'more\')', pfLvIc('more', 21), 'More')+
+    (left ? b('finishExercise('+i+')', pfLvIc('right', 21), 'Next lift') : b('endLiveSessionConfirm()', pfLvIc('flag', 21), 'End'))+'</div>';
+}
+
+/* The lift he is on. intraAdvice() is the app's call for this set, and what it says is put on the lift exactly as the older card does:
+   logLiveSet() reads it from there. */
+function pfLvCard(ex, i){
+  const adv = intraAdvice(ex);
+  ex.advW = adv.w; ex.advLo = adv.lo; ex.advHi = adv.hi; ex.advTag = adv.tag; ex.advCls = adv.cls; ex.advMsg = adv.msg;
+  const plan = ex.planned || 3, n = ex.sets.length, ed = liveEditSet && liveEditSet.ex === i && ex.sets[liveEditSet.set] ? liveEditSet.set : -1, s = ed >= 0 ? ex.sets[ed] : null;
+  const fin = !s && n >= plan, nx = pfLvNext(i), reps = adv.lo+'–'+adv.hi, aim = bandEx(ex) ? reps : adv.aim, mode = ex.repMode === 'str' ? 'Strength' : !ex._deload && strAccOn() ? 'Accessory' : '', miss = s ? '' : strMissHint(ex);
+  const big = function(w, r){ return +w > 1 || !+w ? (+w ? +w : '—')+'<i>× '+r+'</i>' : r+'<i>reps</i>'; };
+  let h = '<div class="pf-lv-card liveex active" id="liveex-'+i+'"><div class="ct"><span>'+(s ? 'Fixing set '+(ed + 1) : fin ? (n > plan ? n+' sets done' : plan === 1 ? 'Its one set done' : 'All '+plan+' sets done') : 'Set '+(n + 1)+' of '+plan)+(s || fin ? '' : (mode ? ' · '+mode : '')+(ex.formFocus ? ' · Form focus' : ''))+'</span><span>'+esc(pfLvLast(ex.name))+'</span></div>'+
+    '<h2 class="nm"><button type="button" onclick="showExInfo(live.exercises['+i+'].name)" aria-label="'+esc(ex.name)+'. Form cues.">'+esc(ex.name)+pfLvIc('info', 17)+'</button></h2>';
+  if(s) h += '<div class="call"><div class="big">'+big(s.w, s.r)+'</div></div>';
+  else {
+    const pl = lfbOn('plates') && isPlateLift(ex.name) ? '<div class="pl" id="livePlates" data-w="'+(adv.w || '')+'">'+livePlatesHTML(ex.name, adv.w)+'</div>' : adv.w ? '<div class="pl">'+esc(gearLine(ex.name, +adv.w))+'</div>' : '';
+    // The rest takes the call's place while it runs and says the call itself. The call stays in the page, so Skip needs no repaint.
+    h += '<div id="restSlot"></div><div class="call"><div class="big">'+big(adv.w, aim)+'</div>'+pl+'</div>';
+    const say = [adv.tag ? '<b class="lv4-tag '+esc(adv.cls || '')+'">'+esc(adv.tag)+'</b>' : '', esc(adv.msg || '')].filter(Boolean).join(' · ')+'';
+    if(say && !fin) h += '<p class="tx">'+say+'</p>';
+    if(miss) h += '<p class="ms">'+pfStatus('warn', miss, 14)+'</p>';
+    if(!n) h += bandMarkHTML(ex)+warmLaterHTML(ex);
+  }
+  let t = '';
+  for(let k = 0; k < Math.max(plan, n + (fin || s ? 0 : 1)); k++){
+    const x = ex.sets[k], b = x ? effBucket(x) : '';
+    t += x ? '<button type="button" class="logged'+(ed === k ? ' now' : '')+'" onclick="pfLvTile('+i+','+k+')"'+(ed === k ? ' aria-pressed="true"' : '')+' aria-label="Set '+(k + 1)+', '+esc(pfLvLoad(x.w, x.r))+(b ? ', '+PF_EFF[b] : '')+'. Fix it."><small>'+pfShape('good', 12)+(b ? PF_EFF[b] : 'Set '+(k + 1))+'</small>'+(+x.w > 1 ? (+x.w)+' × '+x.r : x.r)+'</button>'
+           : '<span class="f'+(k === n && !s ? ' now' : '')+'"><small>Set '+(k + 1)+'</small>'+reps+'</span>';
+  }
+  h += '<div class="pf-lv-sets">'+t+'</div>';
+  const box = function(id, lab, v, mode2, a){
+    return '<div><label class="lb" for="'+id+'">'+lab+'</label><div class="pf-lv-step"><button type="button" aria-label="'+a[0]+'" onclick="liveStep(\''+id+'\',-1,'+i+')">−</button>'+
+      '<input id="'+id+'" inputmode="'+mode2+'" autocomplete="off" enterkeyhint="done" value="'+esc(v)+'" oninput="liveLogLabel()" onfocus="pfSel(this,1)" onclick="pfSel(this)" onkeydown="if(event.key===\'Enter\')this.blur()">'+
+      '<button type="button" aria-label="'+a[1]+'" onclick="liveStep(\''+id+'\',1,'+i+')">+</button></div></div>';
+  };
+  h += '<div class="two">'+box(s ? 'esW' : 'dockW', 'Weight, lb', s ? s.w : adv.w || '', 'decimal', ['Weight down', 'Weight up'])+box(s ? 'esR' : 'dockR', 'Reps, '+adv.lo+' to '+adv.hi, s ? s.r : adv.aim || '', 'numeric', ['One rep fewer', 'One rep more'])+'</div>';
+  // Effort is asked once, on the 0 to 100 slider. The four words are what the slider says back.
+  // A set logged with a word only shows the word, with the slider where that word sits: a number would be one he never gave.
+  const df = s && pfLvEf && pfLvEf.k === i+'|'+ed ? pfLvEf.v : null, lv = !s ? liveDockLever : df !== null ? df : effLever(s), own = !s || df !== null || (s.ef !== undefined && s.ef !== null), say2 = pfEffTxt(own ? lv : null, own ? (lv === null ? liveDockEff : '') : effBucket(s));
+  h += '<div class="ef" id="dockEff"><div class="t"><span>'+(s ? 'How did set '+(ed + 1)+' feel?' : 'How did that set feel?')+'</span><b class="efflv-val">'+say2+'</b></div>'+
+    '<input type="range" id="dockLev" min="0" max="100" step="5" value="'+(lv === null ? 50 : lv)+'"'+(lv === null ? ' class="un"' : '')+' aria-label="Effort: 0 is failure, 100 is easy" aria-valuetext="'+say2+'" oninput="pfLvLev(this)" onpointerup="pfLvLev(this)" onclick="pfLvLev(this)">'+
+    '<div class="e" aria-hidden="true"><span>Failure</span><span>Easy</span></div></div>';
+  const undo = function(cls){ return '<button type="button" class="'+cls+'" onclick="liveUndoSet('+i+')" aria-label="Undo set '+n+', '+esc(n ? pfLvLoad(ex.sets[n - 1].w, ex.sets[n - 1].r) : '')+'">'+pfLvIc('undo', 18)+'Undo</button>'; };
+  if(s) h += '<div class="lg"><button type="button" class="go" id="liveSaveBtn" data-n="'+(ed + 1)+'" onclick="pfLvSave('+i+','+ed+')">Save set '+(ed + 1)+'</button><button type="button" class="alt" onclick="deleteLiveSet('+i+','+ed+')">Delete</button></div><button type="button" class="quiet" onclick="cancelLiveSetEdit()">Leave it as it was</button>';
+  else if(fin) h += '<div class="lg"><button type="button" class="go wide" onclick="'+(nx < 0 ? 'endLiveSessionConfirm()' : 'finishExercise('+i+')')+'">'+(nx < 0 ? 'Finish session' : 'Next: '+esc(live.exercises[nx].name))+'</button><button type="button" class="line" id="liveLogBtn" data-more onclick="logLiveSet('+i+')">One more set</button>'+undo('alt')+'</div>';
+  else h += '<div class="lg one"><button type="button" class="go" id="liveLogBtn" onclick="logLiveSet('+i+')">Log set</button></div>'+(n ? '<div class="un"><span>Set '+n+': '+esc(pfLvLoad(ex.sets[n - 1].w, ex.sets[n - 1].r))+'</span>'+undo('alt sm')+'</div>' : '');
+  return h+'</div>'+(s ? '' : '<div class="pf-lv-fxs">'+pfLvFacts(ex, i, +adv.w || 0)+'</div>')+pfLvChips(ex, i)+pfLvNotes(ex, i);
+}
+/* Three small readouts under the card, each the app's own read (lfbChip(), livePrWatch(), lfbGhost()) and each off with its switch
+   in Settings. A tap opens the whole of them. The pace is never "behind". */
+function pfLvFacts(ex, i, w){
+  const n = ex.sets.length, out = [], sg = function(x){ return (x > 0 ? '+' : '−')+Math.abs(Math.round(x * 10) / 10); };
+  let c = null, pw = null, g = null;
+  try{ c = lfbChip(i); }catch(e){} try{ pw = livePrWatch(ex, {w:w}); }catch(e){} try{ g = lfbOn('ghost') ? lfbGhost() : null; }catch(e){}
+  if(c && c.nb) out.push('<span class="up">'+pfShape('good', 13)+'New best, '+(c.bw ? c.cur+' reps' : 'max '+Math.round(c.cur))+'</span>');
+  else if(pw) out.push('<span>PR at <b>'+pw.w+' × '+pw.r+'</b></span>');
+  else if(c) out.push(c.bw ? '<span>This set <b>'+c.cur+' reps</b></span>' : '<span>Max <b>'+Math.round(c.cur)+'</b></span>');
+  if(lfbOn('ghost')){
+    const s = g && g.set && g.set.name === ex.name && n ? g.set : null, l = n ? null : lastSessionFor(ex.name, true);
+    if(s && s.last){
+      const dw = s.today.w - s.last.w, dr = s.today.r - s.last.r, t = !s.bw && Math.abs(dw) > .01 ? sg(dw)+' lb' : dr ? sg(dr)+(Math.abs(dr) === 1 ? ' rep' : ' reps') : 'same';
+      out.push('<span>Set '+s.n+': <b'+(dw > .01 || (Math.abs(dw) <= .01 && dr > 0) ? ' class="up"' : '')+'>'+t+'</b></span>');
+    } else if(s) out.push('<span>Set '+s.n+': <b>an extra one</b></span>');
+    else if(l && w > 1){ const top = Math.max.apply(null, l.sets.map(function(x){ return +x.w || 0; })), d = w - top; out.push(Math.abs(d) < .01 ? '<span>Same as last time</span>' : '<span><b>'+sg(d)+' lb</b> on last time</span>'); }
+    if(g && g.pace){ const a = g.pace.ahead; out.push('<span>'+(Math.abs(a) < LFB_PACE_EVEN_MIN ? 'On pace' : '<b>'+Math.abs(a)+' min</b> '+(a > 0 ? 'ahead' : 'longer'))+'</span>'); }
+  }
+  return out.length ? '<button type="button" class="fx" onclick="pfLvOpen(\'facts\')">'+out.join('')+'</button>' : '';
+}
+function pfLvChips(ex, i){
+  const short = liveQuickOn('short'), chip = function(tap, t, on, d){ return '<button type="button" onclick="'+tap+'"'+(on === null ? '' : ' aria-pressed="'+!!on+'"')+(d || '')+'>'+(on ? pfShape('good', 13) : '')+'<span>'+esc(t)+'</span></button>'; };
+  let g = '';
+  if(warmStepOn()){
+    const on = gearSessionIds(ex), def = liftGear(ex.name), show = gearItems().filter(function(x){ return def.indexOf(x[0]) >= 0 || on.indexOf(x[0]) >= 0; });
+    g = show.map(function(x){ const y = on.indexOf(x[0]) >= 0; return chip('liveGearTap('+i+',this)', x[1], y, ' data-gear="'+esc(x[0])+'"'); }).join('') || chip('pfLvOpen(\'gear\')', 'Add gear', null);
+  }
+  const s = short ? chip('liveShortOnTime()', 'Undo the trim', true) : chip('pfLvOpen(\'fit\')', 'Short on time', null), o = chip('liveFeelsOff('+i+')', 'Feels off', null), two = (g.match(/<button/g) || []).length > 1;
+  return '<div class="pf-lv-qk'+(two ? ' two2' : '')+'" role="group" aria-label="Quick adjust">'+(two ? s+o+g : s+g+o)+'</div>';
+}
+/* What must be said and has no place on the card: a flag on this lift and the way to a recover day, what a trim did, and until the
+   first set is logged today's call and when he ate. */
+function pfLvNotes(ex, i){
+  const flagged = painFor(ex.name, 1).some(function(p){ return p.date === todayKey(); }), none = !live.exercises.some(function(e){ return e.sets.length; });
+  let h = '', b = ''; try{ b = invBannerHTML(); }catch(e){}   // a WARNING still follows him here: the bar it hangs under is not drawn
+  if(flagged) h += painHTML(ex, i); else h += liveRecoverOnHTML();
+  if(liveQuickOn('short')) h += liveFitHTML(true);
+  if(none){ h += liveCallHTML(); if(!live.ate) h += '<div class="pf-lv-ate"><span class="lb">Last ate</span>'+pfLvAte()+'</div>'; }
+  if(!warmStepOn()) h += warmupCardHTML(live.day);
+  return h || b ? '<div class="pf-lv-notes">'+b+h+'</div>' : '';
+}
+function pfLvAte(){
+  const a = live.ate && mtLabel(live.ate.b) ? live.ate.b : '';
+  return '<div class="ate" role="group" aria-label="When you last ate">'+MT_BUCKETS.map(function(m){ return '<button type="button" onclick="liveAteSet(\''+m.k+'\')" aria-pressed="'+(a === m.k)+'">'+m.label+'</button>'; }).join('')+'</div>';
+}
+/* No lift is open: each was finished or left. A tap opens one again, the same as its tab. */
+function pfLvDone(){
+  const a = live.exercises, left = a.filter(function(e){ return !e.done; }).length;
+  return '<div class="pf-lv-card"><h2 class="nm">'+(left ? 'Pick a lift' : 'Every lift done')+'</h2>'+a.map(function(x, k){
+      return '<button type="button" class="ln" onclick="focusLiveEx('+k+')"><span><b>'+esc(x.name)+'</b><small>'+(x.done ? 'Done. Tap to open it again' : 'Not finished')+'</small></span><span class="v">'+esc(x.sets.length ? pfSetsTxt(x.sets) : 'No sets')+'</span></button>';
+    }).join('')+'<div class="lg one"><button type="button" class="go" onclick="endLiveSessionConfirm()">Finish session</button></div></div>';
+}
+
+/* The slider: it never repaints LIVE. A tap on its exact middle changes no value and fires no input event, so the tap itself counts. */
+function pfLvLev(el){
+  const v = Math.max(0, Math.min(100, Math.round(+el.value / 5) * 5));
+  el.classList.remove('un');
+  if(liveEditSet){ pfLvEf = {k:liveEditSet.ex+'|'+liveEditSet.set, v:v}; pfLvEffSay(v, ''); }
+  else setEffLever(v, true);
+}
+function pfLvEffSay(v, b){
+  const t = document.querySelector('#liveBody .efflv-val'), l = document.getElementById('dockLev'); if(!t) return false;
+  t.textContent = pfEffTxt(v, b); if(l) l.setAttribute('aria-valuetext', t.textContent);
+  return true;
+}
+function pfLvTile(i, j){ if(liveEditSet && liveEditSet.ex === i && liveEditSet.set === j) return cancelLiveSetEdit(); pfLvEf = null; editLiveSet(i, j); }
+/* Save: the effort he moved goes on the set only when the weight and reps are ones saveLiveSetEdit() will take. */
+function pfLvSave(i, j){
+  const s = live && live.exercises[i] && live.exercises[i].sets[j], w = parseFloat((document.getElementById('esW') || {}).value), r = parseInt((document.getElementById('esR') || {}).value, 10);
+  if(!s) return;
+  if(w > 0 && r > 0 && pfLvEf && pfLvEf.k === i+'|'+j){ s.ef = pfLvEf.v; s.e = effBucketFromLever(pfLvEf.v) || undefined; }
+  saveLiveSetEdit(i, j);
+}
+/* One tap takes back the last set, and its numbers go back in the boxes: a slip is fixed by one step and Log. The rest it started stops. */
+function liveUndoSet(i){
+  const ex = live && live.exercises[i], n = ex ? ex.sets.length - 1 : -1;
+  if(n < 0 || ex._1rm) return;
+  const s = ex.sets[n];
+  if(rest.running && rest.exIdx === i) stopRest();
+  liveDockEff = effBucket(s) || ''; liveDockLever = s.ef === undefined || s.ef === null ? null : +s.ef;
+  liveDropSet(i, n);
+  const w = document.getElementById('dockW'), r = document.getElementById('dockR');
+  if(w && r){ w.value = String(s.w); r.value = String(s.r); liveLogLabel(); }
+}
+function pfLvLabel(){
+  const v = function(id){ const e = document.getElementById(id); return e ? parseFloat(e.value) : NaN; }, b = document.getElementById('liveLogBtn'), sv = document.getElementById('liveSaveBtn');
+  if(b){
+    const w = v('dockW'), r = Math.floor(v('dockR')), more = b.hasAttribute('data-more'), ok = w > 0 && r > 0;
+    b.textContent = (more ? 'One more set' : ok ? 'Log ' : 'Log set')+(ok ? (more ? ': ' : '')+pfLvLoad(w, r) : '');
+    const ex = live && live.exercises[liveActiveIdx], f = document.querySelector('#liveBody .pf-lv-fxs');
+    if(f && ex && !ex._1rm){ const h = pfLvFacts(ex, liveActiveIdx, w > 0 ? w : 0); if(f._pf !== h){ f.innerHTML = h; f._pf = h; } }
+  }
+  if(sv){ const w = v('esW'), r = Math.floor(v('esR')); sv.textContent = 'Save set '+sv.getAttribute('data-n')+(w > 0 && r > 0 ? ': '+pfLvLoad(w, r) : ''); }
+  livePlatesTick();
+}
+/* The rest, small: its time, what comes after it, three buttons and a bar. The ids are the timer's own, so paintRest() drives it. */
+function pfLvRestNext(){
+  const i = liveActiveIdx, ex = live && live.exercises[i]; if(!ex) return '';
+  if(!ex.done && !ex._1rm && ex.sets.length >= (ex.planned || 3)){
+    const k = pfLvNext(i); if(k < 0) return 'you are done';
+    return live.exercises[k].name+' · '+restPreviewText(k).replace(/^Then /, '');
+  }
+  return restPreviewText(i).replace(/^Then /, '');
+}
+function pfLvRestHTML(){
+  return '<div class="pf-lv-rs"><div class="t" id="rtTime" role="timer">0:00</div><div><div class="rl"><span id="rtLabel">Rest</span><span id="rtNext">'+esc(pfLvRestNext())+'</span></div>'+
+    '<div class="b"><button type="button" onclick="adjustRest(-15)" aria-label="15 seconds less">−15 s</button><button type="button" onclick="adjustRest(15)" aria-label="15 seconds more">+15 s</button><button type="button" onclick="skipRest()">Skip</button></div></div>'+
+    '<div class="bar"><i id="rtArc"></i></div>'+(restNudgeOn() ? '<div class="rt-over" id="rtOver" hidden></div>' : '')+'</div>';
+}
+
+function pfLvWhich(){
+  if(painOpenFor !== null && live.exercises[painOpenFor]) return 'pain';
+  return liveDeltaOpen ? 'delta' : _liveFitOpen && !liveQuickOn('short') ? 'fit' : pfLvSheet;
+}
+function pfLvShut(){ livePainClose(); liveDeltaOpen = false; _liveFitOpen = false; _liveFitMsg = ''; pfLvSheet = ''; }
+function pfLvOpen(k){ pfLvShut(); if(k === 'fit') _liveFitOpen = true; else pfLvSheet = k; renderLive(); }
+function pfLvClose(){ pfLvShut(); renderLive(); }
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape' || !document.querySelector('#liveBody .pf-lv-sheet') || document.querySelector('.overlay.show')) return;
+  pfLvClose();
+});
+function pfLvSheetHTML(k, ex, i){
+  let t = '', b = '';
+  if(k === 'pain'){ t = 'Something feels off'; b = '<p>'+esc(live.exercises[painOpenFor].name)+'</p>'+painHTML(live.exercises[painOpenFor], painOpenFor); }
+  else if(k === 'delta'){
+    t = 'DELTA'; const p = liveDeltaPanelHTML();
+    b = '<p class="dl">'+pfBadge('delta', 32)+'<span>'+(ex && !ex.done ? esc(ex.name)+', set '+(ex.sets.length + 1) : 'This session')+'</span></p>'+(p || '<p>DELTA needs an API key. It goes in Settings, Agents. Everything else on this screen works without one.</p>');
+  }
+  else if(k === 'fit'){
+    const f = liveFinishEstimate(); t = 'Short on time';
+    b = '<p>'+(f ? 'About '+Math.round(f.secs / 60)+' min left as planned. ' : '')+'How long do you have? One tap undoes it.</p><div class="g2">'+FIT_MINS.map(function(m){ return '<button type="button" class="ch" onclick="liveFit('+m+')">'+m+' min</button>'; }).join('')+
+      '<button type="button" class="ch all" onclick="pfLvClose();liveShortOnTime()">One set off each</button></div>'+(_liveFitMsg ? '<p class="say" role="status">'+esc(_liveFitMsg)+'</p>' : '');
+  }
+  else if(k === 'gear' && ex){
+    const on = gearSessionIds(ex); t = 'Gear';
+    b = '<p>'+esc(ex.name)+'. Saved with the session. It never changes a weight.</p><div class="g2">'+gearItems().map(function(x){ const y = on.indexOf(x[0]) >= 0; return '<button type="button" class="ch" data-gear="'+esc(x[0])+'" onclick="liveGearTap('+i+',this)" aria-pressed="'+y+'">'+(y ? pfShape('good', 14) : '')+esc(x[1])+'</button>'; }).join('')+'</div>';
+  }
+  else if(k === 'facts' && ex){
+    t = 'Against last time'; let pw = null; try{ pw = lfbOn('e1rm') && ex.sets.length ? null : livePrWatch(ex, {w:ex.advW}); }catch(e){}
+    b = (lfbChipHTML(i)+(pw ? '<p class="lead">PR watch: '+esc(pw.txt)+'</p>' : '')+lfbGhostHTML()+lfbPlanLineHTML()) || '<p>Nothing to compare with yet.</p>';
+  }
+  else if(k === 'ramp' && ex){ const r = pfLvRamp(ex); t = 'Build-up sets'; b = r ? warmRampHTML(r)+'<p>Warm-up sets are never logged.</p>' : '<p>No build-up for this lift.</p>'; }
+  else if(k === 'muscles'){ t = 'Muscles so far'; b = liveMusclesHTML() || '<p>Nothing logged yet.</p>'; }
+  else if(k === 'call'){ t = 'Today’s call'; b = liveCallHTML() || '<p>A normal day. The plan stands as it is.</p>'; }
+  else { t = 'More'; b = pfLvMore(ex, i); }
+  return '<div class="pf-lv-dim" onclick="pfLvClose()"></div><section class="pf-lv-sheet" role="dialog" aria-modal="true" aria-labelledby="pfLvSheetT" data-k="'+k+'"><div class="sh-h"><h2 id="pfLvSheetT" tabindex="-1">'+t+'</h2><button type="button" class="ib" onclick="pfLvClose()" aria-label="Close">'+pfLvIc('x', 22)+'</button></div><div class="sh-b">'+b+'</div></section>';
+}
+function pfLvRamp(ex){ try{ return warmupPlanFor(live.day).ramps.find(function(r){ return r.name === ex.name; }) || null; }catch(e){ return null; } }
+function pfLvMore(ex, i){
+  const on = ex && !ex.done && !ex._1rm, rd = todayReadiness(), rows = [];
+  if(ex && !ex.done) rows.push(pfRow('Form cues', {sub:'Set-up, cues, mistakes', tap:'pfLvClose();showExInfo(live.exercises['+i+'].name)'}));
+  if(on && warmStepOn()){ const g = gearSessionIds(ex), nm = gearItems().filter(function(x){ return g.indexOf(x[0]) >= 0; }).map(function(x){ return x[1]; }); rows.push(pfRow('Gear', {sub:'For this lift', val:esc(nm.join(', ') || 'None'), tap:"pfLvOpen('gear')"})); }
+  const r = on ? pfLvRamp(ex) : null; if(r) rows.push(pfRow('Build-up sets', {sub:'The ramp to '+r.top, tap:"pfLvOpen('ramp')"}));
+  rows.push(pfRow('Muscles so far', {sub:'Sets done and planned', tap:"pfLvOpen('muscles')"}));
+  if(liveCallHTML()) rows.push(pfRow('Today’s call', {sub:'What it changed, and the way back', val:esc(DC_LABEL[liveEffectiveCall()] || ''), tap:"pfLvOpen('call')"}));
+  rows.push(pfRow('Add a lift', {sub:'Today only', tap:'pfLvClose();openLiveAddEx()'}));
+  if(on) rows.push(pfRow('1RM test', {sub:'On this lift', tap:'pfLvClose();activate1RM('+i+')'}));
+  rows.push(liveWakeSupported() ? pfRow('Keep the screen on', {sub:'Until the session ends', val:liveWakeWanted() ? 'On' : 'Off', tap:'liveWakeToggle()'}) : '<p>This browser cannot keep the screen on.</p>');
+  let note = '';
+  if(on){
+    const k = liveKeptNow.dockW, w = k ? parseFloat(k.v) : NaN;
+    try{ const sr = smartRestSecs(ex, {w:isFinite(w) ? w : +ex.advW || 0, e:liveDockEff || undefined, ef:liveDockLever === null ? undefined : liveDockLever}); note = 'Rest after this set: about '+Math.round(sr.secs / 60 * 10) / 10+' min, '+sr.why+'.'; }catch(e){}
+  }
+  return '<p class="st"><span class="lv-stage" id="lvStage"></span><span class="sb-prog" id="sbProg"></span>'+(rd ? '<span>Readiness '+esc(rd.tier)+(live.trimmed ? ', trimmed' : '')+'</span>' : '')+'</p><div class="rows">'+rows.join('')+'</div>'+(note ? '<p>'+esc(note)+'</p>' : '')+'<h3>Last ate</h3>'+pfLvAte();
+}
+
+/* The warm-up: no clock and no timer (his call). It stands in front of the lifts until he starts or skips it. */
+function pfLvWarm(){
+  const w = live.warm; let plan = null; try{ plan = warmupPlanFor(live.day); }catch(e){}
+  const tick = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+  let h = '<h1>Take your time</h1>'+liveCallHTML()+warmSteps(w.key, plan && plan.pattern).map(function(s, i){ return '<button type="button" class="wst" aria-pressed="'+!!w.tick[i]+'" onclick="warmTick('+i+')"><i>'+(w.tick[i] ? tick : '')+'</i><span>'+esc(s)+'</span></button>'; }).join('');
+  const r = plan && plan.ramps[0];
+  if(r) h += '<h2>'+(w.rm ? 'Testing 1RM today' : 'Build up to '+esc(r.top))+'</h2><p class="lnote">'+esc(r.name)+(w.rm ? '. The test brings its own build-up, on the lift.' : '')+'</p>'+(w.rm ? '' : warmRampHTML(r)+'<p class="lnote">Warm-up sets are never logged.</p>')+
+    '<div class="chs"><button type="button" class="ch" onclick="warm1RMToggle()" aria-pressed="'+!!w.rm+'">'+(w.rm ? pfShape('good', 14) : '')+'Testing 1RM today</button></div>';
+  else if(plan && plan.unknown.length) h += '<p class="lnote">No build-up for '+esc(plan.unknown[0])+': no logged history yet, so work up in small jumps.</p>';
+  const by = {}; live.exercises.forEach(function(ex){ liftGear(ex.name).forEach(function(id){ (by[id] || (by[id] = [])).push(ex.name); }); });
+  const items = gearItems().filter(function(x){ return by[x[0]]; });
+  if(items.length) h += '<h2>Bring</h2><div class="chs">'+items.map(function(x){ const y = !w.off[x[0]]; return '<button type="button" class="ch" data-gear="'+esc(x[0])+'" onclick="warmGearToggle(this)" aria-pressed="'+y+'">'+(y ? pfShape('good', 14) : '')+esc(x[1])+'</button>'; }).join('')+'</div>'+
+    items.map(function(x){ return '<p class="lnote">'+esc(x[1])+': '+esc(by[x[0]].join(', '))+'</p>'; }).join('')+'<p class="lnote">Belt and wraps go on for the last build-up set, not before.</p>';
+  h += '<h2>Last ate</h2>'+pfLvAte()+(liveWakeSupported() ? '<div class="chs"><button type="button" class="ch" onclick="liveWakeToggle()" aria-pressed="'+liveWakeWanted()+'">'+(liveWakeWanted() ? pfShape('good', 14) : '')+'Keep the screen on</button></div>' : '');
+  return h+'<div class="pf-lv-foot"><button type="button" class="go" onclick="warmFinish(false)">Start lifting</button><button type="button" class="quiet" onclick="warmFinish(true)">Skip warm-up</button></div>';
+}
+
+/* Before a session. It only reads, but for the two switches of today he always had here: at home, and what time he trains. */
+function pfLvIdle(){
+  const t = dashToday(), rd = readinessNow(), dc = pfDayCall(t), call = dc && dc.conf !== 'none' ? dc.call : undefined, home = homeActiveToday();
+  const say = pfCallSay(t, rd, dc), pct = rd && isFinite(rd.pct) ? ', '+(rd.source === 'WHOOP' ? 'recovery ' : 'check-in ')+rd.pct+'%' : '';
+  let h = pfPart('Today', function(){
+    if(t.rest) return '<h1>Rest day</h1><p class="lnote">Recover, eat your surplus, sleep. You can still train.</p>';
+    const ls = todayKeyLifts(t.dayKey, call, 20), a = ls[0], s = todayPlanShape(t.dayKey), sets = liveSlotSets(t.dayKey), reps = function(x){ return x.lo ? x.lo+'–'+x.hi : ''; };
+    if(!a) return '<h1>'+esc(t.name)+'</h1><p class="lnote">No lifts on '+esc(t.dayKey)+'. The split is on Plan.</p>';
+    const ex = a.w > 0 ? buildOneLiveExercise(a.name, null, {call:call, sets:sets[a.name]}) : null; let pw = null; try{ pw = ex ? livePrWatch(ex, {w:a.w}) : null; }catch(e){}
+    return '<h1>'+(t.logged ? 'Logged today' : esc(pfLiftShort(a.name))+(a.w > 1 ? ' at '+a.w+',' : '')+(reps(a) ? ' for '+reps(a) : ''))+'</h1>'+
+      '<p class="lnote">'+(t.logged ? 'Start again to add to it.' : esc(ex ? (ex._decision && ex._decision.reason) || ex.recDetail || '' : ''))+'</p>'+
+      '<p class="stl">'+pfStatus(say.tone, say.word+pct)+'</p><p class="lnote">'+esc(say.why)+'</p>'+liveStrainHTML(dc)+(pw && !t.logged ? '<p class="lnote">PR watch: '+esc(pw.txt)+'</p>' : '')+
+      '<div class="lns">'+ls.map(function(x){ return '<button type="button" class="ln" data-lift="'+esc(x.name)+'" onclick="whyOpen(this.dataset.lift)"><span><b>'+esc(x.name)+'</b><small>'+esc(pfLvLast(x.name))+'</small></span><span class="v">'+(x.w > 1 ? x.w+' × '+reps(x) : reps(x))+'</span></button>'; }).join('')+'</div>'+
+      '<p class="lnote">'+stdPl(s.lifts, 'lift')+', '+stdPl(s.sets, 'set')+(s.mins ? ', about '+s.mins+' min' : '')+'</p>';
+  });
+  h += coachPlanBannerHTML();
+  [bpCardHTML.bind(null, 'live'), deloadBannerHTML, fatigueBannerHTML].forEach(function(f){ try{ h += f(); }catch(e){ console.warn('LIVE card failed', e); } });
+  h += '<div class="whn">'+liveWhenHTML()+'</div>'+liveIdleHTML();
+  return '<div class="pf-lv-main">'+h+'</div><div class="pf-lv-foot"><button type="button" class="go" onclick="'+(t.rest ? 'liveStartPicker()' : 'liveStartSession()')+'">'+(t.rest ? 'Train anyway' : t.logged ? 'Log again' : 'Start session')+'</button>'+
+    '<button type="button" class="quiet" onclick="toggleHomeToday()" aria-pressed="'+home+'">'+(home ? pfShape('good', 14)+'Training at home today' : 'Train at home today')+'</button></div>';
+}
+
+/* The end of a session: what was done, in four figures and a row a lift. showSummary() fills the rest as it always did. */
+function pfSumHero(d){
+  const n = summaryNums(d); let sc = null; try{ sc = lfbOn('score') && n.l ? sessionScore(n.l) : null; }catch(e){}
+  return '<h1>'+(n.planned && n.done >= n.planned ? 'Every planned set done' : 'Session saved')+'</h1>'+pfStats([{v:n.done, l:n.planned ? 'of '+n.planned+' sets' : 'sets'}, {v:(+d.vol || 0).toLocaleString('en-US'), l:'lb moved'}, {v:n.mins > 0 ? n.mins : null, l:'minutes'}].concat(lfbOn('score') ? [{v:sc ? sc.score : null, l:'score'}] : []));
+}
+function pfSumGrid(d){
+  const l = summaryNums(d).l, es = (l && l.entries || []).filter(function(e){ return e && (e.sets || []).length; }), got = es.map(function(e){ return e.exercise; }), sk = Object.keys(l && l.plan || {}).filter(function(x){ return got.indexOf(x) < 0; });
+  return '<div class="lns">'+es.map(function(e){ return '<div class="ln"><b>'+esc(e.exercise)+'</b><span class="v">'+esc(pfSetsTxt(e.sets))+'</span></div>'; }).join('')+sk.map(function(x){ return '<div class="ln"><b>'+esc(x)+'</b><span class="v">Skipped</span></div>'; }).join('')+
+    ((d.prs || []).length ? '' : '<div class="ln"><b>No new bests</b></div>')+'</div>';
+}
+
 const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 
 /* ============================================================
@@ -39431,7 +40025,7 @@ function lookCardHTML(){
   const opts = [['', 'Forge × Ember']].concat(Object.keys(LOOKS).map(function(k){ return [k, LOOKS[k].label]; }));
   return '<div class="card" id="lookCard"><p class="small"><b>The look of the app.</b> Command Deck in Gunmetal is the V5 look you picked: the same screens, ids and buttons in a new skin, '+
     'statuses as a colour, an icon and a short reason, a red band on the screens a red Standard is about, and Basic, Intermediate and Advanced on every screen. '+
-    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Every screen but LIVE is drawn for it; LIVE is still the one you know. '+
+    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Every screen is drawn for it, LIVE included. '+
     'This device only. Nothing in your data changes, and the old look is one tap back.</p>'+
     '<div class="depth-seg look-seg" role="radiogroup" aria-label="Look">'+opts.map(function(o){
       return '<button role="radio" aria-checked="'+(o[0] === cur ? 'true' : 'false')+'" class="'+(o[0] === cur ? 'on' : '')+'" data-l="'+o[0]+'" onclick="lookTap(this)">'+esc(o[1])+'</button>';
@@ -39636,6 +40230,7 @@ function pfMade(id, make, parent, before){   // an element of the look's own: fo
   return el;
 }
 function pfChromeTick(rows){
+  pfLiveTick();
   const root = document.documentElement;
   if(!pfOn()){
     ['pfTitle', 'pfSys', 'pfSetRow'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });

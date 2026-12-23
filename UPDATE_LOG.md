@@ -1014,3 +1014,17 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - Calories, protein and foods to leave out open on Fuel, where that form lives. API spend opens on the Hub.
 - With this, every screen of the new look is drawn except LIVE.
 - It is still off until you pick it in Settings. If you stay on your current look, nothing else changed.
+
+---
+
+## The new LIVE (Dec 23), in the Performance look only
+
+- LIVE now has the layout you locked: your lifts across the top, one card for the lift you are on, and your tools along the bottom.
+- **Undo.** One tap takes back the last set and puts its numbers back in the boxes.
+- The rest timer sits on the card and says what comes next. The slider, the sets and the Log button stay on screen, so there is no scrolling to log a set.
+- Tap a logged set to fix it with the plus and minus buttons. Tap a number and it is selected, so you just type over it.
+- After your planned sets the big button is your next lift, and one more set is right under it.
+- How a set felt is asked once, on the 0 to 100 slider.
+- DELTA is one tap away on every lift. Adding a lift, the 1RM test and keeping the screen on moved into More.
+- Your weights, sets and calls are the same as before.
+- It is still off until you pick Performance in Settings. If you stay on your current look, nothing changed.
