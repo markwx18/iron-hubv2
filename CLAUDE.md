@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 6871 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7055 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -168,6 +168,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Area | Start from |
 |---|---|
 | State and sync | `S`, `load()`, `save()`, `DEFAULT_STATE`, `SYNC_HISTORY`, `applyPulled()`, `syncPush()`, `REMOVED_STATE_KEYS` |
+| Plain words for a failure (V7) | `sayErr()` (the one formatter), `SAY_KINDS`, `sayCause()`, `sayText()`, `sayHTML()`, `sayFold()`, `saySync()`, `sayStored()`; `docs/V7_STYLE.md` |
 | Sync hardening (V7) | deletes `tombAdd()`, `tombRowOk()`, `tombIndex()`, `tombHit()`, `tombSweep()`, `TOMB_KEEP`; one upload `syncPush()` (the gate), `syncPushOnce()`, `_pushFlight`; storage `storeWrite()`, `storeFailing()`, `syncStoreText()`; replaced changes `SYNC_PARTS`, `SYNC_EDIT_ROWS`, `syncBaseNow()`, `syncBaseSeed()`, `syncReplFind()`, `syncReplNotes()`; `scripts/sync_lab.js` |
 | V5 switches | `OV`, `ovOn()`, `ovDefault()`, `ovSet()`, `ovPaidWait()`, `ovCardHTML()` |
 | Evidence | `EVIDENCE`, `evEntryOk()`, `evBuild()`, `evidenceFor()`, `evTagsFor()`, `agEvidenceBlock()`, `evCiteClean()`, `evCiteHTML()`, `evCheckHTML()` |
@@ -1012,6 +1013,18 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   `ironhub:syncrepl`), never in `S`. A part with no signature claims nothing.
 - The checks: `node scripts/v7_sync_repro.js` (the defects, on any build) and `node scripts/v7_sync_same.js --a <older build>` (byte for
   byte with no delete, and what an older build does with `S.tombs`).
+
+**Plain words for a failure** (built 2026-12-22, `v7o`; no switch, no call, no prompt changed; the rules and the table are `docs/V7_STYLE.md`)
+- **A failure he reads goes through `sayErr()`**: what happened, what is safe, what to do. **The first line has no status code, engine
+  wording or internal name.** A new one gets a kind in `SAY_KINDS` and a row in the suite's "V7 STAGE 8" section.
+- **The detail is never dropped**: a fold under the message (`sayFold()`, open state module-scoped), `detail` on the log row
+  (`agLog(…, {detail})`), or after the words in an `alert()`.
+- **Only what is SHOWN is translated.** Errors are thrown and stored raw, because code reads them: `agIsNetworkErr()` (never widen
+  it), `syncNote().msg`, `gcalNote().msg`, `p.error` in the chat history, `S.weekPlan.err`, ZULU's "DID NOT REPORT" line.
+- **A cause is claimed only when the detail shows it.** An unknown kind says so and claims nothing is safe.
+- **The app's own refusals stay as they are**: a thrown plain `Error` on a card or request is already words; only an engine's
+  error is translated (`p.thrown`). A forecast's "Not stored: …" is shown as written.
+- The sync-hardening strings (`syncStoreText()`, `sync:store:`, `sync:repl:`) are not routed: they were already words.
 
 ## V6 (started 2026-12-13)
 

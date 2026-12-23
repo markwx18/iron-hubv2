@@ -1887,7 +1887,7 @@ setTimeout(async () => {
   let errThrew = false;
   try { await ev("agSendChat('echo')"); } catch (e) { errThrew = true; }
   ok('chat error does not throw', !errThrew);
-  ok('chat error is shown in the transcript', ev("document.getElementById('agChatBox').innerHTML").indexOf('unavailable') >= 0);
+  ok('chat error is shown in the transcript', ev("document.getElementById('agChatBox').innerHTML").indexOf('ECHO did not answer.') >= 0);
   ok('typing indicator cleared after failure', ev('agThinkingFor') === null);
   ev("callClaudeWithTools = async () => ({text:'reply body', actions:[]});");
   ev("agChatErr = null;");
@@ -6184,7 +6184,7 @@ setTimeout(async () => {
     ok('CHARLIE is reported as having failed',
        ev("agState().log.some(function(e){ return e.agent==='charlie' && /could not complete/.test(e.text); })"));
     ok('and the reason names the token ceiling',
-       ev("agState().log.some(function(e){ return e.agent==='charlie' && /token ceiling/.test(e.text); })"));
+       ev("agState().log.some(function(e){ return e.agent==='charlie' && /ran out of room/.test(e.text) && /token ceiling/.test(e.detail); })"));
     // one agent running out of room must still not cost the other three their night
     ok('the agents that did finish still reported',
        ev("!!(agState().status.delta && agState().status.echo && agState().status.zulu)"),
@@ -6818,7 +6818,7 @@ setTimeout(async () => {
     ok('a truncated brief is discarded, not stored', ev('agBrief()') === null,
        JSON.stringify(ev('agState().brief || null')));
     ok('and the failure is logged against ZULU',
-       ev("agState().log.some(function(e){ return e.agent==='zulu' && /token ceiling/.test(e.text); })"),
+       ev("agState().log.some(function(e){ return e.agent==='zulu' && /ran out of room/.test(e.text) && /token ceiling/.test(e.detail); })"),
        JSON.stringify(ev("agState().log.map(function(e){return e.agent+':'+e.text.slice(0,60);})")));
 
     // the manual button is him asking on purpose, so it ignores every clock gate
@@ -7756,7 +7756,7 @@ setTimeout(async () => {
     await ev('whoopTestRelay()');
     const relayMsg = ev("document.getElementById('syncMsg') ? document.getElementById('syncMsg').textContent : ''");
     ok('a dispatch that is accepted but whose run fails is reported as a FAILURE',
-       /run FAILED/.test(relayMsg), relayMsg);
+       /ran and failed/.test(relayMsg), relayMsg);
     ok('and it clears this app\u2019s token of blame, since the dispatch was accepted',
        /app\u2019s token is fine/.test(relayMsg) || relayMsg.indexOf('token is fine') >= 0, relayMsg);
     ok('naming the repository secret that is actually at fault',
@@ -8987,7 +8987,7 @@ setTimeout(async () => {
     ev("document.getElementById('agChatIn').value = 'what should I assign FORM to?';");
     await ev('agSendChat(\'delta\')');
     ok('chat failure: the error is written to the activity log, not only flashed on screen',
-       ev("agState().log.some(function(l){ return l.agent==='delta' && /Chat failed: Failed to fetch/.test(l.text); })"), JSON.stringify(ev('agState().log')));
+       ev("agState().log.some(function(l){ return l.agent==='delta' && /Chat failed: DELTA did not answer/.test(l.text) && /Failed to fetch/.test(l.detail); })"), JSON.stringify(ev('agState().log')));
     ev('callClaudeWithData = window.__realDataC;');
   } catch (e) {
     ok('step 0 group B/C section', false, e.stack);
@@ -11579,7 +11579,7 @@ setTimeout(async () => {
        "  return {ok:true, status:204, headers:{get:function(){ return null; }}, json: async()=>({}), text: async()=>''}; };");
     await ev('whoopTestRelay()');
     const trMsg = ev("document.getElementById('syncMsg') ? document.getElementById('syncMsg').textContent : ''");
-    ok('app: Test relay reads the relay’s note and names WHOOP', /run FAILED/.test(trMsg) && /WHOOP refused/.test(trMsg) && trMsg.indexOf('IRONHUB_GIST_TOKEN') < 0, trMsg);
+    ok('app: Test relay reads the relay’s note and names WHOOP', /ran and failed/.test(trMsg) && /WHOOP refused/.test(trMsg) && trMsg.indexOf('IRONHUB_GIST_TOKEN') < 0, trMsg);
     const trNote = ev('whoopRelayNote()') || {};
     ok('app: the stored verdict still reads as failing, marked as a failed RUN', trNote.ok === false && trNote.kind === 'run', JSON.stringify(trNote));
     ev('renderSettings();');
@@ -14063,7 +14063,7 @@ setTimeout(async () => {
     ev("S.settings.gcalUrl = 'https://script.google.com/z/exec'; S.settings.gcalSecret = 's';");
     ok('glance: a calendar connected but not written yet', glance()[3] === 'gcal|warn|Connected, nothing written yet', glance()[3]);
     ev("gcalNoteSet({ok: false, sig: '', msg: 'bad secret'});");
-    ok('glance: one that is not updating is red, with why', glance()[3] === 'gcal|bad|Not updating: bad secret', glance()[3]);
+    ok('glance: one that is not updating is red, with why', glance()[3] === 'gcal|bad|Not updating. The script refused the secret.', glance()[3]);
     ev("gcalNoteSet({ok: true, first: true, n: 60, msg: ''});");
     ok('glance: and one that is kept up to date', glance()[3] === 'gcal|good|60 sessions ahead', glance()[3]);
     // --- on the page ---
@@ -14072,7 +14072,7 @@ setTimeout(async () => {
        ev("(function(){ var s = document.getElementById('settings'); var gl = s.querySelector('.set-glance'), g1 = s.querySelector(':scope > .sub.grp'); return !!(gl.compareDocumentPosition(g1) & Node.DOCUMENT_POSITION_FOLLOWING); })()"));
     ok('page: a failure shows red while every group is still folded', ev("document.querySelectorAll('#settings > .sub.grp.open').length") === 0 &&
        ev("document.querySelector('#settings .set-row[data-k=\"gcal\"] i').getAttribute('style')") === 'background:var(--bad)' &&
-       /Not updating: bad secret/.test(ev("document.querySelector('#settings .set-row[data-k=\"gcal\"]').textContent")));
+       /Not updating\. The script refused the secret\./.test(ev("document.querySelector('#settings .set-row[data-k=\"gcal\"]').textContent")));
     ev("document.querySelector('#settings .set-row[data-k=\"relay\"]').click();");
     const grpState = () => JSON.parse(ev("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('#settings > .sub.grp'), function(x){ return x.classList.contains('open'); }))"));
     ok('page: a row opens the Connections group and only that one, remembered', JSON.stringify(grpState()) === '[false,false,true,false]' && ev("uiPref()['open.settings.connections']") === true, JSON.stringify(grpState()));
@@ -16558,7 +16558,7 @@ setTimeout(async () => {
     ev("_briefReload = null; window.__rnCalls = 0; agState().log = []; window.fetch = async function(u, o){ return {ok:false, status:403, headers:{get:function(){ return null; }}, json: async function(){ return {message:'Resource not accessible by personal access token'}; }, text: async function(){ return JSON.stringify({message:'Resource not accessible by personal access token'}); }}; };");
     await ev('briefReload()');
     ok('reload: a token that cannot dispatch falls back to writing here, and the feed names GitHub’s refusal',
-       ev('window.__rnCalls') === 1 && ev("agState().log.some(function(l){ return /Reload: GitHub refused the reload \\(403/.test(l.text); })") === true &&
+       ev('window.__rnCalls') === 1 && ev("agState().log.some(function(l){ return /^Reload: .*GitHub refused the token/.test(l.text) && /GitHub refused the reload \\(403/.test(l.detail); })") === true &&
        /on this device instead/.test(ev('briefReloadNote()')), JSON.stringify(ev('agState().log.map(function(l){ return l.text; })')));
     ev('renderOps();');
     const opsH = w.document.getElementById('ops').innerHTML;
@@ -16843,7 +16843,7 @@ setTimeout(async () => {
     ok('call, a reply that fails the check: nothing stored, and the reason is shown', r3 === false && ev("S.forecasts.length") === n0 && /^Not stored: its dates were out of order/.test(ev("fcErr.msg")), ev("fcErr.msg"));
     ev("window.__fcAns = {text:'{\"early\":\"" + dk(20) + "\"', stop:'max_tokens'};");
     const r4 = await ev("fcAskTap()");
-    ok('call, a reply cut off at the ceiling: refused before it is parsed', r4 === false && /ceiling/.test(ev("fcErr.msg")) && ev("S.forecasts.length") === n0);
+    ok('call, a reply cut off at the ceiling: refused before it is parsed', r4 === false && /ran out of room/.test(ev("fcErr.msg")) && /ceiling/.test(ev("fcErr.detail")) && ev("S.forecasts.length") === n0);
     ev("window.__fcRF = renderForecasts; renderForecasts = function(){ throw new Error('boom'); }; window.__fcAns = function(){ throw new TypeError('Load failed'); };");
     await ev("fcAskTap()");
     ok('call: the in-flight flag is released even when a repaint throws', ev("_fcRunning") === '');
@@ -23008,10 +23008,10 @@ setTimeout(async () => {
     ok('backup: two failures inside half an hour are not', (() => { clock(29); const a = health().state; clock(31); return a === 'waiting'; })());
     ok('backup: offline it waits, however long', (() => { ev("Object.defineProperty(navigator, 'onLine', {value:false, configurable:true});"); const a = health().state; ev("Object.defineProperty(navigator, 'onLine', {value:true, configurable:true});"); return a === 'waiting' && health().state === 'failing'; })());
     const it = inbox()[0];
-    ok('backup: the Inbox says so as a failure, and that nothing is lost', it && it.title === 'Backup is failing' && /safe on this device/.test(it.body) && /502/.test(it.body) && J('inboxItems()').some(i => i.id === it.id && i.type === 'Backup' && i.pri === ev('INBOX_PRI.fail')), q(it));
+    ok('backup: the Inbox says so as a failure, and that nothing is lost', it && it.title === 'Backup is failing' && /safe on this device/.test(it.body) && /GitHub is having trouble on its side/.test(it.body) && !/502/.test(it.body) && J('inboxItems()').some(i => i.id === it.id && i.type === 'Backup' && i.pri === ev('INBOX_PRI.fail')), q(it));
     clock(45); await ev('syncPush(false)'); ok('backup: the same failure keeps one id, so cleared stays cleared', inbox()[0].id === it.id);
     const gl = () => ev("(function(){ var g = setGlance()[0]; return [g.k, g.tone, g.line].join('|'); })()");
-    ok('backup: Settings is no longer green, folded or open', /^sync\|bad\|Not backed up/.test(gl()) && /Backup failing/.test(ev('JSON.stringify(settingsSummaries())')) && (() => { ev("renderSettings()"); return /The last error: Push failed \(502\)/.test(ev("document.getElementById('settings').innerHTML")); })(), gl());
+    ok('backup: Settings is no longer green, folded or open', /^sync\|bad\|Not backed up/.test(gl()) && /Backup failing/.test(ev('JSON.stringify(settingsSummaries())')) && (() => { ev("renderSettings()"); return /<summary>Technical detail<\/summary><span>Push failed \(502\)<\/span>/.test(ev("document.getElementById('settings').innerHTML")); })(), gl());
     clock(50); ev('S.meta.pushedAt = S.meta.changedAt;'); ok('backup: with nothing waiting it is not failing', health().state === 'ok'); ev('S.meta.pushedAt = S.meta.changedAt - 1000;');
     ev("fetch = window.fetch = async function(){ return {ok:true, status:200, json: async function(){ return {}; }}; };"); await ev('syncPush(false)');
     ok('backup: the next one that lands clears it and is what "backed up" means', health().state === 'ok' && !J('syncNote()').fails && health().okAt === T0 + 50 * 60000 && inbox().length === 0 && /^sync\|good\|Gist · backed up/.test(gl()), q([health(), gl()]));
@@ -25322,6 +25322,358 @@ setTimeout(async () => {
     }
   }
   ok('stage 7: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _syBefore && ev("typeof window.__v7fx") === 'undefined');
+  // ============ V7 STAGE 8 (plan stage 2D): PLAIN LANGUAGE FOR FAILURES ============
+  console.log('\n=== V7 STAGE 8: PLAIN LANGUAGE ===');
+  /* docs/V7_STYLE.md. Each kind is asserted on the words shown AND on the detail still being reachable. Then each place a
+     failure is shown is driven for real, with the thing that fails stubbed, and its first line is checked for engine
+     wording. Nothing here talks to a network. */
+  {
+    const _sayBefore = ev('JSON.stringify(S)');
+    const q = (x) => JSON.stringify(x);
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    /* One message and the fold right after it, out of a page that holds much else (weights and rep ranges are numbers too). */
+    const near = (re) => { const root = w.document.getElementById('settings') || w.document.body; const p = [...root.querySelectorAll('p')].find(x => re.test(x.textContent)); const d = w.document.createElement('div'); if(p){ d.appendChild(p.cloneNode(true)); let n = p.nextElementSibling; while(n && n.matches('details.say-more')){ d.appendChild(n.cloneNode(true)); n = n.nextElementSibling; } } return d; };
+    // What must never be in a first line: a status, an engine's wording, an API's error name, an internal name.
+    const TECH = /\b[1-5]\d\d\b|\bAPI \d|\bHTTP\b|Failed to fetch|Load failed|TypeError|_error\b|Push failed \(|Pull failed|GitHub error|unavailable:|\bdispatch\b|\bgist \(|\bundefined\b/;
+    const txt = (html) => { const d = w.document.createElement('div'); d.innerHTML = html; return d; };
+    /* The words outside every fold, and the words inside them. */
+    const split = (el) => { const c = el.cloneNode(true); const folds = [...c.querySelectorAll('details.say-more')];
+      const detail = folds.map(f => f.querySelector('span').textContent).join(' | '); folds.forEach(f => f.remove()); return {shown: c.textContent, detail, folds: folds.length}; };
+    const shown = (name, el, wants, detail) => {
+      const x = el ? split(el) : {shown: '(no element)', detail: '', folds: 0};
+      ok('say: ' + name + ' says it in words', wants.every(r => r.test(x.shown)), q(x.shown.slice(0, 600)));
+      ok('say: ' + name + ' keeps the detail in a fold, and none of it is in the words', x.folds > 0 && detail.test(x.detail) && !TECH.test(x.shown), q([x.folds, x.detail.slice(0, 200), x.shown.slice(0, 600)]));
+    };
+    const lastLog = (re) => J('agState().log').find(l => re.test(l.text)) || {};
+    const logged = (name, re, detail) => {
+      const l = lastLog(re);
+      ok('say: ' + name + ' leaves a log line in words with the detail on the row', !!l.text && !TECH.test(l.text) && detail.test(l.detail || ''), q([l.text, l.detail]));
+      return l;
+    };
+    const saved = [];
+    const stub = (name, src) => { ev('window.__say_' + name + ' = ' + name + '; ' + name + ' = ' + src + ';'); saved.push(name); };
+    const unstub = () => { while(saved.length){ const n = saved.pop(); ev(n + ' = window.__say_' + n + '; delete window.__say_' + n + ';'); } };
+    const realFetch = w.fetch, realAlert = w.alert, realWarn = w.console.warn;
+    const lab_tick = () => new Promise(r => setTimeout(r, 10));
+    const reply = (status, body) => ({ok: status >= 200 && status < 300, status, json: async () => body || {}, text: async () => JSON.stringify(body || {}), headers: {get: () => null}});
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 8: ' + name, false, e.stack); } finally { unstub(); w.fetch = realFetch; w.alert = realAlert; } };
+    try {
+      w.console.warn = () => {};
+
+      // ================= EVERY KIND =================
+      await T('kinds', async () => {
+        const rows = [
+          ['push', 'Push failed (502)', {}, 'Your changes were not uploaded. GitHub is having trouble on its side. They are safe on this device and go up on the next try. Try again in a little while.'],
+          ['pull', 'Pull failed (401)', {}, 'The cloud copy could not be read. GitHub refused the token. The data on this device is still here. Check the token in Settings.'],
+          ['connect', 'GitHub error 403', {}, 'Cloud sync did not connect. GitHub refused the token: it is missing a permission. Your data is still on this device. Check the token in Settings.'],
+          ['token', 'That token cannot read your sync gist (404) — kept the old one. It needs Gists: read and write.', {}, 'The new token was not saved. GitHub could not find the cloud copy. The old token was kept. Paste a token that has gist access and try again.'],
+          ['token', 'Failed to fetch', {}, 'The new token was not saved. No connection was made: this is the network, not the app. Your data is still on this device. Check signal or Wi-Fi, then try again.'],
+          ['relayToken', 'WHOOP relay dispatch refused (403: Resource not accessible).', {}, 'The token was saved and sync works, but it cannot ask for a fresh WHOOP reading. GitHub refused the token: it is missing a permission. Sync is not affected. Check the token in Settings.'],
+          ['whoopAsk', 'Load failed', {}, 'The WHOOP update could not be requested. No connection was made: this is the network, not the app. Your training data is not affected. Check signal or Wi-Fi, then try again.'],
+          ['whoopRefused', 'refused for a reason', {}, 'GitHub refused to start the WHOOP update. Your training data is not affected. Use a classic token with the full repo scope as well as gist.'],
+          ['whoopRun', 'run result: failure', {next: 'Do the thing.'}, 'The WHOOP update ran and failed. This app’s token is fine and your training data is not affected. Do the thing.'],
+          ['gcal', 'HTTP 500', {}, 'The training calendar was not updated. The calendar script is having trouble on its side. Your schedule in the app is unchanged. Try again in a little while.'],
+          ['gcal', 'bad secret', {}, 'The training calendar was not updated. The script refused the secret. Your schedule in the app is unchanged. Check that the secret here matches the one in the script.'],
+          ['gcal', 'the IRONHUB_SECRET script property is not set', {}, 'The training calendar was not updated. The script has no secret set yet. Your schedule in the app is unchanged. Set it in the script, as Settings › Training calendar describes.'],
+          ['gcal', 'body was not JSON', {}, 'The training calendar was not updated. The reply could not be read. Your schedule in the app is unchanged. It tries again by itself. Settings › Training calendar has the connection.'],
+          ['gcal', 'sheet is locked', {}, 'The training calendar was not updated. The script reported a problem. Your schedule in the app is unchanged. It tries again by itself. Settings › Training calendar has the connection.'],
+          ['agentNight', 'reply hit the 16000-token ceiling before it finished', {who: 'CHARLIE'}, 'CHARLIE could not finish tonight’s check. The reply ran out of room before it finished. Nothing changed. Run cycle now tries again.'],
+          ['photoLoad', 'photo gist read failed (500)', {}, 'Your photos could not be loaded. GitHub is having trouble on its side. Nothing was changed. Try again in a little while.'],
+          ['photoAdd', 'Could not save the photo (422)', {}, 'The photo was not added. GitHub did not accept the request. Your other photos are unchanged. Try adding it again.'],
+          ['photoDelete', 'Could not save the photo (429)', {}, 'The photo was not deleted. GitHub is limiting how often it can be asked. It is still there. Wait a few minutes, then try again.'],
+          ['shot', 'API 529: overloaded_error', {}, 'That screenshot was not read. The AI service is having trouble on its side. Nothing was saved. Try again in a little while.'],
+          ['backup', 'Not an Iron Hub backup', {}, 'That backup was not imported. That file is not an Iron Hub backup. Your saved data was not replaced. Pick the file you exported from Settings.'],
+          ['chat', 'API 401: authentication_error', {who: 'DELTA'}, 'DELTA did not answer. The API key was refused. Your message is in the chat and nothing in your plan changed. Check your API key in Settings.'],
+          ['liveChat', 'the connection timed out after 240s', {who: 'DELTA'}, 'DELTA did not answer. The connection timed out. Your logged sets are safe. Try again.'],
+          ['update', 'HTTP 404', {}, 'Could not check for an update. The app’s website could not find what was asked for. The app you have keeps working. Try again later.'],
+          ['forecast', 'Unexpected token < in JSON', {who: 'ECHO'}, 'ECHO could not make that forecast. The reply could not be read. Nothing was saved. You can ask again.'],
+          ['weekPlan', 'Failed to fetch — the reply was cut off 39s in', {}, 'ZULU could not plan your week. The reply was cut off before it finished. Your notes are saved. Try again.'],
+          ['trip', 'Paused: the monthly API cap is reached ($20.00 of $20 this month, both devices).', {}, 'ZULU could not plan your trip. The monthly API cap is reached. Your trip block is saved. Raise the cap in Hub › API spend, or it resumes next month.'],
+          ['agentNight', 'API 400: invalid_request_error', {who: 'CHARLIE'}, 'CHARLIE could not finish tonight’s check. The AI service did not accept the request. Nothing changed. Run cycle now tries again.'],
+          ['cycle', 'x is not a function', {}, 'Tonight’s check did not finish. Nothing in your plan was changed. Run cycle now to try again; it will not retry by itself today.'],
+          ['brief', 'Failed to fetch — no reply on any of 3 tries (the last failed after 0s); GitHub answered, so this network is blocking api.anthropic.com (school or work Wi-Fi, a VPN or a blocker). Try cellular data', {},
+            'This morning’s brief was not written. This network is blocking the AI service (school or work Wi-Fi, a VPN or a blocker). Nothing else changed. Try cellular data.'],
+          ['reload', 'GitHub could not be reached', {}, 'The rewrite could not be sent to the server. No connection was made: this is the network, not the app. Your data is not affected. It is being rewritten on this device instead.'],
+          ['apply', "Cannot read properties of null (reading 'sets')", {}, 'That change was not applied. Nothing was changed. Make it by hand, or ask again.']
+        ];
+        const have = J('Object.keys(SAY_KINDS)');
+        ok('say: every kind the formatter knows has a row here', have.every(k => rows.some(r => r[0] === k)), q(have.filter(k => !rows.some(r => r[0] === k))));
+        rows.forEach(([k, d, o, want]) => {
+          const got = ev('sayText(' + q(k) + ', ' + q(d) + ', ' + q(o) + ')');
+          ok('say kind ' + k + ': the words shown', got === want, q(got));
+          const el = txt(ev('sayHTML(' + q(k) + ', ' + q(d) + ', ' + q(o) + ')'));
+          const line = el.querySelector('.say-line'), fold = el.querySelector('details.say-more span');
+          ok('say kind ' + k + ': the detail is whole in the fold and is not the line', !!line && !!fold && line.textContent === want && fold.textContent === d && !el.querySelector('details').open, q([line && line.textContent, fold && fold.textContent]));
+          const first = ev('sayErr(' + q(k) + ', ' + q(d) + ', ' + q(o) + ').first');
+          ok('say kind ' + k + ': the first line has no status or engine wording', !TECH.test(first) && want.indexOf(first) === 0, q(first));
+        });
+        ok('say: an unknown kind is an honest generic line plus the detail, never empty',
+          ev("sayText('nope', 'ZZ 17 broke')") === 'Something went wrong. The app cannot tell what was affected. Try again. The technical detail is kept with this message.' &&
+          txt(ev("sayHTML('nope', 'ZZ 17 broke')")).querySelector('details span').textContent === 'ZZ 17 broke');
+        ok('say: with no detail at all it still says something, and says there was none', ev("sayErr('push').first") === 'Your changes were not uploaded.' && ev("sayErr('push', null).detail") === 'no detail was given' && ev("sayErr('push', '').detail") === 'no detail was given');
+        ok('say: an Error object gives its message', ev("sayErr('pull', new Error('Pull failed (500)')).detail") === 'Pull failed (500)');
+        ok('say: model and file text is escaped in the fold', !txt(ev("sayHTML('apply', '<img src=x onerror=1>\"q')")).querySelector('img') && !txt(ev("sayFold('\"><b>x')")).querySelector('b'));
+        ok('say: the instant Failed to fetch of school Wi-Fi reads as the network, not the app', /network, not the app/.test(ev("sayText('chat', 'Failed to fetch', {who:'ZULU'})")) && !/API key/.test(ev("sayText('chat', 'Failed to fetch', {who:'ZULU'})")));
+        ok('say: the machine reading of a network error is as it was', ev("agIsNetworkErr(new TypeError('Failed to fetch'))") === true && ev("agIsNetworkErr(new Error('API 500: x'))") === false && ev("agIsNetworkErr(new Error('No connection was made'))") === true);
+        ok('say: a looks-offline detail says the device is offline', /looks offline\./.test(ev("sayText('chat', 'Failed to fetch — nothing else answered either, so this device looks offline', {who:'ZULU'})")));
+        ev("sayOpen = {}; sayOpen['kept'] = true;");
+        ok('say: a fold he opened stays open across a repaint', txt(ev("sayFold('kept')")).querySelector('details').hasAttribute('open') && !txt(ev("sayFold('other')")).querySelector('details').hasAttribute('open'));
+        ev('sayOpen = {};');
+      });
+
+      const fresh = () => ev("agState().log = []; S.settings.ghToken = 't'; S.settings.gistId = 'g1234567890'; S.settings.apiKey = 'sk-test';");
+      const msg = () => w.document.getElementById('syncMsg');
+
+      // ================= SYNC AND THE TOKEN =================
+      await T('sync', async () => {
+        fresh(); ev('renderSettings()');
+        stub('syncReconcileBeforePush', 'async function(){}');
+        w.fetch = async () => reply(502);
+        await ev('syncPush(true)');
+        shown('a failed Push', msg(), [/Your changes were not uploaded\./, /safe on this device/], /Push failed \(502\)/);
+        ok('say: what the push stored for Backup status is the raw error, as before', ev('syncNote().msg') === 'Push failed (502)');
+        stub('fetchGistData', "async function(){ throw new Error('Pull failed (401)'); }");
+        ev('renderSettings()'); await ev('syncPull(true)');
+        shown('a failed Pull', msg(), [/The cloud copy could not be read\./, /GitHub refused the token\./], /Pull failed \(401\)/);
+        unstub();
+        ev("S.settings.ghToken = ''; S.settings.gistId = ''; renderSettings();");
+        w.document.getElementById('ghToken').value = 'ghp_x';
+        w.fetch = async () => reply(401);
+        await ev('connectSync()');
+        shown('a failed Connect', msg(), [/Cloud sync did not connect\./, /GitHub refused the token\./], /GitHub error 401/);
+        fresh(); ev('tokOpen = true; renderSettings()');
+        w.document.getElementById('ghTokenNew').value = 'ghp_new';
+        w.fetch = async () => reply(404);
+        await ev('replaceToken()');
+        shown('a token that cannot read the gist', msg(), [/The new token was not saved\./, /The old token was kept\./], /kept the old one/);
+        ok('say: and the old token really was', ev('S.settings.ghToken') === 't');
+        stub('ghTokenScopes', 'async function(){ return null; }');
+        w.document.getElementById('ghTokenNew').value = 'ghp_new2';
+        w.fetch = async (u) => /dispatches/.test(u) ? reply(403, {message: 'Resource not accessible by personal access token'}) : reply(200, {});
+        await ev('replaceToken()');
+        shown('a token the relay refuses', msg(), [/saved and sync works/, /cannot ask for a fresh WHOOP reading/], /403: Resource not accessible/);
+        const card = w.document.getElementById('settings') || w.document.body;
+        ok('say: the Settings relay line says it without the status, and keeps GitHub’s words', /cannot trigger a run\. Recovery then waits/.test(card.textContent) && [...card.querySelectorAll('details.say-more span')].some(s => /GitHub answered 403: Resource not accessible/.test(s.textContent)));
+        ev('renderSettings()');
+        await ev('whoopTestRelay()');
+        shown('Test relay refused', msg(), [/GitHub refused to start the WHOOP update\./], /dispatch refused \(403/);
+        w.fetch = async () => { throw new w.TypeError('Failed to fetch'); };
+        await ev('whoopTestRelay()');
+        shown('Test relay with no connection', msg(), [/could not be requested\./, /network, not the app/], /Failed to fetch/);
+        stub('whoopAwaitRun', "async function(){ return {conclusion: 'failure', at: Date.now()}; }");
+        stub('fetchGistData', 'async function(){}');
+        ev("S.whoop = {fetchedAt:'x', relayError:{at:new Date().toISOString(), kind:'whoop', message:'token refresh failed (500): x'}};");
+        w.fetch = async () => reply(204);
+        await ev('whoopTestRelay()');
+        shown('a relay run that failed', msg(), [/ran and failed\./, /WHOOP itself failed\./], /run result: failure; token refresh failed \(500\)/);
+        ok('say: a failed run’s own result is not read as GitHub having trouble', !/having trouble|did not accept/.test(split(msg()).shown), split(msg()).shown);
+        shown('the relay’s own note in Settings', (ev('renderSettings()'), near(/WHOOP itself failed/)), [/WHOOP itself failed\./], /token refresh failed/);
+        ev('delete S.whoop;');
+      });
+
+      // ================= BACKUP STATUS AND THE INBOX =================
+      await T('backup status', async () => {
+        fresh();
+        ev("S.meta.changedAt = Date.now(); S.meta.pushedAt = 1; S.settings.autoSync = true; localStorage.setItem('ironhub:syncnote', JSON.stringify({okAt:0, fails:4, since:Date.now() - 3600000, msg:'Push failed (502)'}));");
+        ev('renderSettings()');
+        shown('a failing backup in Settings', near(/Not backed up since/), [/Not backed up since/, /GitHub is having trouble on its side\./], /Push failed \(502\)/);
+        const it = J('syncNotifItems()').find(x => x.title === 'Backup is failing') || {};
+        ok('say: the Inbox says it in words and says where the detail is', /GitHub is having trouble on its side\. The technical detail is in Settings\./.test(it.body) && !TECH.test(it.body), q(it.body));
+        ev("localStorage.removeItem('ironhub:syncnote'); S.meta.pushedAt = S.meta.changedAt;");
+      });
+
+      // ================= PHOTOS, SCREENSHOT, BACKUP FILE, UPDATE CHECK =================
+      await T('photos and files', async () => {
+        fresh();
+        ev("photoState().gistId = 'ph1'; photoState().index = [{id:'phx', date:todayKey(), w:1, h:1, bytes:1}]; _photoBlobs = null; photoOpen = true;");
+        w.fetch = async () => reply(500);
+        stub('renderProgressV2', 'function(){}');
+        await ev("photoDelete('phx')");
+        shown('a photo that would not delete', txt(ev('photoCardHTML()')), [/The photo was not deleted\./, /It is still there\./], /photo gist read failed \(500\)/);
+        ok('say: and the failure is marked so no fold of cards can hide it', !!txt(ev('photoCardHTML()')).querySelector('[data-fail]'));
+        stub('photoDownscale', "async function(){ throw new Error('That does not look like an image.'); }");
+        await ev('photoAdd({files:[{}]})');
+        shown('a photo that would not add', txt(ev('photoCardHTML()')), [/The photo was not added\. That does not look like an image\./], /does not look like an image/);
+        ev('photoOpen = false; _photoBlobs = null; photoBusy = ""; photoToggleCard();');
+        await lab_tick();
+        shown('photos that would not load', txt(ev('photoCardHTML()')), [/Your photos could not be loaded\./], /500/);
+        ev('photoOpen = false; photoBusy = "";');
+
+        let out = w.document.getElementById('shotOut'), inp = w.document.getElementById('shot'), made = [];
+        if(!inp){ inp = w.document.createElement('input'); inp.id = 'shot'; w.document.body.appendChild(inp); made.push(inp); }
+        if(!out){ out = w.document.createElement('div'); out.id = 'shotOut'; w.document.body.appendChild(out); made.push(out); }
+        Object.defineProperty(inp, 'files', {value: [new w.Blob(['x'], {type: 'image/png'})], configurable: true});
+        stub('callClaude', "async function(){ throw new Error('API 529: overloaded_error'); }");
+        await ev('ingestShot()');
+        shown('a screenshot that would not read', out, [/That screenshot was not read\./, /Nothing was saved\./], /API 529/);
+        delete inp.files; made.forEach(e => e.remove());
+
+        const said = [];
+        w.alert = (t) => said.push(t);
+        ev("window.__logsWas = S.logs.length; importData({files:[new Blob(['{\"nope\":1}'])]});");
+        for(let i = 0; i < 100 && !said.length; i++) await lab_tick();
+        const parts = String(said[0] || '').split('\n\nTechnical detail: ');
+        ok('say: a backup file that is not one is refused in words, still as an alert', parts[0] === 'That backup was not imported. That file is not an Iron Hub backup. Your saved data was not replaced. Pick the file you exported from Settings.' && parts[1] === 'Not an Iron Hub backup', q(said));
+        ok('say: and nothing was replaced', ev('S.logs.length === window.__logsWas'));
+
+        ev('renderSettings()');
+        let um = w.document.getElementById('updMsg'), madeUm = !um;
+        if(!um){ um = w.document.createElement('p'); um.id = 'updMsg'; w.document.body.appendChild(um); }
+        w.fetch = async () => reply(503);
+        ev('_updChecking = false;');
+        const res = await ev('checkForUpdate(true)');
+        shown('an update check that failed', um, [/Could not check for an update\./, /keeps working/], /HTTP 503/);
+        ok('say: and it still answers as it did', res === 'offline');
+        if(madeUm) um.remove();
+      });
+
+      // ================= THE TRAINING CALENDAR =================
+      await T('calendar', async () => {
+        fresh();
+        ev("S.settings.gcalUrl = 'https://script.google.com/macros/s/x/exec'; S.settings.gcalSecret = 's'; localStorage.removeItem('ironhub:gcalnote'); _gcalWarned = ''; _gcalBusy = false;");
+        stub('calDays', "function(){ return []; }");
+        w.fetch = async () => reply(500);
+        await ev('gcalPush({manual:true})');
+        ok('say: the calendar’s note keeps the raw answer', ev('gcalNote().msg') === 'HTTP 500', ev('gcalNote().msg'));
+        shown('the calendar card', txt(ev('gcalCardHTML()')), [/Not updating\. The calendar script is having trouble on its side\./], /HTTP 500/);
+        logged('a calendar that would not update', /training calendar/, /HTTP 500/);
+        ev('renderSettings()');
+        const rows = (w.document.getElementById('settings') || w.document.body).textContent;
+        ok('say: the Settings status row says it in words', /Not updating\. The calendar script is having trouble on its side\./.test(rows) && !/Not updating: HTTP/.test(rows));
+        ev("S.settings.gcalUrl = ''; S.settings.gcalSecret = ''; localStorage.removeItem('ironhub:gcalnote'); _gcalWarned = '';");
+      });
+
+      // ================= CHAT: ZULU, A SPECIALIST, THE RACK =================
+      await T('chat', async () => {
+        fresh();
+        stub('callClaudeWithData', "async function(){ throw new Error('API 401: authentication_error'); }");
+        ev("agSelectChat('delta'); renderOps();");
+        ev("document.getElementById('agChatIn').value = 'hello';");
+        await ev("agSendChat('delta')");
+        shown('a specialist chat that failed', txt(ev('agChatHTML()')).querySelector('.msg.sys'), [/DELTA did not answer\. The API key was refused\./, /Try again/], /API 401/);
+        logged('a specialist chat that failed', /Chat failed/, /API 401/);
+        ev("agSelectChat('zulu'); renderOps();");
+        const inp = ev("(document.getElementById('agChatIn') || document.getElementById('chatIn')) ? 1 : 0");
+        ok('say: ZULU has a box to type in', inp === 1);
+        ev("var el = document.getElementById('agChatIn') || document.getElementById('chatIn'); el.value = 'hi';");
+        ev('agState().log = [];');
+        await ev('sendChat()');
+        shown('ZULU’s chat that failed', txt(ev('agChatHTML()')).querySelector('.msg.sys'), [/ZULU did not answer\./, /API key/], /API 401/);
+        logged('ZULU’s chat', /Chat failed/, /API 401/);
+        ev('agChatErr = null;');
+
+        ev("window.__liveWas = live; live = {date:todayKey(), day:'D1', exercises:[{name:'Barbell Bench Press', targetW:135, lo:8, hi:12, planned:3, sets:[], done:false}]}; liveActiveIdx = 0; liveDeltaOpen = true; agState().log = [];");
+        ev('renderLive()');
+        const box = w.document.getElementById('liveDeltaIn');
+        ok('say: LIVE has DELTA’s box', !!box);
+        if(box){ box.value = 'why this weight'; await ev('liveDeltaSend()'); }
+        shown('DELTA at the rack', w.document.getElementById('liveDeltaThinking'), [/DELTA did not answer\./, /Your logged sets are safe\./], /API 401/);
+        logged('the mid-workout chat', /Mid-workout chat failed/, /API 401/);
+        ev("live = window.__liveWas; liveDeltaOpen = false; try{ renderLive(); }catch(e){}");
+      });
+
+      // ================= A CARD OR A REQUEST THAT THREW =================
+      await T('apply', async () => {
+        fresh();
+        const why = "Cannot read properties of null (reading 'x')";
+        const card = txt(ev('coachProposalHTML(' + q({id: 'p1', status: 'failed', thrown: true, error: why, desc: {verb: 'Add', detail: 'd'}}) + ')'));
+        shown('a chat card that threw', card.querySelector('.cprop-failed'), [/That change was not applied\. Nothing was changed\./], /reading 'x'/);
+        const plain = txt(ev('coachProposalHTML(' + q({id: 'p2', status: 'failed', error: 'That lift is not in your split.', desc: {verb: 'Add', detail: 'd'}}) + ')')).querySelector('.cprop-failed');
+        ok('say: a refusal in the app’s own words is shown as it is, with no fold', /That lift is not in your split\./.test(plain.textContent) && !plain.querySelector('details'));
+        ok('say: the model is still told the raw reason (no prompt changed)', /failed: Cannot read properties/.test(ev('JSON.stringify(chatHistoryMsgs([{role:"user",content:"a"},{role:"assistant",content:"b",proposals:[' + q({status: 'failed', thrown: true, error: why, desc: {verb: 'Add'}}) + ']}]))')));
+        stub('coachValidateAction', 'function(){ return {ok:true}; }');
+        stub('coachExecuteAction', 'function(){ throw new TypeError(' + q(why) + '); }');
+        ev("S.chat = [{role:'assistant', content:'x', proposals:[{id:'p9', name:'add_exercise', input:{}, status:'pending', valid:true, desc:{verb:'Add', detail:'d'}}]}];");
+        ev("coachApplyProposal('p9')");
+        ok('say: a card whose apply throws is marked as thrown and keeps the raw message', ev("S.chat[0].proposals[0].thrown") === true && ev("S.chat[0].proposals[0].error") === why, ev('JSON.stringify(S.chat[0].proposals)'));
+        ev('S.chat = [];');
+        stub('agApplyFix', 'function(){ throw new TypeError(' + q(why) + '); }');
+        stub('agValidateFix', 'function(f){ return f; }');
+        ev("agState().log = []; agState().proposals = [{id:'r1', agent:'delta', status:'pending', title:'Add a set', fix:{type:'addSet', ex:'x'}, expires:'2099-01-01'}]; agApprove('r1');");
+        const l = logged('a request that threw on approval', /did not land\. Nothing changed\./, /reading 'x'/);
+        ok('say: and no parentheses of engine text are left in the line', l.text.indexOf('(') < 0, l.text);
+      });
+
+      // ================= THE APP'S OWN REASONS STAY =================
+      await T('own reasons', async () => {
+        fresh();
+        stub('coachValidateAction', 'function(){ return {ok:true}; }');
+        stub('coachExecuteAction', "function(){ throw new Error('The strength block is no longer in your plan'); }");
+        ev("S.chat = [{role:'assistant', content:'x', proposals:[{id:'p8', name:'set_block_lift', input:{}, status:'pending', valid:true, desc:{verb:'Add', detail:'d'}}]}];");
+        ev("coachApplyProposal('p8')");
+        const card = txt(ev('coachProposalHTML(S.chat[0].proposals[0])')).querySelector('.cprop-failed');
+        ok('say: the app’s own reason for refusing a card is still the words on it', /The strength block is no longer in your plan/.test(card.textContent) && !card.querySelector('details') && ev('S.chat[0].proposals[0].thrown') === false, card.textContent);
+        ok('say: the cloud copy that is not Iron Hub data is named', /The cloud copy is not Iron Hub data\./.test(ev("sayText('pull', 'Gist content not recognized as Iron Hub data.')")));
+        ev('S.chat = [];');
+      });
+
+      // ================= FORECAST, WEEK PLAN, TRIP =================
+      await T('paid one-offs', async () => {
+        fresh();
+        const real = ev('fcErr');
+        ev("fcErr = {agent:fcAgent, msg:sayText('forecast', 'Failed to fetch', {who:'ECHO', next:'No reply came back; you can ask again.'}), detail:'Failed to fetch'};");
+        ok('say: the forecast form keeps its no-reply sentence', /No reply came back; you can ask again\./.test(ev('fcErr.msg')));
+        stub('fcValidate', 'function(){ return {ok:true}; }');
+        ev('fcErr = null;');
+        const week = ev('wpFormWeek()');
+        stub('wpStage', "function(){ return 'waiting'; }");
+        ev("S.weekPlan = {week:" + q(week) + ", err:'API 500: api_error', days:{}, text:''}; _wpRunning = false;");
+        shown('a week that would not plan', txt(ev('wpCardHTML()')), [/ZULU could not plan your week\./, /Your notes are saved\./], /API 500/);
+        ev("S.weekPlan.err = 'No API key on this device — add one in Settings, then tap Plan again.';");
+        ok('say: the app’s own no-key message is shown as it is', /add one in Settings, then tap Plan again\./.test(ev('wpCardHTML()')) && !/say-more/.test(ev('wpCardHTML()')));
+        ev('delete S.weekPlan;');
+        unstub();
+        ev("window.__ovWas = JSON.stringify(S.overhaul || {}); S.overhaul = Object.assign({}, S.overhaul, {holds:true, awayPlan:true});");
+        stub('awayPlanGet', "function(){ return {err:'API 429: rate_limit_error'}; }");
+        const b = {id: 'h1', kind: 'trip', from: ev('todayKey()'), to: ev('mesoAddDays(todayKey(), 3)'), gym: 'none'};
+        shown('a trip that would not plan', txt(ev('awayPlanHTML(' + q(b) + ', todayKey())')), [/ZULU could not plan your trip\./, /limiting how often/], /API 429/);
+        stub('awayPlanGet', "function(){ return {closed:true, err:'API 400: invalid_request_error'}; }");
+        shown('a closed trip plan', txt(ev('awayPlanHTML(' + q(b) + ', todayKey())')), [/did not come back readable\. It was one call, so it is closed\./], /API 400/);
+        ev('S.overhaul = JSON.parse(window.__ovWas);');
+      });
+
+      // ================= THE NIGHT, THE BRIEF, THE RELOAD =================
+      await T('the night', async () => {
+        fresh();
+        stubAgents({delta: '__THROW__'});
+        ev("window.__seenZ = ''; var __sd = callClaudeWithData; callClaudeWithData = async function(m, s, a, o){ if(!/You are (CHARLIE|DELTA|ECHO)/.test(s)) window.__seenZ += String(s); return __sd(m, s, a, o); };");
+        await ev('agRunAll(true)');
+        unstubAgents();
+        logged('an agent that did not report', /could not complete tonight/, /API 429/);
+        ok('say: ZULU’s digest still carries the raw reason (no prompt changed)', /DID NOT REPORT — API 429: rate limited/.test(ev('window.__seenZ')), ev('window.__seenZ').slice(0, 200));
+        const feed = txt(ev('hubFeedHTML(agState().log.slice(0, 40))'));
+        const row = [...feed.querySelectorAll('.hub-act')].find(r => /could not complete/.test(r.textContent));
+        shown('the feed row', row, [/The AI service is limiting how often it can be asked\./], /API 429: rate limited/);
+        stub('agWriteBrief', "async function(){ throw new Error('API 529: overloaded_error'); }");
+        ev('agState().log = []; _agBriefRunning = false; _agRunning = false;');
+        await ev('agRunBrief(true)');
+        logged('a brief that would not write', /morning.s brief/, /API 529/);
+        unstub();
+        stub('runnerSeen', 'function(){ return true; }');
+        stub('agRunBrief', 'async function(){}');
+        ev('_briefReload = null; agState().log = [];');
+        w.fetch = async () => reply(403, {message: 'Resource not accessible'});
+        await ev('briefReload()');
+        const note = ev('briefReloadNote()');
+        ok('say: a refused reload says it in words', /^The rewrite could not be sent to the server\. GitHub refused the token/.test(note) && !TECH.test(note), note);
+        const l = logged('a refused reload', /^Reload: /, /GitHub refused the reload \(403: Resource not accessible\)/);
+        ok('say: and the brief card holds the detail beside the note', /say-more/.test(ev('briefReloadNoteHTML()')) && /403: Resource not accessible/.test(ev('briefReloadNoteHTML()')), ev('briefReloadNoteHTML()'));
+        ev('_briefReload = null;');
+        stub('agLetterDue', 'function(){ return false; }');
+        stub('agIngest', "function(){ throw new TypeError('x is not a function'); }");
+        stubAgents({});
+        ev('agState().log = []; _agRunning = false;');
+        await ev('agRunAll(true)');
+        unstubAgents();
+        logged('a cycle that fell over', /Cycle failed\./, /x is not a function/);
+      });
+    } finally {
+      w.console.warn = realWarn;
+      ev('S = JSON.parse(' + q(_sayBefore) + '); agChatErr = null; photoBusy = ""; _briefReload = null; fcErr = null; sayOpen = {};');
+      ev("localStorage.removeItem('ironhub:syncnote');");
+    }
+    ok('stage 8: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _sayBefore);
+  }
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

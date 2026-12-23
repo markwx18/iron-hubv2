@@ -4722,3 +4722,32 @@ the reproduction script prints 14 not reproduced and 4 confirmed (the two items 
 each landed exactly once, all red. Three were green at first and showed three rules with no test: a pull that swept must upload, a pull
 is a new starting point, and a row already uploaded is not "replaced". The server's path is in the suite: a headless copy runs
 `runnerTick('reload')` and `runnerFlush()` against the fake gist. Nothing was run against his gist, and nothing was pushed.
+
+### V7 stage 2D: plain words for a failure (2026-12-22, `v7o`, tag `v7-stage-8`)
+
+**Why.** The plan's read counted about 25 places where a person saw a status, an engine's sentence or an internal name. Reading the
+code found 48 (the table is `docs/V7_STYLE.md`). Several were wrong as well as technical: a failed chat told him to check his API
+key for any error that was not a network one, and WHOOP's fault text carried WHOOP's own status in its first sentence.
+
+**What was built.** One formatter, `sayErr(kind, detail, {who, next})`, with 25 kinds and causes read off the detail. The raw text
+moved into a fold or the log row. Nothing that code reads changed: errors are thrown and stored as before, and translated where
+they are drawn.
+
+**Decisions.**
+- A cause's advice replaces the kind's next step ("Try cellular data" beats "Tap Push again"), except the brief's Reload, whose
+  next step is what the app does by itself (`keepNext`), and a WHOOP run's result, which quotes WHOOP and not GitHub (`noCause`):
+  the first version read a WHOOP 500 as "GitHub is having trouble".
+- A card or request that threw keeps the app's own words when the error is a plain `Error` ("The strength block is no longer in
+  your plan"). Translating those would have lost the reason, so only an engine's error (`e.name !== 'Error'`) is.
+- The first version told him "The rewrite could not be sent" and dropped "it is being rewritten on this device", because the
+  cause's advice replaced it. The old suite caught it.
+
+**Checked.** 184 new checks (6871 to 7055) and 77 mutants, all red, run against the section alone. Old assertions that quoted the
+raw text in a first line were moved to the detail. Every agent prompt, chat context, reply spec and tool list, and every request of
+a full nightly run with one agent failing, was built by `v7n` and `v7o` from the suite's shared fixture at one fixed instant: 27
+texts, 0 differ, with the default switches and with every switch on. Three failure states were looked at in a real browser at 393
+and 320 px on made-up state with no token and no gist: Backup status, a coach's chat, and the calendar card with its log row. No
+sideways scroll, including a detail with no spaces in it. Nothing was pushed.
+
+**Left.** A network failure during Replace token leaves the new token in memory, unsaved, where the other failures put the old one
+back. It was so before this stage.

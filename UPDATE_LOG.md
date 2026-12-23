@@ -890,3 +890,10 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **A full phone doesn't break your workout.** If your phone's storage is full, a set still logs once and End session still works. The app tells you in Settings and in the Inbox, with what to do.
 - **If a change you made offline gets replaced, you're told.** Edit your split, schedule or targets with no signal, and the other device's copy can still win when you're back online. The Inbox now says which change was replaced, so you can make it again.
 - **An upload that hangs for 30 minutes** shows as a backup failure, with how to clear it.
+
+---
+
+## Errors in plain words (Dec 22)
+
+- **When something fails, it says what happened, what's safe and what to do.** No more "Push failed (502)" or "Failed to fetch" on their own. The technical text is one tap away under **Technical detail**.
+- **A blocked school network reads as the network**, not as a bad API key or a bug.

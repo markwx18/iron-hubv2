@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7n">
+<meta name="ironhub-build" content="2026-12-22-v7o">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -648,6 +648,10 @@
   .cprop-dismissed{font-size:12px; color:var(--dim);}
   .cprop-failed{font-size:12px; color:var(--red); display:flex; align-items:center; gap:6px;}
   .cprop-failed span{font-weight:700;}
+  .cprop-failed .say-line, .cprop-failed .say-more span{font-weight:400;}
+  .say-more{margin-top:4px; font-size:12px; color:var(--muted);}
+  .say-more summary{cursor:pointer;}
+  .say-more span{display:block; overflow-wrap:anywhere;}
   .cprop-undone{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px;}
   .cprop-undo{margin-left:auto;}
   /* A request the checks refused, under the reply that asked for it, so it never looks applied. */
@@ -5915,7 +5919,7 @@ function photoToggleCard(){
   renderProgressV2();
   if(photoOpen && !_photoBlobs){
     photoLoadAll().then(function(){ renderProgressV2(); },
-      function(e){ photoBusy = e.message; renderProgressV2(); });
+      function(e){ photoBusy = {kind:'photoLoad', detail:sayDetail(e)}; renderProgressV2(); });
   }
 }
 function photoCardHTML(){
@@ -5940,7 +5944,7 @@ function photoCardHTML(){
   h += '<div class="row" style="margin-top:10px;align-items:center">'+
     '<div><label>'+(thisMonth?'Replace this month\u2019s':'Add this month\u2019s')+'</label>'+
     '<input type="file" accept="image/*" id="phFile" onchange="photoAdd(this)"></div></div>';
-  if(photoBusy) h += '<p class="small err" style="margin-top:6px">'+esc(photoBusy)+'</p>';
+  if(photoBusy) h += '<div class="small err" data-fail="1" style="margin-top:6px">'+(typeof photoBusy === 'string' ? esc(photoBusy) : sayHTML(photoBusy.kind, photoBusy.detail))+'</div>';
 
   if(!idx.length){
     h += '<p class="ph-empty" style="margin-top:10px">Nothing yet. The first one is the boring one \u2014 it only '+
@@ -5998,7 +6002,7 @@ async function photoAdd(input){
     save();
     photoBusy = '';
   }catch(e){
-    photoBusy = e.message || 'That did not work.';
+    photoBusy = {kind:'photoAdd', detail:sayDetail(e)};
   }
   if(input) input.value = '';
   renderProgressV2();
@@ -6016,7 +6020,7 @@ async function photoDelete(id){
     photoState().index = photoState().index.filter(function(x){ return x.id !== id; });
     save();
     photoBusy = '';
-  }catch(e){ photoBusy = e.message || 'Could not delete that.'; }
+  }catch(e){ photoBusy = {kind:'photoDelete', detail:sayDetail(e)}; }
   renderProgressV2();
 }
 
@@ -8878,8 +8882,8 @@ async function sendChat(){
   }catch(e){
     agThinkingFor = null;
     // "Check your API key" is wrong advice for a dropped or blocked connection.
-    agChatErr = {id:'zulu', msg:'ZULU unavailable: '+e.message+(agIsNetworkErr(e) ? '' : ' \u2014 check your API key in Settings.')};
-    try{ agLog('zulu', 'Chat failed: '+e.message); save(); }catch(_){}
+    agChatErr = {id:'zulu', msg:sayText('chat', e, {who:'ZULU'}), detail:sayDetail(e)};
+    try{ agLog('zulu', 'Chat failed: '+sayErr('chat', e, {who:'ZULU'}).first, {detail:e}); save(); }catch(_){}
     renderCoach();
   }
 }
@@ -8911,7 +8915,7 @@ async function ingestShot(){
       '<div><label>Day</label><select id="shotDay">'+Object.keys(S.split).map(k=>'<option value="'+k+'">'+k+' — '+esc(S.split[k].name)+'</option>').join('')+'</select></div>'+
       '<div style="flex:none"><button class="btn sm" onclick="confirmShot()">Confirm &amp; Save</button></div></div>';
     out.innerHTML = html;
-  }catch(e){ out.innerHTML='<span class="err">Could not read it: '+esc(e.message)+'</span>'; }
+  }catch(e){ out.innerHTML='<div class="err">'+sayHTML('shot', e)+'</div>'; }
 }
 /* A name read off a screenshot by a model is resolved like every model-written name: a known lift in its own
    spelling ("barbell bench press" joins Barbell Bench Press's history), a coaching note never part of a name,
@@ -9316,7 +9320,7 @@ async function gcalPush(opts){
   finally{ _gcalBusy = false; }
   if(msg){
     gcalNoteSet({ok:false, sig:'', msg:msg});
-    if(_gcalWarned !== msg){ _gcalWarned = msg; agLog('charlie', 'Could not update the training calendar: '+msg+'. Settings › Training calendar has the connection.'); save(false); }
+    if(_gcalWarned !== msg){ _gcalWarned = msg; agLog('charlie', 'Could not update the training calendar. '+sayErr('gcal', msg).why+(sayErr('gcal', msg).why ? ' ' : '')+'Settings › Training calendar has the connection.', {detail:msg}); save(false); }
     return false;
   }
   _gcalWarned = '';
@@ -9346,7 +9350,7 @@ function gcalCardHTML(){
     '<div class="lg-chips" role="group" aria-label="How far ahead" style="margin-top:8px">'+GCAL_RANGES.map(function(r){
       return '<button type="button" class="lv-chip'+(r === n ? ' on' : '')+'" onclick="uiPrefSet(\'cal.days\','+r+');renderSettings()">'+(r === 30 ? '1 month' : r === 90 ? '3 months' : '6 months')+'</button>'; }).join('')+'</div>';
   if(cfg){
-    h += '<p class="small" style="margin-top:10px">'+(bad ? '<span class="err">✖ Not updating: '+esc(nt.msg || '')+'</span>' : nt.first ? '<span class="ok">● Kept up to date</span> · last written '+syncAgo(nt.at)+', '+stdPl(nt.n || 0, 'session') : 'Connected. Nothing is written until you tap Write now.')+'</p>'+
+    h += '<p class="small" style="margin-top:10px">'+(bad ? '<span class="err">✖ Not updating. '+esc(sayErr('gcal', nt.msg).why)+'</span>'+sayFold(sayDetail(nt.msg)) : nt.first ? '<span class="ok">● Kept up to date</span> · last written '+syncAgo(nt.at)+', '+stdPl(nt.n || 0, 'session') : 'Connected. Nothing is written until you tap Write now.')+'</p>'+
       '<p class="small">When CHARLIE changes your schedule and you tap Apply, the calendar follows within a few minutes while the app is open. It only touches its own “Iron Hub” calendar.</p>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" onclick="gcalWriteNow()">Write now</button><button class="btn ghost sm" onclick="gcalOpen=!gcalOpen;renderSettings()">'+(gcalOpen ? 'Close' : 'Edit connection')+'</button></div>'+
       '<p class="small" id="gcalMsg"></p>';
@@ -9361,6 +9365,111 @@ function gcalCardHTML(){
     '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="gcalSave()">Save</button><button class="btn ghost sm" onclick="gcalOpen=false;renderSettings()">Cancel</button></div>';
   return h+'</div>';
 }
+/* ---- plain words for a failure (V7 stage 2D, docs/V7_STYLE.md) ----
+   A message he reads says what happened, what is safe and what to do, with no status code and no engine wording in its
+   first line. The technical detail is never thrown away: it is in a fold under the message and on the log row.
+   Only what is SHOWN is translated here. Errors are still thrown and stored as they were, because code reads them
+   (agIsNetworkErr(), a chat card's history line to the model, ZULU's "DID NOT REPORT" line). */
+const SAY_SERVICE = {ai:'the AI service', github:'GitHub', script:'the calendar script', web:'the app’s website'};
+const SAY_KINDS = {
+  push:        {svc:'github', what:'Your changes were not uploaded.', safe:'They are safe on this device and go up on the next try.', next:'Tap Push again when you have signal.'},
+  pull:        {svc:'github', what:'The cloud copy could not be read.', safe:'The data on this device is still here.', next:'Tap Pull to try again.'},
+  connect:     {svc:'github', what:'Cloud sync did not connect.', safe:'Your data is still on this device.', next:'Check the token and tap Connect again.'},
+  token:       {svc:'github', what:'The new token was not saved.', safe:'Your data is still on this device.', next:'Paste a token that has gist access and try again.'},
+  relayToken:  {svc:'github', what:'The token was saved and sync works, but it cannot ask for a fresh WHOOP reading.', safe:'Sync is not affected.', next:'Use a classic token with the full repo scope as well as gist.'},
+  whoopAsk:    {svc:'github', what:'The WHOOP update could not be requested.', safe:'Your training data is not affected.', next:'Try again in a minute.'},
+  whoopRefused:{svc:'github', what:'GitHub refused to start the WHOOP update.', safe:'Your training data is not affected.', next:'Use a classic token with the full repo scope as well as gist.'},
+  whoopRun:    {svc:'github', noCause:true, what:'The WHOOP update ran and failed.', safe:'This app’s token is fine and your training data is not affected.', next:''},
+  gcal:        {svc:'script', what:'The training calendar was not updated.', safe:'Your schedule in the app is unchanged.', next:'It tries again by itself. Settings › Training calendar has the connection.'},
+  photoLoad:   {svc:'github', what:'Your photos could not be loaded.', safe:'Nothing was changed.', next:'Close the card and open it to try again.'},
+  photoAdd:    {svc:'github', what:'The photo was not added.', safe:'Your other photos are unchanged.', next:'Try adding it again.'},
+  photoDelete: {svc:'github', what:'The photo was not deleted.', safe:'It is still there.', next:'Try again.'},
+  shot:        {svc:'ai', what:'That screenshot was not read.', safe:'Nothing was saved.', next:'Try again with a clear screenshot.'},
+  backup:      {svc:'web', what:'That backup was not imported.', safe:'Your saved data was not replaced.', next:'Pick the file you exported from Settings.'},
+  chat:        {svc:'ai', what:'{who} did not answer.', safe:'Your message is in the chat and nothing in your plan changed.', next:'Tap Try again.'},
+  liveChat:    {svc:'ai', what:'{who} did not answer.', safe:'Your logged sets are safe.', next:'Send it again when you have signal.'},
+  update:      {svc:'web', what:'Could not check for an update.', safe:'The app you have keeps working.', next:'Try again later.'},
+  forecast:    {svc:'ai', what:'{who} could not make that forecast.', safe:'Nothing was saved.', next:'You can ask again.'},
+  weekPlan:    {svc:'ai', what:'ZULU could not plan your week.', safe:'Your notes are saved.', next:'Tap Plan my week to try again.'},
+  trip:        {svc:'ai', what:'ZULU could not plan your trip.', safe:'Your trip block is saved.', next:'Tap Try again.'},
+  agentNight:  {svc:'ai', what:'{who} could not finish tonight’s check.', safe:'Nothing changed.', next:'Run cycle now tries again.'},
+  cycle:       {svc:'ai', what:'Tonight’s check did not finish.', safe:'Nothing in your plan was changed.', next:'Run cycle now to try again; it will not retry by itself today.'},
+  brief:       {svc:'ai', what:'This morning’s brief was not written.', safe:'Nothing else changed.', next:'Tap Write it now.'},
+  reload:      {svc:'github', keepNext:true, what:'The rewrite could not be sent to the server.', safe:'Your data is not affected.', next:'It is being rewritten on this device instead.'},
+  apply:       {svc:'web', what:'That change was not applied.', safe:'Nothing was changed.', next:'Make it by hand, or ask again.'}
+};
+const SAY_UNKNOWN = {svc:'web', what:'Something went wrong.', safe:'The app cannot tell what was affected.', next:'Try again. The technical detail is kept with this message.'};
+function sayDetail(d){
+  const t = String((d && d.message !== undefined ? d.message : d) || '').trim();
+  return (t || 'no detail was given').slice(0, 400);
+}
+/* Why, in words, read off the technical detail. null when it cannot be told: then no cause is claimed. */
+function sayCause(d, svc){
+  const n = SAY_SERVICE[svc] || 'the service', N = n.charAt(0).toUpperCase() + n.slice(1);
+  if(/blocking api\.anthropic/i.test(d)) return {why:'This network is blocking the AI service (school or work Wi-Fi, a VPN or a blocker).', next:'Try cellular data.'};
+  if(/looks offline/i.test(d)) return {why:'This device looks offline.', next:'Try again when you have signal.'};
+  if(/monthly API cap/i.test(d)) return {why:'The monthly API cap is reached.', next:'Raise the cap in Hub › API spend, or it resumes next month.'};
+  if(/^Not an Iron Hub backup/.test(d)) return {why:'That file is not an Iron Hub backup.'};
+  if(/^Connect cloud sync first/.test(d)) return {why:'Cloud sync is not connected.', next:'Connect it in Settings.'};
+  if(/does not look like an image|Could not read that file/.test(d)) return {why:d};
+  if(/not recognized as Iron Hub/.test(d)) return {why:'The cloud copy is not Iron Hub data.'};
+  if(/^Sync file missing/.test(d)) return {why:'The cloud copy holds no Iron Hub file.', next:'Tap Push to write it again.'};
+  if(/^an upload that started/.test(d)) return {why:d.charAt(0).toUpperCase() + d.slice(1) + '.', next:''};
+  if(/still to be written/.test(d)) return {why:d.charAt(0).toUpperCase() + d.slice(1) + '.', next:''};
+  if(/did not answer; check/.test(d)) return {why:'The script did not answer.', next:'Check that it is deployed with access set to Anyone.'};
+  if(/token ceiling|max_tokens/i.test(d)) return {why:'The reply ran out of room before it finished.'};
+  if(/timed out/i.test(d)) return {why:'The connection timed out.', next:'Try again.'};
+  if(/cut off|stream ended/i.test(d)) return {why:'The reply was cut off before it finished.', next:'Try again.'};
+  if(/quota/i.test(d)) return {why:'This device’s storage is full.'};
+  const m = /(?:\bAPI |\bHTTP |GitHub error |\bread )(\d{3})\b|\((\d{3})[):]/.exec(d);
+  const s = m ? +(m[1] || m[2]) : 0;
+  if(s === 401 || s === 403){
+    if(svc === 'ai') return {why:'The API key was refused.', next:'Check your API key in Settings.'};
+    if(svc === 'github') return {why:s === 401 ? 'GitHub refused the token.' : 'GitHub refused the token: it is missing a permission.', next:'Check the token in Settings.'};
+    return {why:N + ' refused the request.'};
+  }
+  if(s === 404) return {why:svc === 'github' ? 'GitHub could not find the cloud copy.' : N + ' could not find what was asked for.'};
+  if(s === 429) return {why:N + ' is limiting how often it can be asked.', next:'Wait a few minutes, then try again.'};
+  if(s >= 500) return {why:N + ' is having trouble on its side.', next:'Try again in a little while.'};
+  if(s >= 400) return {why:N + ' did not accept the request.'};
+  if(/failed to fetch|load failed|network ?error|networkerror|err_internet|could not reach|could not be reached/i.test(d))
+    return {why:'No connection was made: this is the network, not the app.', next:'Check signal or Wi-Fi, then try again.'};
+  if(/JSON|Unexpected (token|end)|unreadable|did not come back in the shape/i.test(d)) return {why:'The reply could not be read.'};
+  if(svc === 'script'){
+    if(/bad secret/i.test(d)) return {why:'The script refused the secret.', next:'Check that the secret here matches the one in the script.'};
+    if(/IRONHUB_SECRET/.test(d)) return {why:'The script has no secret set yet.', next:'Set it in the script, as Settings › Training calendar describes.'};
+    return {why:'The script reported a problem.'};
+  }
+  return null;
+}
+/* The one formatter. o.who fills {who}; o.next replaces the next step (an empty string drops it). */
+function sayErr(kind, detail, o){
+  const k = SAY_KINDS[kind] || SAY_UNKNOWN, d = sayDetail(detail), c = k.noCause ? null : sayCause(d, k.svc), opt = o || {};
+  const first = k.what.replace('{who}', opt.who || 'The coach') + (c ? ' ' + c.why : '');
+  const next = opt.next !== undefined ? opt.next : (!k.keepNext && c && c.next !== undefined ? c.next : k.next);
+  // A token the app put back says so: it is the one thing he would otherwise wonder about.
+  const safe = /kept the old one/.test(d) ? 'The old token was kept.' : k.safe;
+  return {kind:kind, first:first, safe:safe, next:next, detail:d, why:c ? c.why : ''};
+}
+function sayText(kind, detail, o){ const x = sayErr(kind, detail, o); return [x.first, x.safe, x.next].filter(Boolean).join(' '); }
+/* The fold. What he opened stays open across the Hub's repaints, so it is module-scoped, never on the node. */
+let sayOpen = {};
+function sayFold(detail){
+  if(!detail) return '';
+  return '<details class="say-more" data-k="' + esc(detail) + '"' + (sayOpen[detail] ? ' open' : '') +
+    ' ontoggle="sayOpen[this.dataset.k]=this.open"><summary>Technical detail</summary><span>' + esc(detail) + '</span></details>';
+}
+function sayHTML(kind, detail, o){
+  const x = sayErr(kind, detail, o);
+  return '<span class="say-line">' + esc([x.first, x.safe, x.next].filter(Boolean).join(' ')) + '</span>' + sayFold(x.detail);
+}
+function sayInto(el, cls, kind, detail, o){
+  try{ console.warn(kind + ': ' + sayDetail(detail)); }catch(e){}
+  if(el){ el.className = cls; el.innerHTML = sayHTML(kind, detail, o); }
+}
+/* A stored error is kept raw. The app's own plain refusals are shown as they are. */
+function sayStored(kind, stored, o){ return /^No API key on this device/.test(stored) ? esc(stored) : sayHTML(kind, stored, o); }
+function saySync(kind, detail, o){ sayInto($('#syncMsg'), 'small err', kind, detail, o); }
 function setSyncMsg(t, err){ const el = $('#syncMsg'); if(el){ el.textContent = t; el.className = err ? 'err' : 'small ok'; } }
 function markSynced(){
   S.meta = S.meta || {changedAt:0,lastSync:0};
@@ -9429,7 +9538,7 @@ function syncNotifItems(){
   syncReplNotes().forEach(function(x){ out.push({id:'sync:repl:'+x.at, tone:'var(--warn)', title:'A change on this device was replaced', body:syncReplText(x), when:null}); });
   if(h.state !== 'failing') return out;
   return out.concat([{id:'sync:'+h.since, tone:'var(--bad)', title:'Backup is failing',
-    body:syncHealthText(h)+', and it keeps trying. The last error: '+h.msg, when:null, go:"showMainTab('settings')"}]);
+    body:syncHealthText(h)+', and it keeps trying. '+(sayErr('push', h.msg).why ? sayErr('push', h.msg).why+' ' : '')+'The technical detail is in Settings.', when:null, go:"showMainTab('settings')"}]);
 }
 async function connectSync(){
   const tok = $('#ghToken').value.trim();
@@ -9458,7 +9567,7 @@ async function connectSync(){
       setSyncMsg('\u2713 Private sync gist created \u2014 this device pushed the first copy.');
     }
     markSynced(); renderSettings();
-  }catch(e){ setSyncMsg(e.message, true); }
+  }catch(e){ saySync('connect', e); }
 }
 /* Swapping a token used to mean Disconnect -> reconnect, because the token input only ever
    rendered in the DISCONNECTED branch: once sync was working there was no field to paste a new
@@ -9475,7 +9584,7 @@ async function replaceToken(){
   const prev = S.settings.ghToken;
   S.settings.ghToken = tok;
   setSyncMsg('Checking the new token\u2026');
-  let msg, bad = false;
+  let msg, bad = false, failed = null;    // failed: [kind, detail] for sayErr()
   try{
     // 1. Gist access first, and roll back if it fails. Sync is the part he cannot lose; a
     //    token that breaks it must never be the one left installed.
@@ -9511,17 +9620,17 @@ async function replaceToken(){
       // than the one it replaced.
       const diag = ghTokenDiagnosis(await ghTokenScopes(), accepted);
       whoopRelaySet(false, d.status, gh, diag);
-      msg = 'Token saved and sync works, but it cannot trigger the WHOOP relay ('+d.status+
-            (gh ? ': '+gh : '')+').'+diag+' A classic token needs the FULL repo scope alongside '+
-            'gist \u2014 and it is NOT the scope called workflow.';
+      failed = ['relayToken', 'WHOOP relay dispatch refused ('+d.status+(gh ? ': '+gh : '')+').'+diag+
+            ' A classic token needs the FULL repo scope alongside gist, and it is NOT the scope called workflow.'];
     }
-  }catch(e){ bad = true; msg = e.message; }
+  }catch(e){ bad = true; failed = ['token', sayDetail(e)]; }
   // Render BEFORE setting the message: renderSettings() rebuilds #syncMsg empty, so setting it
   // first would wipe the very thing he needs to read.
   // Stay open on failure: there is still something to paste. Closing it on the rollback path
   // would drop him back to a card that says Connected with no field in sight -- exactly the
   // dead end this whole control exists to remove.
-  tokOpen = bad; renderSettings(); setSyncMsg(msg, bad);
+  tokOpen = bad; renderSettings();
+  if(failed) saySync(failed[0], failed[1]); else setSyncMsg(msg, bad);
 }
 /* ---- nothing may be overwritten that this device has never seen ----
 
@@ -9647,7 +9756,7 @@ async function syncPushOnce(manual){
     markSynced(); syncNoteSet(true);
     if(overwrote) await syncRecoverOverwritten(overwrote, basis);
     if(manual) setSyncMsg('\u2713 Pushed to cloud at '+new Date().toLocaleTimeString());
-  }catch(e){ syncNoteSet(false, e && e.message); if(manual) setSyncMsg(e.message, true); }   // V6: an automatic failure is kept too
+  }catch(e){ syncNoteSet(false, e && e.message); if(manual) saySync('push', e); }   // V6: an automatic failure is kept too
 }
 /* ---- a push that landed late ----
 
@@ -9719,8 +9828,8 @@ async function syncRecoverOverwritten(ver, basis){
     // A repair that could not run must not be silent: the rows are still in that revision of the gist.
     try{ console.warn('could not read back the revision a late push replaced ('+ver+'): '+e.message); }catch(_){}
     try{ agLog('charlie', 'An upload from this device may have covered newer data from another device, and the copy it replaced '+
-      'could not be read back ('+String(ver).slice(0, 7)+'). The cloud keeps every version, so nothing is gone from there. If a session or '+
-      'weigh-in is missing, it can be put back from that version.'); save(false); }catch(_){}
+      'could not be read back. The cloud keeps every version, so nothing is gone from there. If a session or '+
+      'weigh-in is missing, it can be put back from that version.', {detail:'version '+String(ver).slice(0, 7)+', '+sayDetail(e)}); save(false); }catch(_){}
   }finally{ _syncRecovering = false; }
   return back;
 }
@@ -9954,17 +10063,16 @@ function whoopRelayFault(sinceMs){
   return f;
 }
 function whoopFaultText(f){
-  const said = ' (' + f.message.replace(/[.\s]+$/, '') + ')';
-  if(f.kind === 'auth') return 'WHOOP refused the relay’s sign-in' + said + '. WHOOP issues a new token ' +
+  if(f.kind === 'auth') return 'WHOOP refused the relay’s sign-in. WHOOP issues a new token ' +
     'every time the relay signs in, and the one the relay holds is dead — usually because WHOOP ' +
     'swapped it and then failed to send the reply. Neither GitHub token is at fault. Fix it once, on ' +
     'the laptop: run node scripts/whoop/whoop-auth.js, approve, and paste the token it prints into the ' +
     'WHOOP_REFRESH_TOKEN repository secret. The next run picks it up.';
-  if(f.kind === 'auth-down') return 'WHOOP’s sign-in failed on WHOOP’s side' + said + '. If WHOOP had ' +
+  if(f.kind === 'auth-down') return 'WHOOP’s sign-in failed on WHOOP’s side. If WHOOP had ' +
     'already swapped the token, the next run is refused and this will say to re-authorize; otherwise ' +
     'the next run just works.';
-  if(f.kind === 'whoop') return 'WHOOP itself failed' + said + '. Usually temporary; the next run tries again.';
-  return 'The relay failed' + said + '.';
+  if(f.kind === 'whoop') return 'WHOOP itself failed. Usually temporary; the next run tries again.';
+  return 'The relay failed.';
 }
 function whoopRunFailText(run){
   const f = whoopRelayFault(run && run.at);
@@ -10139,8 +10247,8 @@ async function whoopTestRelay(){
         whoopRelaySet(false, 0, 'the run itself failed (' + (run.conclusion || 'no result') + ')',
           ' The dispatch was accepted, so THIS APP\u2019S token is fine. ' + why, 'run');
         renderSettings();
-        setSyncMsg('The relay was triggered but the run FAILED (' + (run.conclusion || 'no result') +
-                   '). This app\u2019s token is fine. ' + why, true);
+        const rf = whoopRelayFault(run.at);
+        saySync('whoopRun', 'run result: ' + (run.conclusion || 'none') + (rf ? '; ' + rf.message : ''), {next: why});
       }
     } else {
       const gh = await ghErrMsg(res);
@@ -10150,10 +10258,9 @@ async function whoopTestRelay(){
       const diag = ghTokenDiagnosis(await ghTokenScopes(), accepted);
       whoopRelaySet(false, res.status, gh, diag);
       renderSettings();
-      setSyncMsg('The relay refused this device\u2019s token (' + res.status +
-                 (gh ? ': ' + gh : '') + ').' + diag, true);
+      saySync('whoopRefused', 'WHOOP relay dispatch refused (' + res.status + (gh ? ': ' + gh : '') + ').' + diag);
     }
-  }catch(e){ setSyncMsg(e.message, true); }
+  }catch(e){ saySync('whoopAsk', e); }
 }
 
 /* The daily counter lives in its own localStorage key, deliberately NOT in S. In S it would
@@ -10196,9 +10303,10 @@ async function whoopMaybeKick(){
       if(seen !== todayKey()){
         localStorage.setItem(WHOOP_RUNFAIL_KEY, todayKey());
         agLog('charlie', 'The WHOOP relay is running but FAILING (last run ' +
-          new Date(prev.at).toLocaleString() + ': ' + prev.conclusion + '), so no recovery is ' +
+          new Date(prev.at).toLocaleString() + '), so no recovery is ' +
           'reaching the app. This is NOT the token in Settings \u2014 that one is working, or the ' +
-          'run would not have started. ' + whoopRunFailText(prev));
+          'run would not have started. ' + whoopRunFailText(prev),
+          {detail: 'run result: ' + prev.conclusion + ((whoopRelayFault(prev.at) || {}).message ? '; ' + whoopRelayFault(prev.at).message : '')});
         save(false);
       }
     }
@@ -10226,8 +10334,7 @@ async function whoopDispatch(){
     whoopRelaySet(false, res.status, gh);
     if(!_whoopKickWarned && (res.status === 403 || res.status === 404)){
       _whoopKickWarned = true;
-      agLog('charlie', 'Could not ask the WHOOP relay to run (' + res.status +
-            (gh ? ': ' + gh : '') + '). This device\u2019s GitHub token cannot trigger Actions, so ' +
+      agLog('charlie', 'Could not ask the WHOOP relay to run. This device\u2019s GitHub token cannot trigger Actions, so ' +
             'recovery is back to waiting on GitHub\u2019s schedule, which misses the brief\u2019s ' +
             'window most mornings. A classic token needs the FULL repo scope alongside gist: ' +
             'public_repo is NOT enough even though this repo is public, and GitHub refuses it ' +
@@ -10236,7 +10343,7 @@ async function whoopDispatch(){
             'inconsistent about honouring it.) Note it is also NOT the scope called workflow, ' +
             'which only governs editing workflow files. ' +
             'Tokens are per device \u2014 replacing it elsewhere does not fix this one; ' +
-            'Settings \u203a Cloud Sync has a Test relay button. Cloud sync itself is unaffected.');
+            'Settings \u203a Cloud Sync has a Test relay button. Cloud sync itself is unaffected.', {detail: 'GitHub answered ' + res.status + (gh ? ': ' + gh : '')});
       save(false);
     }
   }catch(e){ /* offline or blocked -- the cron is still there underneath */ }
@@ -10311,7 +10418,7 @@ async function syncPull(force){
     markSynced();
     setSyncMsg('\u2713 Pulled cloud data at '+new Date().toLocaleTimeString());
     setAccent(); renderHeader(); renderToday(); renderSettings();
-  }catch(e){ setSyncMsg(e.message, true); }
+  }catch(e){ saySync('pull', e); }
 }
 function applyPulled(d, exportedAt){
   // gcalUrl/gcalSecret are a per-device credential pair, same reasoning as ghToken below --
@@ -12794,7 +12901,7 @@ function setGlance(){
   } else rows.push({k:'api', t:'API key', tone:'warn', line:'Not set on this device, so agents and chat can\u2019t run here'});
   // The training calendar: per device (its URL and secret never sync).
   if(!gcalCfg()) rows.push({k:'gcal', t:'Calendar', tone:'off', line:'Not set up on this device'});
-  else { const cn = gcalNote(); rows.push({k:'gcal', t:'Calendar', tone:cn.ok === false ? 'bad' : cn.first ? 'good' : 'warn', line:cn.ok === false ? 'Not updating: '+String(cn.msg || '').slice(0, 60) : cn.first ? stdPl(cn.n || 0, 'session')+' ahead' : 'Connected, nothing written yet'}); }
+  else { const cn = gcalNote(); rows.push({k:'gcal', t:'Calendar', tone:cn.ok === false ? 'bad' : cn.first ? 'good' : 'warn', line:cn.ok === false ? 'Not updating'+(sayErr('gcal', cn.msg).why ? '. '+sayErr('gcal', cn.msg).why : '') : cn.first ? stdPl(cn.n || 0, 'session')+' ahead' : 'Connected, nothing written yet'}); }
   // The server, as ONE row (2026-11-09): GitHub's record of a missed or failed slot first (runnerClockCheck(), within
   // minutes), else whether an automatic run has done something lately (runnerHealth(), which also decides 9 PM).
   try{
@@ -12920,23 +13027,22 @@ function renderSettings(){
       (S.meta && S.meta.lastSync ? ' \u00b7 last sync '+new Date(S.meta.lastSync).toLocaleString() : '')+'</p>'+
       (function(){ const h = syncHealth(); return (h.store ? '<p class="small err">\u25cf '+esc(syncStoreText(h))+'</p>' : '')+(h.state === 'ok' || h.state === 'pending'
         ? (h.okAt ? '<p class="small">Last backup from this device: '+new Date(h.okAt).toLocaleString()+'</p>' : '')
-        : '<p class="small'+(h.state === 'failing' ? ' err' : '')+'">\u25cf '+esc(syncHealthText(h))+(h.state === 'failing' ? '. The last error: '+esc(h.msg) : '')+'</p>'); })()+
+        : '<p class="small'+(h.state === 'failing' ? ' err' : '')+'">\u25cf '+esc(syncHealthText(h))+(h.state === 'failing' && sayErr('push', h.msg).why ? '. '+esc(sayErr('push', h.msg).why) : '')+'</p>'+(h.state === 'failing' ? sayFold(sayDetail(h.msg)) : '')); })()+
       (_rf ? '<p class="small err">\u25cf WHOOP relay: the last run failed ('+esc(new Date(_rf.at).toLocaleString())+'). '+
-        esc(whoopFaultText(_rf))+'</p>' : '')+
+        esc(whoopFaultText(_rf))+'</p>'+sayFold(sayDetail(_rf.message)) : '')+
       (_rn ? (_rn.ok
         ? '<p class="small" style="color:var(--cyan)">\u25cf WHOOP relay: this device\u2019s token can trigger a run.</p>'
         : _rn.kind === 'run'
         ? (_rf ? '' : '<p class="small err">\u25cf WHOOP relay: this device\u2019s token triggered a run, and the run FAILED.'+
             (_rn.diag ? ' '+esc(_rn.diag.trim()) : '')+'</p>')
-        : '<p class="small err">\u25cf WHOOP relay: this device\u2019s token cannot trigger a run ('+_rn.status+
-          (_rn.msg ? ' \u2014 '+esc(_rn.msg) : '')+'). Recovery then waits on GitHub\u2019s schedule, which '+
+        : '<p class="small err">\u25cf WHOOP relay: this device\u2019s token cannot trigger a run. Recovery then waits on GitHub\u2019s schedule, which '+
           'misses the morning brief\u2019s window most days. Tokens are per device, so replacing it '+
           'on another one does not fix this. A classic token needs the full <b>repo</b> scope '+
           'alongside gist \u2014 <b>public_repo is not enough</b> even on a public repo. '+
           '(Fine-grained with <b>Actions: Read and write</b> on iron-hubv2 is tighter, but this '+
           'endpoint does not always honour it.)'+
           // Only present once Test relay has actually asked GitHub what this token is.
-          (_rn.diag ? '<br><b>'+esc(_rn.diag.trim())+'</b>' : '')+'</p>')
+          (_rn.diag ? '<br><b>'+esc(_rn.diag.trim())+'</b>' : '')+'</p>'+sayFold('GitHub answered '+_rn.status+(_rn.msg ? ': '+_rn.msg : '')))
         : '')+
       '<div class="row" style="margin-top:10px">'+
       '<div style="flex:none"><button class="btn sm" onclick="syncPush(true)">Push Now</button></div>'+
@@ -13240,7 +13346,7 @@ function importData(inp){
       if(!confirm('Replace ALL current data with this backup ('+p.logs.length+' sessions)?')) return;
       importApply(p);
       save(); location.reload();
-    }catch(e){ alert('Import failed: '+e.message); }
+    }catch(e){ alert(sayText('backup', e)+'\n\nTechnical detail: '+sayDetail(e)); }
   };
   r.readAsText(f);
 }
@@ -15042,8 +15148,8 @@ async function liveDeltaSend(){
     agState().chats.delta.push(reply);
     save(); renderLive();
   }catch(e){
-    if(think) think.textContent = 'DELTA unavailable: '+e.message;
-    try{ agLog('delta', 'Mid-workout chat failed: '+e.message); save(false); }catch(_){}
+    if(think) think.innerHTML = sayHTML('liveChat', e, {who:'DELTA'});
+    try{ agLog('delta', 'Mid-workout chat failed. '+sayErr('liveChat', e, {who:'DELTA'}).why, {detail:e}); save(false); }catch(_){}
   }
 }
 function liveDeltaPanelHTML(){
@@ -21053,7 +21159,7 @@ function coachApplyProposal(pid){
     if(keys){ const st = chatUndoStore(); st[p.id] = {day:todayKey(), at:Date.now(), keys:keys, before:before, after:chatUndoSnap(keys)}; chatUndoSave(st); }
     else if(CHAT_UNDO_TOGGLE[p.name]){ const st = chatUndoStore(); st[p.id] = {day:todayKey(), at:Date.now(), toggle:true}; chatUndoSave(st); }
     if(agent !== 'zulu') agLog(agent, 'You applied \u201c'+p.desc.verb+'\u201d from chat: '+conf);
-  }catch(e){ p.status='failed'; p.error=e.message; }
+  }catch(e){ p.status='failed'; p.error=e.message; p.thrown = e.name !== 'Error'; }
   save(); renderCoach();
   // reflect downstream UI that may have changed
   try{ if(typeof renderSettings==='function' && document.getElementById('settings')) renderSettings(); }catch(e){}
@@ -21099,7 +21205,7 @@ function coachProposalHTML(p){
   const statusRow = {
     applied:'<div class="cprop-done"><span>\u2713</span>'+esc(p.confirm||'Applied')+'</div>',
     dismissed:'<div class="cprop-dismissed">Dismissed</div>',
-    failed:'<div class="cprop-failed"><span>\u2717</span>'+esc(p.error||'Could not apply')+'</div>',
+    failed:'<div class="cprop-failed" data-fail="1"><span>\u2717</span>'+(p.thrown ? '<div>'+sayHTML('apply', p.error)+'</div>' : esc(p.error||'Could not apply'))+'</div>',
     undone:'<div class="cprop-undone">Undone</div>',
     replaced:'<div class="cprop-dismissed">\u21bb Replaced by a newer card</div>'
   }[p.status];
@@ -22585,7 +22691,7 @@ async function checkForUpdate(manual){
     if(manual) setUpdMsg('\u2713 Update found: '+m[1]+'.');
     return 'update';
   }catch(e){
-    if(manual) setUpdMsg('Check failed: '+e.message, true);
+    if(manual) sayInto(document.getElementById('updMsg'), 'small err', 'update', e);
     return 'offline';
   }finally{ _updChecking = false; }
 }
@@ -26653,8 +26759,9 @@ async function fcRun(rawAsk){
   }catch(e){
     const msg = String((e && e.message) || e).slice(0, 220);
     // No reply is not proof nothing was billed (a stream cut off mid-think was), so it says only what happened.
-    fcErr = {agent:agent, msg:(agIsNetworkErr(e) ? msg.replace(/\.?\s*$/, '.')+' No reply came back; you can ask again.' : msg)};
-    try{ agLog(agent, 'I couldn’t make that forecast ('+msg.slice(0, 160)+').'); }catch(_){}
+    const fo = {who:AGENTS[agent].name}; if(agIsNetworkErr(e)) fo.next = 'No reply came back; you can ask again.';
+    fcErr = /^Not stored: /.test(msg) ? {agent:agent, msg:msg} : {agent:agent, msg:sayText('forecast', msg, fo), detail:sayDetail(msg)};
+    try{ agLog(agent, 'I couldn’t make that forecast. '+sayErr('forecast', msg).why, {detail:msg}); }catch(_){}
     return false;
   }finally{
     _fcRunning = '';
@@ -26767,7 +26874,7 @@ function fcAskHTML(){
   h += '<div class="fc-go"><button class="btn" id="fcGo" onclick="fcAskTap()"'+(running ? ' disabled' : '')+'>'+
     (running ? esc(AGENTS[_fcRunning].name)+' is working on it…' : 'Ask '+esc(A.name))+'</button>'+
     '<span class="small" style="color:var(--dim)">One call, about 4¢.</span></div>';
-  if(fcErr && fcErr.agent === fcAgent && fcErr.msg) h += '<p class="small fc-err">'+esc(fcErr.msg)+'</p>';
+  if(fcErr && fcErr.agent === fcAgent && fcErr.msg) h += '<p class="small fc-err" data-fail="1">'+esc(fcErr.msg)+'</p>'+sayFold(fcErr.detail);
   return h+'</div>';
 }
 function fcBoardHTML(){
@@ -27811,7 +27918,7 @@ async function wpRun(){
       if(!agIsNetworkErr(e)) wp.closed = true;
       save();
     }
-    try{ agLog('zulu', 'I couldn\u2019t plan your week ('+String((e && e.message) || e).slice(0, 160)+').'); }catch(_){}
+    try{ agLog('zulu', 'I couldn\u2019t plan your week. '+sayErr('weekPlan', e).why, {detail:e}); }catch(_){}
     return false;
   }finally{
     _wpRunning = false;
@@ -27867,7 +27974,8 @@ function wpCardHTML(){
   if(stage === 'waiting'){
     const wp = S.weekPlan;
     return '<div class="dash-sec">Plan the week</div><div class="card"><p class="small">'+
-      (_wpRunning ? 'ZULU is planning your week\u2026' : esc(wp.err || 'Your notes are saved.'))+'</p>'+
+      (_wpRunning ? 'ZULU is planning your week\u2026' : wp.err ? '' : 'Your notes are saved.')+'</p>'+
+      (!_wpRunning && wp.err ? '<div class="small" data-fail="1">'+sayStored('weekPlan', wp.err)+'</div>' : '')+
       (_wpRunning ? '' : '<button class="btn sm" style="margin-top:8px" onclick="wpRun()">Plan my week</button>')+'</div>';
   }
   // The plan itself, for the week it covers, plus today's note. Change is offered all week (wpEdit()).
@@ -28721,6 +28829,7 @@ function agLog(agent, text, opts){
   const e = {id:agUid(), agent, text, at:new Date().toISOString()};
   if(opts && opts.to) e.to = opts.to;   // a reply, to that agent
   if(opts && opts.hold) e.hold = opts.hold;   // a held request: the feed row offers Show anyway
+  if(opts && opts.detail) e.detail = sayDetail(opts.detail).slice(0, 300);   // the technical side of a failure, in a fold on the row
   if(_agLogRun){ e.run = _agLogRun.id; e.n = ++_agLogRun.n; }
   a.log.unshift(e);
   if(a.log.length > 120) a.log.length = 120; // bounded \u2014 this syncs to the gist
@@ -29337,11 +29446,13 @@ function agApprove(pid){
   // time the split, the schedule mode or the lift's recent weights can change under it.
   const fx = p.fix ? agValidateFix(p.fix, p.agent) : null;
   if(p.fix && !fx){ ok = false; p.error = 'no longer valid: '+agRejectReason(p.fix, p.agent); }
-  else if(fx){ try{ ok = agApplyFix(fx, p.agent); }catch(e){ ok = false; p.error = e.message; } }
+  let threw = null;
+  if(fx && !(p.fix && !fx)){ try{ ok = agApplyFix(fx, p.agent); }catch(e){ ok = false; p.error = e.message; if(e.name !== 'Error') threw = e; } }
   p.status = ok ? 'approved' : 'failed';
   p.closed = todayKey();
   agLog(p.agent, ok ? 'You approved \u201c'+p.title+'\u201d. '+(p.fix?'Applied: '+agFixSummary(p.fix)+'.':'Noted.')
-                    : 'Tried to apply \u201c'+p.title+'\u201d but it did not land'+(p.error?' ('+p.error+')':'')+'. Nothing changed.');
+                    : 'Tried to apply \u201c'+p.title+'\u201d but it did not land'+(p.error && !threw ?' ('+p.error+')':'')+'. Nothing changed.',
+        threw ? {detail:threw} : null);
   save(); setAccent(); agDecidedRepaint();
 }
 /* The answered request leaves the screen he answered it on. renderOps() draws the Agents view (and Now, through
@@ -30639,7 +30750,7 @@ async function awayRun(id){
       if(!agIsNetworkErr(e)) p.closed = true;       // a reply that came back is billed work: one call per plan
       save();
     }
-    try{ agLog('zulu', 'I couldn’t plan your trip ('+String((e && e.message) || e).slice(0, 160)+').'); }catch(_){}
+    try{ agLog('zulu', 'I couldn’t plan your trip. '+sayErr('trip', e).why, {detail:e}); }catch(_){}
     return false;
   }finally{
     _awayRunning = '';
@@ -30664,8 +30775,8 @@ function awayPlanHTML(b, t){
   if(!open) return '';
   if(!ovOn('awayPlan')) return '<p class="small" style="color:var(--dim);margin-top:8px">Plan my trip is a paid part (about 3 cents a plan) and is off. Turn it on in Settings, under V5 switches.</p>';
   if(_awayRunning === b.id) return '<p class="small" style="margin-top:8px">ZULU is planning your trip…</p>';
-  if(p && p.closed) return '<p class="small" style="margin-top:8px;color:var(--warn)">▲ The trip plan did not come back readable'+(p.err ? ' ('+esc(p.err)+')' : '')+'. It was one call, so it is closed.</p>';
-  return (p && p.err ? '<p class="small" style="margin-top:8px;color:var(--warn)">▲ '+esc(p.err)+'</p>' : '')+
+  if(p && p.closed) return '<p class="small" data-fail="1" style="margin-top:8px;color:var(--warn)">▲ The trip plan did not come back readable. It was one call, so it is closed.</p>'+(p.err ? sayFold(sayDetail(p.err)) : '');
+  return (p && p.err ? '<div class="small" data-fail="1" style="margin-top:8px;color:var(--warn)">▲ '+sayStored('trip', p.err)+'</div>' : '')+
     '<button class="btn sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="awayPlanSubmit(this.dataset.id)">'+(p ? 'Try again' : 'Plan my trip')+'</button>'+
     '<span class="small" style="color:var(--dim);margin-left:8px">One call to ZULU.</span>';
 }
@@ -30747,7 +30858,7 @@ function holdSpreadText(sp, b){
 function holdSpreadUse(el){
   const id = el && el.dataset && el.dataset.id, b = holdBlocks().find(function(x){ return x.id === id; }), sp = holdSpread(b);
   if(!sp.length) return;
-  try{ sp.forEach(function(x){ tsAdd({changes:[{date:x.date, day:x.day}], note:'Around the trip '+holdSpan(b)}); }); }catch(e){ alert(e.message); }
+  try{ sp.forEach(function(x){ tsAdd({changes:[{date:x.date, day:x.day}], note:'Around the trip '+holdSpan(b)}); }); }catch(e){ alert(e.name === 'Error' ? e.message : sayText('apply', e)+'\n\nTechnical detail: '+sayDetail(e)); }
   try{ setAccent(); renderHeader(); }catch(e){}
   try{ renderHome(); }catch(e){}
   try{ renderNotif(); }catch(e){}
@@ -32745,7 +32856,7 @@ async function monthlyMaybe(){
     save();
     return true;
   }catch(e){
-    agLog('zulu', 'I could not write the monthly review ('+((e && e.message) || e)+'). It will be tried again at the next evening run.');
+    agLog('zulu', 'I could not write the monthly review. '+sayErr('brief', e).why+(sayErr('brief', e).why ? ' ' : '')+'It will be tried again at the next evening run.', {detail:e});
     save(false);
     return false;
   }finally{ _ordRunning = false; }
@@ -33249,7 +33360,8 @@ async function agRunAll(manual){
         failures++;
         const why = (r.ok ? 'unreadable reply' : (r.err && r.err.message) || 'error');
         downIds.push(r.id);
-        agLog(r.id, 'I could not complete tonight\u2019s check ('+why+'). Nothing changed.');
+        const said = sayErr('agentNight', why).why;     // the digest below keeps the raw reason: it is a prompt
+        agLog(r.id, 'I could not complete tonight\u2019s check. '+(said ? said+' ' : '')+'Nothing changed.', {detail:why});
         down.push(AGENTS[r.id].name+': DID NOT REPORT \u2014 '+why+'. Nothing in this '+
           'agent\u2019s area was checked tonight. Do NOT read this as a clean bill, and do NOT '+
           'guess what it would have found.');
@@ -33277,7 +33389,7 @@ async function agRunAll(manual){
           const olv = olValidateReport(r.val.overload, olSignals());
           if(olv) a2.overload = olv;
           else if(r.val.overload) agLog('delta','Overload status update didn\u2019t pass the sanity check \u2014 kept the previous read rather than showing it.');
-        }catch(e){ agLog('delta','Overload status update failed to parse ('+e.message+') \u2014 previous read kept.'); }
+        }catch(e){ agLog('delta','Overload status update could not be read, so the previous one was kept.', {detail:e}); }
         // The debrief, written into the S that exists NOW (a2 was re-resolved after the await).
         try{
           const db = agValidateDebrief(r.val.debrief, r.val._debriefFor);
@@ -33337,7 +33449,7 @@ async function agRunAll(manual){
           if(!a3.roundtable || (a3.roundtable.at || '') <= rt.at) a3.roundtable = JSON.parse(JSON.stringify(rt));
         }catch(e){}
       }catch(e){
-        agLog('zulu','I could not write tonight\u2019s synthesis ('+e.message+'), but the specialists above still reported.');
+        agLog('zulu','I could not write tonight\u2019s synthesis, but the specialists above still reported. '+sayErr('cycle', e).why, {detail:e});
       }
       // Sunday only, and its own try: a failed letter must not cost him the cycle that
       // already succeeded above it.
@@ -33350,7 +33462,7 @@ async function agRunAll(manual){
           // The letter's row for the video and the Library (V5 stage 9), after the plan so the video can read it.
           try{ if(letter) vlIngest(letter, (agLetter() || {}).week); }catch(e){}
         }catch(e){
-          agLog('zulu','I couldn\u2019t write this week\u2019s letter ('+e.message+'). Everything else above still stands.');
+          agLog('zulu','I couldn\u2019t write this week\u2019s letter. Everything else above still stands. '+sayErr('cycle', e).why, {detail:e});
         }
       } else if(new Date().getDay() === 0 || new Date().getDay() === 1){
         // A Sunday skip used to leave nothing behind, which is how a wrongly-closed gate went
@@ -33392,7 +33504,8 @@ async function agRunAll(manual){
         ' went unchecked tonight. Use Run cycle now if you want another attempt.');
     }
   }catch(e){
-    agLog('zulu','Cycle failed: '+e.message+' \u2014 no retry today; use Run cycle now if you want another attempt.');
+    const cw = sayErr('cycle', e).why;
+    agLog('zulu','Cycle failed. '+(cw ? cw+' ' : '')+'No retry today; use Run cycle now if you want another attempt.', {detail:e});
   }finally{
     // Stamp the day on failure too, and again resolve fresh \u2014 the pull may have landed
     // between the try body and here. Previously this lived at the end of the try, so a thrown
@@ -34181,9 +34294,9 @@ async function agSendChat(id){
     save(); agThinkingFor = null; renderOps();
   }catch(e){
     agThinkingFor = null;
-    agChatErr = {id, msg:AGENTS[id].name+' unavailable: '+e.message};
+    agChatErr = {id, msg:sayText('chat', e, {who:AGENTS[id].name}), detail:sayDetail(e)};
     // On screen only, it was gone by the time anyone asked what it had said (2026-09-25).
-    try{ agLog(id, 'Chat failed: '+e.message); save(); }catch(_){}
+    try{ agLog(id, 'Chat failed: '+sayErr('chat', e, {who:AGENTS[id].name}).first, {detail:e}); save(); }catch(_){}
     renderOps();
   }
 }
@@ -34830,7 +34943,7 @@ function homeBriefHTML(brief){
           '<button class="btn ghost sm" style="margin-top:6px" '+(briefReloadBusy()?'disabled':'')+
           ' onclick="briefReload()">'+(briefReloadBusy()?'Reloading…':'Reload')+'</button>'
         : '')+
-      (briefReloadNote() ? '<p class="small" style="color:var(--dim);margin-top:6px">'+esc(briefReloadNote())+'</p>' : '')+
+      (briefReloadNote() ? '<div class="small" style="color:var(--dim);margin-top:6px">'+briefReloadNoteHTML()+'</div>' : '')+
       '<p class="small" style="color:var(--dim);margin-top:6px">ZULU · '+esc(fmtDate(brief.date))+'</p></div></div>';
   }
   /* No brief used to render as nothing at all, which is indistinguishable from a brief that simply
@@ -34843,7 +34956,7 @@ function homeBriefHTML(brief){
       esc(tr.reason)+'.'+(tr.detail ? ' '+esc(tr.detail)+'.' : '')+'</p>'+
       '<p class="small" style="color:var(--dim);margin-top:4px">Checked '+tr.n+
       (tr.n===1?' time':' times')+', last at '+esc(new Date(tr.at).toLocaleTimeString())+'.</p>'+
-      (briefReloadNote() ? '<p class="small" style="color:var(--dim);margin-top:6px">'+esc(briefReloadNote())+'</p>' : '')+
+      (briefReloadNote() ? '<div class="small" style="color:var(--dim);margin-top:6px">'+briefReloadNoteHTML()+'</div>' : '')+
       '<button class="btn ghost sm" style="margin-top:8px" '+(briefReloadBusy()?'disabled':'')+
       ' onclick="briefReload()">'+(briefReloadBusy()?'Writing'+String.fromCharCode(8230)
         :'Write it now')+'</button></div>';
@@ -36314,7 +36427,7 @@ function agChatHTML(){
   if(agChatErr && agChatErr.id === id){
     const last = msgs[msgs.length - 1];
     h += '<div class="msg sys" style="color:var(--amber)">'+esc(agChatErr.msg)+
-      (last && last.role === 'user' && agThinkingFor !== id ? ' <button class="btn ghost sm ag-retry" onclick="agChatRetry(\''+id+'\')">Try again</button>' : '')+'</div>';
+      (last && last.role === 'user' && agThinkingFor !== id ? ' <button class="btn ghost sm ag-retry" onclick="agChatRetry(\''+id+'\')">Try again</button>' : '')+sayFold(agChatErr.detail)+'</div>';
   }
   agSeen[id] = msgs.length;
   h += '</div>'+
@@ -37495,7 +37608,7 @@ function hubActHTML(e){
   return '<div class="hub-act'+(T ? ' reply' : '')+(_held ? ' held' : '')+'"><span class="hub-act-t">'+esc(when)+'</span>'+
     '<span class="cc-glyph" style="color:'+A.col+'" title="'+esc(A.name)+'" aria-label="'+esc(A.name)+'">'+esc(A.name.charAt(0))+'</span>'+
     (T ? '<span class="hub-act-to" style="color:'+T.col+'" title="to '+esc(T.name)+'" aria-label="to '+esc(T.name)+'">\u2192\u2009'+esc(T.name.charAt(0))+'</span>' : '')+
-    '<span class="hub-act-x">'+esc(e.text)+'</span>'+
+    (e.detail ? '<div class="hub-act-x">'+esc(e.text)+sayFold(e.detail)+'</div>' : '<span class="hub-act-x">'+esc(e.text)+'</span>')+
     (_held
       ? '<button class="btn ghost sm hub-act-btn" data-prop="'+esc(e.hold)+'" onclick="agShowAnyway(this.dataset.prop)">Show anyway</button>' : '')+
     '</div>';
@@ -37643,7 +37756,7 @@ function renderOpsDraw(){
           :_briefToday?'Reload':'Write today'+String.fromCharCode(8217)+'s')+'</button>'+
       '</div>'+
       '<p class="small" style="margin-top:6px">'+esc(_brief.text)+'</p>'+
-      (briefReloadNote() ? '<p class="small" style="margin-top:6px;color:var(--dim)">'+esc(briefReloadNote())+'</p>' : '')+
+      (briefReloadNote() ? '<div class="small" style="margin-top:6px;color:var(--dim)">'+briefReloadNoteHTML()+'</div>' : '')+
       // Says which of the two stories this card is telling. Without it a brief that opens "no
       // recovery data" next to a status strip showing a real number just looks broken.
       (_briefToday && briefDriftNote(_brief)
@@ -37658,7 +37771,7 @@ function renderOpsDraw(){
       '<b style="color:'+AGENTS.zulu.col+';letter-spacing:.04em">DAILY BRIEF</b>'+
       '<button class="btn ghost sm" style="margin-left:auto" '+(briefReloadBusy()?'disabled':'')+
         ' onclick="briefReload()">'+(briefReloadBusy()?'Writing'+String.fromCharCode(8230):'Write it now')+'</button></div>'+
-      (briefReloadNote() ? '<p class="small" style="margin-top:6px;color:var(--dim)">'+esc(briefReloadNote())+'</p>' : '')+
+      (briefReloadNote() ? '<div class="small" style="margin-top:6px;color:var(--dim)">'+briefReloadNoteHTML()+'</div>' : '')+
       '<p class="ag-empty" style="margin-top:6px">'+
       (_agBriefRunning?'ZULU is writing this morning'+String.fromCharCode(8217)+'s brief'+String.fromCharCode(8230)
         :!agBriefDayOn() ? 'No brief on a rest day. Write it now still works.'
@@ -37863,7 +37976,8 @@ async function agRunBrief(manual){
     else if(text){ agSetBrief(text, hadWhoop, snap, stdSnap); agLog('zulu','Wrote this morning\u2019s brief.'); }
     else agLog('zulu','I couldn\u2019t write this morning\u2019s brief (unreadable reply). Nothing else changed.');
   }catch(e){
-    agLog('zulu','I couldn\u2019t write this morning\u2019s brief ('+e.message+'). Nothing else changed.');
+    const bw = sayErr('brief', e).why;
+    agLog('zulu','I couldn\u2019t write this morning\u2019s brief. '+(bw ? bw+' ' : '')+'Nothing else changed.', {detail:e});
   }finally{
     _agBriefRunning = false; save();
     try{ renderOps(); }catch(e){}
@@ -38274,6 +38388,10 @@ function briefReloadNote(){
   if(r.state === 'device') return r.msg || '';
   return '';
 }
+function briefReloadNoteHTML(){
+  const r = briefReloadState();
+  return esc(briefReloadNote()) + (r && r.state === 'device' && r.detail ? sayFold(r.detail) : '');
+}
 function briefReloadBusy(){ const r = briefReloadState(); return _agBriefRunning || !!(r && r.state === 'sent'); }
 function briefReloadRepaint(){
   try{ renderOps(); }catch(e){}
@@ -38297,8 +38415,8 @@ async function briefReload(){
     msg = 'GitHub refused the reload (' + res.status + (await ghErrMsg(res).then(function(g){ return g ? ': ' + g : ''; }, function(){ return ''; })) + ')';
   }catch(e){ msg = 'GitHub could not be reached'; }
   // The server path is closed, so try here. On a network that blocks the API this fails too, and agRunBrief() logs why.
-  _briefReload = {at:Date.now(), state:'device', msg:msg + ', so it is being rewritten on this device instead.'};
-  agLog('zulu', 'Reload: ' + msg + '. Rewriting on this device instead.');
+  _briefReload = {at:Date.now(), state:'device', msg:sayText('reload', msg), detail:sayDetail(msg)};
+  agLog('zulu', 'Reload: ' + sayErr('reload', msg).first + ' Rewriting on this device instead.', {detail:msg});
   briefReloadRepaint();
   await agRunBrief(true);
   briefReloadRepaint();
