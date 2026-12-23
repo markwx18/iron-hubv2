@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7z">
+<meta name="ironhub-build" content="2026-12-23-v7za">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3629,6 +3629,26 @@
     html[data-look="performance"] .pf-past .setrow > span:first-child{width:20px;}
     html[data-look="performance"] .pf-in .setrow input{padding:0 2px;}
   }
+  /* ---- 5C: Settings ---- */
+  html[data-look="performance"] .pf-sv{display:inline-flex; align-items:center; gap:var(--pf-s2); text-align:left;}
+  html[data-look="performance"] #settings .pf-in > h2{display:none;}   /* the row above says it */
+  html[data-look="performance"] #settings .pf-in > .card{background:none; box-shadow:none; border:none; margin:0; padding:var(--pf-s2) 0 0;}
+  html[data-look="performance"] #settings .pf-in .row{flex-wrap:wrap; gap:var(--pf-s3);}
+  html[data-look="performance"] #settings .pf-in input, html[data-look="performance"] #settings .pf-in select, html[data-look="performance"] #settings .pf-in textarea{color-scheme:dark;}
+  html[data-look="performance"] #settings .pf-ck{border-top:1px solid var(--line);}
+  html[data-look="performance"] #settings .pf-ck:first-child{border-top:none;}
+  /* The split editor and the name list: the app's own rows, with buttons a thumb can hit and a name on its own line. */
+  html[data-look="performance"] #settings .pf-in button:not(.pf-row){min-height:var(--pf-tap); min-width:var(--pf-tap); font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] #settings .pf-in .btn{font-size:var(--pf-t-read);}
+  html[data-look="performance"] #settings .pf-in .inc-presets{flex-wrap:wrap; gap:var(--pf-s2);}
+  html[data-look="performance"] #settings .pf-in .sd-ex .nm{flex:1 1 calc(100% - 40px);}
+  html[data-look="performance"] #settings .pf-in .sd-ex-home select, html[data-look="performance"] #settings .pf-in .sd-ex-home input{min-height:var(--pf-tap); font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] #settings #exnWrap .sd-ex > span:first-child{flex:1 1 100% !important; white-space:normal !important;}
+  html[data-look="performance"] #settings #exnWrap .sd-ex > span.mono{flex:1; white-space:normal !important; font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] #settings .pf-in label{text-transform:none; letter-spacing:0; font:400 var(--pf-t-body)/1.45 var(--body); color:var(--muted);}
+  html[data-look="performance"] #settings .pf-in label b, html[data-look="performance"] #settings .pf-in label > span:first-of-type{color:var(--text);}
+  html[data-look="performance"] #settings .pf-in input[type="checkbox"]{width:22px; height:22px; flex:none; accent-color:var(--amber);}
+  html[data-look="performance"] #settings .pf-in .row > div:has(input[type="date"]){flex:1 1 150px;}
   /* PERF-CSS-END */
 </style>
 
@@ -10260,15 +10280,16 @@ function healthRows(){
   });
   return rows;
 }
+function healthRowHTML(r){
+  return '<div class="hl-row"><i style="background:'+SET_TONE[r.tone]+'"></i><div class="hl-b"><div class="hl-h"><b>'+esc(r.t)+'</b><span class="hl-w"'+
+    (r.tone === 'bad' ? ' style="color:var(--bad)"' : r.tone === 'warn' ? ' style="color:var(--warn)"' : '')+'>'+esc(r.word)+'</span></div>'+
+    '<p>'+esc(r.line)+'</p>'+sayFold(r.detail)+'</div></div>';
+}
 function healthCardHTML(){
   let rows;
   try{ rows = healthRows(); }catch(e){ rows = [{t:'Health', tone:'bad', word:'Unknown', line:'The app could not check this just now.', detail:sayDetail(e)}]; }
   const bad = rows.filter(function(r){ return r.tone === 'bad'; }), warn = rows.filter(function(r){ return r.tone === 'warn'; });
-  const list = rows.map(function(r){
-    return '<div class="hl-row"><i style="background:'+SET_TONE[r.tone]+'"></i><div class="hl-b"><div class="hl-h"><b>'+esc(r.t)+'</b><span class="hl-w"'+
-      (r.tone === 'bad' ? ' style="color:var(--bad)"' : r.tone === 'warn' ? ' style="color:var(--warn)"' : '')+'>'+esc(r.word)+'</span></div>'+
-      '<p>'+esc(r.line)+'</p>'+sayFold(r.detail)+'</div></div>';
-  }).join('');
+  const list = rows.map(healthRowHTML).join('');
   if(bad.length) return '<section class="set-glance hl-card" data-fail="1" aria-label="Health"><div class="hl-t"><h3>Health</h3><span>'+bad.length+' to look at</span></div>'+list+'</section>';
   const sum = (warn.length ? warn.map(function(r){ return r.t+': '+r.word.toLowerCase(); }).join(' · ') : 'Nothing wrong')+' · $'+spendDay().toFixed(2)+' today';
   return subSection('Health', '<div class="hl-list">'+list+'</div>', false, {pref:'settings.health', summary:esc(sum), cls:'hl-fold'});
@@ -14221,17 +14242,15 @@ function setGearHTML(){
   return '<h2>Gear</h2><div class="card"><p class="set-gear">'+GEAR_BAR+' lb bars \u00b7 plate pairs '+plates.join(', ')+' (no 1.25s) \u00b7 dumbbells '+GEAR_DB_STEP+'\u2013'+GEAR_DB_MAX+' by '+GEAR_DB_STEP+' \u00b7 EZ bars fixed</p>'+
     '<p class="small" style="margin-top:6px;color:var(--dim)">Live works out plates from this. A weight these plates cannot make is named with both neighbours, never rounded.</p></div>';
 }
-function renderSettings(){
-  const el = $('#settings');
+/* Every card of Settings, each on its own. Both looks draw these; only where they stand differs. */
+function setParts(){
   const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  const sum = settingsSummaries();
-  const grp = (title, key, inner) => subSection(title, inner, false, {pref:'settings.'+key, summary:sum[key], cls:'grp'});
-  let conn = '', training = '', exercises = '', app = '';
+  const P = {gcal:'', detail:'', look:'', live:''};
   let html = '<h2>Anthropic API</h2><div class="card">'+
     '<label>API Key</label><input type="password" id="apiKey" value="'+esc(S.settings.apiKey||'')+'" placeholder="sk-ant-…">'+
     '<p class="small" style="margin-top:6px">Stored only in this browser\'s localStorage. Powers the agents in the Hub and screenshot import. Leave blank if running inside Claude.ai preview.</p>'+
     '<div style="margin-top:10px"><button class="btn sm" onclick="saveSettings()">Save</button> <span class="ok small" id="setMsg"></span></div></div>';
-  conn += html; html = '';
+  P.api = html; html = '';
 
   html += '<h2>Training Schedule</h2><div class="card">';
   html += '<div class="row" style="margin-bottom:10px"><div><label>Schedule type</label>'+
@@ -14247,6 +14266,7 @@ function renderSettings(){
     html += scheduleRow(0, dayNames[0]);
   }
   html += '<p class="small" style="margin-top:8px">Changes apply immediately to the Today tab.</p></div>';
+  P.schedule = html; html = '';
 
   html += '<h2>Deload</h2><div class="card">'+
     '<p class="small"><b style="color:var(--text)">Custom deload window</b> — lighten loads (~60%, 2 sets, excluded from progression) for an exact date range, instead of the default 7-day-from-today window.</p>'+
@@ -14267,18 +14287,22 @@ function renderSettings(){
     '<div style="margin-top:8px">'+deloadQuietBtnHTML()+'</div>'+
     '</div>';
 
+  P.deload = html; html = '';
+
   html += '<h2>Rep Range</h2><div class="card"><div class="row">'+
     '<div><label>Low</label><input inputmode="numeric" id="repLow" value="'+S.settings.repLow+'"></div>'+
     '<div><label>High (triggers weight increase)</label><input inputmode="numeric" id="repHigh" value="'+S.settings.repHigh+'"></div>'+
     '<div style="flex:none"><button class="btn sm" onclick="saveSettings()">Save</button></div></div>'+
     // V6: say what is really trained when the band narrows this range.
     (bandOn() ? '<p class="small" style="color:var(--dim);margin-top:8px">Rep bands are on: lifts train '+esc(phaseRepTxt({repLo:S.settings.repLow, repHi:S.settings.repHigh}))+', from the low end of this range, and Form Focus lifts '+FORM_LO+'–'+FORM_BAND_HI+'.</p>' : '')+'</div>';
-  html += setGearHTML();
-  training = html; html = '';
+  P.reps = html; html = '';
+  P.gear = setGearHTML();
 
   html += '<h2>Exercise &amp; Split Editor</h2><div class="card">'+
     '<p class="small">Tap a day to expand. Rename or reorder exercises, set each one\u2019s weight increment (what the engine adds when you progress), add or remove exercises.</p>'+
     '<div id="sdWrap" style="margin-top:10px">'+splitEditorHTML()+'</div></div>';
+
+  P.split = html; html = '';
 
   html += '<h2>Exercise Names</h2><div class="card">'+
     '<p class="small">Every name the app knows, including ones only your history remembers. '+
@@ -14287,9 +14311,9 @@ function renderSettings(){
     'be removed outright.</p>'+
     '<div id="exnWrap" style="margin-top:10px">'+exNameEditorHTML()+'</div></div>';
 
-  html += homeEquipmentCardHTML();
-  html += warmSettingsHTML();
-  exercises = html; html = '';
+  P.names = html; html = '';
+  P.home = homeEquipmentCardHTML();
+  P.warm = warmSettingsHTML();
 
   html += '<h2>App Version</h2><div class="card">'+
     '<p class="small">Build <span class="mono" style="color:var(--text)">'+esc(appBuild())+'</span>'+
@@ -14300,7 +14324,7 @@ function renderSettings(){
     (_updRemote ? '<button class="btn sm cyan" onclick="applyUpdate()">Reload now</button>' : '')+
     ' <span class="ok small" id="updMsg"></span></div>'+
     '<p class="small" style="margin-top:8px">Checks automatically on open, every 15 minutes, and whenever you return to the app. Updating only reloads the page \u2014 your data is never touched.</p></div>';
-  app = html; html = '';
+  P.version = html; html = '';
 
   html += '<h2>Cloud Sync \u2014 GitHub Gist</h2><div class="card">';
   if(syncReady()){
@@ -14373,24 +14397,32 @@ function renderSettings(){
   }
   html += '<p class="small" id="syncMsg" style="margin-top:8px"></p></div>';
 
-  try{ html += gcalCardHTML(); }catch(e){ console.warn('training calendar card failed', e); }
-  conn += html; html = '';
+  P.sync = html; html = '';
 
+  try{ P.gcal = gcalCardHTML(); }catch(e){ console.warn('training calendar card failed', e); }
   html += '<h2>Data</h2><div class="card"><div class="row">'+
     '<div style="flex:none"><button class="btn sm ghost" onclick="exportData()">Export JSON</button></div>'+
     '<div style="flex:none"><label class="btn sm ghost" style="display:inline-block;cursor:pointer">Import JSON<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label></div>'+
     '<div style="flex:none"><button class="btn sm ghost" onclick="resetAll()" style="color:var(--bad);border-color:var(--bad)">Reset Everything</button></div></div>'+
     '<p class="small" style="margin-top:8px">Export regularly — localStorage can be wiped by browser cleanup. The JSON file is your backup.</p></div>';
-  app += html;
-  try{ const dc = depthCardHTML(); if(dc) app += '<h2>Detail</h2>'+dc; }catch(e){}   // V5 stage 8, per device
-  try{ app += '<h2>Look</h2>'+lookCardHTML(); }catch(e){}   // V5 stage 10, per device
-  try{ app += '<h2>LIVE feedback</h2>'+lfbCardHTML(); }catch(e){}   // per device (2026-11-16)
-  app += ovCardHTML();   // V5 switches: empty until a stage registers one
+  P.data = html;
+  try{ const dc = depthCardHTML(); if(dc) P.detail = '<h2>Detail</h2>'+dc; }catch(e){}   // V5 stage 8, per device
+  try{ P.look = '<h2>Look</h2>'+lookCardHTML(); }catch(e){}   // V5 stage 10, per device
+  try{ P.live = '<h2>LIVE feedback</h2>'+lfbCardHTML(); }catch(e){}   // per device (2026-11-16)
+  P.ov = ovCardHTML();   // V5 switches: empty until a stage registers one
+  return P;
+}
+function renderSettings(){
+  if(pfDrawn('settings')){ pfSettings(); return; }   // V7: the Performance look draws its own
+  const el = $('#settings');
+  const sum = settingsSummaries();
+  const grp = (title, key, inner) => subSection(title, inner, false, {pref:'settings.'+key, summary:sum[key], cls:'grp'});
+  const p = setParts();
   // Folded by default and remembered per device: eleven sections on one page was the complaint.
   el.innerHTML = '<div class="set-head"><span class="cc-eyebrow">This device</span><h2 class="hub-title">Settings</h2></div>'+
     setGlanceHTML()+healthCardHTML()+
-    grp('Training', 'training', training) + grp('Exercises', 'exercises', exercises) +
-    grp('Connections', 'connections', conn) + grp('App & data', 'app', app)+
+    grp('Training', 'training', p.schedule+p.deload+p.reps+p.gear) + grp('Exercises', 'exercises', p.split+p.names+p.home+p.warm) +
+    grp('Connections', 'connections', p.api+p.sync+p.gcal) + grp('App & data', 'app', p.version+p.data+p.detail+p.look+p.live+p.ov)+
     '<div class="set-foot"><button class="btn ghost" onclick="exportData()">Export backup</button>'+
     '<button class="btn ghost" onclick="checkForUpdate(true).then(renderSettings)">Check for update</button></div>';
 }
@@ -14495,10 +14527,12 @@ function saveHomeEquipment(){
   const m=$('#heMsg'); if(m){ m.textContent='✓ saved'; setTimeout(()=>{const m2=$('#heMsg'); if(m2) m2.textContent='';},1500); }
 }
 function saveSettings(){
-  S.settings.apiKey = $('#apiKey').value.trim();
-  S.settings.repLow = parseInt($('#repLow').value)||8;
-  S.settings.repHigh = parseInt($('#repHigh').value)||12;
-  save(); $('#setMsg').textContent='✓ saved';
+  // Under the Performance look one card is on screen at a time: a box that is not there keeps what is stored.
+  const key = $('#apiKey'), lo = $('#repLow'), hi = $('#repHigh'), msg = $('#setMsg');
+  if(key) S.settings.apiKey = key.value.trim();
+  if(lo) S.settings.repLow = parseInt(lo.value)||8;
+  if(hi) S.settings.repHigh = parseInt(hi.value)||12;
+  save(); if(msg) msg.textContent='✓ saved'; else pfRepaint();
   setTimeout(()=>{const m=$('#setMsg'); if(m) m.textContent='';},1500);
 }
 const INC_PRESETS = [2.5, 5, 10, 15];
@@ -37719,7 +37753,7 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
    - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
    ============================================================ */
 const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue', 'bulk', 'an_dev', 'fuel', 'an_recovery', 'hub_now', 'invest', 'ops', 'desk', 'forecasts', 'hub_out', 'hub_lib',
-  'meso', 'log', 'library'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+  'meso', 'log', 'library', 'settings'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
 let pfUi = {};
 function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
 function pfSec(title, note, body, o){
@@ -38062,7 +38096,7 @@ function pfScr(id, parts){ const el = document.getElementById(id); if(el) el.inn
 function pfOpenRow(k, label, o){
   o = o || {};
   const v = o.of || 'open', on = pfUi[k] === v;
-  return pfRow(label, {sub:o.sub, val:esc(o.end || ''), go:on ? 'up' : 'down', tap:o.tap || 'pfTap(this)', aria:o.aria, data:{k:k, v:v}}).replace('<button', '<button aria-expanded="'+on+'"')+(on ? '<div class="pf-in">'+(typeof o.body === 'function' ? o.body() : o.body || '')+'</div>' : '');
+  return pfRow(label, {sub:o.sub, val:o.html || esc(o.end || ''), go:on ? 'up' : 'down', tap:o.tap || 'pfTap(this)', aria:o.aria, data:{k:k, v:v}}).replace('<button', '<button aria-expanded="'+on+'"')+(on ? '<div class="pf-in">'+(typeof o.body === 'function' ? o.body() : o.body || '')+'</div>' : '');
 }
 function pfKey(list){ return '<div class="pf-keys">'+list.map(function(x){ return '<span><i style="background:var('+x[0]+')"></i>'+esc(x[1])+'</span>'; }).join('')+'</div>'; }
 let pfBarN = 0;
@@ -39027,8 +39061,8 @@ function pfLettersHTML(){
 function pfLibraryRowsHTML(){
   const on = Object.keys(OV).filter(ovHas).filter(ovOn).length;
   return pfSec('Library', '', (evOn() ? pfOpenRow('ev', 'Evidence', {sub:'Each finding with its source', end:String(EVIDENCE.length), body:function(){ return '<p>“What it means for you” is the app’s inference, not the paper’s claim.</p>'+evShelvesHTML(); }})
-      : pfRow('Evidence', {sub:'Off until you have checked ten entries', tap:"showReviewTab('settings')"}))+
-    pfRow('Technique cards', {sub:'Every lift, cues and mistakes', tap:"showReviewTab('library')"})+pfRow('Switches', {sub:'What is on, what is paid', val:on+' on', tap:"showReviewTab('settings')"}), {k:'libRows'});
+      : pfRow('Evidence', {sub:'Off until you have checked ten entries', tap:"pfSetOpen('switches')"}))+
+    pfRow('Technique cards', {sub:'Every lift, cues and mistakes', tap:"showReviewTab('library')"})+pfRow('Switches', {sub:'What is on, what is paid', val:on+' on', tap:"pfSetOpen('switches')"}), {k:'libRows'});
 }
 function pfHubLib(){ pfScr('hub_lib', [pfPart('Letters', pfLettersHTML), pfPart('Library', pfLibraryRowsHTML)]); }
 
@@ -39036,16 +39070,8 @@ function pfHubLib(){ pfScr('hub_lib', [pfPart('Letters', pfLettersHTML), pfPart(
    writers are the app's own (holdAdd, tsAdd, the mesocycle functions), and every id and handler is kept. ---- */
 function pfDk(k){ return '<span class="pf-dk"><i style="background:'+dayColor(k)+'"></i>'+esc(k)+'</span>'; }
 function pfSpan(a, b){ return a === b ? homeShortDate(a) : homeShortDate(a)+' to '+homeShortDate(b); }
-/* Somewhere on Settings: its folds are opened for this look at it, not remembered. */
-function pfSetGo(id){
-  setMode('review'); showReviewTab('settings');
-  const el = document.getElementById(id); if(!el) return;
-  for(let f = el.closest('.sub'); f; f = f.parentElement && f.parentElement.closest('.sub')){
-    if(f.classList.contains('open')) continue;
-    f.classList.add('open'); const hd = f.querySelector('.sub-head'); if(hd) hd.setAttribute('aria-expanded', 'true');
-  }
-  smoothScroll(el, 'start');
-}
+/* The calendar's card, or a day of the split editor, on Settings: its row is opened for him. */
+function pfSetGo(id){ pfSetOpen(id === 'gcalCard' ? 'gcal' : 'split', id); }
 function pfPlanGo(id){
   setMode('review'); showMainTab('home', 'meso');
   const el = document.getElementById(id); if(el) smoothScroll(el, 'start');
@@ -39265,6 +39291,82 @@ function pfLibrary(){
     '<p class="pf-dimp pf-libn">'+pfPl(lifts.length, 'lift')+' on your split. The number is your best estimated max, in lb. Tap one for its trend, settings and form cues.</p></div>']);
 }
 
+/* ---- 5C: Settings, five groups of rows. The controls inside a row are the app's own cards (setParts()); one row is open at a
+   time, so an id is on the page once. A row says what is wrong itself: nothing that failed waits behind a tap. ---- */
+function pfSetOpen(row, id){
+  pfUi.set = row;
+  setMode('review'); showReviewTab('settings');
+  const el = (id && document.getElementById(id)) || [].slice.call(document.querySelectorAll('#settings [data-v]')).find(function(b){ return b.getAttribute('data-v') === row; });
+  if(el) smoothScroll(el, 'start');
+}
+/* A row somewhere else, opened for him. */
+function pfRowGo(view, k){
+  pfUi[k] = 'open'; setMode('review'); showReviewTab(view);
+  const el = [].slice.call(document.querySelectorAll('#'+view+' [data-k]')).find(function(b){ return b.getAttribute('data-k') === k; });
+  if(el) smoothScroll(el, 'start');
+}
+/* A connection's row: the app's own line for it (setGlance()), beside its shape when it is fine and under its name when it is not. */
+function pfSetConn(v, label, r){
+  const tone = r.tone === 'off' ? 'none' : r.tone, ok = tone === 'good';
+  return pfSetRow(v, label, {sub:ok ? '' : r.line, html:'<span class="pf-sv">'+pfShape(tone, 16)+(ok ? '<span>'+esc(r.line.split(' · ')[0])+'</span>' : '')+'</span>', part:r.part, body:r.body});
+}
+function pfSetRow(v, label, o){
+  return pfOpenRow('set', label, {of:v, sub:o.sub, html:o.html, end:o.end, body:function(){
+    return pfPart(label, o.body || function(){ return setParts()[o.part]; }); }});
+}
+function pfSettings(){
+  pfScr('settings', [pfPart('Connections', pfSetConnHTML), pfPart('Training', pfSetTrainHTML), pfPart('Live', pfSetLiveHTML), pfPart('Agents and food', pfSetAgentsHTML), pfPart('Your data', pfSetDataHTML)]);
+}
+function pfSetConnHTML(){
+  const g = {}; setGlance().forEach(function(r){ g[r.k] = r; });
+  let hl; try{ hl = healthRows(); }catch(e){ hl = [{t:'Health', tone:'bad', word:'Unknown', line:'The app could not check this just now.', detail:sayDetail(e)}]; }
+  // Never connected is how this device is set up, not a failure: a caution, as on the Health list.
+  // The server's row carries what else runs behind the app (the last check, the limits). Backup has its own row.
+  const s = g.server || {tone:'bad', line:'The server could not be read'}, other = hl.filter(function(r){ return !/^(Backup|This device|Server clock)$/.test(r.t) && (r.tone === 'bad' || r.tone === 'warn'); });
+  const rank = {good:0, off:0, warn:1, bad:2}, tone = other.reduce(function(t, r){ return rank[r.tone] > rank[t] ? r.tone : t; }, s.tone);
+  const server = {tone:tone, line:(s.tone === 'good' && other.length ? [] : [s.line]).concat(other.map(function(r){ return r.t+': '+r.word.toLowerCase(); })).join(' · '), body:function(){ return '<div class="hl-list" id="pfHealth">'+hl.map(healthRowHTML).join('')+'</div>'; }};
+  const of = function(k, part){ return Object.assign({part:part}, g[k]); };
+  return pfSec('Connections', '', pfSetConn('sync', 'Backup', Object.assign(of('sync', 'sync'), syncReady() || storeFailing() ? {} : {tone:'warn'}))+pfSetConn('relay', 'WHOOP', of('relay', 'sync'))+pfSetConn('api', 'API key', of('api', 'api'))+
+    pfSetConn('gcal', 'Calendar', of('gcal', 'gcal'))+pfSetConn('server', 'Server', server));
+}
+function pfSetTrainHTML(){
+  const cyc = scheduleMode() === 'cycle', n = cyc ? S.cycleSchedule.pattern.filter(function(k){ return k && k !== 'REST'; }).length : [0, 1, 2, 3, 4, 5, 6].filter(function(i){ return S.schedule[i] && S.schedule[i] !== 'REST'; }).length;
+  const dw = deloadWindow(), q = deloadQuietUntil(), d = S.deload, days = Object.keys(S.split || {}), lifts = days.reduce(function(x, k){ return x + ((S.split[k].exercises || []).length); }, 0);
+  const he = homeEquipInit(), home = [(he.dumbbells || []).length ? 'Dumbbells' : '', (he.kettlebells || []).length ? 'kettlebells' : '', he.hasBarbellRackBench ? 'rack' : '', he.hasRower ? 'rower' : '', he.hasBike ? 'bike' : ''].filter(Boolean).join(', ');
+  const pl = GEAR_PLATES.slice().sort(function(a, b){ return a - b; });
+  return pfSec('Training', '', pfSetRow('schedule', 'Schedule', {end:pfPl(n, 'day')+(cyc ? ', rotating' : ' a week'), part:'schedule'})+
+    pfSetRow('reps', 'Rep range', {end:phaseRepTxt({repLo:S.settings.repLow, repHi:S.settings.repHigh})+' reps', part:'reps'})+
+    pfSetRow('deload', 'Deload', {end:deloadActive() ? 'On until '+homeShortDate(dw.until) : d && d.startedAt && d.until && todayKey() < d.startedAt ? 'From '+homeShortDate(d.startedAt) : q ? 'Alerts off until '+homeShortDate(q) : 'Alerts on', part:'deload'})+
+    pfSetRow('gear', 'Plates and dumbbells', {end:GEAR_BAR+' lb bars, '+pl[0]+' to '+pl[pl.length - 1], part:'gear'})+
+    pfSetRow('split', 'Exercises and split', {end:pfPl(days.length, 'day')+', '+pfPl(lifts, 'lift'), part:'split'})+
+    pfSetRow('names', 'Exercise names', {end:'Rename or merge', part:'names'})+
+    pfSetRow('home', 'Home equipment', {sub:home || 'Nothing listed', part:'home'})+
+    (warmStepOn() ? pfSetRow('warm', 'Warm-up and gear', {end:'Steps for each day', part:'warm'}) : ''));
+}
+function pfSetLiveHTML(){
+  const ks = Object.keys(LFB_KEYS), on = ks.filter(lfbOn).length;
+  const ck = function(k, label, note){ return '<label class="pf-ck"><span><b>'+label+'</b><small>'+note+'</small></span><input type="checkbox" data-k="'+k+'"'+(lfbOn(k) ? ' checked' : '')+' onchange="lfbTap(this)"></label>'; };
+  return pfSec('Live', '', ck('rest', 'Rest nudge', 'One line when a rest runs well over')+pfSetRow('live', 'On the card', {end:on === ks.length ? 'All '+on+' parts on' : on+' of '+ks.length+' parts on', part:'live'})+ck('plates', 'Plate drawing', 'What goes on each side, for the weight in the box'));
+}
+function pfSetAgentsHTML(){
+  const ks = Object.keys(OV).filter(ovHas), on = ks.filter(ovOn).length, no = String((S.fuel || {}).dislikes || '').split(/[,;\n]/).concat(String((S.fuel || {}).limits || '').split(/[,;\n]/)).filter(function(x){ return x.trim(); }).length;
+  // The targets form is on Fuel and nowhere else: two copies would share their ids, and Save would read the wrong one.
+  return pfSec('Agents and food', '', pfSetRow('switches', 'Switches', {end:on+' on, '+(ks.length - on)+' off', part:'ov'})+
+    pfRow('Spend', {val:'$'+spendMonth().toFixed(2)+' of $'+spendCap(), tap:"pfRowGo('hub_now', 'spend')"})+
+    pfRow('Calories and protein', {val:calTarget().toLocaleString()+' and '+proTarget()+' g', tap:"pfRowGo('fuel', 'targets')"})+
+    pfRow('Foods to leave out', {val:no ? no+' on the list' : 'None', tap:"pfRowGo('fuel', 'targets')"}));
+}
+function pfSetDataHTML(){
+  const ex = +uiPref()['app.lastExport'] || 0;
+  return pfSec('Your data', '', pfRow('Export a backup', {val:ex ? 'Last one '+agTimeAgo(new Date(ex).toISOString()) : 'JSON file', go:'down', tap:'exportData();pfRepaint()'})+
+    pfSetRow('restore', 'Restore', {end:'From a file'+(syncReady() ? ' or the backup' : ''), body:function(){
+      return '<p>A file replaces what is on this device. Export first if you want to keep it.</p><label class="btn sm">Choose a file<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>'+
+        (syncReady() ? ' <button class="btn sm ghost" onclick="syncPull(false)">Pull the backup</button>' : '')+'<p class="small" id="syncMsg"></p>'; }})+
+    pfSetRow('version', 'Check for an update', {end:_updRemote ? 'Update ready' : 'Build '+appBuild().replace(/^\d+-\d+-\d+-/, ''), part:'version'})+
+    pfSetRow('look', 'Detail and look', {end:LOOKS[uiLook()].label+', '+DEPTH_LABEL[uiDepth()], body:function(){ const p = setParts(); return p.look+p.detail; }})+
+    pfRow('Reset everything', {val:'Asks twice', tap:'resetAll()'}))+'<p class="pf-dimp pf-libn">Version '+esc(appBuild())+'. The same settings as the other looks, in five groups.</p>';
+}
+
 const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 
 /* ============================================================
@@ -39329,7 +39431,7 @@ function lookCardHTML(){
   const opts = [['', 'Forge × Ember']].concat(Object.keys(LOOKS).map(function(k){ return [k, LOOKS[k].label]; }));
   return '<div class="card" id="lookCard"><p class="small"><b>The look of the app.</b> Command Deck in Gunmetal is the V5 look you picked: the same screens, ids and buttons in a new skin, '+
     'statuses as a colour, an icon and a short reason, a red band on the screens a red Standard is about, and Basic, Intermediate and Advanced on every screen. '+
-    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Its frame is in; the screens inside it are still being redrawn. '+
+    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Every screen but LIVE is drawn for it; LIVE is still the one you know. '+
     'This device only. Nothing in your data changes, and the old look is one tap back.</p>'+
     '<div class="depth-seg look-seg" role="radiogroup" aria-label="Look">'+opts.map(function(o){
       return '<button role="radio" aria-checked="'+(o[0] === cur ? 'true' : 'false')+'" class="'+(o[0] === cur ? 'on' : '')+'" data-l="'+o[0]+'" onclick="lookTap(this)">'+esc(o[1])+'</button>';
@@ -39499,14 +39601,7 @@ function pfSysRead(){
   if(bad.length > 1) return {tone:'bad', words:bad.length+' to look at'};
   return {tone:bad.length ? 'bad' : 'warn', words:one.t+': '+one.word.charAt(0).toLowerCase()+one.word.slice(1)};
 }
-function pfHealthGo(){
-  setMode('review'); showReviewTab('settings');
-  const el = document.querySelector('#settings .hl-card, #settings .hl-fold');
-  if(!el) return;
-  const hd = el.classList.contains('sub') && !el.classList.contains('open') ? el.querySelector('.sub-head') : null;
-  if(hd){ el.classList.add('open'); hd.setAttribute('aria-expanded', 'true'); }   // opened for this look at it, not remembered
-  smoothScroll(el, 'start');
-}
+function pfHealthGo(){ pfSetOpen('server'); }
 /* The number on each tab, and how it is read aloud. null: nothing to show, so the tab keeps its icon. */
 function pfNavReads(rows){
   const get = function(f){ try{ return f(); }catch(e){ return null; } };

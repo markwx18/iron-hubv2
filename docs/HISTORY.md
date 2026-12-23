@@ -5075,3 +5075,29 @@ strip's sentence named colours; under this look it is a key with a swatch and a 
 
 **Checked.** `v7y` against `v7z` with the look off: 264 screens, prompts and snapshots, 0 differ. 112 more checks (7749 to 7861). 77 mutants, all red.
 Three moved clocks green. Measured at 393 and 320 px, closed and opened, with the real fonts as well.
+
+### V7 stage 5C, Settings drawn to the locked design (2026-12-23, `v7za`, tag `v7-stage-12f`)
+
+**Why.** The last of the six screens.
+
+**What was built.**
+- *Five groups of rows*: Connections, Training, Live, Agents and food, Your data. A row says what is true now, and a tap opens the app's own card under
+  it, one at a time.
+- *Every card of Settings is written once* (`setParts()`), and both looks draw it. The older looks put the same cards in the same four groups.
+- *A connection's row is the app's own line for it* (`setGlance()`). One that failed says so on the row, before any tap. The Server row also carries what
+  else runs behind the app (the last check, the limits), and opens to the whole Health list; the status in the top bar goes there.
+- *The Look card says every screen but LIVE is drawn.*
+
+**Decisions.**
+- *Saving one card leaves the others alone.* The key and the rep range shared one Save, which read three boxes. With one card on the page the other
+  boxes are absent, and it would have written the default range, or an empty key, over his own. `saveSettings()` writes only what is on the page.
+- *The targets form stays on Fuel.* A second copy would share its ids, and Save would have read whichever came first. The two food rows go there.
+- *Spend goes to Hub, Now*, where its limits are.
+- *Never connected is a caution*, as on the Health list; the older glance shows it as a failure and is unchanged. A device that cannot save is a failure.
+- *No "What changed" row*: the app does not hold its own notes. The build and the update check are one row.
+- *The design's rest-timer sound is not in the app*, so its row is the rest nudge, which is.
+
+**Found on the way.** Drag-to-reorder was wired twice in the first cut, so one drop would have moved a lift twice; a test now makes a drop.
+
+**Checked.** `v7z` against `v7za` with the look off: 0 differ but the Look card's own sentence. 53 more checks (7861 to 7914). 49 mutants, all red.
+Three moved clocks green. Measured at 393 and 320 px with every row opened, with the real fonts as well.

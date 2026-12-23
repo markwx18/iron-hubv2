@@ -1004,3 +1004,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Library** has a search box you can read, and one lift open at a time.
 - It is still off until you pick it in Settings.
 - **One fix in every look, on LIVE:** if you picked an effort and then tapped another lift without logging, the effort followed you there. Now it clears. No weights change.
+
+---
+
+## The new Settings (Dec 23), in the Performance look only
+
+- Settings is five short lists: connections, training, LIVE, agents and food, and your data. Each row tells you how it is set now, and a tap opens the same controls as before.
+- If a connection stops working, its row says so without a tap.
+- Calories, protein and foods to leave out open on Fuel, where that form lives. API spend opens on the Hub.
+- With this, every screen of the new look is drawn except LIVE.
+- It is still off until you pick it in Settings. If you stay on your current look, nothing else changed.

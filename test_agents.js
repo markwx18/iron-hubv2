@@ -26778,7 +26778,7 @@ setTimeout(async () => {
          sys("[{t:'Spend today', tone:'warn', word:'Near'}, {t:'Backup', tone:'bad', word:'Failing'}]") === 'Backup: failing bad' && sys("[{t:'A', tone:'bad', word:'X'}, {t:'B', tone:'bad', word:'Y'}]") === '2 to look at bad');
       ok('5B and one that cannot be read says so, never All running', sys("(function(){ throw new Error('x'); })()") === 'Health could not be read bad' && /could not be read/.test(q('#pfSys').getAttribute('aria-label')));
       ev("healthRows = __5k.healthRows; showMainTab('home');"); const pre = ev('localStorage.getItem(UI_PREF_KEY)'); ev("document.getElementById('pfSys').onclick();");
-      ok('5B a tap on it opens the Health card, unfolded, and remembers nothing', at() === 'ops/settings' && !!q('#settings .hl-card, #settings .hl-fold.open') && ev('localStorage.getItem(UI_PREF_KEY)') === pre);
+      ok('5B a tap on it opens the Health card, unfolded, and remembers nothing', at() === 'ops/settings' && !!q('#settings #pfHealth') && ev('localStorage.getItem(UI_PREF_KEY)') === pre);
 
       // ---- Settings inside the Hub ----
       ok('5B Settings opens with a way back and no tab of its own', /^Hub$/.test(q('#subnav .pf-back').textContent) && !q('#subnav .seg-track') && q('#pfSetRow').hidden);
@@ -27595,6 +27595,112 @@ setTimeout(async () => {
     }
   }
 
+  console.log('\n=== V7 STAGE 5C SETTINGS UNDER THE PERFORMANCE LOOK (2026-12-23) ===');
+  /* The cards are the app's own and are tested where they were built. What is checked here is that every one of them can still be reached, that a row
+     says what is true, and that drawing one card at a time loses nothing. No layout in jsdom: sizes are measured in a real browser. */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)];
+    const row = (label) => qa('#settings .pf-row, #settings .pf-ck').find(b => b.querySelector('b').textContent === label), say = (label) => row(label).textContent.replace(/\s+/g, ' ').slice(label.length);
+    const tone = (label) => row(label).querySelector('.pf-shape').getAttribute('class').replace(/.*is-/, ''), put = (js) => { ev(js); ev("showMainTab('ops','settings'); cbApplyShown();"); };
+    const open = (label) => { ev('pfUi = {};'); put(''); row(label).click(); return row(label).nextElementSibling; };
+    ev("window.__cS = JSON.stringify(S); window.__cUI = localStorage.getItem(UI_PREF_KEY); window.__cG = localStorage.getItem(GCAL_NOTE_KEY); window.__cLive = live; live = null; window.__cNav = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory}); window.__cU = _updRemote;" +
+       "window.__c = {}; ['orgOn','save','smoothScroll','alert','confirm','ovOn','healthRows','setGlance','syncReady','storeFailing','exportData','resetAll','syncPull','warmStepOn','setGearHTML','deloadWindow','deloadActive','deloadQuietUntil','spendMonth','ovToggle','whoopTestRelay','lfbTap'].forEach(function(k){ __c[k] = window[k]; });" +
+       "window.__saves = 0; save = function(){ __saves++; }; orgOn = function(){ return true; }; window.__at = []; smoothScroll = function(e){ __at.push(e ? (e.id || (e.getAttribute('data-v') || '').replace('open', '') || e.getAttribute('data-k')) : ''); }; alert = function(){}; confirm = function(){ return true; };" +
+       "window.__g = {sync:['good','Gist · backed up 5m ago'], relay:['good','This device can trigger a run · checked 1d ago'], api:['good','Set on this device · $1.00 of $20'], gcal:['off','Not set up on this device'], server:['good','Last automatic run 9h ago']}; setGlance = function(){ return Object.keys(__g).map(function(k){ return {k:k, t:k, tone:__g[k][0], line:__g[k][1]}; }); }; syncReady = function(){ return true; }; storeFailing = function(){ return false; };" +
+       "window.__h = [{t:'Backup', tone:'good', word:'Backed up', line:'ok'}, {t:'Server clock', tone:'good', word:'Running', line:'ok'}, {t:'Last check', tone:'good', word:'All reported', line:'Tue'}]; healthRows = function(){ return __h; }; warmStepOn = function(){ return true; }; deloadWindow = function(){ return null; }; deloadActive = function(){ return false; }; deloadQuietUntil = function(){ return null; }; spendMonth = function(){ return 7.4; };" +
+       "S.split = {D1:{name:'Chest', exercises:['Barbell Bench Press', 'Dips']}, D2:{name:'Back', exercises:['Lat Pulldown']}}; S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor:todayKey(), pattern:['D1','REST','D2']}; S.schedule = {0:'REST',1:'D1',2:'D2',3:'REST',4:'D1',5:'REST',6:'REST'}; S.deload = null; S.settings.apiKey = 'sk-ant-old'; S.settings.repLow = 9; S.settings.repHigh = 13; S.homeEquipment = {dumbbells:[10], kettlebells:[], hasBarbellRackBench:false, hasRower:true, hasBike:false};" +
+       "S.fuel = Object.assign({}, S.fuel, {dislikes:'eggs, rice', limits:'peanut'}); S.settings.gcalUrl = ''; S.settings.gcalSecret = ''; pfUi = {}; sdOpen = {}; _updRemote = null; uiPrefSet('look', 'performance'); uiPrefSet('depth', 'basic'); uiPrefSet('app.lastExport', 0); lookApply(); lookChromeTick(); setMode('review');");
+    try {
+      // ---- the other looks keep theirs ----
+      ['', 'gunmetal'].forEach(l => { ev("uiPrefSet('look', '" + l + "'); lookApply(); lookChromeTick(); renderSettings();");
+        ok('5C the ' + (l || 'old') + ' look keeps its own Settings: the glance, Health, four groups with every card, the two buttons', !q('#settings .pf-scr') && !!q('#settings .set-glance') && !!q('#settings .hl-fold') && qa('#settings > .sub.grp').length === 4 && qa('#settings .set-foot .btn').length === 2 &&
+           qa('#settings > .sub.grp').map(g => [...g.querySelectorAll('.sub-body > h2')].map(h => h.textContent).join()).join(' | ') === 'Training Schedule,Deload,Rep Range,Gear | Exercise & Split Editor,Exercise Names,Home Equipment,Warm-up & Gear | Anthropic API,Cloud Sync — GitHub Gist,Training calendar | App Version,Data,Detail,Look,LIVE feedback,V5 switches',
+           qa('#settings > .sub.grp').map(g => [...g.querySelectorAll('.sub-body > h2')].map(h => h.textContent).join()).join(' | ')); });
+      ev("uiPrefSet('look', 'performance'); lookApply(); lookChromeTick();"); const s0 = ev('__saves'); put(''); const b4 = ev('JSON.stringify(S)'); put('');
+
+      // ---- the five groups ----
+      const groups = qa('#settings [data-pf]').map(g => g.getAttribute('data-pf') + ': ' + [...g.querySelectorAll('.pf-row b, .pf-ck b')].map(b => b.textContent).join()).join(' | ');
+      ok('5C Settings is five groups, each a list of rows', groups === 'Connections: Backup,WHOOP,API key,Calendar,Server | Training: Schedule,Rep range,Deload,Plates and dumbbells,Exercises and split,Exercise names,Home equipment,Warm-up and gear | Live: Rest nudge,On the card,Plate drawing | Agents and food: Switches,Spend,Calories and protein,Foods to leave out | Your data: Export a backup,Restore,Check for an update,Detail and look,Reset everything', groups);
+      ok('5C drawing it changes nothing and saves nothing', ev('JSON.stringify(S)') === b4 && ev('__saves') === s0);
+      ok('5C with every row closed no control is on the page twice, or at all', !q('#settings [id="apiKey"], #settings [id="sdWrap"], #settings [id="repLow"], #settings .sub.grp') && !q('#settings .pf-more'));
+      const want = {'Backup':'#ghToken, #ghTok, #syncMsg', 'WHOOP':'#syncMsg', 'API key':'#apiKey', 'Calendar':'#gcalCard', 'Server':'#pfHealth', 'Schedule':'select', 'Rep range':'#repHigh', 'Deload':'button', 'Plates and dumbbells':'.set-gear', 'Exercises and split':'#sdWrap #sdbody-D1', 'Exercise names':'#exnWrap .sd-ex', 'Home equipment':'#heDb', 'Warm-up and gear':'#wmDay', 'On the card':'[data-k="score"]', 'Switches':'[data-ov="organize"]', 'Restore':'input[type=file]', 'Check for an update':'#updMsg', 'Detail and look':'[data-l="performance"]'};
+      const lost = Object.keys(want).filter(k => { const b = open(k); return !b || !b.classList.contains('pf-in') || !b.querySelector(want[k]) || qa('#settings div.pf-in').length !== 1 || row(k).getAttribute('aria-expanded') !== 'true'; });
+      ok('5C every card of the old Settings is one tap away, one at a time', lost.length === 0, lost.join());
+      const dup = Object.keys(want).filter(k => { open(k); const ids = qa('#settings [id]').map(e => e.id); return ids.length !== new Set(ids).size || ids.some(i => qa('[id="' + i + '"]').length > 1); });
+      ok('5C and no id is on the page twice with any of them open', dup.length === 0, dup.join());
+      open('Detail and look'); ok('5C how much a screen shows is beside the look', qa('#settings [data-d]').length === 3 && /Every screen but LIVE is drawn for it/.test(q('#settings').textContent));
+      open('Exercises and split'); ok('5C the split can still be dragged into order', qa('#sdWrap .sd-ex').length === 3 && qa('#sdWrap .sd-ex').every(r => r.getAttribute('draggable') === 'true'));
+      const mv = (el, t) => { const e = new w.Event(t, {bubbles: true, cancelable: true}); e.dataTransfer = {}; el.dispatchEvent(e); };
+      ev('window.__mv = []; __c.moveExTo = moveExTo; moveExTo = function(d, a, b){ __mv.push([d, a, b].join()); };'); const dr = qa('#sdbody-D1 .sd-ex'); mv(dr[0], 'dragstart'); mv(dr[1], 'drop'); ok('5C and one drop moves it once', J('__mv').join('|') === 'D1,0,1', J('__mv').join('|')); ev('moveExTo = __c.moveExTo;');
+      row('Exercises and split').click(); ok('5C a second tap closes it', !q('#settings div.pf-in') && row('Exercises and split').getAttribute('aria-expanded') === 'false');
+
+      // ---- connections ----
+      ev('pfUi = {};'); put('');
+      ok('5C a connection that is fine says so in a few words beside its tick', tone('Backup') === 'good' && say('Backup') === 'Gist' && tone('WHOOP') === 'good' && say('WHOOP') === 'This device can trigger a run' && tone('Server') === 'good', say('Backup') + ' | ' + say('WHOOP'));
+      ok('5C one that was never set up is neither fine nor failed', tone('Calendar') === 'none' && say('Calendar') === 'Not set up on this device');
+      put("__g.sync = ['bad', 'Not backed up since Tuesday']; __g.api = ['warn', 'Set on this device · $16 of $20'];");
+      ok('5C one that failed says it all on the row, with its own shape, before any tap', tone('Backup') === 'bad' && !!row('Backup').querySelector('small') && say('Backup') === 'Not backed up since Tuesday' && tone('API key') === 'warn' && say('API key') === 'Set on this device · $16 of $20', say('Backup'));
+      put("__g.sync = ['bad', 'Not connected on this device']; syncReady = function(){ return false; };"); ok('5C never connected is a caution, as on the Health list', tone('Backup') === 'warn');
+      put("storeFailing = function(){ return true; };"); ok('5C but a device that cannot save is a failure, connected or not', tone('Backup') === 'bad'); put("storeFailing = function(){ return false; }; syncReady = function(){ return true; }; __g.sync = ['good', 'Gist'];");
+      put("__h[2] = {t:'Last check', tone:'bad', word:'2 did not report', line:'x'};"); ok('5C the server’s row carries what else runs behind the app', tone('Server') === 'bad' && say('Server') === 'Last check: 2 did not report', say('Server'));
+      put("__h[2] = {t:'Spend this month', tone:'warn', word:'Near the cap', line:'x'};"); ok('5C a caution there is a caution', tone('Server') === 'warn' && say('Server') === 'Spend this month: near the cap');
+      put("__g.server = ['bad', 'None since 9 PM'];"); ok('5C a server that stopped keeps its own line, and stays the worse of the two', tone('Server') === 'bad' && say('Server') === 'None since 9 PM · Spend this month: near the cap', say('Server'));
+      put("__g.server = ['good', 'Last run 9h ago']; __h = [{t:'Backup', tone:'bad', word:'Failing', line:'x', detail:'push 500'}, {t:'Server clock', tone:'good', word:'Running', line:'y'}];"); ok('5C a backup that failed is said on Backup’s row, not twice', tone('Server') === 'good');
+      open('Server'); ok('5C opened, it is the whole Health list with the technical detail folded', qa('#pfHealth .hl-row').length === 2 && /Failing/.test(q('#pfHealth').textContent) && /push 500/.test(q('#pfHealth').textContent));
+      put("healthRows = function(){ throw new Error('boom'); };"); ok('5C a list that cannot be read is a failure in words', tone('Server') === 'bad' && /Health: unknown/.test(say('Server')) && !/boom/.test(row('Server').textContent), say('Server')); put('healthRows = function(){ return __h; }; __h = [];');
+      put('window.__gs = setGlance; setGlance = function(){ return __gs().filter(function(r){ return r.k !== "server"; }); };'); ok('5C a server row the app could not work out says so', tone('Server') === 'bad' && /could not be read/.test(say('Server'))); put('setGlance = __gs;');
+
+      // ---- training ----
+      ok('5C the schedule says how many days, and that they rotate', say('Schedule') === '2 days, rotating', say('Schedule')); put("S.scheduleMode = 'weekly';"); ok('5C or how many a week', say('Schedule') === '3 days a week', say('Schedule')); put("S.scheduleMode = 'cycle';");
+      ok('5C the rep range is what lifts really train', say('Rep range') === ev('phaseRepTxt({repLo:9, repHi:13})') + ' reps'); ev("window.__oo = ovOn; ovOn = function(k){ return k === 'repBand' ? true : __oo(k); };"); put(''); ok('5C and follows the rep bands', say('Rep range') === '9–11 reps', say('Rep range')); put('ovOn = __oo;');
+      const sd = (n) => J('homeShortDate(mesoAddDays(todayKey(), ' + n + '))'), dl = () => say('Deload');
+      const d0 = dl(); put("S.deload = {startedAt:mesoAddDays(todayKey(), 3), until:mesoAddDays(todayKey(), 9)};"); const d1 = dl(); put("S.deload = null; deloadActive = function(){ return true; }; deloadWindow = function(){ return {start:todayKey(), until:mesoAddDays(todayKey(), 2)}; };"); const d2 = dl();
+      put("deloadActive = function(){ return false; }; deloadWindow = function(){ return null; }; deloadQuietUntil = function(){ return mesoAddDays(todayKey(), 20); };"); ok('5C the deload row: alerts on, one ahead, one on now, alerts off', [d0, d1, d2, dl()].join(' | ') === ['Alerts on', 'From ' + sd(3), 'On until ' + sd(2), 'Alerts off until ' + sd(20)].join(' | '), [d0, d1, d2, dl()].join(' | ')); put('deloadQuietUntil = function(){ return null; };');
+      ok('5C the gear and the split in numbers', say('Plates and dumbbells') === '45 lb bars, 2.5 to 45' && say('Exercises and split') === '2 days, 3 lifts' && say('Home equipment') === 'Dumbbells, rower', say('Plates and dumbbells') + say('Exercises and split') + say('Home equipment'));
+      put("S.homeEquipment = {dumbbells:[], kettlebells:[], hasBarbellRackBench:false, hasRower:false, hasBike:false};"); ok('5C nothing at home says so', say('Home equipment') === 'Nothing listed');
+      put('warmStepOn = function(){ return false; };'); ok('5C no warm-up row with its switch off', !row('Warm-up and gear')); put('warmStepOn = function(){ return true; };');
+
+      // ---- one card at a time loses nothing ----
+      const s1 = ev('__saves'); open('API key'); q('#apiKey').value = ' sk-ant-new '; ev('saveSettings();');
+      ok('5C saving the key leaves the rep range alone', J('S.settings.apiKey') === 'sk-ant-new' && J('[S.settings.repLow, S.settings.repHigh]').join() === '9,13' && ev('__saves') === s1 + 1, J('[S.settings.repLow, S.settings.repHigh]').join());
+      open('Rep range'); q('#repLow').value = '6'; q('#repHigh').value = '10'; ev('saveSettings();');
+      ok('5C saving the range leaves the key alone, and the row shows it at once', J('S.settings.apiKey') === 'sk-ant-new' && J('[S.settings.repLow, S.settings.repHigh]').join() === '6,10' && say('Rep range') === ev('phaseRepTxt({repLo:6, repHi:10})') + ' reps', say('Rep range'));
+
+      // ---- LIVE, the agents and food ----
+      ev('pfUi = {};'); put(''); const nl = J('Object.keys(LFB_KEYS).length'); ok('5C LIVE’s parts, all on', say('On the card') === 'All ' + nl + ' parts on' && row('Rest nudge').querySelector('input').checked);
+      const pl = row('Plate drawing').querySelector('input'); pl.checked = false; pl.onchange(); ok('5C a switch on the row is the app’s own, and the count follows', J("lfbOn('plates')") === false && say('On the card') === (nl - 1) + ' of ' + nl + ' parts on' && !row('Plate drawing').querySelector('input').checked, say('On the card')); ev("lfbSet('plates', true);"); put('');
+      const ks = J('Object.keys(OV).filter(ovHas)'), on = J('Object.keys(OV).filter(ovHas).filter(ovOn)').length; ok('5C the switches in numbers', say('Switches') === on + ' on, ' + (ks.length - on) + ' off'); open('Switches'); ok('5C and every one of them inside', qa('#settings [data-ov]').length === ks.length);
+      ev('pfUi = {};'); put(''); ok('5C the month’s spend against the cap', say('Spend') === '$7.40 of $' + J('spendCap()'), say('Spend')); row('Spend').click(); ok('5C the tap opens the API spend row on Now, where the limits are', ev("activeMainTab + '/' + navMemory.ops") === 'ops/hub_now' && qa('#hub_now [data-k="spend"]')[0].getAttribute('aria-expanded') === 'true' && J('__at').pop() === 'spend');
+      ev('pfUi = {}; orgOn = function(){ return false; };'); put(''); row('Spend').click(); ok('5C with Organization off it is the Agents screen, which has them', ev('navMemory.ops') === 'ops'); ev('orgOn = function(){ return true; };');
+      put(''); ok('5C calories, protein and the foods he will not eat', say('Calories and protein') === ev("calTarget().toLocaleString() + ' and ' + proTarget() + ' g'") && say('Foods to leave out') === '3 on the list', say('Foods to leave out'));
+      row('Foods to leave out').click(); ok('5C both open the one form there is, on Fuel', ev("activeMainTab + '/' + navMemory.body") === 'body/fuel' && qa('[id="fCal"]').length === 1 && !!q('#fuel #fDislikes') && J('__at').pop() === 'targets'); ev('pfUi = {};');
+      put("S.fuel.dislikes = ' , '; S.fuel.limits = '';"); ok('5C an empty list says None', say('Foods to leave out') === 'None');
+
+      // ---- his data ----
+      ev("window.__did = []; exportData = function(){ __did.push('export'); uiPrefSet('app.lastExport', Date.now()); }; resetAll = function(){ __did.push('reset'); }; syncPull = function(f){ __did.push('pull ' + f); };"); put('');
+      ok('5C export and reset are the app’s own', say('Export a backup') === 'JSON file' && (row('Export a backup').click(), /^Last one /.test(say('Export a backup'))) && say('Reset everything') === 'Asks twice' && (row('Reset everything').click(), J('__did').join() === 'export,reset'), J('__did').join());
+      open('Restore'); const pull = [...q('#settings div.pf-in').querySelectorAll('button')].find(b => /Pull the backup/.test(b.textContent)); pull.click(); ok('5C restore is from a file or the backup, which still asks before it covers newer work', J('__did').pop() === 'pull false' && !!q('#settings div.pf-in #syncMsg') && /or the backup/.test(say('Restore')));
+      put('syncReady = function(){ return false; };'); ok('5C with no backup connected there is only the file', !/Pull the backup/.test(q('#settings').textContent) && say('Restore') === 'From a file'); put('syncReady = function(){ return true; };');
+      ok('5C the build, and an update that is waiting', say('Check for an update') === 'Build ' + ev('appBuild()').slice(11) && (put("_updRemote = '2099-01-01-v9';"), say('Check for an update') === 'Update ready'), say('Check for an update')); put('_updRemote = null;');
+      ok('5C the look and the depth by name', say('Detail and look') === 'Performance, Basic' && q('#settings').textContent.indexOf('Version ' + ev('appBuild()')) > 0);
+
+      // ---- every way in ----
+      const inn = (js) => { ev('pfUi = {}; __at = []; showMainTab("home");'); ev(js); return ev("activeMainTab + '/' + navMemory.ops") + ' ' + (q('#settings [aria-expanded="true"] b') || {}).textContent + ' ' + J('__at').join(); };
+      ok('5C the status in the top bar opens the Health list', inn('pfHealthGo();') === 'ops/settings Server server' && !!q('#pfHealth'), inn('pfHealthGo();'));
+      ok('5C the calendar’s row on Plan opens the calendar’s card', inn("pfSetGo('gcalCard');") === 'ops/settings Calendar gcalCard'); ok('5C a day of the split opens its editor at that day', inn("pfSplitEdit('D2');") === 'ops/settings Exercises and split sdbody-D2' && !!q('#sdbody-D2.open'), inn("pfSplitEdit('D2');")); ev('sdOpen = {};');
+      ev("pfUi = {}; showReviewTab('hub_lib');"); const lr = (re) => { ev('pfUi = {}; __at = [];'); qa('#hub_lib .pf-row').find(b => re.test(b.textContent)).click(); return (q('#settings [aria-expanded="true"] b') || {}).textContent; };
+      const e1 = lr(/^Switches/); ev("ovOn = function(k){ return k === 'evidence' ? false : __oo(k); }; showReviewTab('hub_lib');"); const e2 = lr(/^Evidence/); ev('ovOn = __oo;'); ok('5C the Lab’s Switches and Evidence rows land on the switches, open', e1 === 'Switches' && e2 === 'Switches', e1 + ' ' + e2);
+
+      // ---- one that throws ----
+      put("pfUi = {set:'gear'}; setGearHTML = function(){ throw new Error('no'); };"); ok('5C a card that cannot be drawn says so in its own row, and the rest stands', /Plates and dumbbells could not be drawn/.test(q('#settings div.pf-in').textContent) && !!q('#settings div.pf-in [data-fail], #settings div.pf-in.pf-fail, #settings div.pf-in .is-bad') && qa('#settings [data-pf]').length >= 5 && !!row('Reset everything'));
+    } catch (e) {
+      ok('5C Settings section', false, e.stack);
+    } finally {
+      ev("Object.keys(__c).forEach(function(k){ window[k] = __c[k]; }); _updRemote = __cU; if(__cUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __cUI); if(__cG === null) localStorage.removeItem(GCAL_NOTE_KEY); else localStorage.setItem(GCAL_NOTE_KEY, __cG);" +
+         "S = JSON.parse(__cS); live = __cLive; pfUi = {}; sdOpen = {}; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__cNav); Object.keys(n.mem).forEach(function(k){ navMemory[k] = n.mem[k]; }); MODE = n.mode; showMainTab(n.main); })();" +
+         "['__c', '__cS', '__cUI', '__cG', '__cLive', '__cNav', '__cU', '__saves', '__at', '__g', '__gs', '__h', '__oo', '__did', '__mv'].forEach(function(k){ delete window[k]; });");
+    }
+  }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
