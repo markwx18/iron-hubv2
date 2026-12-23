@@ -4852,3 +4852,36 @@ plus today's day, spend and limit under `spend`.
 `v7r`, on a quiet run and with one agent failing: 0 differ. In the view only `health` and the build marker differ, and `health` is the
 same once the four new fields are taken out. The ops lane's fixture script, run from an exported copy, gave the same views from this
 build as the set its readers are tested with, in all 19 scenarios. Nothing was pushed.
+
+### V7 stage 4D: the leftovers (2026-12-22, `v7s`, tag `v7-stage-4d`)
+
+**Why.** Seven small things earlier V7 stages had found and set aside. Each was reproduced on `v7r` before anything was changed. None of the
+fixes moves a weight, a set count or a rep target. The defects are D14 to D17 in `docs/V7_DEFECTS.md`.
+
+**What was built.**
+- *Replace token* (D14): the token is checked without being installed, and goes into `S` only once GitHub has answered. It used to go in
+  first and come out on a refusal, so a rejected `fetch()` left it there for the next `save()`. If the gist check passed and only the WHOOP
+  request failed to get through, it says the token was saved (`relayCheck` in `SAY_KINDS`).
+- *Swapping a lift* (D15) clears the effort he had picked.
+- *Cancelling a 1RM test* (D16) asks first when a ramp set is logged.
+- *Undoing a calorie target from a chat card* (D17) writes a tombstone for the history row it takes out.
+
+**Decisions.**
+- *A question, not kept sets, on a cancelled test.* Ramp sets turned into ordinary ones would feed LIVE's next set and the set count, which is
+  a prescription change. Left open, the test's sets are saved with the session, marked `rm`, and the question says so.
+- *The home deload was left for him.* "Drop to 15 lb" when his lightest is 20 is also the weight in the box. Other words would contradict the box,
+  and holding at 20 is heavier than today.
+
+**Two traps in the suite, neither an app defect.**
+- *The stuck hour.* `withHourAt()` put back whatever it had found. Two overlapping calls in the every-other-night section put back each
+  other's stub, so every later section ran at 9 or 10 PM. It now remembers the real clock once and restores it when the last call is out, and the
+  suite's last check is that the page's clock is the one it started with.
+- *The 13 red checks on 2026-11-01* were not the clock change: 2026-10-31 gives the same 13. Twelve came from the Winter Arc section. Its
+  weigh-ins have fixed dates, so before about 2026-11-09 there were too few finished weeks for a rate; the section threw before its
+  cleanup, and what it left behind failed the later ones. The day is now pinned and the cleanup is in a `finally`. The other one pinned the day but not
+  `Date.now()`, so a reset was over on arrival.
+
+**Checked.** 29 new checks (7377 to 7406) and 22 mutants, all red, against the section alone; the old clock helper, put back, fails the new last
+check. `v7r` and `v7s` on the shared fixture: 2,880 engine reads, LIVE sessions, deload checks and prompts compared, 0 differ. Without a delete,
+every upload is byte for byte the same (`scripts/v7_sync_same.js`). Six moved clocks green. The replay over his real sessions was not run: his
+state file is not available to the session that built this. Nothing was pushed.

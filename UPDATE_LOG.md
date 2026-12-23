@@ -923,3 +923,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Five more problems can reach Discord once that side is switched on**: a device that can't save, the server clock going quiet, the daily spending limit being reached, a watch that can't be read, and anything the app couldn't check.
 - **It can also show today's spend against your daily limit, and say when automatic runs are off.** Turning them off is your choice, so that's a line at the bottom, not an alert.
 - Nothing in the app looks or works differently.
+
+---
+
+## Small fixes (Dec 22)
+
+- **Replacing your GitHub token with no signal no longer leaves the unchecked one in use.** The old token stays until GitHub has accepted the new one, and if only the WHOOP check fails, it says the token was saved.
+- **Swapping a lift no longer carries over the effort you had picked**, so the new lift's first set isn't logged as the old one's grind.
+- **Cancelling a 1RM test asks first** if you've logged any ramp sets in it, and tells you how to keep them.
+- **Undoing a calorie change from ECHO's card stays undone on your other device.** The history row used to come back.
+- No weights, sets or reps changed.

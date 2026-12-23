@@ -41,6 +41,8 @@ const dom = new JSDOM(html, {
 
 const w = dom.window;
 const ev = (expr) => w.eval(expr);
+// The page's own clock, to check at the very end that no section left its stub behind.
+const CLOCK0 = {D: w.Date, now: w.Date.now, h: w.Date.prototype.getHours, m: w.Date.prototype.getMinutes, tk: w.eval('todayKey')};
 const call = (fn, ...args) => { w.__a = args; return w.eval(fn + '.apply(null, window.__a)'); };
 /* V5 stage 8: a test of the layout as it was before Organization (the bell as a list, requests on the Agents view,
    the question on Today) runs with that switch off, which is still a path he can take. orgOn() is the only reader of
@@ -75,11 +77,19 @@ if(ev("typeof warmStepOn") === 'function') warmStepOff();
 
    Still restores synchronously when fn() returns a non-promise: several call sites below do not
    await, and leaking the stub past them into the next assertion would be a new bug for an old
-   one. */
+   one.
+
+   Two calls can overlap: a call that is not awaited holds its hour until its promise settles, which is after the next
+   call has begun. Each used to put back what it had found, so the second put back the FIRST one's hour, and every section
+   after the every-other-night one ran at 9 or 10 PM (found 2026-12-22). The real clock is now remembered once, by the
+   first call in, and goes back when the last one is out. */
+const _hourHeld = []; let _hourReal = null;
 function withHourAt(h, fn){
-  const prev = ev('Date.prototype.getHours');   // held here, not on the prototype: a nested call would overwrite the real one
-  ev('Date.prototype.getHours = function(){ return ' + h + '; };');
-  const done = () => { w.Date.prototype.getHours = prev; };
+  const P = w.Date.prototype, mine = {h: h};
+  if (!_hourHeld.length) _hourReal = P.getHours;
+  const set = () => { const top = _hourHeld[_hourHeld.length - 1]; P.getHours = top ? ev('(function(){ return ' + top.h + '; })') : _hourReal; };
+  _hourHeld.push(mine); set();
+  const done = () => { _hourHeld.splice(_hourHeld.indexOf(mine), 1); set(); };
   let out;
   try { out = fn(); } catch (e) { done(); throw e; }
   if (out && typeof out.then === 'function') return out.then(v => { done(); return v; }, e => { done(); throw e; });
@@ -2225,8 +2235,8 @@ setTimeout(async () => {
 
 
   console.log('=== WINTER ARC ===');
+  const waSaved = ev('JSON.stringify({wa:S.winterArc||null, logs:S.logs, road:S.road, weights:S.weights})');
   try {
-    const waSaved = ev('JSON.stringify({wa:S.winterArc||null, logs:S.logs, road:S.road})');
 
     /* Which season a date belongs to. Named dates only: today is outside the window for most of
        the year, so anything written against todayKey() would test the dormant branch by accident
@@ -2286,8 +2296,10 @@ setTimeout(async () => {
        null below three weekly averages, and with a null the equivalence assertion below would be
        vacuously true. Several weigh-ins per week on purpose, so weekly AVERAGING is exercised --
        one per week makes the average equal the raw value and an anchoring bug invisible. Fixed
-       offsets, never randomness, so the suite stays deterministic. */
-    const waWSaved = ev('JSON.stringify(S.weights)');
+       offsets, never randomness, so the suite stays deterministic.
+       The day is pinned to the one the card is asked about: the rate counts weeks that are over, so before 2026-11-09 the
+       real clock found too few of these and the section threw (red on 2026-11-01, which looked like the clock change). */
+    ev("window.__waDay = todayKey; todayKey = function(){ return '2026-12-01'; };");
     ev('S.weights = [];');
     [[0,178.0],[2,179.1],[4,178.4],[7,178.9],[9,180.2],[11,179.3],[14,180.1],[16,181.4],[18,180.6],
      [21,181.2],[23,182.5],[25,181.7],[28,182.4],[30,183.6],[32,182.8],[35,183.5],[37,184.7],[39,184.0]]
@@ -2305,7 +2317,7 @@ setTimeout(async () => {
       waP.bw.band === ev('bulkBand(' + waBr.rate + ')'), waP.bw.band);
     ok('the card prints the same rate the Bulk tab would',
       new RegExp(waBr.rate.toFixed(2).replace('.', '\.')).test(ev("waCardHTML('2026-12-01')")) || waP.bw.target != null);
-    ev('S.weights = ' + waWSaved + ';');
+    ev('S.weights = ' + JSON.stringify(JSON.parse(waSaved).weights) + '; todayKey = window.__waDay; delete window.__waDay;');
 
     /* Reaching a target and sailing past it read the same to onPace (rate >= needed), and
        "on pace for 185 lb (proj. 198.1)" is not a pass mark on a lean bulk. */
@@ -2384,15 +2396,19 @@ setTimeout(async () => {
     ev("S.winterArc.end = mesoAddDays(todayKey(), 30); delete S.winterArc.endTime;");
     ok('agContext carries the arc line', /WINTER ARC/.test(ev('agContext()')));
 
-    const waRest = JSON.parse(waSaved);
-    ev('S.logs = ' + JSON.stringify(waRest.logs) + '; S.road = ' + JSON.stringify(waRest.road) + ';');
-    ev(waRest.wa === null ? 'delete S.winterArc;' : 'S.winterArc = ' + JSON.stringify(waRest.wa) + ';');
-    ok('winter arc fixture cleaned up',
-      ev("S.logs.every(function(l){return !(l.entries||[]).some(function(e){return e.exercise==='Arc Lift';});})") &&
-      ev("(S.road||[]).every(function(g){return g.exercise!=='Arc Lift';})"));
   } catch (e) {
     ok('winter arc section', false, e.message);
+  } finally {
+    // Always, or a throw above leaves its logs and weigh-ins for every later section: ten of the thirteen red checks on
+    // 2026-11-01 were this section's leftovers.
+    const waRest = JSON.parse(waSaved);
+    ev('if(window.__waDay){ todayKey = window.__waDay; delete window.__waDay; }');
+    ev('S.logs = ' + JSON.stringify(waRest.logs) + '; S.road = ' + JSON.stringify(waRest.road) + '; S.weights = ' + JSON.stringify(waRest.weights) + ';');
+    ev(waRest.wa === null ? 'delete S.winterArc;' : 'S.winterArc = ' + JSON.stringify(waRest.wa) + ';');
   }
+  ok('winter arc fixture cleaned up',
+    ev("S.logs.every(function(l){return !(l.entries||[]).some(function(e){return e.exercise==='Arc Lift';});})") &&
+    ev("(S.road||[]).every(function(g){return g.exercise!=='Arc Lift';})") && ev('JSON.stringify(S.weights)') === JSON.stringify(JSON.parse(waSaved).weights));
 
 
   console.log('=== EXERCISE NAME EDITOR ===');
@@ -21030,7 +21046,9 @@ setTimeout(async () => {
     ev("agActiveChat = 'delta';");
     const hApply = ev("agChatHTML()");
     ok('apply all: a reply with two waiting cards offers one button for both', /Apply all 2/.test(hApply) && lastA.length === 2);
-    ev("coachApplyAll(" + JSON.stringify(lastA[0].id) + ")");
+    // A reset ends 14 days after the CLOCK, and this section only pins the day: before 2026-11-12 it was over on arrival.
+    ev("window.__c2DN = Date.now; Date.now = function(){ return new Date('2026-11-26T12:00:00').getTime(); };");
+    try { ev("coachApplyAll(" + JSON.stringify(lastA[0].id) + ")"); } finally { ev('Date.now = window.__c2DN; delete window.__c2DN;'); }
     ok('apply all: both go through their own tap path, each checked again', ev("invOverrideFor('Lat Pulldown').w") === 160 && ev("logOff(S.logs.find(function(l){ return l.id === 'c2d'; }))") === true &&
        JSON.parse(ev("JSON.stringify(agState().chats.delta.slice(-1)[0].proposals.map(function(p){ return p.status; }))")).join() === 'applied,applied');
     ok('apply all: no button once nothing is waiting', !/Apply all/.test(ev("agChatHTML()").split('cprop-wrap').slice(-1)[0]));
@@ -25368,7 +25386,8 @@ setTimeout(async () => {
           ['pull', 'Pull failed (401)', {}, 'The cloud copy could not be read. GitHub refused the token. The data on this device is still here. Check the token in Settings.'],
           ['connect', 'GitHub error 403', {}, 'Cloud sync did not connect. GitHub refused the token: it is missing a permission. Your data is still on this device. Check the token in Settings.'],
           ['token', 'That token cannot read your sync gist (404) — kept the old one. It needs Gists: read and write.', {}, 'The new token was not saved. GitHub could not find the cloud copy. The old token was kept. Paste a token that has gist access and try again.'],
-          ['token', 'Failed to fetch', {}, 'The new token was not saved. No connection was made: this is the network, not the app. Your data is still on this device. Check signal or Wi-Fi, then try again.'],
+          ['token', 'Failed to fetch', {}, 'The new token was not saved. No connection was made: this is the network, not the app. The old token was kept. Check signal or Wi-Fi, then try again.'],
+          ['relayCheck', 'Failed to fetch', {}, 'The token was saved and sync works, but the WHOOP check did not go through. No connection was made: this is the network, not the app. Sync is not affected. Tap Test relay to try it again.'],
           ['relayToken', 'WHOOP relay dispatch refused (403: Resource not accessible).', {}, 'The token was saved and sync works, but it cannot ask for a fresh WHOOP reading. GitHub refused the token: it is missing a permission. Sync is not affected. Check the token in Settings.'],
           ['whoopAsk', 'Load failed', {}, 'The WHOOP update could not be requested. No connection was made: this is the network, not the app. Your training data is not affected. Check signal or Wi-Fi, then try again.'],
           ['whoopRefused', 'refused for a reason', {}, 'GitHub refused to start the WHOOP update. Your training data is not affected. Use a classic token with the full repo scope as well as gist.'],
@@ -26502,6 +26521,118 @@ setTimeout(async () => {
     }
     ok('stage 10: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _shBefore);
   }
+  console.log('\n=== V7 STAGE 4D: LEFTOVERS: A TOKEN CHECK THAT NEVER GOT THROUGH, A SWAP AND THE PICKED EFFORT, CANCELLING A 1RM TEST, UNDOING A TARGET (2026-12-22) ===');
+  /* D14 to D17 in docs/V7_DEFECTS.md. LIVE on the shared fixture; the undo on two devices and the lab's fake gist. */
+  const _4dBefore = ev('JSON.stringify(S)');
+  {
+    const F = V7FX, N = F.N, q = (x) => JSON.stringify(x), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 4D: ' + name, false, e.stack); } };
+    const wasFetch = w.fetch, wasWarn = w.console.warn, opened = [];
+    ev("window.__v75 = {dc: dayCall, pw: plateauWatch, cf: window.confirm, pr: window.prompt, sc: ghTokenScopes, tk: tokOpen, ls: localStorage.getItem(LS_KEY), rn: localStorage.getItem('ironhub:whooprelay')};");
+    try {
+      // ================= D14: REPLACE TOKEN, AND THE CHECK NEVER GETS THROUGH =================
+      await T('the token', async () => {
+        w.console.warn = () => {};
+        const reply = (status, body) => ({ok: status >= 200 && status < 300, status, json: async () => body || {}, text: async () => '', headers: {get: () => null}});
+        const msg = () => w.document.getElementById('syncMsg').textContent, stored = () => ev('(JSON.parse(localStorage.getItem(LS_KEY)) || {settings: {}}).settings.ghToken');
+        const open = () => { ev("S.settings.ghToken = 'old'; S.settings.gistId = 'g1234567890'; save(false); clearTimeout(_pushTimer); tokOpen = true; renderSettings();"); w.document.getElementById('ghTokenNew').value = ' new '; };
+        const asked = [];
+        const fetchAs = (fn) => { asked.length = 0; w.fetch = async (u, o) => { asked.push({u: String(u), auth: o.headers.Authorization, held: ev('S.settings.ghToken')}); return fn(String(u)); }; };
+        const down = () => { throw new w.TypeError('Failed to fetch'); };
+
+        open(); fetchAs(down); await ev('replaceToken()');
+        ok('D14: no signal during the check: the old token is still the one in use', ev('S.settings.ghToken') === 'old', ev('S.settings.ghToken'));
+        ev('save(false);');
+        ok('D14: and the next save does not store the unchecked one', stored() === 'old', stored());
+        ok('D14: he is told that, and the form stays open for another try', /The new token was not saved\..*network.*The old token was kept\./.test(msg()) && !!w.document.getElementById('ghTokenNew'), msg());
+        open(); fetchAs(() => reply(200)); ev("ghTokenScopes = async function(){ return null; };");
+        w.fetch = (orig => async (u, o) => /dispatches/.test(u) ? (orig(u, o), reply(204)) : orig(u, o))(w.fetch);
+        await ev('replaceToken()');
+        ok('D14: the new token is the one that is checked, and the app does not hold it until GitHub has answered', asked.length === 2 && asked[0].auth === 'Bearer new' && asked[0].held === 'old' && asked[1].auth === 'Bearer new' && asked[1].held === 'new', q(asked));
+        ok('D14: a good token is saved, as before', ev('S.settings.ghToken') === 'new' && stored() === 'new' && /Token saved/.test(msg()) && !w.document.getElementById('ghTokenNew'), msg());
+        open(); w.fetch = async (u) => { if(!/dispatches/.test(u)) ev('S = JSON.parse(JSON.stringify(S));'); return reply(/dispatches/.test(u) ? 204 : 200); }; await ev('replaceToken()');
+        ok('D14: a sync landing during the check does not lose it', ev('S.settings.ghToken') === 'new' && stored() === 'new');
+        // The gist answered, so the token is in; then the signal went before the WHOOP check.
+        open(); fetchAs((u) => /dispatches/.test(u) ? down() : reply(200)); await ev('replaceToken()');
+        ok('D14: the signal goes after the token was accepted: it is saved', ev('S.settings.ghToken') === 'new' && stored() === 'new');
+        ok('D14: and it says saved, not "not saved", blames the network and not the token, and does not ask for it again', /The token was saved and sync works/.test(msg()) && /network/.test(msg()) && /Test relay/.test(msg()) && !/not saved|cannot ask|full repo/.test(msg()) && !w.document.getElementById('ghTokenNew'), msg());
+      });
+
+      // ================= LIVE =================
+      V7FX.open(); ev("plateauWatch = function(){ return []; }; window.prompt = function(){ return '205'; };");
+      const said = []; let yes = true; w.confirm = (m) => { said.push(String(m)); return yes; };
+      const start = () => { F.seed(); F.sw('000'); F.day('D1'); said.length = 0; yes = true; ev("MODE = 'live'; stopRest(); rest.exIdx = -1; painOpenFor = null; painDraftLevel = 0; liveEditSet = null; liveDockEff = ''; liveDockLever = null; dayCall = function(){ return {call: 'normal', score: 0, conf: 'high', why: [], whoop: true, checkIn: true}; }; _startLiveNow('D1');"); };
+      const swap = (i, nm) => ev('openLiveExEdit(' + i + "); document.getElementById('liveEditName').value = '" + nm + "'; confirmSwapLiveEx(" + i + ');');
+      const picked = () => q(J('[liveDockEff, liveDockLever]')), type = (id, v) => { w.document.getElementById(id).value = v; };
+      const lift = (i) => J('live.exercises[' + i + ']'), lit = () => w.document.querySelectorAll('#liveBody [data-e].sel').length;
+
+      // ================= D15: AN EFFORT PICKED, THEN THE LIFT SWAPPED =================
+      await T('the effort', async () => {
+        start(); ev("focusLiveEx(1); pickEff('grind');");
+        ok('D15: the fixture: grind is picked on the press', picked() === '["grind",' + ev('EFF_ANCHOR.grind') + ']' && lit() === 1, picked());
+        swap(1, N.row);
+        ok('D15: the lift swapped in starts with no effort picked', lift(1).name === N.row && picked() === '["",null]' && lit() === 0, picked());
+        type('dockW', 120); type('dockR', 12); ev('logLiveSet(1); stopRest();');
+        ok('D15: so its first set is not logged as the old lift’s grind', (() => { const s = lift(1).sets[0]; return s.w === 120 && s.r === 12 && !('e' in s) && !('ef' in s); })(), q(lift(1).sets));
+        start(); ev("focusLiveEx(1); pickEff('grind');"); swap(3, N.row);
+        ok('D15: swapping another lift opens that one, and it starts with none too', ev('liveActiveIdx') === 3 && picked() === '["",null]', picked());
+        start(); ev("focusLiveEx(1); pickEff('grind');"); const was = picked(); swap(1, N.press); ev('renderLive();'); const same = picked();
+        ev("live.exercises[1].sets.push({w: 60, r: 9, ts: 1800000000000}); pickEff('grind'); pickEff('grind');"); yes = false; swap(1, N.row);
+        ok('D15: no swap, no change: the same name, or a no, leaves the pick', same === was && said.length === 1 && lift(1).name === N.press && picked() === was, picked());
+      });
+
+      // ================= D16: CANCELLING A 1RM TEST =================
+      await T('the test', async () => {
+        const ramp = (n) => { for(let k = 0; k < n; k++){ type('dockW', 45 + 40 * k); type('dockR', 5 - k); ev('logLiveSet(0); stopRest();'); } };
+        start(); ev('focusLiveEx(0); live.exercises[0].sets.push({w: 160, r: 5, ts: 1800000000000}, {w: 160, r: 4, ts: 1800000000001}); activate1RM(0);');
+        ev('cancel1RM(0);');
+        ok('D16: with no ramp set logged there is nothing to lose, so no question', said.length === 0 && lift(0)._1rm === false && lift(0).sets.length === 2);
+        ev('activate1RM(0);'); ramp(3); yes = false; const open = q(J('live')); ev('cancel1RM(0);');
+        ok('D16: with three logged it asks first, and says how many go and how many stay', said.length === 1 && /clears the 3 ramp sets/.test(said[0]) && /2 sets from before the test stay/.test(said[0]), q(said));
+        ok('D16: a no changes nothing', q(J('live')) === open && lift(0)._1rm === true && lift(0).sets.length === 5);
+        yes = true; ev('cancel1RM(0);');
+        ok('D16: a yes clears the ramp and keeps the two sets from before', lift(0)._1rm === false && q(lift(0).sets.map(s => s.w)) === '[160,160]', q(lift(0).sets));
+        start(); ev('focusLiveEx(0); activate1RM(0);'); ramp(1); ev('cancel1RM(0);');
+        ok('D16: one ramp set and none before: it says that, and how to keep it', /clears the ramp set you logged/.test(said[0]) && !/before the test/.test(said[0]) && /leave the test open and tap your next lift/.test(said[0]), q(said));
+        // What the question promises: leave the test as it is, go on, and the ramp sets are saved, marked as a test.
+        start(); ev('focusLiveEx(0); activate1RM(0);'); ramp(2); ev('focusLiveEx(1); live.exercises[1].sets.push({w: 60, r: 9, ts: 1800000000000}); endLiveSession(); closeSummary();');
+        const e = J('S.logs[S.logs.length - 1].entries')[0];
+        ok('D16: left open instead, the ramp sets are saved with the session, marked as a test', e.exercise === N.bench && q(e.sets.map(s => [s.w, s.rm])) === '[[45,1],[85,1]]', q(e));
+      });
+      V7FX.close(); w.confirm = ev('window.__v75.cf');
+
+      // ================= D17: UNDOING A TARGET CHANGE ON A DEVICE THAT IS BEHIND =================
+      await T('the undo', async () => {
+        const lab = require(path.join(process.env.IRONHUB_ROOT || __dirname, 'scripts', 'sync_lab.js'));
+        const p = await lab.makePair(html); opened.push(p.A, p.B);
+        const A = p.A, B = p.B, g = p.gist, cals = (d) => d.J("S.targetHist.map(function(r){ return r.to; })");
+        A.act("fuelTargetSet('cal', 3100, 'you'); save();"); await A.ev('syncPush(false)'); await lab.sleep(5);
+        A.act("agState().chats.echo = [{role: 'assistant', content: 'x', proposals: [{id: 'pfuel', name: 'adjust_fuel', input: {calories: 3300}, agent: 'echo', status: 'pending', valid: true, desc: {verb: 'Set calories', detail: ''}}]}]; coachApplyProposal('pfuel');");
+        ok('D17: the fixture: the card set the target and wrote its row', A.ev('calTarget()') === 3300 && q(cals(A)) === '[3100,3300]', q([A.ev('calTarget()'), cals(A), A.J("agState().chats.echo[0].proposals[0].error || ''")]));
+        await A.ev('syncPush(false)'); await lab.sleep(5); await B.ev('autoPullOnLoad()'); B.quiet();
+        B.act("S.weights.push(stampRec({date: mesoAddDays(todayKey(), -1), lbs: 167.3})); save();"); await B.ev('syncPush(false)'); await lab.sleep(5);
+        A.act("coachUndoProposal('pfuel');");
+        ok('D17: undone: the target is back and only that row is gone', A.ev('calTarget()') === 3100 && q(cals(A)) === '[3100]', q(cals(A)));
+        ok('D17: and the delete is written down, once, for that row', (() => { const t = A.J('S.tombs || []'); return t.length === 1 && t[0].coll === 'targetHist'; })(), q(A.J('S.tombs || []')));
+        await A.ev('syncPush(false)'); await lab.sleep(5);
+        ok('D17: the other device had uploaded meanwhile: the row does not come back here or in the cloud', q(cals(A)) === '[3100]' && q(g.data().targetHist.map(r => r.to)) === '[3100]' && g.head().by === 'A', q([cals(A), g.data().targetHist.map(r => r.to)]));
+        await B.ev('autoPullOnLoad()');
+        ok('D17: nor on the other device', q(cals(B)) === '[3100]', q(cals(B)));
+      });
+    } catch (e) {
+      ok('V7 stage 4D section', false, e.stack);
+    } finally {
+      opened.forEach(d => d.close());
+      w.fetch = wasFetch; w.console.warn = wasWarn; w.confirm = ev('window.__v75.cf');
+      ev("dayCall = window.__v75.dc; plateauWatch = window.__v75.pw; window.prompt = window.__v75.pr; ghTokenScopes = window.__v75.sc; tokOpen = window.__v75.tk; liveDockEff = ''; liveDockLever = null; closeLiveExEdit(); clearTimeout(_pushTimer);" +
+         "[[LS_KEY, window.__v75.ls], ['ironhub:whooprelay', window.__v75.rn]].forEach(function(x){ if(x[1] === null) localStorage.removeItem(x[0]); else localStorage.setItem(x[0], x[1]); }); delete window.__v75;");
+      V7FX.close();
+      ev('S = JSON.parse(' + q(_4dBefore) + '); try{ renderSettings(); }catch(e){}');
+    }
+    ok('stage 4D: it leaves the state as it found it', ev('JSON.stringify(S)') === _4dBefore && ev("typeof window.__v75") === 'undefined');
+  }
+  ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
+    [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

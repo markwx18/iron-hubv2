@@ -217,4 +217,47 @@ Not covered: a lift swapped in or added while on recover keeps the recover weigh
 
 ---
 
-Sync defects (`delLog()`, `syncPush()`, `save()`, `applyPulled()`) belong to a later stage and were not looked at here.
+## The leftovers (`v7s`)
+
+Reported by earlier stages, each reproduced on `v7r` before it was touched. None changes a prescription. Their tests are in the suite's
+"V7 STAGE 4D" section.
+
+### D14. Replace token keeps a token nobody checked
+
+He pastes a new token with no signal. Settings says it was not saved, but the app is already using it, and the next save stores it. If it is a
+bad one, sync stops working. The other half: if the signal goes after GitHub accepted the token, Settings said "not saved" about a token that was.
+
+**Fixed in v7s.** The new token is checked without being installed and goes in only once GitHub has answered. When only the WHOOP check
+failed to get through, it says the token was saved and to tap Test relay.
+
+### D15. The effort he picked goes to the lift he swaps in
+
+He taps "grind" on the incline press, then swaps the press for a row. "Grind" was still picked, and the row's first set was logged with it.
+
+**Fixed in v7s.** A swap starts the new lift with no effort picked.
+
+### D16. Cancelling a 1RM test drops the ramp without asking
+
+Three ramp sets are logged. One tap on the small "cancel" by the lift's name and they are gone. (Sets from before the test have been safe since `v7h`.)
+
+**Fixed in v7s.** With a ramp set logged it asks first, and says how many go, how many stay, and how to keep them: leave the test open and go on, and
+they are saved with the session. They are not turned into ordinary sets, because LIVE works out the next set from the last one logged.
+
+### D17. A target change he undid comes back in the history
+
+He undoes a calorie change from ECHO's card. The target goes back, but if the other device had uploaded meanwhile, the row saying it changed came
+back on both devices.
+
+**Fixed in v7s.** The undo writes the delete down (a tombstone), like every other delete.
+
+## Reproduced and left for him
+
+- **A deload lift at his lightest home dumbbell is told to drop to one he does not own** (20 lb, a set falls short: "drop to 15 lb"), with
+  `ruleOrder` on or off. The 15 is also the weight put in the box, so changing only the words would leave the two disagreeing, and
+  holding at 20 is heavier than what it asks now. His call.
+- **An effort picked on one lift is still picked after he taps another lift** without logging the set. Same cause as D15, by another way in.
+- **A lift swapped in or added while on recover keeps its recover weight after the undo** (D13). Any fix moves a weight.
+
+---
+
+Sync defects (`delLog()`, `syncPush()`, `save()`, `applyPulled()`) are in `V7_SYNC.md`.

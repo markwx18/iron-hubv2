@@ -215,9 +215,9 @@ between the builds is the build's own name inside `discord_view.json`, which the
 - **A history row replaced in place on a collection outside `SYNC_EDIT_ROWS`** (a forecast re-rated, for one) is neither merged
   nor named. Same cause as item 6.
 - **A chat card's Undo of a fuel change puts back an old copy of `targetHist`** (`CHAT_UNDO_KEYS.adjust_fuel`), which takes a
-  history row out with no tombstone. Read in the code, not reproduced: on a device that is behind, the row saying the target
-  changed would come back although the target itself is restored. The fix would be a tombstone for each row the restore removes,
-  in `coachUndoProposal()`. Every other Undo key is not a history collection.
+  history row out with no tombstone. **Reproduced and fixed in `v7s`** (D17 in `V7_DEFECTS.md`): on a device that was behind, the row
+  saying the target changed came back on both devices although the target itself was restored. `coachUndoProposal()` now writes a
+  tombstone for each row the restore removes. Every other Undo key is not a history collection.
 - **The target history can disagree with the target** after item 4: `targetHist` is history and is kept, the target is not. The
   Inbox note now tells him; nothing reconciles the two.
 - **An upload that hangs for ever is reported, not cancelled.** A request timeout would end it, but a late PATCH that has been

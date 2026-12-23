@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7r">
+<meta name="ironhub-build" content="2026-12-22-v7s">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9770,8 +9770,9 @@ const SAY_KINDS = {
   push:        {svc:'github', what:'Your changes were not uploaded.', safe:'They are safe on this device and go up on the next try.', next:'Tap Push again when you have signal.'},
   pull:        {svc:'github', what:'The cloud copy could not be read.', safe:'The data on this device is still here.', next:'Tap Pull to try again.'},
   connect:     {svc:'github', what:'Cloud sync did not connect.', safe:'Your data is still on this device.', next:'Check the token and tap Connect again.'},
-  token:       {svc:'github', what:'The new token was not saved.', safe:'Your data is still on this device.', next:'Paste a token that has gist access and try again.'},
+  token:       {svc:'github', what:'The new token was not saved.', safe:'The old token was kept.', next:'Paste a token that has gist access and try again.'},
   relayToken:  {svc:'github', what:'The token was saved and sync works, but it cannot ask for a fresh WHOOP reading.', safe:'Sync is not affected.', next:'Use a classic token with the full repo scope as well as gist.'},
+  relayCheck:  {svc:'github', what:'The token was saved and sync works, but the WHOOP check did not go through.', safe:'Sync is not affected.', next:'Tap Test relay to try it again.', keepNext:true},
   whoopAsk:    {svc:'github', what:'The WHOOP update could not be requested.', safe:'Your training data is not affected.', next:'Try again in a minute.'},
   whoopRefused:{svc:'github', what:'GitHub refused to start the WHOOP update.', safe:'Your training data is not affected.', next:'Use a classic token with the full repo scope as well as gist.'},
   whoopRun:    {svc:'github', noCause:true, what:'The WHOOP update ran and failed.', safe:'This app’s token is fine and your training data is not affected.', next:''},
@@ -9844,9 +9845,7 @@ function sayErr(kind, detail, o){
   const k = SAY_KINDS[kind] || SAY_UNKNOWN, d = sayDetail(detail), c = k.noCause ? null : sayCause(d, k.svc), opt = o || {};
   const first = k.what.replace('{who}', opt.who || 'The coach') + (c ? ' ' + c.why : '');
   const next = opt.next !== undefined ? opt.next : (!k.keepNext && c && c.next !== undefined ? c.next : k.next);
-  // A token the app put back says so: it is the one thing he would otherwise wonder about.
-  const safe = /kept the old one/.test(d) ? 'The old token was kept.' : k.safe;
-  return {kind:kind, first:first, safe:safe, next:next, detail:d, why:c ? c.why : ''};
+  return {kind:kind, first:first, safe:k.safe, next:next, detail:d, why:c ? c.why : ''};
 }
 function sayText(kind, detail, o){ const x = sayErr(kind, detail, o); return [x.first, x.safe, x.next].filter(Boolean).join(' '); }
 /* The fold. What he opened stays open across the Hub's repaints, so it is module-scoped, never on the node. */
@@ -9983,20 +9982,18 @@ async function connectSync(){
 async function replaceToken(){
   const tok = $('#ghTokenNew') ? $('#ghTokenNew').value.trim() : '';
   if(!tok){ setSyncMsg('Paste the new token first.', true); return; }
-  const prev = S.settings.ghToken;
-  S.settings.ghToken = tok;
   setSyncMsg('Checking the new token\u2026');
-  let msg, bad = false, failed = null;    // failed: [kind, detail] for sayErr()
+  let msg, bad = false, failed = null, saved = false;    // failed: [kind, detail] for sayErr()
   try{
-    // 1. Gist access first, and roll back if it fails. Sync is the part he cannot lose; a
-    //    token that breaks it must never be the one left installed.
-    const g = await fetch('https://api.github.com/gists/'+S.settings.gistId, {headers:ghHeaders()});
+    // 1. Gist access first. Sync is the part he cannot lose; a token that breaks it must never be the
+    //    one left installed. It goes into S only once GitHub has answered (V7, 2026-12-22): it used to go in
+    //    first and come out on a refusal, so with no signal it stayed, unchecked, for the next save() to store.
+    const g = await fetch('https://api.github.com/gists/'+S.settings.gistId, {headers:Object.assign(ghHeaders(), {'Authorization':'Bearer '+tok})});
     if(!g.ok){
-      S.settings.ghToken = prev;
       throw new Error('That token cannot read your sync gist ('+g.status+') \u2014 kept the old one. '+
                       'It needs Gists: read and write.');
     }
-    save(false);
+    S.settings.ghToken = tok; save(false); saved = true;
     // 2. Actions access, verified by actually dispatching. There is no read-only probe that
     //    proves write, and the whole point of this change is not to discover a 403 tomorrow
     //    morning. The run is harmless and useful: it fetches WHOOP right now.
@@ -10025,13 +10022,13 @@ async function replaceToken(){
       failed = ['relayToken', 'WHOOP relay dispatch refused ('+d.status+(gh ? ': '+gh : '')+').'+diag+
             ' A classic token needs the FULL repo scope alongside gist, and it is NOT the scope called workflow.'];
     }
-  }catch(e){ bad = true; failed = ['token', sayDetail(e)]; }
+  }catch(e){ bad = true; failed = [saved ? 'relayCheck' : 'token', sayDetail(e)]; }
   // Render BEFORE setting the message: renderSettings() rebuilds #syncMsg empty, so setting it
   // first would wipe the very thing he needs to read.
   // Stay open on failure: there is still something to paste. Closing it on the rollback path
   // would drop him back to a card that says Connected with no field in sight -- exactly the
-  // dead end this whole control exists to remove.
-  tokOpen = bad; renderSettings();
+  // dead end this whole control exists to remove. A check that never got through is not that: the token is in.
+  tokOpen = bad && failed[0] !== 'relayCheck'; renderSettings();
   if(failed) saySync(failed[0], failed[1]); else setSyncMsg(msg, bad);
 }
 /* ---- nothing may be overwritten that this device has never seen ----
@@ -18509,9 +18506,14 @@ function activate1RM(i){
   renderLive();
   smoothScroll(document.getElementById('liveex-'+i), 'center');
 }
+/* Cancelling takes the ramp away, so it asks first when any of it is logged (V7, 2026-12-22): one tap on a small "cancel" by the
+   lift's name used to drop them. They are not kept as ordinary sets: LIVE would then work out his next set from a ramp single. */
 function cancel1RM(i){
   if(event) event.stopPropagation();
-  const ex = live.exercises[i], redo = ex._1rmRedo;
+  const ex = live.exercises[i], redo = ex._1rmRedo, n = rm1Step(ex), was = ex.sets.length - n;
+  if(n && !confirm('Cancel the 1RM test on '+ex.name+'? This clears the '+(n > 1 ? n+' ramp sets' : 'ramp set')+' you logged in it. '+
+    (was ? 'The '+(was > 1 ? was+' sets' : 'set')+' from before the test '+(was > 1 ? 'stay' : 'stays')+'. ' : '')+
+    'To keep the ramp, leave the test open and tap your next lift: it is saved with the session.')) return;
   ex.sets = ex.sets.slice(0, +ex._1rmFrom || 0);   // the lift as it was when he opened the test
   ex._1rm = false; ex._1rmRamp = null; ex._1rmFrom = 0; ex._1rmRedo = false;
   // The call or today's change moved while the test was open, and this lift sat it out: give it what the others got.
@@ -19491,6 +19493,7 @@ function confirmSwapLiveEx(i){
   // The pain form and the set editor were about the lift that went (V7 stage 2A). The rest timer stays: it is the same slot.
   if(painOpenFor === i) livePainClose();
   if(liveEditSet && liveEditSet.ex === i) liveEditSet = null;
+  liveDockEff = ''; liveDockLever = null;   // nor is an effort he had picked: LIVE opens on the lift swapped in
   if(liveActiveIdx===i || live.exercises[i].done===false) liveActiveIdx = i;
   saveLiveDraft(); closeLiveExEdit(); renderLive();
 }
@@ -21587,6 +21590,13 @@ function coachUndoProposal(pid){
     alert('Something else has changed this since, so it cannot be undone from the card. Change it back by hand.');
     return false;
   }
+  // A history row the card wrote goes out with a tombstone, like any other delete (V7): without one it came back from the
+  // other device. Nothing else has touched these keys (the check above), so a row the old copy lacks is the card's own.
+  e.keys.forEach(function(k){
+    const spec = SYNC_HISTORY[k]; if(!spec || !Array.isArray(S[k])) return;
+    const had = {}; ((e.before[k] && JSON.parse(e.before[k])) || []).forEach(function(r){ if(r) had[spec.key(r)] = 1; });
+    S[k].forEach(function(r){ if(r && !had[spec.key(r)]) tombAdd(k, r); });
+  });
   e.keys.forEach(function(k){ if(e.before[k] === null || e.before[k] === undefined) delete S[k]; else S[k] = JSON.parse(e.before[k]); });
   delete st[pid]; chatUndoSave(st);
   // A today-only change also lives in a session already running: rebuild its lifts not started yet.

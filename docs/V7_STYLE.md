@@ -40,7 +40,8 @@ keeps the old raw text in the fold.
 | 3 | Sync, Pull | `Pull failed (401)` / `Sync file missing from gist.` | The cloud copy could not be read. why |
 | 4 | Connect | `GitHub error 401 — token invalid…` / `Could not create gist (…)` | Cloud sync did not connect. why |
 | 5 | Replace token, unreadable | `That token cannot read your sync gist (404)…` | The new token was not saved. why The old token was kept. |
-| 6 | Replace token, other failure | the raw error | The new token was not saved. why |
+| 6 | Replace token, other failure | the raw error | The new token was not saved. why The old token was kept. |
+| 6b | Replace token, saved, then no signal for the WHOOP check (`v7s`) | "not saved", which was wrong | The token was saved and sync works, but the WHOOP check did not go through. why |
 | 7 | Replace token, WHOOP refused | `…cannot trigger the WHOOP relay (403: …)` | The token was saved and sync works, but it cannot ask for a fresh WHOOP reading. why |
 | 8 | Test relay, run failed | `The relay was triggered but the run FAILED (failure)…` | The WHOOP update ran and failed. |
 | 9 | Test relay, refused | `The relay refused this device's token (403: …)` | GitHub refused to start the WHOOP update. why |
