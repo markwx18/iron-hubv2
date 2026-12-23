@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7377 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7406 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -953,6 +953,8 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   their lift is gone, and opens the next unfinished lift.
 - **A 1RM test never loses logged sets**: they stay in `ex.sets`, and the ramp counts from `_1rmFrom` (`rm1Step()`).
 - **An agent id with no list in `AG_FIX_ALLOWED` is refused**, ZULU included. A call with no id skips only that check.
+- **A swap clears the effort he had picked, and cancelling a 1RM test asks first when a ramp set is logged** (`v7s`). Ramp sets are
+  never kept as ordinary sets.
 - **The deload check reads the strength lifts of the split in force only with `ovOn('deloadMains')`** (free and held, off);
   off, it reads the two names. Compare it on his history before it goes on.
 
@@ -1012,6 +1014,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **An unsent change that a pull replaced is said, never merged** (`syncReplFind()`; Inbox `sync:repl:`). What he sets by hand outside
   history is `SYNC_PARTS`; a new such thing goes there. The signature and the notes are per device (`ironhub:syncbase`,
   `ironhub:syncrepl`), never in `S`. A part with no signature claims nothing.
+- **An Undo that puts an old copy of a history collection back writes a tombstone for each row it takes out** (`coachUndoProposal()`, `v7s`).
 - The checks: `node scripts/v7_sync_repro.js` (the defects, on any build) and `node scripts/v7_sync_same.js --a <older build>` (byte for
   byte with no delete, and what an older build does with `S.tombs`).
 
@@ -1025,6 +1028,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **A cause is claimed only when the detail shows it.** An unknown kind says so and claims nothing is safe.
 - **The app's own refusals stay as they are**: a thrown plain `Error` on a card or request is already words; only an engine's
   error is translated (`p.thrown`). A forecast's "Not stored: …" is shown as written.
+- **A new GitHub token goes into `S` only after GitHub has answered for it** (`replaceToken()`, `v7s`).
 - The sync-hardening strings (`syncStoreText()`, `sync:store:`, `sync:repl:`) are not routed: they were already words.
 
 **Ops: what is wrong right now, and the limits** (built 2026-12-22, `v7p`; no model call, no prompt changed; the contract with Discord and Trello is `docs/V7_OPS_SPEC.md` on the ops branch)
