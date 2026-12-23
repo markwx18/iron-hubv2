@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7914 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8010 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -191,6 +191,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveRebuild()` (the one rebuild), `liveReindex()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
+| LIVE under the Performance look (V7) | `pfRenderLive()`, `pfLvCard()`, `pfLvLabel()`, `pfLvTools()`, `pfLvSheetHTML()`, `pfLvRestHTML()`, `liveUndoSet()`, `liveDropSet()`, `pfLvWarm()`, `pfLvIdle()`, `pfSumHero()` |
 | LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()`; the plates `livePlatesHTML()`, `plateSVG()`; the set just logged `liveSetPop()` |
 | Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `calTargetOn()`, `nutTierCal()`, `nutTierPro()`; beside the rate (V7) `bwTrend()`, `bwRateWhy()`, `bulkIntake()`, `calRaiseBlock()`, `nutPart()`, `maintEst()`, `scripts/maint_replay.js` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
@@ -1068,7 +1069,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   `dvBrief()`). It reaches `activity.runs[].agents[].short` and a top-level `brief:{date, short}`, never `events`: Trello reads those. An
   agent with a request refused in that check sends none. Over `DV_OPS_MAX` the shorts go first.
 
-**The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; the shell built 2026-12-22, `v7t` and `v7u`; the six screens 2026-12-22 and 23, `v7v` to `v7za`; LIVE is still to be drawn)
+**The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; the shell built 2026-12-22, `v7t` and `v7u`; the six screens 2026-12-22 and 23, `v7v` to `v7za`; LIVE 2026-12-23, `v7zb`)
 - **Every rule is scoped under `html[data-look="performance"]`, between the `PERF-CSS` markers.** It adds `--pf-` tokens and redefines none of the old ones. No colour is written as a number outside the token rule. A screen is built from the `pf*()` parts; `pfStatus()` with no words reads "No data", never a tick.
 - **`lookOn()` means a newer look (reasons, rings, the band, depth tags); a layout of one look asks `lookIs()` or `pfOn()`.** Gunmetal's Today, lights, date and detail bar are `lookIs('gunmetal')`.
 - **`NAV_MODEL` is a getter**: `NAV_GROUPS_PF` under the look, `NAV_GROUPS` otherwise. A section that moves gets a getter on `NAV_LEGACY`. Every section stays in exactly one tab in both sets, with Organization on and off. Section ids never change. `row:true` is a view with no tab, and it opens with a way back.
@@ -1089,6 +1090,15 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **`enableSplitDrag()` is called once a draw**, by `REVIEW_RENDER.settings`. A second call moves a lift twice on one drop.
 - Moved under this look only: time away and one-week changes are on Plan (Today no longer has them), the prediction record is in the Hub's Lab, sleep is on Recovery.
 - Every sentence that names a colour ("green trained") is a key under this look (`pfKey()`): a swatch and a word each.
+- **LIVE under the look is `pfRenderLive()`**, handed to by the top of `renderLive()`; it draws, and works no weight, set count or call out. The older layout under it is
+  untouched. It puts `intraAdvice()`'s answer on the lift (`advW`, `advLo`, `advHi`) as `liveExHTML()` does, because `logLiveSet()` reads it there.
+- **`<html data-pf-live>` is on only while LIVE is on screen with a session** (`pfLiveTick()`): it hides the two bars. A WARNING flag's banner is drawn in the notes instead.
+- **A set leaves a session only through `liveDropSet()`**: Delete, which asks, and `liveUndoSet()`, which does not. Undo is never offered on a 1RM test.
+- **A set being fixed is written only by Save** (`pfLvSave()`): its effort waits in `pfLvEf`. What he typed for the next set waits in `pfLvStash`.
+- **Nothing on the slider or the boxes repaints LIVE**: `pfLvLabel()` patches the button, the plates and the three facts.
+- **One sheet at a time** (`pfLvOpen()`): the pain form, DELTA and the fit chooser keep their own flags, the rest are `pfLvSheet`. A new sheet goes in `pfLvSheetHTML()`.
+- The pace is "ahead", "on pace" or "longer", never "behind". The warm-up has no clock.
+- A LIVE action must not gain a tap: the counts are in HISTORY.md, "V7 stage 5D".
 
 ## V6 (started 2026-12-13)
 
