@@ -5239,3 +5239,13 @@ rules. The selectors are written out per section instead. Do not use a comma ins
 older look still draws both in order. The rule: present, scoped, the six sections named (jsdom has no layout, so the widths are from the
 browser). Three mutants, each landing once, each red: the injector back to place order, the columns back on, the last odd section no longer
 full width. Full suite 0 failed. No engine, prompt, sync or state code was touched.
+
+**Two clock traps in the Plan and Log tests, found by this build's moved-clock run** (test file only; the app was right both times).
+`scripts/clock_run.js` with its seven default instants was red on Jan 1 and Jan 2, 2027, in checks written for `v7z`. The same two
+failed on `v7zc` run on the Jan 1 clock, so they were there before this build; the builds since `v7z` had been run on three named
+instants, not the seven. (1) One step puts its own session on this week's Tuesday and took the fixture's session on that day out to
+make room, for good. On a clock where that Tuesday is a training day already behind today (a Thursday, Friday or Saturday) the fixture
+was one session short, and every later check that counts from `S.logs[2]` read another session: the suite would have gone red on the
+real clock on Thursday, Dec 24. The list is now kept and put back after the check that needs the day empty. (2) A Log row shows the year
+of a session from another year (`pfSesHTML()`), and the check compared against the date without one. Green afterwards on every weekday
+from Dec 24 to Dec 29 and on the three instants that were red.

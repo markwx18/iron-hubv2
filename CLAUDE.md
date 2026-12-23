@@ -88,7 +88,8 @@ whole list in front of him before the switch goes on. It is never the way to get
 Tests must not depend on the day the suite is run. Name a day key (`"D1"`), never assume today is
 a training day. The clock traps found so far: a stubbed `todayKey()` beside the real clock; a time
 of day (a fixture "today at 6:16 AM" is newer than now before 6:16); the 25-hour day DST ends; an
-end date (an arc that is over says nothing).
+end date (an arc that is over says nothing); a step that takes a fixture session out by its weekday and never puts it
+back; a date from last year, which is shown with its year in January.
 
 Setup (once): `npm install acorn jsdom`. The committed files are LF (checked 2026-12-11; this line used to say CRLF, and
 a mutant's `\r\n` anchors then matched nothing). Check what the file holds before anchoring a patch on a line break.

@@ -257,6 +257,10 @@ back on both devices.
   holding at 20 is heavier than what it asks now. **His answer, 2026-12-22: leave it for now.** Nothing was changed.
 - **An effort picked on one lift is still picked after he taps another lift** without logging the set. Same cause as D15, by another way in.
 - **A lift swapped in or added while on recover keeps its recover weight after the undo** (D13). Any fix moves a weight.
+- **A calorie raise can be judged on older weeks** (the final review, 2026-12-23). `calRaiseBlock()` reads the rate's own finished weeks
+  (`bulkIntake()`), and when the newest weeks have too few weigh-ins those are older ones. The review asked whether a raise should be
+  refused then. **His answer, 2026-12-23: no, a raise should not be blocked when only older weeks have enough weigh-ins.** Nothing was
+  changed, and nothing should be: do not add a "recent weeks" refusal there.
 
 ---
 
