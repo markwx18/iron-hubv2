@@ -397,6 +397,20 @@ None of these steps has been done. Do them in this order.
 - "Ship": `v7-build` and the ops branch merged to `main` and pushed. The live page then writes the sections, and the
   `ops` job runs after each agents run (with no Trello secrets it says so and does nothing).
 
+**The short way.** Make the two channels and a webhook in each (steps 5 and 6) and the Trello board (step 8), do step 1,
+then run this from the repo folder and paste each value when asked. It does the rest of steps 2 to 13, and pressing
+Enter skips a part. Without GitHub's `gh` tool it puts each of the last three values on your clipboard and opens the
+page to paste them into.
+
+```powershell
+node scripts/ops/go-live.mjs
+```
+
+Have ready: the application ID, server ID and bot token (step 3), the two webhook addresses, the Trello API key (step 9)
+and the board's address. Its test is `node scripts/ops/test_go_live.js` (fake commands only).
+
+The same steps by hand:
+
 **First, bring the live Worker up to date** (before any new webhook is set)
 1. On your PC, update the repo folder to the shipped `main`:
 
