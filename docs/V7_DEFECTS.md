@@ -254,7 +254,7 @@ back on both devices.
 
 - **A deload lift at his lightest home dumbbell is told to drop to one he does not own** (20 lb, a set falls short: "drop to 15 lb"), with
   `ruleOrder` on or off. The 15 is also the weight put in the box, so changing only the words would leave the two disagreeing, and
-  holding at 20 is heavier than what it asks now. His call.
+  holding at 20 is heavier than what it asks now. **His answer, 2026-12-22: leave it for now.** Nothing was changed.
 - **An effort picked on one lift is still picked after he taps another lift** without logging the set. Same cause as D15, by another way in.
 - **A lift swapped in or added while on recover keeps its recover weight after the undo** (D13). Any fix moves a weight.
 
