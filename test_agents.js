@@ -26768,7 +26768,7 @@ setTimeout(async () => {
 
       // ---- the title, the status ----
       const title = (g, s) => { ev("showMainTab('" + g + "','" + s + "');"); return q('#pfTitle').textContent; };
-      ok('5B the title says where he is', [title('home', 'meso'), title('home', 'log'), title('home', 'library'), title('progress', 'strength'), title('body', 'fuel'), title('ops', 'desk'), title('ops', 'settings')].join() === 'Plan,Log,Library,Progress,Body,Hub,Settings' && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/.test(title('home', 'home')));
+      ok('5B the title says where he is', [title('home', 'meso'), title('home', 'log'), title('home', 'library'), title('progress', 'strength'), title('body', 'fuel'), title('ops', 'desk'), title('ops', 'settings')].join() === 'Plan,Log,Library,Progress,Body,Hub,Settings' && title('home', 'home') === ev('fmtDate(todayKey())'));
       ev("setMode('live');");
       ok('5B on LIVE it is the day', q('#pfTitle').textContent === ev("dayName('D4') || 'D4'") && q('#botnav .ni-live').classList.contains('on') && q('#pfSetRow').hidden);
       ev("setMode('review');");
@@ -26790,10 +26790,10 @@ setTimeout(async () => {
       ev("orgOn = function(){ return true; }; showMainTab('home');");
 
       // ---- the Standards, the band, the flags, the budget ----
-      ok('5B the Standards are the five rings on Today, with no level named', qa('#stdCard .std-ring').length === 5 && !/\b(red|amber|off standard|slipping)\b/i.test(q('#stdCard').textContent), q('#stdCard').textContent.slice(0, 160));
+      ok('5B the Standards are the five rings on Today, with no level named', qa('#stdCard .pf-ring').length === 5 && !/\b(red|amber|off standard|slipping)\b/i.test(q('#stdCard').textContent), q('#stdCard').textContent.slice(0, 160));
       ok('5B a Standard that is off still puts the band on the screens it is about, and not on the others', !q('#alertBand').hidden && (ev("showMainTab('body','fuel');"), q('#alertBand').hidden) && (ev("showMainTab('body','bulk');"), !q('#alertBand').hidden) && (ev("setMode('live');"), q('#alertBand').hidden));
       ev("setMode('review'); showMainTab('home');");
-      ok('5B Gunmetal’s own lights, date and detail bar are not drawn; Today keeps its layout until 5C', q('#stdLights').hidden && q('#topDate').hidden && q('#depthBar').hidden && !q('#home .lk-today') && !q('#home .lk-gauges') && !!q('#home .cc-hero'));
+      ok('5B Gunmetal’s own lights, date and detail bar are not drawn, and neither is its Today', q('#stdLights').hidden && q('#topDate').hidden && q('#depthBar').hidden && !q('#home .lk-today') && !q('#home .lk-gauges'));
       const banner = (sev, l) => { ev("invActiveFlags = function(){ return [{id:'f', status:'active', severity:'" + sev + "', cat:'split', title:'T'}]; }; __5look('" + l + "');"); return ev('invBannerHTML()') !== ''; };
       ok('5B a WARNING flag still follows him around; a lesser one is counted on the Hub and listed on Now', banner('red', 'performance') && !banner('orange', 'performance') && banner('orange', '') && banner('orange', 'gunmetal'));
       ev("invActiveFlags = __5k.invActiveFlags; __5look('performance');");
@@ -26819,6 +26819,158 @@ setTimeout(async () => {
       ev("Object.keys(__5k).forEach(function(k){ window[k] = __5k[k]; }); if(__5UI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __5UI);" +
          "S = JSON.parse(__5S); live = __5Live; lookApply(); lookChromeTick(); logFilter = 'all'; logPin = null; (function(){ var n = JSON.parse(__5Nav); navMemory = n.mem; try{ setMode(n.mode); showMainTab(n.main); renderNotif(); }catch(e){} })();" +
          "['__5S','__5UI','__5Live','__5Nav','__5k','__5std','__5look','__5Saves'].forEach(function(k){ delete window[k]; });");
+    }
+  }
+
+  console.log('\n=== V7 STAGE 5C TODAY: THE PERFORMANCE LOOK\u2019S TODAY (2026-12-22) ===');
+  /* Drawn from the app's own readers and only under the look. jsdom has no layout: overflow, clipping and tap sizes are measured
+     in a real browser (scripts/look_same.js proves the other looks are the same page). */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)];
+    const sec = (k) => q('#home [data-pf="' + k + '"]'), txt = (k) => (sec(k) || {textContent: ''}).textContent, draw = () => ev("showMainTab('home','home'); renderHome(); cbApplyShown();");
+    ev("window.__cS = JSON.stringify(S); window.__cUI = localStorage.getItem(UI_PREF_KEY); window.__cLive = live; live = null; window.__cNav = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory}); window.__cDay = localStorage.getItem(FP_DAY_KEY);" +
+       "window.__c = {}; ['orgOn','stdOn','stdState','currentDayKey','readinessNow','whoopOn','dayCall','deloadActive','inboxItems','agPending','agBriefToday','briefTrail','plateauWatch','nextPrForecasts','todayDeloadTile','todayBodyTile','save','holdBlocks','holdOn','scheduledDayFor','agApprove','agReject','whyOpen','waPhase','waProgress','streakStats','planCardHTML','tsCardHTML','wpCardHTML','holdTodayHTML','fpWorkoutToday','logGo','smoothScroll','expRunning','agRender','pfWatchHTML','notifItems'].forEach(function(k){ __c[k] = window[k]; });" +
+       "window.__cSaves = 0; save = function(){ __cSaves++; }; orgOn = function(){ return true; }; stdOn = function(){ return true; }; currentDayKey = function(){ return 'D1'; }; deloadActive = function(){ return false; };" +
+       "scheduledDayFor = function(d){ return ['D1','D2','REST','D3'][(+d.slice(8)) % 4]; }; holdBlocks = function(){ return []; }; holdOn = function(){ return null; };" +
+       "readinessNow = function(){ return {pct:71, label:'high', tone:'good', source:'WHOOP'}; }; whoopOn = function(){ return {recovery:71, hrv:61.6, rhr:54, sleepHours:7.3, strainYday:12.44}; };" +
+       "dayCall = function(){ return {call:'push', conf:'high', why:['Recovery is up']}; };" +
+       "window.__cstd = [{pillar:'bulk', label:'Bulk pace', lvl:'red', kind:'loss', rate:-0.4, why:'Lost weight two weeks running.', consequence:'', clearsWhen:'Two weeks in the band.', motion:'Calories went up', since:'2026-12-01'}," +
+       "  {pillar:'show', label:'Showing up', lvl:'ok', planned:10, unexplained:0, why:'Ten of ten.', clearsWhen:'', motion:'', misses:[], excused:[]}, {pillar:'lifts', label:'Lifts', lvl:'amber', main:6, lifts:[{lift:'JM Press', word:'slowing'}], why:'JM Press is slowing.', clearsWhen:'', motion:'', since:'2026-12-05'}," +
+       "  {pillar:'intake', label:'Intake', lvl:'held', held:{until:'2026-12-30'}, under:1, logged:7, why:'', clearsWhen:'Until Dec 30.', motion:''}, {pillar:'recovery', label:'Recovery', lvl:'nodata', why:'Too few readings.', clearsWhen:'', motion:''}]; stdState = function(){ return JSON.parse(JSON.stringify(__cstd)); };" +
+       "window.__cp = [{id:'p1', agent:'delta', status:'pending', title:'Reset the <row>', reasoning:'Six flat sessions.', expires:'2026-12-22', fix:{type:'liftReset', payload:{name:'Cable Row', w:145, days:7}}}, {id:'p2', agent:'echo', status:'pending', title:'Calories up', reasoning:'Pace is slow.', expires:'2026-12-23', fix:{type:'cal', payload:{delta:100}}}]; agPending = function(){ return __cp; };" +
+       "window.__cin = [{id:'std:x', pri:0, title:'S', type:'Standard'}, {id:'prop:p1', pri:1, ask:true, title:'a'}, {id:'prop:p2', pri:1, ask:true, title:'b'}, {id:'sync:1', pri:1, title:'Backup is failing', body:'Since Dec 14.', go:'pfHubNow()'}, {id:'letter:1', pri:2, title:'L'}]; inboxItems = function(){ return __cin; };" +
+       "agBriefToday = function(){ return {date:todayKey(), at:new Date().toISOString(), text:'Bench first. <b>Go.</b>'}; };" +
+       "plateauWatch = function(){ return [{lift:'Cable Row', lvl:'amber', state:'holding', word:'holding'}, {lift:'Dips', lvl:'green', state:'ok', word:'on track'}, {lift:'Pull Up', lvl:'green', state:'ok', word:'on track'}]; };" +
+       "nextPrForecasts = function(){ return [{lift:'Barbell Bench Press', from:'2026-12-20', to:'2026-12-27', pr:228, conf:'steady trend'}, {lift:'Dips', none:true, pr:100, conf:'flat'}]; }; todayDeloadTile = function(){ return {big:'~3 wk', sub:'until a deload looks due'}; }; todayBodyTile = function(){ return {big:'+0.6', rate:0.6, sub:'lb/wk \u00b7 in the band \u00b7 through Dec 13'}; };" +
+       "waPhase = function(){ return 'active'; }; waProgress = function(){ return {phase:'active', start:'2026-10-16', end:'2027-04-01', days:{total:168, elapsed:62, left:106}, sessions:43, expected:44, onPace:false, restDays:0, bw:{cur:169.6, rate:0.62, target:null}, goals:[], sessionTarget:5}; }; streakStats = function(){ return {current:12, longest:60}; };" +
+       "planCardHTML = function(){ return '<div class=\"card\" id=\"planCard\">Plan</div>'; }; tsCardHTML = function(){ return '<div class=\"card\" id=\"tsCard\">One week</div>'; }; wpCardHTML = function(){ return ''; }; holdTodayHTML = function(){ return ''; }; expRunning = function(){ return []; };" +
+       "localStorage.removeItem(FP_DAY_KEY); fpSkips = {date:'', ids:[]}; fpOpts = null; fuelInit(); S.fuel.workoutTime = ''; S.fuel.calTarget = 3000; S.fuel.proTarget = 150; S.nutrition = []; S.logs = S.logs.filter(function(l){ return l.date !== todayKey(); }); pfUi = {}; holdDraft.open = false; waEditOpen = false; S.homeToday = null;" +
+       "uiPrefSet('depth', 'basic'); uiPrefSet('open.cb.home', null); subOpen = {}; lookSet(''); setMode('review'); showMainTab('home');");
+    try {
+      // ---- the page: the locked order, and nothing written ----
+      const s0 = ev('JSON.stringify(S)'); ev("__cSaves = 0; lookSet('performance');"); draw();
+      ok('5C Today: the parts are the design\u2019s, in its order', qa('#home > .pf-scr > [data-pf]').map(x => x.getAttribute('data-pf')).join() === 'hero,week,Session,Standards,Needs you,Coaches,food,arc,What to expect,Plateau watch,also', qa('#home > .pf-scr > [data-pf]').map(x => x.getAttribute('data-pf')).join());
+      ['std:show', 'stdWhy:bulk', 'req:p2', 'reqWhy:p2', 'plate:open', 'detail:open'].forEach(x => { const [k, v] = x.split(':'); ev("pfUi['" + k + "'] = '" + v + "';"); }); draw();
+      ok('5C Today only reads: with every part open too, S is byte for byte the same and nothing is saved', ev('JSON.stringify(S)') === s0 && ev('__cSaves') === 0);
+      ev('pfUi = {};'); draw();
+      const all = q('#home').innerHTML;
+      ok('5C Today: his words and a model\u2019s are escaped', !/<row>|<b>Go\.<\/b>/.test(all) && /Reset the &lt;row&gt;/.test(all) && /Bench first\. &lt;b&gt;Go/.test(all));
+      ev("lookSet('');"); draw(); const o1 = !!q('#home .pf-scr'); ev("lookSet('gunmetal');"); draw(); const o2 = !!q('#home .pf-scr'); ev("lookSet('performance');"); draw();
+      ok('5C with another look Today is not this one', !o1 && !o2 && !!q('#home .pf-scr'));
+      ok('5C the bar writes the date as the rest of the app does', q('#pfTitle').textContent === ev('fmtDate(todayKey())') && /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$/.test(q('#pfTitle').textContent), q('#pfTitle').textContent);
+
+      // ---- the dial ----
+      const hero = () => sec('hero'), start = () => hero().querySelector('.pf-start');
+      ok('5C the dial: the day, the four readings, the call as words and a shape, and why', hero().querySelector('h2').textContent === ev("dayName('D1')") && qa('#home .pf-r').map(x => x.textContent).join() === '62HRV,54Rest HR,7:18Sleep,12.4Strain' && /71%/.test(txt('hero')) && hero().querySelector('.pf-call .is-good') && /Push day.*Recovery is up/.test(txt('hero')), txt('hero'));
+      ok('5C Start starts the session, as the old dial did', start().getAttribute('onclick') === "setMode('live');liveStartSession()" && /^Start/.test(start().textContent));
+      ev("currentDayKey = function(){ return 'REST'; };"); draw();
+      ok('5C a rest day offers Train anyway, never a one-tap start; the session names the next one', start().getAttribute('onclick') === "setMode('live')" && /^Trainanyway/.test(start().textContent) && /^Next: /.test(sec('Session').querySelector('.pf-row b').textContent) && !!q('#home [data-pf="checkin"] .rc'), txt('Session'));
+      ev("S.fuel.workoutTime = '17:00';"); draw();
+      ok('5C and its Food line plans no meal around a workout', /Rest day, same target/.test(txt('food')) && !/Next:/.test(txt('food')), txt('food'));
+      ev("S.fuel.workoutTime = ''; currentDayKey = function(){ return 'D1'; }; readinessNow = function(){ return null; }; whoopOn = function(){ return null; }; dayCall = function(){ return {call:'normal', conf:'none', why:[]}; };"); draw();
+      ok('5C no reading is a dash and says so, never 0 and never a good sign', qa('#home .pf-r b').every(b => b.textContent === '\u2013') && /No reading yet/.test(txt('hero')) && !hero().querySelector('.v') && !hero().querySelector('.is-good') && /not read yet/.test(q('#home .pf-rec').getAttribute('aria-label')), txt('hero'));
+      ev("deloadActive = function(){ return true; };"); draw();
+      ok('5C a deload week says it is one', /Deload week.*Lighter loads/.test(txt('hero')));
+      ev("deloadActive = function(){ return false; }; dayCall = function(){ return {call:'recover', conf:'high', why:['Recovery is low']}; }; readinessNow = function(){ return {pct:28, label:'low', tone:'low', source:'self-reported'}; };"); draw();
+      ok('5C a recover day has its own shape, and a check-in is not called WHOOP recovery', !!hero().querySelector('.pf-call .is-bad') && /Recover day/.test(txt('hero')) && /28%Check-in/.test(txt('hero')));
+      ev("dayCall = __c.dayCall; readinessNow = function(){ return {pct:71, label:'high', tone:'good', source:'WHOOP'}; }; live = {day:'D1', startedAt:Date.now(), exercises:[]};"); draw();
+      ok('5C with a session running the dial goes back to it', start().getAttribute('onclick') === "setMode('live')" && /^Resume/.test(start().textContent) && /Back to the session/.test(txt('Session')));
+      ev("live = null; dayCall = function(){ return {call:'push', conf:'high', why:['Recovery is up']}; };");
+
+      // ---- the week ----
+      ev("window.__cMon = weekKeyOf(todayKey()); window.__cLogs = S.logs; S.logs = S.logs.filter(function(l){ return l.date < __cMon; }).concat([{id:9901, date:__cMon, day:'D4', entries:[{exercise:'Dips', sets:[{w:50, r:10}]}]}]); holdOn = function(d){ return d === __cMon || d === mesoAddDays(__cMon, 6) ? {kind:'trip', from:d, to:d} : null; };"); draw();
+      const wk = qa('#home .pf-week span');
+      ok('5C the week: seven days, today marked, a trained day is what he trained even in a trip, an away day says so', wk.length === 7 && wk.filter(x => x.classList.contains('n')).length === 1 && wk[0].querySelector('b').textContent === 'D4' && wk[6].querySelector('b').textContent === 'Away' && /Mon D4, trained/.test(q('#home .pf-week').getAttribute('aria-label')), wk.map(x => x.textContent).join());
+      ev("holdOn = function(){ return null; }; S.logs = __cLogs;"); draw();
+
+      // ---- the session ----
+      const names = J("dayExNames('D1')"), drawn = [q('#ccSession .pf-key'), ...qa('#ccSession .pf-lift')].map(b => b.getAttribute('data-lift'));
+      ok('5C every lift of the day is listed, the first one large', names.length > 2 && drawn.join() === names.join(), drawn.join());
+      ev("window.__cWhy = []; whyOpen = function(n){ __cWhy.push(n); };"); qa('#ccSession .pf-lift')[0].click(); q('#ccSession .pf-key').click();
+      ok('5C a tap on a lift opens why this weight', J('__cWhy').join() === names[1] + ',' + names[0]);
+      ev("window.__cTk = todayKeyLifts; window.__cAsk = []; todayKeyLifts = function(d, c, n){ __cAsk.push(d + ' ' + c); return __cTk(d, c, n); };"); draw(); ev('todayKeyLifts = __cTk;');
+      const asked = J('__cAsk'), kl = J("todayKeyLifts('D1', 'push', 20)");
+      ok('5C the weights are the engine\u2019s own, under today\u2019s call', asked.length > 0 && asked.every(x => x === 'D1 push') && kl.slice(1).every((x, i) => qa('#ccSession .pf-lift .w')[i].textContent.trim() === (x.w > 0 ? x.w + ' \u00d7 ' : '') + x.lo + '\u2013' + x.hi), JSON.stringify(kl));
+      ok('5C sets read short: a weight is said when it changes, and a placeholder load is reps only', ev("pfSetsTxt([{w:450,r:6},{w:540,r:4},{w:540,r:3},{w:450,r:5}])") === '450 \u00d7 6, 540 \u00d7 4, 3, 450 \u00d7 5' && ev("pfSetsTxt([{w:0.5,r:12},{w:0.5,r:10}])") === '12, 10' && ev('pfSetsTxt(null)') === '');
+
+      // ---- the Standards ----
+      ok('5C five rings in the design\u2019s order, each with a shape and its name', qa('#stdCard .pf-rings button').map(b => b.getAttribute('data-v')).join() === 'show,intake,bulk,lifts,recovery' && qa('#stdCard .pf-rings .pf-shape').length === 5 && /^1 of 5 on track$/.test(sec('Standards').querySelector('.pf-note').textContent));
+      const ringOf = (p) => q('#stdCard [data-v="' + p + '"] .o');
+      ok('5C held and no data are dashed and empty, never full', ['intake', 'recovery'].every(p => ringOf(p).querySelector('.n') && !ringOf(p).querySelector('.v')) && ringOf('intake').textContent === 'Held' && ringOf('recovery').textContent === '\u2013' && ringOf('show').textContent === '10/10' && ringOf('bulk').textContent === '\u22120.4');
+      ok('5C pace is a gauge with the band on it, not a share done', !!ringOf('bulk').querySelector('.b') && !!ringOf('bulk').querySelector('.m') && !ringOf('bulk').querySelector('.v'));
+      ok('5C each one that needs work has its row open, worst first, with what clears it', qa('#stdCard .pf-flag').map(x => x.getAttribute('data-pillar')).join() === 'bulk,lifts' && /Clears when Two weeks in the band/.test(txt('Standards')) && /Plan in motion: Calories went up/.test(txt('Standards')));
+      ok('5C and no level is named', J('[STD_WORD.amber, STD_WORD.red]').every(x => x.length > 2 && txt('Standards').toLowerCase().indexOf(x.toLowerCase()) < 0) && !/: (red|amber)/i.test(txt('Standards')), txt('Standards'));
+      q('#stdCard .pf-rings [data-v="show"]').click();
+      ok('5C a tap on a ring shows its reason; a second tap shuts it', /Ten of ten/.test(txt('Standards')) && (q('#stdCard .pf-rings [data-v="show"]').click(), !/Ten of ten/.test(txt('Standards'))));
+      ev("window.__cR = (S.dayReasons || []).length;"); q('#stdCard [data-k="stdWhy"][data-v="lifts"]').click(); const rb = qa('#stdCard .std-rb');
+      rb[0].click();
+      ok('5C a reason is his tap, through the Standards\u2019 own writer', rb.length > 1 && rb.every(b => b.getAttribute('data-p') === 'lifts') && ev('S.dayReasons.length') === ev('__cR') + 1 && ev('__cSaves') > 0);
+      ev('S.dayReasons = S.dayReasons.slice(0, __cR); pfUi = {};'); draw();
+
+      // ---- what waits on him ----
+      const need = () => sec('Needs you'), btn = (a) => need().querySelector('[data-act="' + a + '"]');
+      ok('5C the first request is open with what it would change; the others are shut', need().querySelectorAll('.pf-req').length === 2 && need().querySelectorAll('.pf-req.shut').length === 1 && btn('approve').getAttribute('data-id') === 'p1' && /Cable Row \u2192 145 lb/.test(need().textContent) && !/Six flat sessions/.test(need().textContent));
+      need().querySelector('[data-k="reqWhy"]').click();
+      ok('5C Why shows the coach\u2019s reason and when it runs out', /Six flat sessions.*Expires/.test(need().textContent));
+      need().querySelector('.shut').click();
+      ok('5C opening another shuts the first, and its Why', btn('approve').getAttribute('data-id') === 'p2' && need().querySelectorAll('.shut').length === 1 && !/Six flat|Pace is slow/.test(need().textContent));
+      ev("window.__cAct = []; agApprove = function(i){ __cAct.push('yes ' + i); }; agReject = function(i){ __cAct.push('no ' + i); };"); btn('approve').click(); btn('reject').click();
+      ok('5C Approve and Reject are the queue\u2019s own, for the one on screen', J('__cAct').join() === 'yes p2,no p2');
+      ok('5C a failure has its own row and holds the part open; the rest is a count', need().querySelectorAll('.pf-row[data-fail]').length === 1 && /Backup is failing/.test(need().textContent) && /2 more in the Inbox/.test(need().textContent), need().textContent);
+      ev("__cp = [{id:'p3', agent:'delta', status:'pending', title:'Test', expires:'2026-12-22', fix:{type:'experiment', payload:{template:'x', lift:'Dips', sessions:4}}}]; window.__cOv = expOverlapHTML; expOverlapHTML = function(){ return '<p>Two tests touch the chest.</p>'; };"); draw();
+      ok('5C a test that overlaps another says so before he asks why', /Two tests touch the chest/.test(need().textContent)); ev('expOverlapHTML = __cOv; delete window.__cOv;');
+      ev('__cp = []; __cin = [];'); draw();
+      ok('5C with nothing waiting it says so', /All answered/.test(need().textContent) && /No request is waiting/.test(need().textContent) && !need().querySelector('.pf-row'));
+
+      // ---- the coaches, the food ----
+      ok('5C the brief is whole, and each coach is a way to its chat', /Bench first/.test(txt('Coaches')) && qa('#home .pf-co4 button').map(b => b.getAttribute('data-agent')).join() === 'zulu,charlie,delta,echo');
+      q('#home .pf-co4 [data-agent="echo"]').click();
+      ok('5C a tap on ECHO opens ECHO\u2019s chat in the Hub', ev('agActiveChat') === 'echo' && ev("activeMainTab + '/' + activeReviewTab") === 'ops/ops'); draw();
+      ev("agBriefToday = function(){ return null; }; briefTrail = function(){ return {reason:'the cap is reached', detail:'', n:3, at:new Date().toISOString()}; };"); draw();
+      ok('5C no brief says why', /No brief: the cap is reached\./.test(txt('Coaches')) && /Checked 3 times/.test(txt('Coaches')));
+      ev("S.fuel.foods = {}; fpFoods().forEach(function(f){ S.fuel.foods[f.id] = {s:1}; }); _hhh = 0;".replace('_hhh = 0;', '')); draw();
+      const plate = J('pfNextPlate()'); q('#home [data-k="plate"]').click();
+      ok('5C the next plate is named with its figures, and eating it is a second tap', !!plate && txt('food').indexOf(plate.plate.items[0].n) >= 0 && !!q('#home [data-sig]') && ev('S.nutrition.length') === 0);
+      const eat = q('#home [data-sig]'); ev('window.__cEl = null;'); const stale = eat.cloneNode(true); stale.setAttribute('data-sig', 'other'); w.__cEl = stale; ev('pfPlateEat(__cEl);');
+      const none = ev('S.nutrition.length'); w.__cEl = eat; ev('pfPlateEat(__cEl);');
+      ok('5C it logs exactly the plate he was shown, once, and nothing when the plan has moved', none === 0 && ev('S.nutrition.length') === 1 && ev('+S.nutrition[0].cals') === plate.plate.cal && ev('+S.nutrition[0].protein') === plate.plate.p, none + ' ' + ev('JSON.stringify(S.nutrition)') + ' ' + JSON.stringify(plate.plate.cal));
+      ok('5C the ring and the words follow', txt('food').indexOf((3000 - plate.plate.cal).toLocaleString() + ' cal to go') >= 0, txt('food'));
+      ev("S.nutrition = [{date:todayKey(), cals:3200, protein:160}]; localStorage.removeItem(FP_DAY_KEY);"); draw();
+      ok('5C at the target it says so and offers no plate', /Target reached/.test(txt('food')) && !q('#home [data-k="plate"]'));
+
+      // ---- the arc, what to expect, the watch, the rest ----
+      ok('5C the arc: the day, the sessions against what is due, his weight, the days left', /Day 62of 168/.test(txt('arc')) && /43of 44Sessions, behind/.test(txt('arc')) && /106Days left/.test(txt('arc')));
+      ok('5C what to expect: a lift he can step, the deload, the pace against the band', /Next PR, 1 of 2.*Dec 20/.test(txt('What to expect')) && qa('#home .pf-step').length === 2 && qa('#home .pf-half').length === 2 && !!q('#home .pf-bar .z') && parseFloat(q('#home .pf-bar .at').style.left) === 40, txt('What to expect'));
+      q('#home .pf-step[aria-label="Next lift"]').click();
+      ok('5C a lift with no record in sight says that, not a date', /Not in 6 weeks/.test(txt('What to expect')) && /Dips/.test(txt('What to expect'))); ev('nextPrPick = null;');
+      ok('5C the watch: a chip for each flagged lift, one for all that are fine', qa('#home [data-pf="Plateau watch"] .pf-chip').map(x => x.textContent).join() === 'Cable Rowholding,2 liftson track' && /1 holding/.test(txt('Plateau watch')));
+      ok('5C the streak and the log are rows', /12, best 60/.test(txt('also')) && !!q('#home [data-pf="also"] .pf-row'));
+
+      // ---- the fold at the bottom ----
+      const fold = () => q('#home [data-cb-more]'), inFold = (id) => !!(fold() && fold().querySelector('#' + id)), depth = (d) => { ev("uiPrefSet('depth', '" + d + "');"); draw(); };
+      depth('basic');
+      ok('5C Basic: what the design draws stays open, the rest is in one fold at the bottom', qa('#home [data-cb-more]').length === 1 && fold().querySelectorAll('[data-pf]').length === 0 && inFold('planCard') && inFold('holdCard') && inFold('tsCard') && fold() === q('#home .pf-scr').lastElementChild && /Plan of Record/.test(fold().textContent));
+      depth('mid'); const mid = [inFold('planCard'), inFold('holdCard'), inFold('tsCard')].join();
+      depth('adv');
+      ok('5C Intermediate brings part of it back, Advanced all of it', mid === 'false,false,true' && !fold() && !!q('#planCard') && !!q('#tsCard'), mid);
+      depth('basic'); ev("tsCardHTML = function(){ return '<div class=\"card\" id=\"tsCard\" data-fail>Failed</div>'; };"); draw();
+      ok('5C a failure is never folded', !inFold('tsCard') && !!q('#tsCard') && inFold('planCard'));
+      ev("tsCardHTML = function(){ return ''; }; window.__cTo = []; smoothScroll = function(e){ __cTo.push(e.id); }; subOpen = {}; holdGo();");
+      ok('5C a link to Time away opens the fold it is in', fold().classList.contains('open') && inFold('holdCard') && J('__cTo').pop() === 'holdCard');
+      ev("smoothScroll = __c.smoothScroll; orgOn = function(){ return false; };"); draw();
+      ok('5C with Organization off nothing folds and nothing is missing', !fold() && !!q('#planCard') && !!q('#holdCard') && !!sec('Standards')); ev('orgOn = function(){ return true; };');
+
+      // ---- a part that breaks ----
+      ev("plateauWatch = function(){ throw new Error('no'); };"); draw();
+      ok('5C a part that breaks says so where it stood, is never folded, and costs only itself', /Plateau watch could not be drawn/.test(txt('Plateau watch')) && !!sec('Plateau watch').querySelector('[data-fail]') && !!sec('also') && !(fold() && fold().contains(sec('Plateau watch'))));
+      const css = html.replace(/\r\n/g, '\n').split('/* PERF-CSS-BEGIN */')[1].split('/* PERF-CSS-END */')[0];
+      ok('5C css: what he taps on Today is at least 44 px', /\.pf-btn\{[^}]*min-height:var\(--pf-tap\)/.test(css) && /\.pf-lift\{[^}]*min-height:var\(--pf-tap\)/.test(css) && /\.pf-rec\{[^}]*min-height:var\(--pf-tap\)/.test(css) && /\.pf-step\{min-width:var\(--pf-tap\)/.test(css));
+    } catch (e) {
+      ok('5C Today section', false, e.stack);
+    } finally {
+      ev("Object.keys(__c).forEach(function(k){ window[k] = __c[k]; }); if(__cUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __cUI); if(__cDay === null) localStorage.removeItem(FP_DAY_KEY); else localStorage.setItem(FP_DAY_KEY, __cDay);" +
+         "S = JSON.parse(__cS); live = __cLive; pfUi = {}; subOpen = {}; fpPlanned = {date:'', sig:''}; nextPrPick = null; agActiveChat = 'zulu'; fpOpts = null; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__cNav); navMemory = n.mem; try{ setMode(n.mode); showMainTab(n.main); renderNotif(); }catch(e){} })();" +
+         "Object.keys(window).filter(function(k){ return /^__c/.test(k); }).forEach(function(k){ delete window[k]; });");
     }
   }
 

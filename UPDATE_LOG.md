@@ -951,3 +951,14 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **The top bar says whether everything is running.** Tap it to see why when something is not.
 - The screens inside the frame still look the way they do now. They get redrawn next.
 - If you stay on your current look, nothing changed.
+
+---
+
+## The new Today (Dec 22), in the Performance look only
+
+- **Today is redrawn to the design you locked.** The dial has your recovery and the four readings round it, then your week, then every lift of the day with its weight, not only two.
+- **Standards are five rings.** Under them is a row for each one that needs work, with what clears it.
+- **Requests can be answered right there:** Reject, Why or Approve.
+- **The whole brief is on the screen,** and a tap on a coach opens its chat.
+- Anything the design has no place for is in one fold at the bottom. A failure is never in the fold.
+- It is still off until you pick it in Settings. If you stay on your current look, nothing changed.

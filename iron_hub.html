@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7u">
+<meta name="ironhub-build" content="2026-12-22-v7v">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2862,7 +2862,7 @@
   html[data-look="performance"] .pf-row b{font-weight:600;}
   html[data-look="performance"] .pf-row small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
   html[data-look="performance"] .pf-row .pf-v{text-align:right; font-size:13.5px; color:var(--muted);}
-  html[data-look="performance"] .pf-row .pf-go{font-size:var(--pf-t-num); line-height:1; text-align:right; color:var(--dim);}
+  html[data-look="performance"] .pf-go{display:grid; place-items:center; color:var(--dim);}
   /* nothing to show yet: said, never a zero */
   html[data-look="performance"] .pf-empty{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px var(--pf-s4); align-items:center; padding:var(--pf-s5) 16px; font-size:var(--pf-t-body); color:var(--text);}
   html[data-look="performance"] .pf-empty small{grid-column:2; font-size:var(--pf-t-note); line-height:1.4; color:var(--muted);}
@@ -2939,6 +2939,175 @@
   html[data-look="performance"] .std-cell-v{font:600 var(--pf-t-tiny)/1 var(--disp); color:var(--text);}
   html[data-look="performance"] .std-cell-n{font-size:var(--pf-t-tiny); line-height:1.15; color:var(--muted); overflow-wrap:anywhere;}
   @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .botnav .ni:active, html[data-look="performance"] .subnav button:active{transform:none;} }
+  /* ---- 5C: the screens. A column of sections, each a heading and one card (pfSec) ---- */
+  html[data-look="performance"] .pf-scr{display:flex; flex-direction:column; gap:var(--pf-s2); min-width:0;}
+  html[data-look="performance"] .pf-sec{display:flex; flex-direction:column; gap:var(--pf-s2); min-width:0;}
+  html[data-look="performance"] .pf-more{min-width:0;}
+  html[data-look="performance"] .pf-sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+  html[data-look="performance"] .pf-big{font:700 36px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text); overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-big small{margin-left:4px; font:600 16px/1 var(--disp); color:var(--muted);}
+  html[data-look="performance"] .pf-pad{padding:13px 16px;}
+  html[data-look="performance"] .pf-card > * + .pf-pad{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-pad p{margin:5px 0 0; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-foot{margin:0; padding:var(--pf-s4) 16px; border-top:1px solid var(--line); font-size:var(--pf-t-note); line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-dimp{margin:var(--pf-s3) 0 0; font-size:var(--pf-t-note); line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-card > * + .pf-stats{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-card > * + .pf-row{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-badge{display:inline-grid; place-items:center; flex:none; border-radius:50%; background:color-mix(in srgb, currentColor 20%, transparent); font:700 var(--pf-t-lab)/1 var(--disp);}
+  html[data-look="performance"] .pf-btn{min-width:var(--pf-tap); min-height:var(--pf-tap); padding:0 var(--pf-s5); border:none; border-radius:var(--r-ctl); background:var(--panel2); font:600 var(--pf-t-read)/1 var(--disp); letter-spacing:.03em; text-transform:uppercase; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-btn.go{background:var(--amber); color:var(--on-accent);}
+  html[data-look="performance"] .pf-btn:disabled{opacity:.55;}
+  html[data-look="performance"] .pf-two{display:grid; grid-template-columns:1fr 1fr; gap:var(--pf-s2); margin-top:var(--pf-s4);}
+  html[data-look="performance"] .pf-ring{display:block;}
+  html[data-look="performance"] .pf-ring circle{fill:none; stroke:var(--panel2);}
+  html[data-look="performance"] .pf-ring .v{stroke-linecap:round;}
+  html[data-look="performance"] .pf-ring .n{stroke:var(--dim); stroke-width:2; stroke-dasharray:3 5;}
+  html[data-look="performance"] .pf-ring .b{stroke:var(--zone);}
+  html[data-look="performance"] .pf-ring .m{fill:var(--text); stroke:var(--panel); stroke-width:2;}
+  html[data-look="performance"] .pf-track{position:relative; height:12px; margin-top:12px; overflow:hidden; border-radius:6px; background:var(--panel2);}
+  html[data-look="performance"] .pf-track i{position:absolute; inset:0 auto 0 0; border-radius:6px; background:var(--pf-train);}
+  html[data-look="performance"] .pf-bar{position:relative; display:block; height:8px; overflow:hidden; border-radius:4px; background:var(--panel2);}
+  html[data-look="performance"] .pf-bar i{position:absolute; top:0; bottom:0;}
+  html[data-look="performance"] .pf-bar .z{background:color-mix(in srgb, var(--pf-in) 75%, transparent);}
+  html[data-look="performance"] .pf-bar .at{width:3px; margin-left:-1px; background:var(--text);}
+  html[data-look="performance"] .pf-chip[aria-checked="true"]{background:var(--panel2); box-shadow:inset 0 -2px 0 var(--amber);}
+  html[data-look="performance"] .pf-card .pf-chip{background:var(--panel2);}
+  html[data-look="performance"] .card.pf-chips{margin:0; padding:0; border:none; background:none; box-shadow:none;}
+  /* Today: the day, the dial, the call */
+  html[data-look="performance"] .pf-hero{display:block; margin:0 calc(-1 * var(--pf-s3)); padding:var(--pf-s2) 16px 0; background:radial-gradient(62% 46% at 50% 47%, color-mix(in srgb, var(--amber) 17%, transparent), transparent); text-align:center;}
+  html[data-look="performance"] .pf-day{margin:0; font:700 36px/1 var(--disp); letter-spacing:.01em; text-transform:uppercase; color:var(--text); overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-sub{margin:5px 0 0; font-size:var(--pf-t-body); line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-dial{position:relative; height:262px; max-width:374px; margin:var(--pf-s2) auto 0;}
+  html[data-look="performance"] .pf-dial-o{position:absolute; left:50%; top:4px; margin-left:-127px;}
+  html[data-look="performance"] .pf-dial-o line{stroke:var(--line2);}
+  html[data-look="performance"] .pf-dial-o circle{fill:none; stroke:var(--panel2); stroke-width:9; stroke-linecap:round;}
+  html[data-look="performance"] .pf-rec{position:absolute; left:50%; top:41px; width:110px; min-height:var(--pf-tap); margin-left:-55px; padding:0; border:none; background:none; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-rec b{display:block; font:700 32px/1 var(--disp);}
+  html[data-look="performance"] .pf-rec span, html[data-look="performance"] .pf-r span{display:block; font:400 var(--pf-t-tiny)/1.2 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-start{position:absolute; left:50%; top:92px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:124px; height:124px; margin-left:-62px; padding:0 6px; border:none; border-radius:50%;
+    background:var(--amber); font:700 31px/1 var(--disp); letter-spacing:.02em; text-transform:uppercase; color:var(--on-accent); cursor:pointer;}
+  html[data-look="performance"] .pf-start small{font:600 12.5px/1.15 var(--body); letter-spacing:0; text-transform:none;}
+  html[data-look="performance"] .pf-start.alt{background:var(--panel2); color:var(--text);}
+  html[data-look="performance"] .pf-r{position:absolute; width:62px; text-align:center;}
+  html[data-look="performance"] .pf-r b{display:block; font:700 25px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-r.a{left:0; top:6px;} html[data-look="performance"] .pf-r.b{right:0; top:6px;} html[data-look="performance"] .pf-r.c{left:0; bottom:8px;} html[data-look="performance"] .pf-r.d{right:0; bottom:8px;}
+  html[data-look="performance"] .pf-call{padding:2px 6px 12px; font-size:var(--pf-t-read);}
+  html[data-look="performance"] .pf-call p{margin:3px 0 0; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-week{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); width:100%; padding:0; border:none; background:none; color:inherit; cursor:pointer;}
+  html[data-look="performance"] .pf-week span{min-width:0; padding:var(--pf-s2) 0; text-align:center; font:400 var(--pf-t-tiny)/1.35 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-week span + span{border-left:1px solid var(--line);}
+  html[data-look="performance"] .pf-week b{display:block; font:700 16px/1.15 var(--disp); color:var(--text);}
+  html[data-look="performance"] .pf-week i{display:block; width:16px; height:3px; margin:4px auto 0; border-radius:2px;}
+  html[data-look="performance"] .pf-week .n, html[data-look="performance"] .pf-week .n b{color:var(--on-accent);}
+  html[data-look="performance"] .pf-week .n{background:var(--amber);}
+  html[data-look="performance"] .pf-week .n i{outline:1px solid var(--on-accent);}
+  /* Today: the session */
+  html[data-look="performance"] .pf-key, html[data-look="performance"] .pf-lift{display:grid; align-items:center; width:100%; border:none; background:none; font-family:var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-key{grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:13px 16px 12px;}
+  html[data-look="performance"] .pf-key-t{grid-column:1/-1; display:grid; gap:2px;}
+  html[data-look="performance"] .pf-key .tag{font-size:var(--pf-t-note); color:var(--amber);}
+  html[data-look="performance"] .pf-key-t b{font:700 var(--pf-t-num)/1.1 var(--disp); letter-spacing:.02em; text-transform:uppercase; overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-key .big{font:700 62px/1 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  html[data-look="performance"] .pf-key .big small{margin-left:6px; font:600 27px/1 var(--disp); color:var(--muted);}
+  html[data-look="performance"] .pf-key .pl{display:grid; justify-items:center; gap:4px; min-width:0; max-width:150px; text-align:center; font-size:12.5px; line-height:1.25; color:var(--muted);}
+  html[data-look="performance"] .pf-key .pl svg{display:block; max-width:100%; height:auto;}
+  html[data-look="performance"] .pf-key .pl rect.pl{fill:var(--panel2); stroke:var(--muted); stroke-width:1.5;}
+  html[data-look="performance"] .pf-key .pl rect.bar{fill:var(--dim);}
+  html[data-look="performance"] .pf-key .pl text{font-family:var(--disp); font-weight:700; font-size:12px; fill:var(--text); text-anchor:middle;}
+  html[data-look="performance"] .pf-key .why{grid-column:1/-1; font-size:14.5px; line-height:1.4;}
+  html[data-look="performance"] .pf-lift{grid-template-columns:20px minmax(0,1fr) auto 40px; gap:var(--pf-s3); min-height:var(--pf-tap); padding:4px var(--pf-s5); border-top:1px solid var(--line); font-size:var(--pf-t-body); line-height:1.25;}
+  html[data-look="performance"] .pf-lift .n{font:600 15px/1 var(--disp); color:var(--muted);}
+  html[data-look="performance"] .pf-lift .m{min-width:0;}
+  html[data-look="performance"] .pf-lift .m b{display:block; font-weight:600; overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-lift .m small{display:block; font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-lift .w{font:700 var(--pf-t-head)/1 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  html[data-look="performance"] .pf-lift .w i{font-style:normal; font-weight:600; color:var(--muted);}
+  html[data-look="performance"] .pf-lift .d{text-align:right; font:500 var(--pf-t-note)/1 var(--mono); color:var(--muted);}
+  html[data-look="performance"] .pf-lift .d.up{font-weight:600; color:var(--text);}
+  /* Today: the Standards as rings, then a row for each one that needs work */
+  html[data-look="performance"] .pf-rings{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:12px 4px var(--pf-s2);}
+  html[data-look="performance"] .pf-rings button{display:flex; flex-direction:column; align-items:center; gap:var(--pf-s2); min-width:0; min-height:88px; padding:0; border:none; background:none; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-rings .o{position:relative; width:56px; height:56px;}
+  html[data-look="performance"] .pf-rings .o b{position:absolute; inset:0; display:grid; place-items:center; font:700 var(--pf-t-lab)/1 var(--disp); font-variant-numeric:tabular-nums;}
+  html[data-look="performance"] .pf-rings .l{display:flex; align-items:center; justify-content:center; gap:4px; max-width:100%; font:400 var(--pf-t-tiny)/1.15 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-flag{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 var(--pf-s3); align-items:center; min-height:var(--pf-tap); padding:8px 10px 12px 16px; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-flag-w{font-size:var(--pf-t-read); font-weight:600;}
+  html[data-look="performance"] .pf-flag > p{grid-column:1/-1; margin:2px 0 0; padding-right:6px; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-flag > p b{font-weight:500; color:var(--text);}
+  html[data-look="performance"] .pf-flag-r{grid-column:1/-1;}
+  html[data-look="performance"] .pf-flag-r .std-rb{min-height:var(--pf-tap); padding:0 13px; border:none; border-radius:var(--r-ctl); background:var(--panel2); font:400 var(--pf-t-body)/1.2 var(--body); color:var(--text);}
+  /* Today: what waits on him */
+  html[data-look="performance"] .pf-req{display:grid; grid-template-columns:28px minmax(0,1fr); gap:4px var(--pf-s4); width:100%; padding:8px var(--pf-s5) 10px; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.35 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text);}
+  html[data-look="performance"] .pf-req:first-child{border-top:none;}
+  html[data-look="performance"] .pf-req.shut{grid-template-columns:28px minmax(0,1fr) 16px; align-items:center; min-height:var(--pf-row); cursor:pointer;}
+  html[data-look="performance"] .pf-req .pf-badge{align-self:center;}
+  html[data-look="performance"] .pf-req .tt{display:flex; flex-direction:column; justify-content:center; min-width:0; min-height:40px;}
+  html[data-look="performance"] .pf-req .tt b{font-weight:600; font-size:var(--pf-t-read); overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-req .tt > span{font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-req .x{grid-column:1/-1; font-size:var(--pf-t-body); line-height:1.45;}
+  html[data-look="performance"] .pf-req .x p{margin:4px 0;}
+  html[data-look="performance"] .pf-req .a{grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--pf-s2); margin-top:4px;}
+  html[data-look="performance"] .pf-req .a .pf-btn{padding:0 2px;}
+  html[data-look="performance"] .pf-req .pf-go{color:var(--muted);}
+  html[data-look="performance"] .pf-row[data-fail] .pf-st{font-weight:600;}
+  /* Today: the coaches, the food */
+  html[data-look="performance"] .pf-brief{display:grid; grid-template-columns:34px minmax(0,1fr); gap:12px; padding:14px 16px;}
+  html[data-look="performance"] .pf-brief p{margin:0; font-size:var(--pf-t-read); line-height:1.5;}
+  html[data-look="performance"] .pf-brief .pf-dimp{margin-top:var(--pf-s3); font-size:var(--pf-t-note);}
+  html[data-look="performance"] .pf-brief .pf-btn{margin-top:var(--pf-s3);}
+  html[data-look="performance"] .pf-co4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-co4 button{display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; min-height:84px; padding:10px 4px; border:none; background:none; font:400 var(--pf-t-tiny)/1.2 var(--body); letter-spacing:0; text-transform:none; text-align:center; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-co4 button + button{border-left:1px solid var(--line);}
+  html[data-look="performance"] .pf-co4 b{font:600 15px/1 var(--disp); letter-spacing:.03em; color:var(--text);}
+  html[data-look="performance"] .pf-co4 .pf-shape{display:inline-block; margin-right:3px; vertical-align:-1px;}
+  html[data-look="performance"] .pf-fuel{display:grid; grid-template-columns:92px 92px minmax(0,1fr); gap:var(--pf-s4); align-items:center; padding:13px var(--pf-s5);}
+  html[data-look="performance"] .pf-fuel .o{position:relative;}
+  html[data-look="performance"] .pf-fuel .o svg{width:100%; height:auto;}
+  html[data-look="performance"] .pf-fuel .o div{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-fuel .o b{font:700 23px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-fuel p{margin:0; font-size:var(--pf-t-note); line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-fuel p b{display:block; font-size:var(--pf-t-body); font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-plate ul{margin:0; padding:0; list-style:none;}
+  html[data-look="performance"] .pf-plate li{display:flex; justify-content:space-between; gap:var(--pf-s4); padding:4px 0; font-size:var(--pf-t-body);}
+  html[data-look="performance"] .pf-plate li small{display:block; font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-plate li > span:last-child{flex:none; color:var(--muted);}
+  /* Today: what to expect */
+  html[data-look="performance"] .pf-next{display:grid; grid-template-columns:var(--pf-tap) minmax(0,1fr) var(--pf-tap); align-items:center; padding:8px 2px; text-align:center;}
+  html[data-look="performance"] .pf-next p{margin:0; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-next .pf-big{margin:4px 0; font-size:29px;}
+  html[data-look="performance"] .pf-step{min-width:var(--pf-tap); min-height:var(--pf-row); padding:0; border:none; background:none; font:400 28px/1 var(--body); color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-duo{display:grid; grid-template-columns:1fr 1fr; gap:var(--pf-s2);}
+  html[data-look="performance"] .pf-half{min-width:0; padding:12px var(--pf-s5);}
+  html[data-look="performance"] .pf-half > b{font:600 var(--pf-t-lab)/1 var(--disp); letter-spacing:.02em; text-transform:uppercase;}
+  html[data-look="performance"] .pf-half .pf-big{margin:7px 0 4px; font-size:32px;}
+  html[data-look="performance"] .pf-half .pf-bar{margin:8px 0 6px;}
+  html[data-look="performance"] .pf-half p{margin:0; font-size:var(--pf-t-note); line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-scr button:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  /* the app's own cards and folds where a screen still uses them */
+  html[data-look="performance"] .pf-scr .card:not(.pf-chips){margin:0; border:none; border-radius:var(--r-card); background:var(--panel); box-shadow:none;}
+  html[data-look="performance"] .pf-scr .pf-card.pf-card{padding:0;}
+  html[data-look="performance"] .pf-scr .pf-next.pf-next{padding:8px 2px;}
+  html[data-look="performance"] .pf-scr .pf-half.pf-half{padding:12px var(--pf-s5);}
+  html[data-look="performance"] .pf-more .dash-sec{margin:0; padding:var(--pf-s5) var(--pf-s3) var(--pf-s2); border:none; font:700 var(--pf-t-lab)/1 var(--disp); letter-spacing:.02em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .pf-scr > .sub{margin:var(--pf-s5) 0 0; border:none; border-radius:var(--r-card); background:var(--panel);}
+  html[data-look="performance"] .pf-scr > .sub > .sub-head{min-height:var(--pf-row);}
+  html[data-look="performance"] .pf-scr > .sub .card{background:var(--panel2);}
+  html[data-look="performance"] .pf-scr .btn{min-height:var(--pf-tap);}
+  @media (max-width:350px){
+    html[data-look="performance"] .pf-day{font-size:31px;}
+    html[data-look="performance"] .pf-dial-o{top:22px; width:220px; height:auto; margin-left:-110px;}
+    html[data-look="performance"] .pf-rec{top:47px;}
+    html[data-look="performance"] .pf-start{top:94px; width:108px; height:108px; margin-left:-54px; font-size:27px;}
+    html[data-look="performance"] .pf-r{width:52px;}
+    html[data-look="performance"] .pf-r b{font-size:21px;}
+    html[data-look="performance"] .pf-rings .o, html[data-look="performance"] .pf-rings .o svg{width:50px; height:50px;}
+    html[data-look="performance"] .pf-rings .l{flex-direction:column; gap:2px;}
+    html[data-look="performance"] .pf-fuel{grid-template-columns:82px 82px minmax(0,1fr); gap:7px; padding:12px 10px;}
+    html[data-look="performance"] .pf-key .big{font-size:52px;}
+    html[data-look="performance"] .pf-key .pl{max-width:112px;}
+    html[data-look="performance"] .pf-lift{grid-template-columns:14px minmax(0,1fr) auto 34px; gap:6px; padding:4px 10px;}
+    html[data-look="performance"] .pf-half.pf-half{padding:12px 10px;}
+  }
   /* PERF-CSS-END */
 </style>
 
@@ -31489,6 +31658,7 @@ function holdNotifItems(){
 }
 /* Open the block's card. With Organization on it sits inside Today's fold, so the fold is opened first. */
 function holdGo(){
+  if(pfOn()){ setMode('review'); showMainTab('home'); pfFoldGo('holdCard'); return; }   // the fold has another name there
   try{ setMode('review'); showMainTab('home'); subOpen[subKey('Details & raw data')] = true; renderHome(); }catch(e){}
   try{ const el = document.getElementById('holdCard'); if(el) smoothScroll(el, 'start'); }catch(e){}
 }
@@ -31977,6 +32147,12 @@ function stdRowHTML(r){
   if(r.consequence) h += '<p class="std-p c">'+esc(r.consequence)+'</p>';
   if(r.motion) h += '<p class="std-p c"><span class="std-k">Plan in motion</span> '+esc(r.motion)+'</p>';
   if(r.clearsWhen) h += '<p class="std-p c"><span class="std-k">'+(r.lvl === 'held' ? 'Held' : 'Clears when')+'</span> '+esc(r.clearsWhen)+'</p>';
+  return h+stdReasonRowsHTML(r)+'</div>';
+}
+/* The reasons he can give, and the ones he gave: the one place they are drawn, for every look. */
+function stdReasonRowsHTML(r){
+  const bad = STD_RANK[r.lvl] > 0;
+  let h = '';
   if(r.pillar === 'show'){
     // A reason is one tap per missed day, and it is the only thing here that changes a level: a day with a reason was not a miss.
     (r.misses || []).forEach(function(m){
@@ -31993,7 +32169,7 @@ function stdRowHTML(r){
         '<button class="std-rb" data-p="'+esc(r.pillar)+'" data-d="'+esc(r.note.date)+'" data-w="" onclick="stdReasonTap(this)">Undo</button></div>'
       : '<div class="std-miss"><span class="std-k">Add a reason</span>'+stdReasonBtns(r.pillar, todayKey(), DR_OFFER_NOTE)+'</div>';
   }
-  return h+'</div>';
+  return h;
 }
 /* The Standards card, at the top of Today. Amber and red rows are always open: a fold must never hide a failure, and
    there is no way to dismiss one. The rest sit behind one row of chips. */
@@ -36007,6 +36183,7 @@ function pwNotifItems(){
 function renderHome(){
   const el = document.getElementById('home');
   if(!el) return;
+  if(pfOn()){ pfHome(el); return; }   // V7 stage 5C: the Performance look draws its own
   const rd = readinessNow();
   const t = dashToday();
   const brief = agBriefToday();
@@ -36671,6 +36848,7 @@ function depthTap(el){ depthSet(el && el.getAttribute && el.getAttribute('data-d
 function depthCardHTML(where){
   if(!orgOn()) return '';
   const cur = uiDepth();
+  if(pfOn()) return '<div class="card" id="depthCard"><p class="small"><b>How much each screen shows.</b></p>'+pfDepthHTML()+'</div>';
   return '<div class="card" id="'+(where === 'home' ? 'depthCardHome' : 'depthCard')+'"><p class="small"><b>How much each screen shows.</b> Basic keeps every screen to '+CB_BUDGET+' open cards (Today '+CB_BUDGET_HOME+
     ') and folds the rest; Intermediate shows '+CB_BUDGET_MID+'; Advanced shows everything. This device only. Raw data stays last, and a failure is never folded.</p>'+
     '<div class="depth-seg" role="radiogroup" aria-label="Detail">'+DEPTH_LEVELS.map(function(d){
@@ -36680,7 +36858,7 @@ function depthCardHTML(where){
 /* How many open cards a section may show at this depth. Infinity is "no budget". */
 function cbBudgetFor(secId, depth){
   depth = depth || uiDepth();
-  if(depth === 'adv') return Infinity;
+  if(depth === 'adv' || pfDrawn(secId)) return Infinity;   // V7 stage 5C: a screen drawn to the design folds by its tags, not by a count
   if(secId === 'home') return CB_BUDGET_HOME;
   return depth === 'mid' ? CB_BUDGET_MID : CB_BUDGET;
 }
@@ -36750,7 +36928,7 @@ function cbApply(sec){
   const moveSet = idx.map(function(i){ return kids[i]; });
   const titles = [];
   idx.forEach(function(i){
-    const c = kids[i], t = kinds[i] === 'text' && c.tagName !== 'P' ? (c.textContent || '').trim() : '';
+    const c = kids[i], t = c.hasAttribute('data-x') ? c.getAttribute('data-x') : kinds[i] === 'text' && c.tagName !== 'P' ? (c.textContent || '').trim() : '';
     if(t && titles.indexOf(t) < 0 && titles.length < 3) titles.push(t.slice(0, 28));
   });
   const sum = cards+' more card'+(cards === 1 ? '' : 's')+(titles.length ? ' · '+titles.join(' · ') : '');
@@ -36852,11 +37030,337 @@ function pfStats(list){   // [{v, u, l}]: a figure, its unit, its label. A figur
 }
 function pfRow(label, o){
   o = o || {};
-  return '<button type="button" class="pf-row"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+pfAttrs(o)+'><span><b>'+esc(label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+'</span><span class="pf-v">'+(o.val || '')+'</span><span class="pf-go" aria-hidden="true">\u203a</span></button>';
+  return '<button type="button" class="pf-row"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+pfAttrs(o)+'><span><b>'+esc(label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+'</span><span class="pf-v">'+(o.val || '')+'</span>'+pfGo('right')+'</button>';
 }
 function pfEmpty(what, next){   // what is missing, then what would fill it
   return '<div class="pf-empty">'+pfShape('none', 18)+'<span>'+esc(what || 'Nothing to show yet')+'</span>'+(next ? '<small>'+esc(next)+'</small>' : '')+'</div>';
 }
+
+/* ============================================================
+   V7 STAGE 5C -- THE PERFORMANCE LOOK'S SCREENS (2026-12-22). One build a screen; the design is locked (prototypes/LOCKED.md).
+   - A screen is a column of sections, each a heading and one card. One the design draws carries data-pf; anything else the app has
+     on that screen is a pfMore(), and the card budget (cbApply) puts those in the one fold at the bottom. No renderer hides a card.
+   - Every number and status comes from the app's own reader. Nothing here writes: a tap ends in the source's own function.
+   - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
+   ============================================================ */
+const PF_SCREENS = ['home'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+let pfUi = {};
+function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
+function pfSec(title, note, body, o){
+  o = o || {};
+  return '<div class="pf-sec" data-pf="'+esc(o.k || title || '')+'">'+(title ? pfHead(title, note) : '')+(o.bare ? body : pfCard({body:body, id:o.id, fail:o.fail, cls:o.cls}))+'</div>';
+}
+function pfMore(title, html){ return html ? '<div class="pf-more" data-x="'+esc(title)+'">'+html+'</div>' : ''; }
+/* One part of a screen, on its own try: what throws costs that part, and says so where it stood. */
+function pfPart(title, f){
+  try{ return f(); }catch(e){
+    console.warn('pf '+title+' failed', e);
+    return pfSec(title, '', '<div class="pf-pad">'+pfStatus('bad', title+' could not be drawn')+'<p>Nothing was changed. The rest of the screen is as it should be.</p></div>', {fail:true});
+  }
+}
+function pfBadge(id, px){
+  const A = AGENTS[id] || {name:String(id || '?'), col:'var(--muted)'}, z = +px || 28;
+  return '<span class="pf-badge" style="color:'+A.col+';width:'+z+'px;height:'+z+'px" aria-hidden="true">'+esc(A.name.charAt(0))+'</span>';
+}
+/* A ring: how much of it is done. band: the good part of a gauge, with a mark at frac. No fraction is a dashed ring, never a full one. */
+function pfRing(px, frac, col, o){
+  o = o || {};
+  const w = o.w || 6, r = px / 2 - w / 2 - 1, C = 2 * Math.PI * r, c = px / 2, ok = frac != null && isFinite(frac), f = ok ? Math.max(0, Math.min(1, frac)) : 0;
+  const arc = function(cls, a, b, st){ return '<circle class="'+cls+'" cx="'+c+'" cy="'+c+'" r="'+r+'" stroke-dasharray="'+((b - a) * C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate('+(a * 360 - 90).toFixed(1)+' '+c+' '+c+')"'+(st ? ' style="stroke:'+st+'"' : '')+'/>'; };
+  let x = '<circle class="'+(ok ? 't' : 'n')+'" cx="'+c+'" cy="'+c+'" r="'+r+'"/>';
+  if(ok && o.band){
+    const a = f * 2 * Math.PI;
+    x += arc('b', o.band[0], o.band[1])+'<circle class="m" cx="'+(c + r * Math.sin(a)).toFixed(1)+'" cy="'+(c - r * Math.cos(a)).toFixed(1)+'" r="'+(w / 2 + 1.5)+'"/>';
+  } else if(f > 0) x += arc('v', 0, f, col);
+  return '<svg class="pf-ring" width="'+px+'" height="'+px+'" viewBox="0 0 '+px+' '+px+'" aria-hidden="true" stroke-width="'+w+'">'+x+'</svg>';
+}
+/* The mark at the end of a row: it opens another place (right), or something here (down, up). */
+function pfGo(d){ return '<span class="pf-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+({right:'M6 3l5 5-5 5', down:'M3 6l5 5 5-5', up:'M3 10l5-5 5 5', plus:'M8 3v10M3 8h10'})[d]+'"/></svg></span>'; }
+function pfTrack(frac, col){ const f = Math.max(0, Math.min(1, +frac || 0)); return '<div class="pf-track"><i style="width:'+(f * 100).toFixed(1)+'%'+(col ? ';background:'+col : '')+'"></i></div>'; }
+/* Open one thing, shut it on the second tap: data-k is the place, data-v what is open there. The screen is drawn again and
+   focus goes back to what he tapped. */
+function pfTap(el){
+  const k = el && el.getAttribute && el.getAttribute('data-k'), v = el && el.getAttribute('data-v');
+  if(!k) return;
+  pfUi[k] = pfUi[k] === v ? null : v;
+  pfRepaint();
+  const at = [].slice.call(document.querySelectorAll('#reviewMode main > section.on [data-k]')).find(function(b){ return b.getAttribute('data-k') === k && b.getAttribute('data-v') === v; });
+  if(at) try{ at.focus({preventScroll:true}); }catch(e){}
+}
+function pfRepaint(){
+  if(MODE === 'live') return;
+  try{ navRenderSub(activeMainTab, navMemory[activeMainTab]); }catch(e){ console.warn('pf repaint failed', e); }
+  try{ cbApplyShown(); }catch(e){}
+}
+/* Something he was sent to that sits in the fold at the bottom: open the fold, then go to it. */
+function pfFoldGo(id){
+  subOpen[subKey('More on this screen')] = true;
+  pfRepaint();
+  const el = document.getElementById(id); if(el) smoothScroll(el, 'start');
+}
+function pfHubNow(){ showReviewTab(orgOn() ? 'hub_now' : 'ops'); }
+function pfChat(el){ const id = el && el.getAttribute && el.getAttribute('data-agent'); if(!AGENTS[id]) return; agActiveChat = id; showMainTab('ops', 'ops'); hubChatFocus(); }
+/* Sets in the fewest characters: a weight is said when it changes ("450 × 6, 540 × 4, 4"). A placeholder load is reps only. */
+function pfSetsTxt(sets){
+  let at = null;
+  return (sets || []).map(function(s){
+    const w = +s.w || 0, same = w === at; at = w;
+    return (w > 1 && !same ? w+' × ' : '')+s.r;
+  }).join(', ');
+}
+const PF_STD_TONE = {ok:'good', amber:'warn', red:'bad', held:'none', nodata:'none'};
+const PF_STD_NAME = {show:'Showed up', intake:'Intake', bulk:'Pace', lifts:'Lifts', recovery:'Recovery'};   // in the order they are drawn
+const PF_DC_TONE = {push:'good', normal:'good', easy:'warn', recover:'bad'};
+const PF_PW_TONE = {red:'bad', amber:'warn', calm:'none', green:'good'};
+
+/* ---- Today ---- */
+function pfHome(el){
+  const t = dashToday(), rd = readinessNow();
+  let dc = null, stdNow = null;
+  try{ if(!t.rest && !deloadActive()) dc = dayCall(todayKey(), t.dayKey); }catch(e){ dc = null; }
+  const call = (dc && dc.conf !== 'none') ? dc.call : undefined;
+  try{ if(stdOn()) stdNow = stdState(); }catch(e){ stdNow = null; }
+  let h = pfPart('Today', function(){ return pfHeroHTML(t, rd, dc); });
+  h += pfPart('This week', pfWeekHTML);
+  h += pfPart('Session', function(){ return pfSessionHTML(t, call); });
+  if(stdOn()) h += pfPart('Standards', function(){ return pfStdHTML(stdNow || stdState()); });
+  h += pfPart('Needs you', pfNeedsHTML);
+  h += pfPart('Coaches', pfCoachesHTML);
+  h += pfPart('Food', pfFoodHTML);
+  h += pfPart('Winter Arc', pfArcHTML);
+  h += pfPart('What to expect', pfExpectHTML);
+  h += pfPart('Plateau watch', pfWatchHTML);
+  h += pfPart('Also', function(){ return pfAlsoHTML(t); });
+  // What the design does not draw, in the app's own cards. cbApply() folds these.
+  [['Away today', holdTodayHTML], ['Plan of Record', function(){ return planCardHTML('home'); }], ['Week plan', wpCardHTML], ['Time away', holdCardHTML],
+   ['One-week changes', tsCardHTML], ['Last session, DELTA', pfDebriefHTML], ['Winter Arc', function(){ return waLaunchHTML()+(waPhase() === 'active' ? '' : waCardHTML()); }]].forEach(function(x){
+    try{ h += pfMore(x[0], x[1]()); }catch(e){ console.warn(x[0]+' failed', e); }
+  });
+  el.innerHTML = '<div class="pf-scr" data-cb-root>'+h+'</div>';
+  try{ stdMarkTick(stdNow); }catch(e){}
+}
+function pfHeroHTML(t, rd, dc){
+  const s = todayPlanShape(t.dayKey), w = whoopOn() || {}, C = 2 * Math.PI * 112, pct = rd && isFinite(rd.pct) ? +rd.pct : null, dl = deloadActive();
+  let ticks = '';
+  for(let i = 0; i < 60; i++) ticks += '<line x1="127" y1="'+(i % 5 ? 4 : 1)+'" x2="127" y2="7" transform="rotate('+(i * 6)+' 127 127)" stroke-width="'+(i % 5 ? 1 : 2)+'"/>';
+  const out = s.mins ? homeClock(new Date(Date.now() + s.mins * 60000).toISOString()).replace(/\s*[AP]M$/i, '') : '';
+  const go = live ? ['Resume', 'session running', "setMode('live')"] : t.logged ? ['Logged', 'open Live', "setMode('live')"] : t.rest ? ['Train', 'anyway', "setMode('live')"]
+    : ['Start', out ? 'Out by '+out : t.dayKey, "setMode('live');liveStartSession()"];
+  const hs = +w.sleepHours > 0 ? Math.floor(w.sleepHours)+':'+String(Math.floor(w.sleepHours * 60 % 60)).padStart(2, '0') : null;
+  const corner = function(cls, v, l){ return '<div class="pf-r '+cls+'"><b>'+(v == null || v === '' ? '–' : esc(v))+'</b><span>'+l+'</span></div>'; };
+  const word = dl ? ['none', 'Deload week'] : dc && dc.conf !== 'none' ? [PF_DC_TONE[dc.call], DC_LABEL[dc.call]] : t.rest ? ['good', 'Rest day'] : ['none', rd ? 'Normal plan' : 'No reading yet'];
+  const why = dl ? 'Lighter loads, same movements.' : dc && dc.conf !== 'none' ? (dc.why && dc.why.length ? dc.why.join(' · ')+'. ' : '')+(DC_WHAT[dc.call] || '')
+    : t.rest ? 'Recover, eat your surplus, sleep.' : rd ? 'Readiness '+rd.label+(rd.source === 'WHOOP' ? ', from WHOOP.' : ', from your check-in.') : 'You’ll be asked when you start a session.';
+  return '<div class="pf-sec pf-hero" data-pf="hero"><h2 class="pf-day">'+esc(t.rest ? 'Rest day' : t.name)+'</h2>'+
+    '<p class="pf-sub">'+esc(homeEyebrow(t))+(t.rest ? '' : ' · '+stdPl(s.lifts, 'lift')+' · '+stdPl(s.sets, 'set')+(s.mins ? ' · about '+s.mins+' min' : ''))+'</p>'+
+    '<div class="pf-dial"><svg class="pf-dial-o" width="254" height="254" viewBox="0 0 254 254" aria-hidden="true">'+ticks+'<g transform="rotate(-90 127 127)"><circle cx="127" cy="127" r="112"/>'+
+      (pct > 0 ? '<circle class="v" cx="127" cy="127" r="112" style="stroke:'+readinessColor(rd.tone)+'" stroke-dasharray="'+(C * pct / 100).toFixed(1)+' '+C.toFixed(1)+'"/>' : '')+'</g></svg>'+
+      '<button type="button" class="pf-rec" onclick="showMainTab(\'body\',\'an_recovery\')" aria-label="Recovery '+(pct == null ? 'not read yet' : pct+' percent, '+esc(rd.label))+'"><b>'+(pct == null ? '–' : pct+'%')+'</b><span>'+(rd && rd.source !== 'WHOOP' ? 'Check-in' : 'Recovery')+'</span></button>'+
+      '<button type="button" class="pf-start'+(go[0] === 'Start' || live ? '' : ' alt')+'" onclick="'+go[2]+'">'+go[0]+'<small>'+esc(go[1])+'</small></button>'+
+      corner('a', w.hrv == null ? null : Math.round(w.hrv), 'HRV')+corner('b', w.rhr == null ? null : Math.round(w.rhr), 'Rest HR')+corner('c', hs, 'Sleep')+corner('d', w.strainYday == null ? null : (+w.strainYday).toFixed(1), 'Strain')+'</div>'+
+    '<div class="pf-call">'+pfStatus(word[0], word[1])+'<p>'+esc(why)+(w.provisional ? ' WHOOP is still scoring today.' : '')+'</p></div></div>';
+}
+function pfWeekHTML(){
+  const t = todayKey(), mon = weekKeyOf(t), say = [];
+  const cells = [0, 1, 2, 3, 4, 5, 6].map(function(i){
+    const d = mesoAddDays(mon, i), l = (S.logs || []).find(function(x){ return x && x.date === d; }), b = l ? null : holdOn(d), k = l ? l.day : scheduledDayFor(d);
+    const nm = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], lab = b ? HOLD_TITLE[b.kind] : !k || k === 'REST' ? 'Rest' : k;
+    say.push(nm+' '+lab+(l ? ', trained' : ''));
+    return '<span'+(d === t ? ' class="n"' : '')+'>'+nm+'<b>'+esc(lab)+'</b><i'+(b || !k || k === 'REST' ? '' : ' style="background:'+dayColor(k)+'"')+'></i></span>';
+  }).join('');
+  return pfSec('', '', '<button type="button" class="pf-week" onclick="showMainTab(\'home\',\'meso\')" aria-label="This week: '+esc(say.join('. '))+'. Open the plan.">'+cells+'</button>', {k:'week'});
+}
+function pfSessionHTML(t, call){
+  if(live) return pfSec('Session', 'Running', pfRow('Back to the session', {sub:dayName(live.day) || live.day || '', tap:"setMode('live')", data:{live:1}}), {id:'ccSession'});
+  if(t.rest){
+    let d = null, k = '';
+    for(let i = 1; i <= 21 && !d; i++){ const x = mesoAddDays(todayKey(), i); k = scheduledDayFor(x); if(k && k !== 'REST' && !holdOn(x)) d = x; }
+    const rc = restCheckinHTML(t);
+    return pfSec('Session', 'Rest day', (d ? pfRow('Next: '+(dayName(k) || k), {sub:k, val:esc(fmtDate(d)), tap:"showMainTab('home','meso')"}) : pfEmpty('Nothing scheduled in the next three weeks', 'The Plan has the calendar.')), {id:'ccSession'})+
+      (rc ? '<div class="pf-sec" data-pf="checkin">'+rc+'</div>' : '');
+  }
+  const ls = todayKeyLifts(t.dayKey, call, 20), sets = liveSlotSets(t.dayKey);
+  if(!ls.length) return pfSec('Session', '', pfEmpty('No lifts on '+(t.dayKey || 'today'), 'The split is on Plan.'), {id:'ccSession'});
+  const last = function(nm){ const l = lastSessionFor(nm, true); return l ? pfSetsTxt(l.sets) : ''; };
+  const chg = function(d){ return d == null ? '' : d > 0 ? '+'+d : d < 0 ? String(d) : '='; };
+  const reps = function(x){ return x.lo ? x.lo+'–'+x.hi : ''; }, was = function(x){ return x.delta > 0 ? 'up '+x.delta : x.delta < 0 ? 'down '+(-x.delta) : x.delta === 0 ? 'the same' : 'no last time'; };
+  const a = ls[0], ex = a.w > 0 ? buildOneLiveExercise(a.name, null, {call:call, sets:sets[a.name]}) : null, bar = a.w > 0 ? gearBar(a.name) : null;
+  const pc = bar !== null && gearLoadable(a.name, a.w) ? plateCalc(a.w, bar) : null, svg = pc && pc.plates.length && pc.plates.length <= PLATE_DRAW_MAX ? plateSVG(pc.plates) : '';
+  const gl = a.w > 0 ? gearLine(a.name, a.w) : '', la = last(a.name), rule = ex ? ((ex._decision && ex._decision.reason) || ex.recDetail || '') : '';
+  let h = '<button type="button" class="pf-key" data-lift="'+esc(a.name)+'" onclick="whyOpen(this.dataset.lift)"><span class="pf-key-t"><span class="tag">Opens the session</span><b>'+esc(a.name)+'</b></span>'+
+    '<span class="big">'+(a.w > 0 ? a.w+'<small>× '+reps(a)+'</small>' : (reps(a) || '–')+'<small>reps</small>')+'</span><span class="pl">'+svg+(gl ? '<span>'+esc(gl)+'</span>' : '')+'</span>'+
+    '<span class="why">'+esc(rule)+(la ? (rule ? ' ' : '')+'Last time '+esc(la)+'.' : '')+'</span></button>';
+  h += ls.slice(1).map(function(x, i){
+    const g = x.w > 0 && (gearBar(x.name) !== null || !gearLoadable(x.name, x.w)) ? gearLine(x.name, x.w) : '', l = last(x.name);
+    return '<button type="button" class="pf-lift" data-lift="'+esc(x.name)+'" onclick="whyOpen(this.dataset.lift)"><span class="n">'+(i + 2)+'</span><span class="m"><b>'+esc(x.name)+'</b>'+
+      (l || g ? '<small>'+esc([l, g].filter(Boolean).join(' · '))+'</small>' : '')+'</span><span class="w">'+(x.w > 0 ? x.w+' <i>× '+reps(x)+'</i>' : '<i>'+reps(x)+'</i>')+'</span>'+
+      '<span class="d'+(x.delta > 0 ? ' up' : '')+'"><span aria-hidden="true">'+chg(x.delta)+'</span><span class="pf-sr">'+was(x)+'</span></span></button>';
+  }).join('');
+  return pfSec('Session', t.logged ? 'Logged today' : 'Against last time', h, {id:'ccSession'});
+}
+function pfStdHTML(rows){
+  const ok = rows.filter(function(r){ return r.lvl === 'ok'; }).length, bad = stdFlagged(rows).sort(function(a, b){ return STD_RANK[b.lvl] - STD_RANK[a.lvl]; }), at = pfUi.std;
+  const val = function(r){ const f = stdRingFrac(r); return r.lvl === 'held' ? 'Held' : r.lvl === 'nodata' ? '–' : r.pillar === 'bulk' ? (r.rate == null ? '–' : (r.rate > 0 ? '+' : r.rate < 0 ? '−' : '')+Math.abs(r.rate).toFixed(1)) : f ? f.n+'/'+f.of : '–'; };
+  const ring = function(r){
+    const f = stdRingFrac(r);
+    if(r.pillar === 'bulk' && r.rate != null && r.lvl !== 'held' && r.lvl !== 'nodata') return pfRing(56, Math.max(0, r.rate) / 1.5, '', {band:[BULK_LO / 1.5, BULK_HI / 1.5]});
+    return pfRing(56, f ? f.n / f.of : null, STD_COL[r.lvl]);
+  };
+  const row = function(r){
+    const tone = PF_STD_TONE[r.lvl], flagged = STD_RANK[r.lvl] > 0, open = pfUi.stdWhy === r.pillar, more = stdReasonRowsHTML(r);
+    return '<div class="pf-flag" data-pillar="'+esc(r.pillar)+'"><span class="pf-flag-w">'+pfStatus(tone, r.label+': '+stdWordFor(r))+'</span>'+
+      (more ? '<button type="button" class="pf-btn" data-k="stdWhy" data-v="'+esc(r.pillar)+'" aria-expanded="'+open+'" onclick="pfTap(this)">'+(r.note ? 'Your reason' : 'Reason')+'</button>' : '<span></span>')+
+      '<p>'+esc([r.why, r.consequence].filter(Boolean).join(' '))+(r.motion ? ' <b>Plan in motion:</b> '+esc(r.motion) : '')+
+      (r.clearsWhen ? ' '+(r.lvl === 'held' ? 'Held' : 'Clears when')+' <b>'+esc(r.clearsWhen)+'</b>' : '')+(flagged && r.since ? ' Since '+esc(homeShortDate(r.since))+'.' : '')+'</p>'+
+      (open && more ? '<div class="pf-flag-r">'+more+'</div>' : '')+'</div>';
+  };
+  const pick = at ? rows.find(function(r){ return r.pillar === at && bad.indexOf(r) < 0; }) : null;
+  return pfSec('Standards', ok+' of '+rows.length+' on track', '<div class="pf-rings">'+Object.keys(PF_STD_NAME).map(function(p){ return rows.find(function(r){ return r.pillar === p; }); }).filter(Boolean).map(function(r){
+      return '<button type="button" data-k="std" data-v="'+esc(r.pillar)+'" aria-expanded="'+(at === r.pillar || bad.indexOf(r) >= 0)+'" onclick="pfTap(this)" aria-label="'+esc(r.label+': '+stdWordFor(r)+(stdRingFrac(r) ? ', '+stdRingFrac(r).txt : ''))+'"><span class="o">'+ring(r)+'<b>'+esc(val(r))+'</b></span>'+
+        '<span class="l">'+pfShape(PF_STD_TONE[r.lvl], 12)+'<span>'+esc(PF_STD_NAME[r.pillar] || r.label)+'</span></span></button>';
+    }).join('')+'</div>'+bad.map(row).join('')+(pick ? row(pick) : ''), {id:'stdCard'});
+}
+function pfNeedsHTML(){
+  const all = inboxItems(), pend = agPending(), fails = all.filter(function(i){ return i.pri === INBOX_PRI.fail && !i.ask && !inboxPre(i.id, INBOX_ON_TODAY); });
+  const rest = all.length - all.filter(function(i){ return /^prop:/.test(i.id) || fails.indexOf(i) >= 0; }).length;
+  const op = pend.find(function(p){ return p.id === pfUi.req; }) || (pfUi.req === 'none' ? null : pend[0]);
+  let h = pend.map(function(p){
+    const A = AGENTS[p.agent] || {name:p.agent}, sum = agFixSummary(p.fix), head = pfBadge(p.agent)+'<span class="tt"><b>'+esc(p.title)+'</b><span><span class="pf-sr">'+esc(A.name)+'. </span>'+esc(sum.charAt(0).toUpperCase()+sum.slice(1))+'</span></span>';
+    if(p !== op) return '<button type="button" class="pf-req shut" data-k="req" data-v="'+esc(p.id)+'" aria-expanded="false" onclick="pfReqOpen(this)">'+head+pfGo('down')+'</button>';
+    const why = pfUi.reqWhy === p.id;
+    return '<div class="pf-req">'+head+(p.fix && p.fix.type === 'experiment' ? '<div class="x">'+expOverlapHTML(p.fix.payload)+'</div>' : '')+
+      (why ? '<div class="x"><p>'+esc(p.reasoning || 'No reason was given.')+'</p><p>Expires '+esc(fmtDate(p.expires))+'.</p>'+evCiteHTML(p.cite, 'prop:'+p.id)+'</div>' : '')+
+      '<div class="a"><button type="button" class="pf-btn" data-id="'+esc(p.id)+'" data-act="reject" onclick="inboxDo(this)">Reject</button>'+
+      '<button type="button" class="pf-btn" data-k="reqWhy" data-v="'+esc(p.id)+'" aria-expanded="'+why+'" onclick="pfTap(this)">'+(why ? 'Hide' : 'Why')+'</button>'+
+      '<button type="button" class="pf-btn go" data-id="'+esc(p.id)+'" data-act="approve" onclick="inboxDo(this)">Approve</button></div></div>';
+  }).join('');
+  if(!pend.length) h += '<div class="pf-pad">'+pfStatus('good', 'No request is waiting')+'</div>';
+  // A source's go is app code built for an onclick, already escaped where it carries a name (inboxRowHTML does the same).
+  h += fails.map(function(i){ return '<button type="button" class="pf-row" data-fail="1" onclick="'+(i.go || 'pfHubNow()')+'"><span>'+pfStatus('bad', i.title)+(i.body ? '<small>'+esc(i.body)+'</small>' : '')+'</span><span class="pf-v">Open</span>'+pfGo('right')+'</button>'; }).join('');
+  if(rest > 0) h += pfRow(rest+' more in the Inbox', {sub:'Questions, reminders and what the coaches wrote', tap:'pfHubNow()'});
+  return pfSec('Needs you', pend.length ? stdPl(pend.length, 'request') : fails.length ? fails.length+' to look at' : 'All answered', h, {id:'ibxToday'});
+}
+function pfReqOpen(el){ pfUi.reqWhy = null; pfTap(el); }
+function pfCoachesHTML(){
+  const b = agBriefToday(), busy = briefReloadBusy(), note = briefReloadNote() ? '<div class="pf-dimp">'+briefReloadNoteHTML()+'</div>' : '';
+  const btn = function(lab){ return '<button type="button" class="pf-btn" '+(busy ? 'disabled ' : '')+'onclick="briefReload()">'+(busy ? 'Writing…' : lab)+'</button>'; };
+  let txt, head = 'No brief today';
+  if(b){
+    const dr = briefDriftNote(b);
+    head = 'Brief from '+homeClock(b.at);
+    txt = '<p>'+esc(b.text)+'</p>'+(dr ? '<p class="pf-dimp">'+pfStatus('warn', dr)+'</p>'+btn('Reload') : '')+note;
+  } else {
+    const tr = briefTrail(), why = tr && tr.reason !== 'written' ? tr : null;
+    txt = '<p>'+(why ? 'No brief: '+esc(why.reason)+'.'+(why.detail ? ' '+esc(why.detail)+'.' : '') : 'No brief has been written today.')+'</p>'+
+      (why ? '<p class="pf-dimp">Checked '+stdPl(why.n, 'time')+', last at '+esc(homeClock(why.at))+'.</p>' : '')+note+(why ? btn('Write it now') : '');
+  }
+  return pfSec('Coaches', head, '<div class="pf-brief">'+pfBadge('zulu', 34)+'<div>'+txt+'</div></div><div class="pf-co4">'+['zulu'].concat(AG_ORDER).map(function(id){
+    const s = agStripState(id), bad = s.tone === 'bad' || s.tone === 'warn';
+    return '<button type="button" data-agent="'+id+'" onclick="pfChat(this)" aria-label="Talk to '+esc(AGENTS[id].name)+', '+esc(s.txt)+'">'+pfBadge(id, 30)+'<b>'+esc(AGENTS[id].name)+'</b><span>'+(bad ? pfShape(s.tone, 12) : '')+esc(s.txt.charAt(0).toUpperCase()+s.txt.slice(1))+'</span></button>';
+  }).join('')+'</div>');
+}
+/* The next plate of the day, read as the Fuel screen reads it but keeping none of its hand-over state: that belongs to that screen. */
+function pfNextPlate(){
+  const e = fpEatenToday(), o = fpOptsNow(), ed = fpDayEdits(), d = new Date();
+  const r = fpDayPlan(calTarget() - e.cal, proTarget() - e.pro, {quickOnly:o.quickOnly, includeLiked:o.includeLiked, skip:fpSkipsToday()}, d.getHours() * 60 + d.getMinutes(), fpWorkoutToday(), e.cal > 0 && !e.plates, ed.ate);
+  const left = r.done ? [] : r.slots.filter(function(s){ return !s.eaten; }).map(function(s){ return {s:s, plate:fpPlateFor(s, ed)}; }).filter(function(x){ return x.plate && x.plate.items.length; });
+  return left.length ? {slot:left[0].s, plate:left[0].plate, n:left.length} : null;
+}
+function pfPlateEat(el){   // his tap: the plate he was shown, through the Fuel screen's own writer
+  const k = el && el.getAttribute('data-slot'), sig = el && el.getAttribute('data-sig');
+  fpCombOutHTML();   // fills the list fpAccept() reads
+  const i = fpShown.findIndex(function(p){ return p.slot === k && p.sig === sig; });
+  if(i >= 0) fpAccept(i);
+  pfUi.plate = null; pfRepaint();
+}
+function pfFoodHTML(){
+  fuelInit();
+  const e = fpEatenToday(), ct = calTarget(), pt = proTarget(), left = Math.max(0, ct - e.cal), next = fuelNextLine(), P = pfNextPlate(), open = pfUi.plate === 'open';
+  const ring = function(v, of, u){ return '<div class="o">'+pfRing(92, of > 0 ? v / of : null, 'var(--pf-body)', {w:8})+'<div><b>'+v.toLocaleString()+(u ? ' '+u : '')+'</b>of '+of.toLocaleString()+'</div></div>'; };
+  const W = fpWorkoutToday();
+  let h = '<div class="pf-fuel">'+ring(Math.round(e.cal), ct, '')+ring(Math.round(e.pro), pt, 'g')+'<p><b>'+(W ? W.done ? 'After training' : 'Before training' : 'Today')+'</b>'+
+    (currentDayKey() === 'REST' ? 'Rest day, same target.' : next || (W ? 'Trained today.' : 'Set the time you train on Fuel and the meals are placed around it.'))+'</p></div>';
+  if(P){
+    const names = P.plate.items.map(function(i){ return i.n; }).join(', ');
+    h += '<button type="button" class="pf-row" data-k="plate" data-v="open" aria-expanded="'+open+'" onclick="pfTap(this)"><span><b>'+esc(names)+'</b><small>'+esc(P.slot.title)+', about '+P.plate.cal.toLocaleString()+' cal, '+P.plate.p+' g protein. '+(P.n > 1 ? 'First of '+P.n+' planned plates.' : 'The last plate planned.')+'</small></span><span class="pf-v">Log</span>'+pfGo(open ? 'up' : 'plus')+'</button>';
+    if(open) h += '<div class="pf-pad pf-plate"><ul>'+P.plate.items.map(function(i){ return '<li><span>'+esc(i.n)+(i.buy ? ' (to buy)' : '')+'<small>'+esc(i.amt)+'</small></span><span>'+i.cal+' cal, '+i.p+' g</span></li>'; }).join('')+'</ul>'+
+      '<div class="pf-two"><button type="button" class="pf-btn" onclick="showMainTab(\'body\',\'fuel\')">Change it</button><button type="button" class="pf-btn go" data-slot="'+esc(P.slot.key)+'" data-sig="'+esc(P.plate.sig)+'" onclick="pfPlateEat(this)">I’ll eat this</button></div></div>';
+  } else if(left > 0) h += pfRow('Plan the rest of today', {sub:'From what is in the pantry', val:'Fuel', tap:"showMainTab('body','fuel')"});
+  return pfSec('Food', left ? left.toLocaleString()+' cal to go' : 'Target reached', h, {k:'food'});
+}
+function pfArcHTML(){
+  if(waPhase() !== 'active') return '';
+  const p = waProgress(), b = p.bw;
+  return pfSec('Winter Arc', 'Ends '+homeShortDate(p.end), '<div class="pf-pad"><span class="pf-big">Day '+p.days.elapsed+'<small>of '+p.days.total+'</small></span>'+pfTrack(p.days.elapsed / p.days.total, 'var(--pf-train)')+'</div>'+
+    pfStats([{v:p.sessions, u:'of '+p.expected, l:p.onPace ? 'Sessions, on pace' : 'Sessions, behind'},
+      {v:b ? b.cur : null, u:'lb', l:b && b.target ? 'Target '+b.target : b ? (b.rate >= 0 ? '+' : '−')+Math.abs(b.rate).toFixed(1)+' lb a week' : 'Bodyweight'}, {v:p.days.left, l:'Days left'}])+
+    (p.goals.length || p.restDays ? '<p class="pf-foot">'+(p.goals.length ? stdPl(p.goals.length, 'lift goal')+(p.goals.length === 1 ? ' lands' : ' land')+' inside the arc: '+esc(p.goals.map(function(g){ return g.exercise+' '+g.target+' lb'; }).join(', '))+'.' : '')+(p.restDays ? ' The rest week is not counted.' : '')+'</p>' : '')+
+    (waEditOpen ? '<div class="pf-pad pf-form">'+waEditHTML()+'</div>' : pfRow('Dates and targets', {val:'Edit', tap:'waToggleEdit()'})), {k:'arc'});
+}
+function pfExpectHTML(){
+  const prs = nextPrForecasts(), pr = prs.find(function(c){ return c.lift === nextPrPick; }) || prs.find(function(c){ return !c.none; }) || null, dl = todayDeloadTile(), bw = todayBodyTile();
+  if(!pr && !dl && !bw) return '';
+  let h = '';
+  if(pr){
+    let trust = '';
+    try{ const r = predRecord().e1rm28; if(r && r.n >= 3) trust = ' Forecasts like this held '+r.hits+' of '+r.n+'.'; }catch(e){}
+    const n = prs.length, go = function(d, lab, ch){ return n > 1 ? '<button type="button" class="pf-step" onclick="nextPrStep('+d+')" aria-label="'+lab+' lift">'+ch+'</button>' : '<span></span>'; };
+    h += pfCard({cls:'pf-next', body:go(-1, 'Previous', '‹')+'<div aria-live="polite"><p>Next PR'+(n > 1 ? ', '+(prs.indexOf(pr) + 1)+' of '+n : '')+'</p><div class="pf-big">'+esc(pr.none ? 'Not in '+Math.round(NEXT_PR_DAYS / 7)+' weeks' : homeRange(pr.from, pr.to))+'</div>'+
+      '<p>'+esc(pr.lift)+(pr.none ? '. The expected line stays under '+Math.round(pr.pr) : ', e1RM past '+Math.round(pr.pr))+'. '+esc(pr.conf.charAt(0).toUpperCase()+pr.conf.slice(1))+'.'+trust+'</p></div>'+go(1, 'Next', '›')});
+  }
+  const duo = [];
+  if(dl) duo.push('<b>Deload</b><div class="pf-big">'+esc(dl.big)+'</div><p>'+esc(dl.sub.charAt(0).toUpperCase()+dl.sub.slice(1))+'</p>');
+  if(bw){
+    const at = Math.max(0, Math.min(100, bw.rate / 1.5 * 100)), z = function(v){ return (v / 1.5 * 100).toFixed(1); };
+    duo.push('<b>Bodyweight</b><div class="pf-big">'+esc(bw.big)+'<small>lb a week</small></div><span class="pf-bar" aria-hidden="true"><i class="z" style="left:'+z(BULK_LO)+'%;width:'+z(BULK_HI - BULK_LO)+'%"></i><i class="at" style="left:'+at.toFixed(1)+'%"></i></span><p>'+esc(bw.sub.replace(/^lb\/wk · /, '').replace(/^./, function(c){ return c.toUpperCase(); }))+'</p>');
+  }
+  if(duo.length) h += '<div class="pf-duo">'+duo.map(function(x){ return pfCard({cls:'pf-half', body:x}); }).join('')+'</div>';
+  return pfSec('What to expect', 'Ranges, not promises', h, {bare:true});
+}
+function pfWatchHTML(){
+  const rows = plateauWatch(); if(!rows.length) return '';
+  const notes = pwProgramNotes(rows), bad = rows.filter(pwFlagged), fine = rows.length - bad.length, n = {};
+  bad.forEach(function(r){ n[r.word] = (n[r.word] || 0) + 1; });
+  const h = notes.map(function(x){ return pfChip(x.g+' volume', {tone:PF_PW_TONE[x.lvl] || 'warn', note:stdPl(x.lifts.length, 'lift'), tap:'pwShow(this.dataset.lift, true)', data:{lift:x.lifts[0]}}); }).join('')+
+    bad.map(function(r){ return pfChip(r.lift, {tone:PF_PW_TONE[r.lvl], note:r.word, tap:'pwShow(this.dataset.lift)', data:{lift:r.lift}}); }).join('')+
+    (fine ? pfChip(stdPl(fine, 'lift'), {tone:'good', note:'on track', tap:'pwShow(null)'}) : '');
+  return pfSec('Plateau watch', bad.length ? Object.keys(n).map(function(w){ return n[w]+' '+w; }).join(', ') : 'Nothing flagged', '<div class="card pf-chips">'+h+'</div>', {bare:true});
+}
+function pfDebriefHTML(){
+  const db = agDebriefRecent(); if(!db) return '';
+  const row = function(k, v){ return v ? '<div class="db-row"><span class="db-k">'+k+'</span><span class="small">'+esc(v)+'</span></div>' : ''; };
+  return '<div class="dash-sec">Last session</div><div class="card">'+row('Went well', db.well)+row('Change', db.change)+row('Next time', db.next)+'<p class="small" style="color:var(--dim);margin-top:8px">DELTA · '+esc(fmtDate(db.date))+' · '+esc(db.day || '')+'</p></div>';
+}
+function pfAlsoHTML(t){
+  const td = todayKey(), logs = S.logs || [], st = streakStats(), rows = [];
+  const l = logs.reduce(function(a, x){ return x && x.date && (!a || x.date > a.date || (x.date === a.date && +x.id > +a.id)) ? x : a; }, null);
+  if(l){
+    const n = (l.entries || []).reduce(function(a, e){ return a + ((e && e.sets) || []).length; }, 0), d = sessionDensity(l);
+    rows.push(pfRow('Last session', {sub:l.day+(dayName(l.day) ? ' · '+dayName(l.day) : '')+', '+fmtDate(l.date)+'. '+stdPl(n, 'set'), val:d ? d.mins+' min' : '', tap:'logGo(this.dataset.id)', data:{id:l.id}}));
+  }
+  if(ovOn('holds')){
+    const b = holdBlocks().find(function(x){ return x.to >= td; });
+    rows.push(pfRow('Time away', {sub:b ? HOLD_TITLE[b.kind]+', '+holdSpan(b)+'. Not counted as misses' : 'Add a trip, sick days or exams', val:!b ? 'None planned' : td < b.from ? 'In '+stdPl(daysBetween(td, b.from), 'day') : 'Day '+(daysBetween(b.from, td) + 1)+' of '+holdLen(b), tap:"pfFoldGo('holdCard')"}));
+  }
+  rows.push(pfRow('Streak', {sub:'Sessions without a missed day', val:st.current+', best '+st.longest, tap:"showMainTab('home','log')"}));
+  rows.push(pfRow('Session log', {sub:'Every session, bench practice, add a past one', val:String(logs.length), tap:"showMainTab('home','log')"}));
+  expRunning().filter(function(x){ return x && expT(x); }).forEach(function(x){
+    const ses = expSessions(x), n = ses.filter(function(z){ return z.state === 'clean'; }).length, ask = ses.filter(function(z){ return z.state === 'unanswered'; }).length;
+    rows.push(pfRow('Test running', {sub:expT(x).label+(x.lift ? ' · '+x.lift : '')+(ask ? '. '+ask+' to answer' : ''), val:n+' of '+x.requiredSessions, tap:"showReviewTab(orgOn() ? 'hub_out' : 'ops')"}));
+  });
+  if(orgOn()){
+    const open = pfUi.detail === 'open';
+    rows.push('<button type="button" class="pf-row" data-k="detail" data-v="open" aria-expanded="'+open+'" onclick="pfTap(this)"><span><b>Detail on every screen</b><small>How much is open before you tap</small></span><span class="pf-v">'+DEPTH_LABEL[uiDepth()]+'</span>'+pfGo(open ? 'up' : 'down')+'</button>');
+    if(open) rows.push('<div class="pf-pad">'+pfDepthHTML()+'</div>');
+  }
+  return pfSec('Also', '', rows.join(''), {k:'also'});
+}
+function pfDepthHTML(){
+  const cur = uiDepth();
+  return '<div class="pf-chips" role="radiogroup" aria-label="Detail">'+DEPTH_LEVELS.map(function(d){ return '<button type="button" class="pf-chip" role="radio" aria-checked="'+(d === cur)+'" data-d="'+d+'" onclick="depthTap(this)"><span>'+DEPTH_LABEL[d]+'</span></button>'; }).join('')+'</div>'+
+    '<p class="pf-dimp">'+PF_DEPTH_SAY+'</p>';
+}
+const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 
 /* ============================================================
    THE LOOK AND THE DEPTH LAYERS (V5 stage 10, 2026-11-13). His pick from the mockup round: A, Command Deck, in the
@@ -37078,7 +37582,7 @@ let _pfStd = null;   // the Standards as last read for the chrome: only what the
 function pfTitleText(){
   if(MODE === 'live'){ const dk = live ? live.day : currentDayKey(); return !dk || dk === 'REST' ? 'Rest day' : dayName(dk) || dk; }
   const m = navMain(activeMainTab), v = navSubObj(activeMainTab, navMemory[activeMainTab]);
-  if(!m || (v && v.id === 'home')) return topDateText();
+  if(!m || (v && v.id === 'home')) return fmtDate(todayKey());   // as every other date in the app is written
   return v && (m.id === 'home' || v.id === 'settings') ? v.label : m.label;   // Plan, Log and Library name themselves
 }
 /* What the Health card says, in three words. The card is where the reasons are, and a tap opens it. */
@@ -37212,6 +37716,17 @@ const DEPTH_TAGS = {
   an_recovery:[{t:/^How recovery affects you/i, d:'adv'}, {t:/^Readiness vs outcome/i, d:'adv'}, {t:/^What moves your sessions/i, d:'adv'}],
   ops:[{sel:'.cmem-card', d:'mid'}, {sel:'.hub-pw', d:'mid'}, {sel:'.cc-chips', d:'mid'}, {h:/^Lift fit/i, d:'mid'}]
 };
+/* V7 stage 5C: on a screen drawn to the design, what the design draws is open at every depth, and what the app has besides it
+   (pfMore) folds at Basic. DEPTH_PF names what comes back at Intermediate. A failure is never tagged. */
+const DEPTH_PF = {home:/^(Away today|Plan of Record|Time away)$/};
+function pfDepthTag(id, kids){
+  let n = 0;
+  kids.forEach(function(c){
+    if(!c.hasAttribute('data-x') || c.hasAttribute('data-depth') || c.querySelector('[data-fail]')) return;
+    c.setAttribute('data-depth', DEPTH_PF[id] && DEPTH_PF[id].test(c.getAttribute('data-x')) ? 'mid' : 'adv'); c.setAttribute('data-dp', ''); n++;
+  });
+  return n;
+}
 function depthIsHead(c){ return /^H[1-4]$/.test(c.tagName) || c.classList.contains('dash-sec') || c.classList.contains('cc-head'); }
 /* Tags a drawn section's cards, and takes its own tags off again first (data-dp marks them), so it is idempotent and
    turning the look off leaves no tag behind. A fold, a failure and anything already tagged by a renderer are left. */
@@ -37221,6 +37736,7 @@ function depthTagApply(sec){
   const kids = Array.prototype.slice.call(root.children);
   kids.forEach(function(c){ if(c.hasAttribute('data-dp')){ c.removeAttribute('data-dp'); c.removeAttribute('data-depth'); } });
   if(!lookOn() || !orgOn()) return 0;
+  if(pfDrawn(sec.id)) return pfDepthTag(sec.id, kids);
   const rules = DEPTH_TAGS[sec.id];
   if(!rules) return 0;
   let n = 0;

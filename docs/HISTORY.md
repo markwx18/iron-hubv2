@@ -4938,3 +4938,31 @@ had landed on the view before it. Two mutants (the aliases removed) passed. Each
 checks (7428 to 7484), 54 mutants, all red. In headless Chrome at 393 and 320 px, 16 screens and four special cases: no sideways scroll, no clipped
 text in the bars, every tap target 44 px; the measuring script was given four faults first and reported all four. The web fonts were blocked, so the
 pictures use the fallback fonts. No status colour changed, so no colour-blind check was due.
+
+### V7 stage 5C, Today: the first screen drawn to the locked design (2026-12-22, `v7v`, tag `v7-stage-12a`)
+
+**Why.** 5B put the new frame round the old screens. 5C draws the screens, one build each. Today is first.
+
+**What was built.**
+- *`pfHome()` draws Today under the look*, called from the top of `renderHome()`: the day with the dial and four readings, the week, every lift of the
+  session, five rings with a row for each Standard that needs work, what waits on him, the brief and the coaches, food, the Winter Arc, what to expect,
+  the plateau watch, five rows. Every number comes from the reader the old Today used.
+- *Three wrappers.* `pfSec()` is a part the design draws; `pfMore()` is something the app has there and the design does not; `pfPart()` gives each part its
+  own try, so a part that throws says so where it stood and costs only itself.
+- *The card budget.* On a screen in `PF_SCREENS` the number of open cards is not counted. What the design draws is open; the `pfMore()` parts go in one
+  fold at the bottom. Intermediate brings some back (`DEPTH_PF`), Advanced all. A failure and a focused input are never folded, through the same
+  `cbApply()` as before.
+- *What he opened* is in `pfUi`, module-scoped, so the 30 s repaint keeps it.
+
+**Decisions.**
+- *A rest day.* The design draws only a training day. The session card gives way to the next day and the rest-day check-in, and the dial says "Train
+  anyway", which opens LIVE and never starts a session on one tap.
+- *The next plate* opens in place and is logged by a second tap, through the Fuel screen's own writer, only if it is still the plate he was shown.
+- *Flaws of the old Today that belong to it*: TRAIN over the recovery number is gone, because the reading and the button have their own places.
+
+**Found on the way.** A mark class named `.k` inside a card took the app's own `.card .k` heading colour, so the bodyweight mark was amber. The food line on a
+rest day read "Next: a meal" because the planner answers for every day; the rest day is now asked first.
+
+**Checked.** `v7u` against `v7v` with the look off: 264 screens, prompts and snapshots, 0 differ. 51 new checks (7484 to 7535), 40 mutants, all red. Three of
+them first passed: the call handed to the engine was not looked at, the level names were only looked for as colours, and a write on the first draw was already
+in the copy it was compared with. Measured in headless Chrome at 393 and 320 px, with the app's real fonts as well.
