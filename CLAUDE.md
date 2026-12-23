@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7484 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7914 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -955,6 +955,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **An agent id with no list in `AG_FIX_ALLOWED` is refused**, ZULU included. A call with no id skips only that check.
 - **A swap clears the effort he had picked, and cancelling a 1RM test asks first when a ramp set is logged** (`v7s`). Ramp sets are
   never kept as ordinary sets.
+- **An effort picked and not logged is cleared when he opens another lift** (`focusLiveEx()`, `v7z`), as a swap does. Tapping the lift he is already on keeps it.
 - **The deload check reads the strength lifts of the split in force only with `ovOn('deloadMains')`** (free and held, off);
   off, it reads the two names. Compare it on his history before it goes on.
 
@@ -1067,7 +1068,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   `dvBrief()`). It reaches `activity.runs[].agents[].short` and a top-level `brief:{date, short}`, never `events`: Trello reads those. An
   agent with a request refused in that check sends none. Over `DV_OPS_MAX` the shorts go first.
 
-**The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; built 2026-12-22, `v7t` and `v7u`; the design is locked, the screens are still to be redrawn)
+**The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; the shell built 2026-12-22, `v7t` and `v7u`; the six screens 2026-12-22 and 23, `v7v` to `v7za`; LIVE is still to be drawn)
 - **Every rule is scoped under `html[data-look="performance"]`, between the `PERF-CSS` markers.** It adds `--pf-` tokens and redefines none of the old ones. No colour is written as a number outside the token rule. A screen is built from the `pf*()` parts; `pfStatus()` with no words reads "No data", never a tick.
 - **`lookOn()` means a newer look (reasons, rings, the band, depth tags); a layout of one look asks `lookIs()` or `pfOn()`.** Gunmetal's Today, lights, date and detail bar are `lookIs('gunmetal')`.
 - **`NAV_MODEL` is a getter**: `NAV_GROUPS_PF` under the look, `NAV_GROUPS` otherwise. A section that moves gets a getter on `NAV_LEGACY`. Every section stays in exactly one tab in both sets, with Organization on and off. Section ids never change. `row:true` is a view with no tab, and it opens with a way back.
@@ -1076,6 +1077,18 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **The status in the top bar is `healthRows()` in a few words**, never a judgement of its own; a read that throws says so.
 - **The bell is hidden only while Organization is on** (`data-pf-inbox`), because the Hub tab carries its count. The flag banner shows for a WARNING only.
 - **The proof for every part: `node scripts/look_same.js --a <older build>`** (`--allow lookCard` only when the Look card changed). 0 may differ with the look off.
+- **A screen of the look is `pfScr(id, parts)`, each part in its own `pfPart()`**: one that throws says so in its own card and the rest stands. The list of drawn sections is
+  `PF_SCREENS`, asked through `pfDrawn(id)`. A renderer hands over at its first line and the older looks' code under it is untouched.
+- **What a drawn screen shows open is what the locked design shows open.** Everything else the app has there goes in one fold at the bottom (`pfMore()`, `DEPTH_PF`),
+  above the raw data, folded by `cbApply()` and the depth pref, never by a renderer. A drawn screen has no card count. A failure or a focused input is never folded.
+- **A form or a card both looks draw is one function**, taken out of the older renderer, whose output stays byte for byte the same (`setParts()`, `planSegHTML()`,
+  `holdFormHTML()`, `logOpenHTML()` and others). Never write a second copy: two copies on the page share their ids, and Save reads the wrong one.
+- **Open state is `pfUi`**, module-scoped, changed by `pfTap()`, which keeps a number he has typed. A row that opens somewhere else goes through `pfRowGo()`, `pfSetOpen()`,
+  `pfPlanGo()` or `pfSetGo()`, so he lands on it open.
+- **Settings shows one card at a time, so a writer there must not read a box that is not on the page** (`saveSettings()`): an absent box is not an empty one.
+- **`enableSplitDrag()` is called once a draw**, by `REVIEW_RENDER.settings`. A second call moves a lift twice on one drop.
+- Moved under this look only: time away and one-week changes are on Plan (Today no longer has them), the prediction record is in the Hub's Lab, sleep is on Recovery.
+- Every sentence that names a colour ("green trained") is a key under this look (`pfKey()`): a swatch and a word each.
 
 ## V6 (started 2026-12-13)
 
