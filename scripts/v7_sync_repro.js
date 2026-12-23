@@ -1,4 +1,4 @@
-/* V7 stage 2C: does each suspected sync defect in docs/V7_SYNC.md really happen?
+/* V7 stage 2C, and the final review (v7zc, S7 on): does each suspected sync defect in docs/V7_SYNC.md really happen?
 
    node scripts/v7_sync_repro.js            the working copy
    IRONHUB_HTML=old.html node scripts/v7_sync_repro.js
@@ -320,6 +320,177 @@ const saidLine = (d) => { const s = replSaid(d); return s.length ? 'the Inbox no
     weigh(A, 0, 168.2); await sleep(5); await push(A);
     const a = weightOn(A, 0);
     const r = {hit: a.length === 1 && a[0] === 167.0, saw: ['B logged 167.0, then A logged 168.2 (newer); after A’s upload A holds ' + q(a) + ' and the cloud ' + q(g.data().weights.filter(w => w.lbs === 167.0 || w.lbs === 168.2).map(w => w.lbs)), saidLine(A)]};
+    p.close(); return r;
+  });
+
+  // ================= 7. A RESTORE, AND THE DELETES BEFORE IT (the final review, v7zc) =================
+  const tombs = (d) => d.J("(S.tombs || []).map(function(t){ return t.key; })");
+  const importTo = (d, bk) => { d.w.__bk = bk; d.act('importApply(JSON.parse(window.__bk)); save();'); };
+  await item('S7a', 'a session he deleted, then brought back by importing a backup, is deleted again by the other device', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    const bk = A.ev('JSON.stringify(exportPayload())');                 // the backup, taken while the session was there
+    await sleep(5);
+    A.act('delLog(1002)'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    const goneB = !hasLog(B, 1002), tB = tombs(B);
+    importTo(A, bk); await sleep(5); await push(A); await sleep(5);
+    const a1 = hasLog(A, 1002), c1 = inGist(g, 1002);
+    await tick(B); await sleep(5); await push(B); await sleep(5);
+    const b2 = hasLog(B, 1002), c2 = inGist(g, 1002);
+    await tick(A); await sleep(5);
+    const a3 = hasLog(A, 1002);
+    const r = {hit: a1 && c1 && (!b2 || !c2 || !a3), saw: [
+      'A deleted the squat session and uploaded; B pulled: gone on B = ' + goneB + ', B holds the delete ' + q(tB),
+      'A imported the backup and uploaded: on A = ' + a1 + ', in the cloud = ' + c1,
+      'B’s next tick and upload: on B = ' + b2 + ', in the cloud = ' + c2 + '; then A’s tick: on A = ' + a3]};
+    p.close(); return r;
+  });
+  const gistRestore = async (how) => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    const good = JSON.parse(JSON.stringify(g.file()));                   // the revision that still holds the session
+    A.act('delLog(1002)'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    const now = Date.now();
+    if(how === 'script') require('./gist_restore.js').restorePayload(good, g.file(), now);
+    else{ good.exportedAt = now; good.data.meta = good.data.meta || {}; good.data.meta.changedAt = now - 1000; good.data.meta.pushedAt = now - 1000; }
+    g.commit('script', {[lab.GIST_FILE]: JSON.stringify(good)});
+    const c1 = inGist(g, 1002);
+    await tick(B); await sleep(5); const b1 = hasLog(B, 1002); await push(B); await sleep(5);
+    const c2 = inGist(g, 1002);
+    await tick(A); await sleep(5); await push(A); await sleep(5);
+    const a2 = hasLog(A, 1002), c3 = inGist(g, 1002);
+    const r = {hit: c1 && (!b1 || !c2 || !a2 || !c3), saw: [
+      'the restore put the session back in the cloud = ' + c1,
+      'the first device to pull (B): on B = ' + b1 + ', in the cloud after its upload = ' + c2 + '; then A: on A = ' + a2 + ', in the cloud = ' + c3]};
+    p.close(); return r;
+  };
+  await item('S7b', 'the same through gist_restore as it was before v7zc (an older revision, only its export stamp made new). No app build can fix this one: it is the script’s', () => gistRestore('old'));
+  await item('S7c', 'the same through scripts/gist_restore.js as it is in this checkout', () => gistRestore('script'));
+
+  // ================= 8. STORAGE FULL, THEN THE APP IS CLOSED =================
+  await item('S8a', 'storage full, an upload that works, then a reopen: the older stored copy replaces the cloud', async () => {
+    const p = await lab.makePair(html), g = p.gist; let A = p.A;
+    weigh(A, 0, 166.9);                                                  // unsent, and stored
+    lab.storageTight(A);                                                 // from here the state no longer fits; a small write still does
+    newLog(A, 2001); await sleep(5);
+    const st0 = (stored(A).logs || []).some(l => l.id === 2001);
+    await push(A); await sleep(5);
+    const c1 = inGist(g, 2001), h1 = health(A), said = A.ev("(function(){ try{ var h = syncHealth(); return h.store ? syncStoreText(h) : ''; }catch(e){ return ''; } })()");
+    const seenStored = +A.w.localStorage.getItem('ironhub:syncseen'), stamp = g.file().exportedAt;
+    A = await lab.reopen(A, g, html);                                    // a new page; storage works again (he made room)
+    const c2 = inGist(g, 2001), a2 = hasLog(A, 2001);
+    const r = {hit: c1 && (!c2 || !a2), saw: [
+      'the session was stored on the device = ' + st0 + '; it reached the cloud = ' + c1 + ', backup state = ' + q(h1),
+      'what the app said: ' + q(said),
+      'the stored "seen" mark was moved to that upload’s stamp = ' + (seenStored === stamp),
+      'after closing and opening the app: session in the cloud = ' + c2 + ', on the device = ' + a2 + ', ' + saidLine(A)]};
+    p.B.close(); A.close(); return r;
+  });
+  await item('S8b', 'storage refuses the state for the first time on a pull; then a reopen with unsent work', async () => {
+    const p = await lab.makePair(html), B = p.B, g = p.gist; let A = p.A;
+    weigh(A, 0, 166.9);                                                  // unsent, and stored
+    newLog(B, 3001); await sleep(5); await push(B); await sleep(5);
+    lab.storageTight(A);
+    // A's upload reads the cloud copy first and applies it; then the upload itself never arrives
+    const gt = g.gate({dev: 'A', kind: 'patch'}), pp = push(A); await gt.arrived; gt.drop(); await pp; await sleep(5);
+    const mem = hasLog(A, 3001), st = (stored(A).logs || []).some(l => l.id === 3001);
+    const seenStored = +A.w.localStorage.getItem('ironhub:syncseen'), stamp = g.file().exportedAt;
+    A = await lab.reopen(A, g, html);
+    const c2 = inGist(g, 3001), a2 = hasLog(A, 3001);
+    const r = {hit: mem && !st && (!c2 || !a2), saw: [
+      'B’s session reached A in memory = ' + mem + ', was stored on A = ' + st + ', the stored "seen" mark = the cloud’s stamp: ' + (seenStored === stamp),
+      'after closing and opening A: B’s session in the cloud = ' + c2 + ', on A = ' + a2]};
+    B.close(); A.close(); return r;
+  });
+
+  // ================= 9. AN IMPORT THAT STORAGE REFUSES =================
+  await item('S9', 'an import that this device’s storage refuses says nothing, reloads, and has already moved the seen mark', async () => {
+    const p = await lab.makePair(html), A = p.A, g = p.gist;
+    const bk = A.ev('JSON.stringify(exportPayload())');
+    newLog(A, 2001); await sleep(5); await push(A); await sleep(5);       // the device has moved on since the backup
+    const seen0 = A.ev('syncSeenAt()');
+    await sleep(20);
+    lab.storageTight(A);
+    A.w.__bk = bk;
+    const e0 = A.errors.length;
+    A.ev("importData({files:[new Blob([window.__bk])]});");
+    for(let i = 0; i < 200 && !(A.alerts.length || A.errors.length > e0); i++) await sleep(10);
+    await sleep(30); A.quiet();
+    const reloaded = A.errors.slice(e0).some(e => /Not implemented: navigation/.test(e));
+    const memHas = hasLog(A, 2001), stHas = (stored(A).logs || []).some(l => l.id === 2001), seen1 = A.ev('syncSeenAt()');
+    const r = {hit: reloaded || !A.alerts.length || seen1 !== seen0 || !memHas, saw: [
+      'he was told: ' + q(A.alerts.map(a => a.split('\n')[0])),
+      'the page was reloaded = ' + reloaded + ' (the reload brings back what is in storage)',
+      'the session logged since the backup: in the open app = ' + memHas + ', in storage = ' + stHas,
+      'the "seen" mark moved = ' + (seen1 !== seen0)]};
+    p.close(); return r;
+  });
+
+  // ================= 10. A PR ROW THAT GOES OUT WITHOUT A TOMBSTONE =================
+  const prRows = (d) => d.J("(S.prHistory || []).map(function(p){ return p.exercise + ' ' + p.date.slice(5) + ' ' + p.e1rm; })");
+  const prSeed = async (p) => { p.A.act("S.prHistory = prBackfill().map(function(r){ r.t = Date.now() - 5 * 3600000; return r; }); S.prBackfilled = true; save();"); await sleep(5); await push(p.A); await sleep(5); await tick(p.B); await sleep(5); };
+  await item('S10a', 'he marks a session "doesn’t count" while the other device has pushed: its PR row comes back', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    await prSeed(p);
+    const pr0 = prRows(A);
+    weigh(B, -1, 167.3); await sleep(5); await push(B); await sleep(5);
+    A.act('logOffToggle(1003)'); const pr1 = prRows(A); await sleep(5);
+    await push(A); await sleep(5);
+    const off = A.ev('!!logOff(S.logs.filter(function(l){ return l.id === 1003; })[0])'), pr2 = prRows(A), prc = (g.data().prHistory || []).length;
+    await tick(B); await sleep(5);
+    const prB = prRows(B);
+    await sleep(5); A.act('logOffToggle(1003)'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5); await push(B); await sleep(5); await tick(A);
+    const r = {hit: off && pr1.length === 0 && pr2.length > 0, saw: [
+      'PR rows before = ' + q(pr0) + '; after the mark on A = ' + q(pr1),
+      'after A’s upload: still marked = ' + off + ', PR rows on A = ' + q(pr2) + ', in the cloud = ' + prc + ', on B after its tick = ' + q(prB),
+      'after the mark is taken off again and both sync: PR rows on A = ' + q(prRows(A)) + ', on B = ' + q(prRows(B))]};
+    p.close(); return r;
+  });
+  await item('S10b', 'he renames a lift while the other device has pushed: the PR rows under the old name come back (NOT FIXED: it needs item 6)', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B;
+    await prSeed(p);
+    weigh(B, -1, 167.3); await sleep(5); await push(B); await sleep(5);
+    A.act("exRenameEverywhere('Barbell Bench Press', 'Bench Press'); save();"); const pr1 = prRows(A); await sleep(5);
+    await push(A); await sleep(5);
+    const pr2 = prRows(A), names = A.J("S.logs.map(function(l){ return l.entries[0].exercise; })");
+    const r = {hit: pr2.some(x => /^Barbell Bench Press/.test(x)), saw: [
+      'after the rename on A: PR rows = ' + q(pr1) + '; after A’s upload: ' + q(pr2),
+      'the sessions themselves are named ' + q(names) + ' again: a session renamed in place is one row edited on one device, and the cloud copy wins (item 6)',
+      saidLine(A)]};
+    p.close(); return r;
+  });
+
+  // ================= 11. REPORTED AS PLAUSIBLE: WHAT A STAMP CANNOT TELL (not fixed) =================
+  await item('S11a', 'a session deleted offline on one device and edited (a rename) on the other comes back', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    A.act('delLog(1002)'); await sleep(20);                              // offline: not uploaded
+    B.act("exRenameEverywhere('Barbell Back Squat', 'Back Squat'); save();"); await sleep(5); await push(B); await sleep(5);
+    await push(A); await sleep(5);
+    const r = {hit: hasLog(A, 1002) && inGist(g, 1002), saw: ['after A’s upload: the deleted session on A = ' + hasLog(A, 1002) + ', in the cloud = ' + inGist(g, 1002) + ', A still holds the delete ' + q(tombs(A)) + ' (the rename re-stamped the session after it)']};
+    p.close(); return r;
+  });
+  const FAST = "(function(){ var real = Date.now; Date.now = function(){ return real() + 300000; }; })()";   // this device's clock is five minutes fast
+  await item('S11b', 'a check-in deleted on a device whose clock runs fast, and done again on the other within the difference, is taken out', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    A.ev(FAST);
+    const rd = "S.readiness = S.readiness.filter(function(x){ return x.date !== todayKey(); }); S.readiness.push(stampRec({date: todayKey(), sleep: '7-8', sore: 'fresh', energy: 'ok', tier: 'ok'})); save();";
+    const has = (d) => d.ev("S.readiness.some(function(x){ return x.date === todayKey(); })");
+    A.act(rd); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    A.act('redoReadiness()'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    const goneB = !has(B);
+    B.act(rd); await sleep(5); await push(B); await sleep(5);            // done again on B, a moment later by the true clock
+    const b1 = has(B);
+    await tick(A); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    const r = {hit: goneB && b1 && (!has(B) || !has(A)), saw: [
+      'B pulled the delete: gone on B = ' + goneB + '; done again on B = ' + b1,
+      'after A’s tick and upload, and B’s tick: on A = ' + has(A) + ', on B = ' + has(B) + ', in the cloud = ' + (g.data().readiness || []).length]};
+    p.close(); return r;
+  });
+  await item('S11c', 'the other way round: a session written on the fast-clock device and deleted on the other does not stay deleted', async () => {
+    const p = await lab.makePair(html), A = p.A, B = p.B, g = p.gist;
+    A.ev(FAST);
+    newLog(A, 2001); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+    weigh(A, -1, 167.3); await sleep(5); await push(A); await sleep(5);   // A uploads again; B has not read it
+    B.act('delLog(2001)'); await sleep(5); await push(B); await sleep(5);
+    const r = {hit: hasLog(B, 2001) || inGist(g, 2001), saw: ['B deleted it while behind; after B’s upload: on B = ' + hasLog(B, 2001) + ', in the cloud = ' + inGist(g, 2001) + ' (its stamp is later than the delete’s)']};
     p.close(); return r;
   });
 

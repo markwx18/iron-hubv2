@@ -251,6 +251,8 @@ The repo is public, and so is every Actions log. The sync gist is unlisted, not 
 
 **Update, stage 2C (2026-12-22):** the four sync rows below were reproduced against a fake gist, with two more (one row changed on both devices, one row twice in a cloud copy), in `docs/V7_SYNC.md` (`node scripts/v7_sync_repro.js`). **`v7n` fixed the first three and makes the fourth visible** (an Inbox note; nothing is merged). The two extra ones are proposals there, not built.
 
+**Update, the final review (2026-12-23, `v7zc`):** four more were reproduced against the fake gist and fixed (S7 to S10 in `docs/V7_SYNC.md`): a restore undone by an old delete (`tombRestore()`, `tombPast()`, and the recovery script `scripts/gist_restore.js`, which now stamps the rows it brings back), a full storage then a reopen replacing the cloud copy (`syncMarksKept()`, `syncMarksBack()`), an import this device could not store (`importData()`), and a PR row that left with no tombstone (`logOffToggle()`). A rename and the two clock cases (S10b, S11) were reproduced and left: they need the item 6 rule.
+
 Each needs a failing test before it is called a bug. Stage 1A tries the engine and LIVE ones, stage 2C the sync ones. The lines quoted for `delLog()`, `save()`, `removeLiveEx()`, `agFixAllowedFor()` and `deloadCheck()` were re-read on `v7g` on 2026-12-22 and are as described; whether each one causes a wrong result is still unproven.
 
 | Suspected | Where | Why it is suspected |

@@ -27878,6 +27878,254 @@ setTimeout(async () => {
          "['__5d', '__5dS', '__5dUI', '__5dLive', '__5dNav', '__5dD', '__yes', '__n', '__k', '__dr', '__ld', '__pa'].forEach(function(k){ delete window[k]; });");
     }
   }
+  // ============ V7 STAGE 14 (plan stage 6): SYNC, THE FINAL REVIEW ============
+  console.log('\n=== V7 STAGE 14: SYNC, THE FINAL REVIEW (2026-12-23) ===');
+  /* The lab again (scripts/sync_lab.js): a fake gist in memory and whole copies of the app. NOTHING TALKS TO GITHUB.
+     What each test answers is in docs/V7_SYNC.md (S7 to S10), and scripts/v7_sync_repro.js shows the defects on v7zb.
+     Each sz- id has a mutant that turns it red. A device's dates are counted from its own todayKey(); nothing asks the
+     hour. "Closing and opening the app" is a new page over the same storage (lab.reopen()), and its boot does the sync. */
+  const _szBefore = ev('JSON.stringify(S)');
+  {
+    const lab = require(path.join(process.env.IRONHUB_ROOT || __dirname, 'scripts', 'sync_lab.js'));
+    // The recovery script's own function, run against the fake gist. (The env name lets a mutant of the script be run.)
+    const restorer = require(process.env.IRONHUB_GIST_RESTORE || path.join(process.env.IRONHUB_ROOT || __dirname, 'scripts', 'gist_restore.js'));
+    const q = (x) => JSON.stringify(x), sleep = lab.sleep, opened = [];
+    const pair = async (o) => { const p = await lab.makePair(html, o); opened.push(p.A, p.B); return p; };
+    const dev = (name, g, o) => { const d = lab.makeDevice(name, g, html, o); opened.push(d); return d; };
+    const reopen = async (d, g, o) => { const n = await lab.reopen(d, g, html, o); opened.push(n); return n; };
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 14: ' + name, false, e.stack); } };
+    const weigh = (d, n, lbs) => d.act("(function(){ var k = mesoAddDays(todayKey(), " + n + "); S.weights = S.weights.filter(function(w){ return w.date !== k; }); S.weights.push(stampRec({date: k, lbs: " + lbs + "})); save(); })()");
+    const newLog = (d, id) => d.act("S.logs.push(stampRec({id: " + id + ", date: todayKey(), day: 'D2', entries: [{exercise: 'Lat Pulldown', sets: [{w: 140, r: 9, e: 'solid', ef: 62}]}]})); save();");
+    const hasLog = (d, id) => d.has('logs', 'l|' + id);
+    const inGist = (g, id) => g.data().logs.some(l => l.id === id);
+    const cloudW = (g, lbs) => g.data().weights.some(x => x.lbs === lbs);
+    const push = (d) => d.ev('syncPush(false)');
+    const tick = (d) => d.ev('bgSyncTick()').then(() => d.quiet());
+    const health = (d) => d.ev('syncHealth().state');
+    const notes = (d) => d.J('syncReplNotes()');
+    const ls = (d, k) => d.w.localStorage.getItem(k);
+    const stored = (d) => JSON.parse(ls(d, 'ironhub:v1') || '{}');
+    const backup = (d) => d.ev('JSON.stringify(exportPayload())');
+    const importTo = (d, bk) => { d.w.__bk = bk; d.act('importApply(JSON.parse(window.__bk)); save();'); };
+    const tombKeys = (d) => d.J("(S.tombs || []).map(function(t){ return t.key; })");
+    const bare = (rows) => rows.map(r => { const o = Object.assign({}, r); delete o.t; return o; });
+    const prRows = (d) => d.J("(S.prHistory || []).map(function(p){ return p.date + ' ' + p.e1rm; })");
+    /* The Import button's own function, with a file. Waits for the alert, or for the reload it ends in. */
+    const importFile = async (d, bk) => {
+      d.w.__bk = bk;
+      const a0 = d.alerts.length, e0 = d.errors.length;
+      d.ev("importData({files:[new Blob([window.__bk])]});");
+      for (let i = 0; i < 300 && d.alerts.length === a0 && d.errors.length === e0; i++) await sleep(10);
+      await sleep(30); d.quiet();
+      return {said: d.alerts.slice(a0), reloaded: d.errors.slice(e0).some(e => /Not implemented: navigation/.test(e))};
+    };
+    try {
+      // ================= 1. A RESTORE WRITES ITS ROWS AGAIN =================
+      await T('a restore, and a delete made before it', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        const bk = backup(A);                                                     // the backup, taken while the session was there
+        await sleep(5);
+        A.act('delLog(1002)'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+        const tomb = A.J('S.tombs[0]');
+        ok('sz-1: (the setup) deleted on both devices and in the cloud, and both hold the delete', !hasLog(A, 1002) && !hasLog(B, 1002) && !inGist(g, 1002) && q(tombKeys(B)) === '["l|1002"]');
+        await sleep(5);
+        const t0 = A.ev('Date.now()');
+        importTo(A, bk);
+        const file = JSON.parse(bk);
+        ok('sz-2: every history row a restore brings back is stamped as written at the restore', ['logs', 'weights', 'nutrition'].every(c => A.J('S.' + c).length === file[c].length && A.J('S.' + c).every(r => r.t >= t0 && r.t <= t0 + 5000)), q(A.J('S.logs.map(function(l){ return l.t; })')) + ' t0=' + t0);
+        ok('sz-2: and nothing else about a row or the file changes', q(bare(A.J('S.logs'))) === q(bare(file.logs)) && q(bare(A.J('S.weights'))) === q(bare(file.weights)) && q(A.J('S.split')) === q(file.split) && q(A.J('S.schedule')) === q(file.schedule));
+        ok('sz-3: this device’s own deletes stay written down across a restore: no tombstone is dropped or changed', q(A.J('S.tombs')) === q([tomb]));
+        await sleep(5); await push(A); await sleep(5);
+        ok('sz-1: the restore put the session back here and in the cloud', hasLog(A, 1002) && inGist(g, 1002) && g.data().tombs.length === 1);
+        await tick(B); await sleep(5); await push(B); await sleep(5); await tick(A); await sleep(5);
+        ok('sz-1: and the other device, which still holds the delete, does not take it out again', hasLog(B, 1002) && inGist(g, 1002) && hasLog(A, 1002) && q(tombKeys(B)) === '["l|1002"]' && g.data().tombs.length === 1, q([hasLog(B, 1002), inGist(g, 1002), hasLog(A, 1002)]));
+        // the server's run is a third copy of the app: it reads the cloud copy and uploads
+        const s1 = dev('srv1', g, {headless: true}); await sleep(30); s1.connect();
+        s1.ev("S.settings.apiKey = 'lab-key'; agRunBrief = async function(){ agLog('zulu', 'lab: the brief ran'); save(); };"); s1.quiet();
+        await s1.ev("runnerTick('reload')"); const flushed = await s1.ev('runnerFlush()');
+        ok('sz-1: nor does the server’s run', flushed === true && g.head().by === 'srv1' && inGist(g, 1002) && hasLog(s1, 1002) && g.data().tombs.length === 1, q([flushed, g.head().by]));
+        await tick(A); await tick(B); await sleep(5);
+        B.act('delLog(1001)'); await sleep(5); await push(B); await sleep(5); await tick(A); await sleep(5);
+        ok('sz-4: a delete made AFTER the restore still covers its row, everywhere', !hasLog(B, 1001) && !inGist(g, 1001) && !hasLog(A, 1001) && hasLog(A, 1002) && hasLog(A, 1003) && g.data().tombs.length === 2);
+        ok('sz-4: and a copy of that row from before the delete is still refused by a merge', A.ev('mergeHistoryWhere({logs: [' + q(file.logs.find(l => l.id === 1001)) + ']}, function(){ return true; })') === 0 && !hasLog(A, 1001));
+      });
+
+      await T('a restore, and a delete this device never heard of', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        const bk = backup(A);
+        B.act('delLog(1002)'); await sleep(10);                                   // on the other device, not uploaded yet
+        importTo(A, bk); await sleep(5); await push(A); await sleep(5);
+        ok('sz-5: (the setup) the restoring device held no delete, and the other one holds one it has not sent', !A.ev("'tombs' in S") && !('tombs' in g.data()) && q(tombKeys(B)) === '["l|1002"]' && !hasLog(B, 1002));
+        await push(B); await sleep(5); await tick(A); await sleep(5);
+        ok('sz-5: a delete made before the restore, on a device that had not synced it, does not undo the restore', hasLog(B, 1002) && inGist(g, 1002) && hasLog(A, 1002), q([hasLog(B, 1002), inGist(g, 1002), hasLog(A, 1002)]));
+        ok('sz-5: and that delete is still written down everywhere: it covers nothing the restore wrote', q(tombKeys(B)) === '["l|1002"]' && g.data().tombs.length === 1 && q(tombKeys(A)) === '["l|1002"]');
+      });
+
+      await T('a restore: what it keeps deleted, two clocks, and no delete at all', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        const bk = backup(A);
+        ok('sz-6: a restore on a device with no delete creates no S.tombs', (importTo(A, bk), !A.ev("'tombs' in S")) && !/"tombs"/.test(ls(A, 'ironhub:v1')));
+        A.ev("S.tombs = [{id: 7, at: 5, coll: 'logs', key: 'l|1001'}];");
+        ok('sz-6: nor does one whose only tombstone fails its shape check', (importTo(A, bk), !A.ev("'tombs' in S")));
+        newLog(A, 2001); const row = A.J('S.logs.filter(function(l){ return l.id === 2001; })[0]'); await sleep(5);
+        A.act('delLog(2001)'); await sleep(5);
+        importTo(A, bk);
+        ok('sz-7: a row the backup does not hold stays deleted: the device’s delete of it is kept, and a stale copy is refused', q(tombKeys(A)) === '["l|2001"]' && !hasLog(A, 2001) &&
+          A.ev('mergeHistoryWhere({logs: [' + q(row) + ']}, function(){ return true; })') === 0 && !hasLog(A, 2001), q(tombKeys(A)));
+        // Two clocks that disagree: a delete of a restored row, dated a minute after this device's own clock.
+        A.act('delLog(1002)');
+        const at = A.ev("(function(){ var t = S.tombs.filter(function(x){ return x.key === 'l|1002'; })[0]; t.at = Date.now() + 60000; return t.at; })()");
+        importTo(A, bk);
+        const t2 = A.J("S.logs.filter(function(l){ return l.id === 1002; })[0].t"), t1 = A.J("S.logs.filter(function(l){ return l.id === 1001; })[0].t");
+        ok('sz-8: a restored row is stamped just past a delete of it that this copy knows, when that delete is dated later than this clock', t2 === at + 1 && t1 < at && t1 <= A.ev('Date.now()') && A.ev('tombSweep()') === 0 && hasLog(A, 1002), q([t2, at, t1]));
+        ok('sz-8: tombPast() only ever raises a stamp, and does nothing without a delete of that key', A.ev("(function(){ var ix = tombIndex(), a = {id: 1002, t: " + (at + 500) + "}, b = {id: 1003, t: 5}; return tombPast(ix, 'logs', a) === a && a.t === " + (at + 500) + " && tombPast(ix, 'logs', b).t === 5 && tombPast(null, 'logs', b) === b && tombPast(ix, 'weights', {date: 'x', t: 1}).t === 1; })()") === true);
+      });
+
+      await T('the recovery script republishes an older copy', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        const good = JSON.parse(JSON.stringify(g.file()));                        // the revision that still holds the session
+        A.act('delLog(1002)'); await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+        const cur = g.file(), now = Date.now(), nRows = restorer.HISTORY.reduce((n, c) => n + (Array.isArray(good.data[c]) ? good.data[c].length : 0), 0);
+        const did = restorer.restorePayload(good, cur, now);
+        ok('sz-9: the script’s list of history collections is the app’s own', q(restorer.HISTORY) === ev("JSON.stringify(Object.keys(SYNC_HISTORY).filter(function(k){ return k !== 'tombs'; }))"), q(restorer.HISTORY));
+        ok('sz-9: gist_restore stamps the copy as new, and every history row in it as written now', good.exportedAt === now && good.data.meta.changedAt === now - 1000 && good.data.meta.pushedAt === now - 1000 &&
+          restorer.HISTORY.every(c => !Array.isArray(good.data[c]) || good.data[c].every(r => r.t === now)) && did.rows === nRows && nRows >= 8 && did.stamp === now && did.late === false, q(did));
+        ok('sz-9: and the deletes the current copy holds stay written down in it', good.data.tombs.length === 1 && good.data.tombs[0].key === 'l|1002' && did.tombs === 1);
+        g.commit('script', {[lab.GIST_FILE]: JSON.stringify(good)});
+        await tick(B); await sleep(5); await push(B); await sleep(5); await tick(A); await sleep(5); await push(A); await sleep(5);
+        ok('sz-10: the first device to pull a gist_restore keeps the session it brought back, and so does the next', hasLog(B, 1002) && hasLog(A, 1002) && inGist(g, 1002) && g.data().tombs.length === 1, q([hasLog(B, 1002), hasLog(A, 1002), inGist(g, 1002)]));
+        const mk = (ahead) => { const o = JSON.parse(JSON.stringify(g.file())); return restorer.restorePayload(o, {data: {tombs: [{id: 'dz1', at: now + ahead, coll: 'logs', key: 'l|1003', t: now}]}}, now); };
+        ok('sz-11: a delete dated a few minutes past the script’s clock is still an earlier delete; one dated a day ahead is said, not followed', mk(300000).stamp === now + 300001 && mk(300000).late === false && mk(864e5).stamp === now && mk(864e5).late === true && mk(-5000).stamp === now);
+      });
+
+      // ================= 2. THE MARKS FOLLOW THE STORED STATE =================
+      await T('storage full, an upload, then the app is closed', async () => {
+        const p = await pair(), B = p.B, g = p.gist; let A = p.A;
+        weigh(A, 0, 166.9);                                                       // unsent, and stored
+        const seen0 = ls(A, 'ironhub:syncseen'), base0 = ls(A, 'ironhub:syncbase');
+        lab.storageTight(A);
+        newLog(A, 2001); A.act("S.split.D1.exercises.push('Zz Lab Curl'); save();"); await sleep(5);   // in memory only: the state no longer fits
+        await push(A); await sleep(5);
+        const stamp = g.file().exportedAt;
+        ok('sz-12: (the setup) the session reached the cloud and not this device’s storage, and Sync reads backed up', inGist(g, 2001) && !stored(A).logs.some(l => l.id === 2001) && health(A) === 'ok' && A.ev('!!syncHealth().store'));
+        ok('sz-12: while the state cannot be stored, an upload moves the seen mark in memory only', ls(A, 'ironhub:syncseen') === seen0 && A.ev('syncSeenAt()') === stamp && +seen0 < stamp, q([ls(A, 'ironhub:syncseen'), seen0, stamp]));
+        ok('sz-13: and the signature of what he set by hand with it', ls(A, 'ironhub:syncbase') === base0 && q(A.J('syncBaseGet()')) === q(A.J('syncBaseNow(S)')) && q(A.J('syncBaseGet()')) !== q(JSON.parse(base0)));
+        ok('sz-14: the sentence says what happens if the app closes', A.ev('syncStoreText(syncHealth())') === 'This device could not save to its own storage (it may be full). Nothing is lost: everything is in the cloud copy and in the open app. If the app closes first, the next open reads it back from the cloud. It tries again on your next change.');
+        const gets = g.count('A', 'get');
+        weigh(A, -3, 165.5); await sleep(5); await push(A); await sleep(5);
+        ok('sz-12: the open app still knows its own upload: the next one does not apply it back', hasLog(A, 2001) && cloudW(g, 165.5) && g.count('A', 'get') === gets + 1 && A.ev('syncSeenAt()') === g.file().exportedAt && notes(A).length === 0);
+        A = await reopen(A, g);                                                   // a new page: the stored copy is the one from before the session
+        ok('sz-15: after closing and opening, the older stored copy reads the cloud before it uploads: the session is still there', inGist(g, 2001) && hasLog(A, 2001) && cloudW(g, 166.9) && cloudW(g, 165.5) &&
+          g.data().split.D1.exercises.indexOf('Zz Lab Curl') >= 0 && A.J('S.split.D1.exercises').indexOf('Zz Lab Curl') >= 0, q([inGist(g, 2001), hasLog(A, 2001)]));
+        ok('sz-13: and no change is called replaced: the stored signature was the stored state’s own', notes(A).length === 0, q(notes(A)));
+        ok('sz-15: the reopened device is in step again, marks and all', +ls(A, 'ironhub:syncseen') === g.file().exportedAt && stored(A).logs.some(l => l.id === 2001) && !A.ev('!!syncHealth().store'));
+        void B;
+      });
+
+      await T('storage refuses the state for the first time on a pull', async () => {
+        const p = await pair(), B = p.B, g = p.gist; let A = p.A;
+        weigh(A, 0, 166.9);                                                       // unsent, and stored
+        newLog(B, 3001); B.act("S.split.D1.exercises.push('Zz Lab Row'); save();"); await sleep(5); await push(B); await sleep(5);
+        const seen0 = ls(A, 'ironhub:syncseen'), base0 = ls(A, 'ironhub:syncbase'), cloud = g.file().exportedAt;
+        lab.storageTight(A);
+        // A's upload reads the cloud copy first and applies it; then the upload itself never arrives.
+        const gt = g.gate({dev: 'A', kind: 'patch'}), pp = push(A); await gt.arrived; gt.drop(); await pp; await sleep(5);
+        ok('sz-16: (the setup) the other device’s session is in the open app and not in storage', hasLog(A, 3001) && !stored(A).logs.some(l => l.id === 3001) && A.ev('!!syncHealth().store'));
+        ok('sz-16: a mark stored just before the state write failed is taken back, and kept in memory', ls(A, 'ironhub:syncseen') === seen0 && A.ev('syncSeenAt()') === cloud && ls(A, 'ironhub:syncbase') === base0 && q(A.J('syncBaseGet()')) !== q(JSON.parse(base0)), q([ls(A, 'ironhub:syncseen'), seen0, cloud]));
+        A = await reopen(A, g);
+        ok('sz-16: after closing and opening, the stored copy’s unsent weigh-in goes up without covering what it never stored', inGist(g, 3001) && hasLog(A, 3001) && cloudW(g, 166.9) && g.data().split.D1.exercises.indexOf('Zz Lab Row') >= 0 && notes(A).length === 0, q([inGist(g, 3001), hasLog(A, 3001), cloudW(g, 166.9), notes(A)]));
+        void B;
+      });
+
+      await T('storage comes back; and a refusal with no mark moved', async () => {
+        const p = await pair(), A = p.A, g = p.gist;
+        weigh(A, 0, 166.9); await sleep(5); await push(A); await sleep(5);
+        const stamp1 = g.file().exportedAt;
+        ok('sz-17: with storage working the marks are stored at the upload, as before', ls(A, 'ironhub:syncseen') === String(stamp1) && q(JSON.parse(ls(A, 'ironhub:syncbase'))) === q(A.J('syncBaseNow(S)')) && A.ev('_syncSeenMem === 0 && _syncBaseMem === null && _syncSeenWas === null && _syncBaseWas === null'));
+        const back = lab.storageTight(A);
+        weigh(A, -3, 165.5);                                                      // refused; no mark has moved since the last write that worked
+        ok('sz-17: a refused write takes back only a mark moved since the last write that worked', ls(A, 'ironhub:syncseen') === String(stamp1) && A.ev('syncSeenAt()') === stamp1 && A.ev('!!syncHealth().store'));
+        A.act("S.split.D1.exercises.push('Zz Lab Curl'); save();"); await sleep(5); await push(A); await sleep(5);
+        const stamp2 = g.file().exportedAt;
+        ok('sz-18: (the setup) an upload while storage is full leaves the stored marks alone', ls(A, 'ironhub:syncseen') === String(stamp1) && A.ev('syncSeenAt()') === stamp2 && stamp2 > stamp1);
+        back();
+        weigh(A, -4, 165.1);                                                      // the next change: storage takes the state again
+        ok('sz-18: the first state write that works stores the marks it had been holding', ls(A, 'ironhub:syncseen') === String(stamp2) && q(JSON.parse(ls(A, 'ironhub:syncbase'))) === q(A.J('syncBaseNow(S)')) &&
+          A.ev('_syncSeenMem === 0 && _syncBaseMem === null') && !A.ev('!!syncHealth().store') && stored(A).weights.some(x => x.lbs === 165.1), q([ls(A, 'ironhub:syncseen'), stamp2]));
+      });
+
+      await T('a mark set while the state cannot be stored', async () => {
+        /* The rule on the two setters themselves. An upload ends in a state write, which would take a stored mark back
+           anyway (sz-16); connecting a new gist does not, so the setters hold the line on their own. */
+        const p = await pair(), A = p.A;
+        weigh(A, 0, 166.9);                                                       // stored: the marks on this device are the stored state's own
+        const seen0 = ls(A, 'ironhub:syncseen'), base0 = ls(A, 'ironhub:syncbase');
+        lab.storageTight(A);
+        weigh(A, -3, 165.5);                                                      // refused
+        const at = A.ev('syncSeenAt()') + 1000;
+        A.ev('syncSeenSet(' + at + ')'); A.ev("syncBaseSet({split: 'zz'})");
+        ok('sz-26: while the last state write was refused, syncSeenSet() keeps the mark in memory and stores nothing', A.ev('!!syncHealth().store') && seen0 !== null && ls(A, 'ironhub:syncseen') === seen0 && A.ev('syncSeenAt()') === at, q([ls(A, 'ironhub:syncseen'), seen0, at]));
+        ok('sz-27: and syncBaseSet() the signature', base0 !== null && ls(A, 'ironhub:syncbase') === base0 && q(A.J('syncBaseGet()')) === '{"split":"zz"}', q(A.J('syncBaseGet()')));
+      });
+
+      // ================= 3. AN IMPORT THAT STORAGE REFUSES =================
+      await T('an import this device cannot store', async () => {
+        const p = await pair(), B = p.B, g = p.gist; let A = p.A;
+        const bk = backup(A);
+        newLog(A, 2001); await sleep(5); await push(A); await sleep(5);           // the device has moved on since the backup
+        weigh(B, -1, 167.3); await sleep(5); await push(B); await sleep(5);       // and the other device has uploaded since
+        const seen0 = A.ev('syncSeenAt()'), st0 = ls(A, 'ironhub:v1'), stSeen0 = ls(A, 'ironhub:syncseen'), patches = g.count('A', 'patch');
+        await sleep(20);
+        const back = lab.storageTight(A);
+        const r1 = await importFile(A, bk), parts = String(r1.said[0] || '').split('\n\nTechnical detail: ');
+        ok('sz-19: an import that storage refuses is said, in words, with the detail kept', r1.said.length === 1 && parts[0] === 'That backup was not imported. This device’s storage is full. Your saved data was not replaced. Free some space on this device, then import the file again.' &&
+          parts[1] === 'this device could not store the backup (QuotaExceededError)', q(r1.said));
+        ok('sz-19: the page is not reloaded, and the open app still holds his data, not the backup', r1.reloaded === false && hasLog(A, 2001) && A.ev('S.logs.length') === 4 && ls(A, 'ironhub:v1') === st0);
+        ok('sz-20: no sync mark moved, nothing was uploaded, and the refusal is not left standing as a failed save', A.ev('syncSeenAt()') === seen0 && ls(A, 'ironhub:syncseen') === stSeen0 && g.count('A', 'patch') === patches && !A.ev('!!syncHealth().store') && !A.ev("'tombs' in S"));
+        back();
+        A.ev("window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if(String(v).length > 2000) throw new DOMException('The operation is insecure.', 'SecurityError'); return window.__realSet.call(this, k, v); };");
+        const r2 = await importFile(A, bk);
+        ok('sz-21: a refusal that does not say why claims no cause and no cure', String(r2.said[0] || '') === 'That backup was not imported. Your saved data was not replaced. Try the import again.\n\nTechnical detail: this device could not store the backup (SecurityError)' && r2.reloaded === false && hasLog(A, 2001), q(r2.said));
+        A.ev('Storage.prototype.setItem = window.__realSet; delete window.__realSet;');
+        const t0 = A.ev('Date.now()');
+        const r3 = await importFile(A, bk);
+        ok('sz-22: with room, the import stores the backup, then moves the mark, then reloads', r3.said.length === 0 && r3.reloaded === true && !stored(A).logs.some(l => l.id === 2001) && stored(A).logs.length === 3 && stored(A).meta.changedAt >= t0 &&
+          +ls(A, 'ironhub:syncseen') >= t0 && stored(A).logs.every(l => l.t >= t0), q([r3.said, r3.reloaded, ls(A, 'ironhub:syncseen'), t0]));
+        A = await reopen(A, g);
+        ok('sz-22: and after the reload it replaces the cloud copy, as a restore always has', g.head().by === 'A' && !inGist(g, 2001) && !cloudW(g, 167.3) && g.data().logs.length === 3 && !hasLog(A, 2001), q([g.head().by, inGist(g, 2001), cloudW(g, 167.3)]));
+        void B;
+      });
+
+      // ================= 4. "DOESN'T COUNT" AND ITS PR ROWS =================
+      await T('a not-counted mark while the other device has uploaded', async () => {
+        const p = await pair(), A = p.A, B = p.B, g = p.gist;
+        // A later, better bench session, so one PR row goes when the mark lands and one stays.
+        A.act("(function(){ var old = Date.now() - 5 * 3600000; S.logs.push({id: 1004, date: mesoAddDays(todayKey(), -1), day: 'D1', t: old, entries: [{exercise: 'Barbell Bench Press', sets: [{w: 160, r: 5, e: 'solid', ef: 62}]}]});" +
+          " S.prHistory = prBackfill().map(function(r){ r.t = old; return r; }); S.prBackfilled = true; save(); })()");
+        await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5);
+        const pr0 = prRows(A), d2 = A.ev('mesoAddDays(todayKey(), -2)'), d1 = A.ev('mesoAddDays(todayKey(), -1)');
+        ok('sz-23: (the setup) two PR rows, on both devices', pr0.length === 2 && pr0[0].indexOf(d2) === 0 && pr0[1].indexOf(d1) === 0 && q(prRows(B)) === q(pr0), q(pr0));
+        weigh(B, -1, 167.3); await sleep(5); await push(B); await sleep(5);       // B uploads; A has not read it
+        A.act('logOffToggle(1003)');
+        const key2 = 'p|Barbell Bench Press|' + d2 + '|' + pr0[0].split(' ')[1];
+        ok('sz-23: the PR row that goes out with the mark is written down as a delete; the one that stays is not', q(tombKeys(A)) === q([key2]) && q(prRows(A)) === q([pr0[1]]) && A.J('S.tombs')[0].coll === 'prHistory', q(tombKeys(A)));
+        await sleep(5); await push(A); await sleep(5);
+        ok('sz-24: marked while the other device had uploaded: its PR row stays out here and in the cloud', A.ev('logOff(S.logs.filter(function(l){ return l.id === 1003; })[0])') === true && q(prRows(A)) === q([pr0[1]]) && g.data().prHistory.length === 1 && cloudW(g, 167.3), q(prRows(A)));
+        await tick(B); await sleep(5);
+        ok('sz-24: and on the other device', q(prRows(B)) === q([pr0[1]]) && B.ev('logOff(S.logs.filter(function(l){ return l.id === 1003; })[0])') === true);
+        // The way back. The delete is dated a minute past this clock, as one made on a device whose clock runs fast would be.
+        const at = A.ev("(function(){ S.tombs[0].at = Date.now() + 60000; return S.tombs[0].at; })()");
+        A.act('logOffToggle(1003)');
+        const row = A.J("S.prHistory.filter(function(p){ return p.date === '" + d2 + "'; })[0]");
+        ok('sz-25: taking the mark off puts the PR row back, stamped past its own delete', q(prRows(A)) === q(pr0) && !!row && row.t === at + 1 && A.J('S.tombs').length === 1, q([prRows(A), row && row.t, at]));
+        await sleep(5); await push(A); await sleep(5); await tick(B); await sleep(5); await push(B); await sleep(5); await tick(A); await sleep(5);
+        ok('sz-25: and it stays back on both devices and in the cloud', q(prRows(A)) === q(pr0) && q(prRows(B)) === q(pr0) && g.data().prHistory.length === 2 && A.ev('logOff(S.logs.filter(function(l){ return l.id === 1003; })[0])') === false, q([prRows(A), prRows(B)]));
+      });
+    } finally {
+      opened.forEach(d => d.close());
+    }
+  }
+  ok('stage 14: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _szBefore);
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

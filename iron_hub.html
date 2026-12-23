@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7zb">
+<meta name="ironhub-build" content="2026-12-23-v7zc">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4081,13 +4081,18 @@ const DEFAULT_STATE = {
    else stops. storeFailing() says it happened; syncHealth() and the Inbox say so in words. Never an alert(): this can
    happen mid-set. What failed is kept in memory only, because it cannot be stored. */
 let _storeFail = {};           // storage key -> {at: the first refusal, n, msg}; an entry goes when that key is next written
+let _syncMarkLive = false;     // v7zc: a sync mark was moved on this page (syncSeenSet(), syncBaseSet()); until then there is nothing to keep or take back
 function storeWrite(key, val){
-  try{ localStorage.setItem(key, val); if(_storeFail[key]) delete _storeFail[key]; return true; }
+  try{ localStorage.setItem(key, val); if(_storeFail[key]) delete _storeFail[key]; }
   catch(e){
     const was = _storeFail[key];
     _storeFail[key] = {at:(was && was.at) || Date.now(), n:((was && was.n) || 0) + 1, msg:String((e && (e.name || e.message)) || 'storage error').slice(0, 80)};
+    // v7zc: the state did not reach storage, so neither may the marks that say what it has taken in (syncMarksBack()).
+    if(key === LS_KEY && _syncMarkLive) syncMarksBack();
     return false;
   }
+  if(key === LS_KEY && _syncMarkLive) syncMarksKept();
+  return true;
 }
 /* The refusal still standing ({at, n, msg, key}), or null. The state itself before the LIVE draft: it is the one that matters more. */
 function storeFailing(){
@@ -4554,6 +4559,46 @@ function tombAdd(coll, row){
   S.tombs.push(t);
   if(S.tombs.length > TOMB_KEEP) S.tombs = S.tombs.slice(-TOMB_KEEP);
   return t;
+}
+/* A row written by this device while it holds a delete of the same key is written AFTER that delete, whatever the two
+   clocks say: the stamp goes just past it. Only ever raises a stamp. `ix` is tombIndex(). Returns the row. */
+function tombPast(ix, coll, r){
+  if(!ix || !r || !ix[coll]) return r;
+  let at = 0; try{ at = ix[coll][SYNC_HISTORY[coll].key(r)] || 0; }catch(e){ at = 0; }
+  if(at && !((+r.t || 0) > at)) r.t = at + 1;
+  return r;
+}
+/* ---- a restore writes its rows again (V7 stage 6, 2026-12-23, v7zc) ----
+   A backup (or an older revision of the cloud copy) brings back rows that were deleted after it was made, and the
+   deletes are still written down: on this device, in the cloud copy, on the other device. Their rows carried their old
+   stamps, so the first merge anywhere took them out again, and the upload after it took them out everywhere
+   (docs/V7_SYNC.md, S7). Before tombstones a restore simply won.
+   The rule is unchanged: a tombstone covers a row written at or before it. A restore IS a write of every row it holds,
+   made now, so every history row it brings in is stamped now (or just past a delete of its key that this copy knows,
+   for two clocks that disagree). A delete made before the restore then covers nothing in it, known to this device or
+   not; a delete made after it still does. No tombstone is dropped or changed: this device's own stay beside the
+   file's (`mine`: S.tombs as it was), so a row the backup does NOT hold stays deleted.
+   Called with the restored state already in S. scripts/gist_restore.js does the same to the revision it re-publishes. */
+function tombRestore(mine){
+  if(Array.isArray(mine) && mine.length){
+    if(!Array.isArray(S.tombs)) S.tombs = [];
+    const have = {}, spec = SYNC_HISTORY.tombs;
+    S.tombs.forEach(function(r){ if(r && r.id) have[r.id] = 1; });
+    mine.forEach(function(r){ if(tombRowOk(r) && !have[r.id]){ S.tombs.push(r); have[r.id] = 1; } });
+    S.tombs.sort(function(a, b){ return spec.ord(a).localeCompare(spec.ord(b)); });
+    if(S.tombs.length > TOMB_KEEP) S.tombs = S.tombs.slice(-TOMB_KEEP);
+    if(!S.tombs.length) delete S.tombs;
+  }
+  const ix = tombIndex(), now = Date.now();
+  let n = 0;
+  Object.keys(SYNC_HISTORY).forEach(function(coll){
+    if(coll === 'tombs' || !Array.isArray(S[coll])) return;
+    S[coll].forEach(function(r){
+      if(!r || typeof r !== 'object') return;
+      r.t = now; tombPast(ix, coll, r); n++;
+    });
+  });
+  return n;
 }
 /* Take out of S every row a tombstone covers. Returns how many went. */
 function tombSweep(){
@@ -7673,8 +7718,15 @@ function logOffToggle(id){
     const want = prBackfill().filter(mine), have = (S.prHistory || []).filter(mine);
     const a = want.map(key).sort().join(','), b = have.map(key).sort().join(',');
     if(a !== b){
+      // v7zc: a PR row that goes out for good is a delete like any other (tombAdd()): without one it came back from the
+      // cloud copy when this device was behind, and from the other device (docs/V7_SYNC.md, S10). A row that is put
+      // straight back is not deleted, and a row that returns on the undo is stamped past its delete, so it stays.
+      const spec = SYNC_HISTORY.prHistory, stay = {};
+      want.forEach(function(r){ try{ stay[spec.key(r)] = 1; }catch(e){} });
+      have.forEach(function(p){ let k = null; try{ k = spec.key(p); }catch(e){} if(k && !stay[k]) tombAdd('prHistory', p); });
       S.prHistory = (S.prHistory || []).filter(function(p){ return !mine(p); });
-      want.forEach(function(r){ S.prHistory.push(stampRec(r)); });
+      const ix = tombIndex();
+      want.forEach(function(r){ S.prHistory.push(tombPast(ix, 'prHistory', stampRec(r))); });
       S.prHistory.sort(function(x, y){ return String(x.date).localeCompare(String(y.date)); });
       save();
     }
@@ -10115,6 +10167,46 @@ let _lastPushExportedAt = 0;   // exportedAt stamp of the snapshot this device l
    S.meta arrives from the other device on every pull. */
 const SYNC_SEEN_KEY = 'ironhub:syncseen';
 let _syncSeenMem = 0;          // V7: the watermark in memory, set ONLY while storage refuses it (else every push would re-apply this device's own last upload)
+/* ---- the marks follow the stored state (V7 stage 6, 2026-12-23, v7zc) ----
+   "Seen" and the signature (syncBaseGet()) are claims about what this device's STATE has taken in, and they are small:
+   a storage that is nearly full refuses the state and still takes them. Then the mark said "seen" for an upload or a
+   pull the stored state never held. On the next open the old state loaded as unsent work, pushed first, its check
+   read "already seen", and the old copy replaced the cloud: the session logged while storage was full was gone
+   everywhere, under a message that said nothing was lost (docs/V7_SYNC.md, S8).
+   - While the last write of the state was refused, a mark moves in memory only. syncSeenAt() and syncBaseGet() read the
+     memory copy first, so the open app behaves as before.
+   - A mark that was stored and THEN the state write failed (a pull is the case: the mark is set before the save) is
+     taken back to what it was at the last state write that worked (syncMarksBack(), from storeWrite()).
+   - The next state write that works stores them (syncMarksKept()).
+   So a stored mark never claims more than the stored state holds, and a reopen reads the cloud before it uploads. */
+let _syncSeenWas = null, _syncBaseWas = null;   // {v: the stored text, or null}: each mark as it stood at the last state write that worked
+function syncMarksKept(){
+  try{
+    _syncSeenWas = null; _syncBaseWas = null;
+    if(_syncSeenMem > 0){
+      const cur = +localStorage.getItem(SYNC_SEEN_KEY) || 0;
+      if(_syncSeenMem > cur) localStorage.setItem(SYNC_SEEN_KEY, String(_syncSeenMem));
+      _syncSeenMem = 0;
+    }
+    if(_syncBaseMem){ localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(_syncBaseMem)); _syncBaseMem = null; }
+  }catch(e){}
+}
+function syncMarksBack(){
+  try{
+    if(_syncSeenWas){
+      const now = +localStorage.getItem(SYNC_SEEN_KEY) || 0;
+      if(_syncSeenWas.v === null) localStorage.removeItem(SYNC_SEEN_KEY); else localStorage.setItem(SYNC_SEEN_KEY, _syncSeenWas.v);
+      if(now > _syncSeenMem) _syncSeenMem = now;
+      _syncSeenWas = null;
+    }
+    if(_syncBaseWas){
+      const now = syncBaseGet();
+      if(_syncBaseWas.v === null) localStorage.removeItem(SYNC_BASE_KEY); else localStorage.setItem(SYNC_BASE_KEY, _syncBaseWas.v);
+      if(!_syncBaseMem) _syncBaseMem = now;
+      _syncBaseWas = null;
+    }
+  }catch(e){}
+}
 function syncSeenAt(){
   let v = 0;
   try{ v = +localStorage.getItem(SYNC_SEEN_KEY) || 0; }catch(e){}
@@ -10124,15 +10216,21 @@ function syncSeenAt(){
   return (S.meta && +S.meta.pushedAt) || 0;
 }
 function syncSeenSet(ms, force){
+  _syncMarkLive = true;
+  // v7zc: the state itself is not reaching storage, so the mark stays in memory with it (see above).
+  if(_storeFail[LS_KEY]){ if(+ms > 0 && (force || +ms > _syncSeenMem)) _syncSeenMem = +ms; return; }
   // Against the stored key only, never the pushedAt fallback: both callers set pushedAt to this same
   // value first, so comparing with the fallback would never write the key at all.
   try{
-    const cur = +localStorage.getItem(SYNC_SEEN_KEY) || 0;
-    if(+ms > 0 && (force || +ms > cur)) localStorage.setItem(SYNC_SEEN_KEY, String(+ms));
+    const raw = localStorage.getItem(SYNC_SEEN_KEY), cur = +raw || 0;
+    if(+ms > 0 && (force || +ms > cur)){
+      localStorage.setItem(SYNC_SEEN_KEY, String(+ms));
+      if(!_syncSeenWas) _syncSeenWas = {v:raw};
+    }
     _syncSeenMem = 0;
   }catch(e){ if(+ms > 0 && (force || +ms > _syncSeenMem)) _syncSeenMem = +ms; }
 }
-function syncSeenReset(){ _syncSeenMem = 0; try{ localStorage.removeItem(SYNC_SEEN_KEY); }catch(e){} }
+function syncSeenReset(){ _syncSeenMem = 0; _syncSeenWas = null; try{ localStorage.removeItem(SYNC_SEEN_KEY); }catch(e){} }
 /* ---- an unsent change that a pull replaced is SAID (V7 stage 2C, 2026-12-22) ----
    Everything in S outside the history collections is replaced whole by a pull, and a history row both sides hold is taken
    from the cloud copy whatever its stamp says. So a change made on this device while it was behind (offline at the gym,
@@ -10184,12 +10282,18 @@ function syncBaseGet(){
   try{ const o = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null; }catch(e){ return null; }
 }
 function syncBaseSet(o){
-  _syncBaseGen++;
-  try{ localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(o)); _syncBaseMem = null; }catch(e){ _syncBaseMem = o; }
+  _syncBaseGen++; _syncMarkLive = true;
+  if(_storeFail[LS_KEY]){ _syncBaseMem = o; return; }   // v7zc: with the state, in memory (syncMarksKept())
+  try{
+    const raw = localStorage.getItem(SYNC_BASE_KEY);
+    localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(o));
+    if(!_syncBaseWas) _syncBaseWas = {v:raw};
+    _syncBaseMem = null;
+  }catch(e){ _syncBaseMem = o; }
 }
 /* A different gist, or none: what this device knew about the old one says nothing about the new. */
 function syncBaseReset(){
-  _syncBaseGen++; _syncBaseMem = null; _syncReplMem = null;
+  _syncBaseGen++; _syncBaseMem = null; _syncReplMem = null; _syncBaseWas = null;
   try{ localStorage.removeItem(SYNC_BASE_KEY); localStorage.removeItem(SYNC_REPL_KEY); }catch(e){}
 }
 function syncReplNotes(){
@@ -10996,7 +11100,8 @@ function syncStoreText(h){
   const lead = live ? 'This device could not save the session in progress to its own storage (it may be full). '
                     : 'This device could not save to its own storage (it may be full). ';
   if(live) return lead+'The session is still on screen: finish it and end it without closing the app.';
-  if(h.state === 'ok') return lead+'Nothing is lost: everything is in the cloud copy and in the open app. It tries again on your next change.';
+  // v7zc: true since the marks follow the stored state: a reopen loads the older stored copy, reads the cloud before it uploads, and takes it.
+  if(h.state === 'ok') return lead+'Nothing is lost: everything is in the cloud copy and in the open app. If the app closes first, the next open reads it back from the cloud. It tries again on your next change.';
   if(h.state === 'off') return lead+'Cloud sync is off on this device, so changes since then are lost if the app closes. Use Export in Settings now.';
   return lead+'Changes since then are only in the open app until they upload: keep it open until Sync says it is backed up.';
 }
@@ -14853,24 +14958,42 @@ function importData(inp){
       const p = JSON.parse(r.result);
       if(!p.logs || !p.split) throw new Error('Not an Iron Hub backup');
       if(!confirm('Replace ALL current data with this backup ('+p.logs.length+' sessions)?')) return;
-      importApply(p);
+      /* v7zc: the backup goes into storage BEFORE anything else moves. save() no longer throws (storeWrite()), so a
+         storage that refused the backup used to fall through to the reload: the old data came back with no word, and
+         the seen mark had already been moved to now, so that old copy would next be uploaded over the cloud unread
+         (docs/V7_SYNC.md, S9). Refused: S is put back, nothing is reloaded, no mark has moved, and he is told. */
+      const was = S;
+      importApply(p, true);
+      let refused = null;
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ refused = e; }
+      if(refused){
+        S = was;
+        const x = new Error('this device could not store the backup ('+String((refused && (refused.name || refused.message)) || 'storage error').slice(0, 80)+')');
+        x.store = true;
+        throw x;
+      }
+      syncSeenSet(Date.now(), true);
       save(); location.reload();
-    }catch(e){ alert(sayText('backup', e)+'\n\nTechnical detail: '+sayDetail(e)); }
+    }catch(e){ alert(sayText('backup', e, e && e.store ? {next:/quota/i.test(e.message) ? 'Free some space on this device, then import the file again.' : 'Try the import again.'} : undefined)+'\n\nTechnical detail: '+sayDetail(e)); }
   };
   r.readAsText(f);
 }
 /* This device's credentials win over the file's: a new backup carries none, and an old one may
    hold a token that has since been replaced. A file's value is used only where this device has
    none, so restoring onto a fresh install from an old backup still reconnects. */
-function importApply(p){
+function importApply(p, hold){
   const keep = {};
   DEVICE_SECRETS.forEach(function(k){ keep[k] = S && S.settings ? S.settings[k] : ''; });
+  const tombsWas = (S && Array.isArray(S.tombs)) ? S.tombs.slice() : null;
   S = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), p);
   if(!S.settings) S.settings = JSON.parse(JSON.stringify(DEFAULT_STATE.settings || {}));
   DEVICE_SECRETS.forEach(function(k){ if(keep[k]) S.settings[k] = keep[k]; });
+  // v7zc: the rows a restore brings back are written now, so a delete made before it cannot take them out again (tombRestore()).
+  tombRestore(tombsWas);
   // Restoring is "replace ALL current data", the cloud copy included. Marked as seen, the gist as it is now
   // is overwritten by the next push, as it always was, rather than applied over the restore.
-  syncSeenSet(Date.now(), true);
+  // `hold`: importData() moves the mark itself, once the backup is in storage.
+  if(!hold) syncSeenSet(Date.now(), true);
 }
 function resetAll(){
   if(!confirm('This wipes every log, weight entry, and setting. Export first if you want a backup. Continue?')) return;

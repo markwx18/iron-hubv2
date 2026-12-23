@@ -5151,3 +5151,57 @@ counts. The older looks are byte for byte as they were, so it is still there.
 **Checked.** `v7za` against `v7zb` with the look off: 352 screens, prompts and snapshots, 0 differ but the Look card's own sentence. `scripts/look_same.js` now
 walks LIVE through 22 more states, to the summary. 96 more checks (7914 to 8010). 84 mutants, all red. Three moved clocks green. Engine replay on a state copy,
 `v7g` against `v7zb`: 0 differences. Measured at 393 and 320 px, also 375 x 667 and 320 x 568, with the real fonts.
+
+### V7 stage 6, sync: the final review (2026-12-23, `v7zc`, tag `v7-stage-14`)
+
+**Why.** The final V7 code review reported four sync defects, two of them new in `v7n` (the tombstones and the storage fix each opened one).
+All four were reproduced on `v7zb` against the fake gist before anything changed (`scripts/v7_sync_repro.js`, S7 to S10), and two more
+that the review called plausible (S11). The full account is `docs/V7_SYNC.md`, "The final review".
+
+**What reproduced, and what was built.**
+- *A restore undone by a delete made before it* (new in `v7n`). A deletes a session and uploads; B pulls. A imports a backup that holds
+  the session and uploads. B's next merge brings its tombstone back, the sweep takes the session, B uploads: gone everywhere.
+  `scripts/gist_restore.js restore` failed the same way on the first device to pull. **A restore is now a write of every row it holds,
+  made now** (`tombRestore()`, from `importApply()`): each history row is stamped now, or one past a known delete of its key when that
+  delete is dated later than this clock (`tombPast()`). The rule "a tombstone covers a row written at or before it" is untouched, the
+  merge is untouched, and no tombstone is dropped: the device's own are kept beside the file's. Every row, not only the rows a known
+  delete covers, because a delete this device has never heard of (made on the other device, not yet uploaded) was also made before the
+  restore and must lose, as it did before `v7n`. Not a marker that voids older deletes, because that would bring back rows the backup
+  does not hold. The recovery script does the same to the revision it republishes (`restorePayload()`), and its list of history
+  collections is checked against `SYNC_HISTORY` by the suite.
+- *Storage full, then the app is closed.* The upload moved the per-device seen mark (a few bytes, so that write worked) while the state
+  could not be stored. A reopened app then held an older state with something unsent and a mark saying it had read the newest cloud
+  copy, and its upload replaced the cloud: the session was gone everywhere, after `v7n` had said "Nothing is lost". **The two per-device
+  marks now follow the stored state**: in memory only while the last state write was refused (`syncSeenSet()`, `syncBaseSet()`), put
+  back to their value at the last good state write when a state write fails after a mark was stored (`syncMarksBack()`: a pull stores
+  the mark first), stored by the first state write that works (`syncMarksKept()`). The reopened app reads the cloud before it uploads.
+  The sentence now says what happens if the app closes.
+- *An import this device cannot store* (new in `v7n`). `save()` no longer throws, so `importData()` fell through to the reload: the old
+  data came back with no word, and the seen mark had already moved. It now writes the backup to storage first. Refused: `S` is put
+  back, no reload, no mark moved, and he is told through `sayErr()`'s `backup` kind, with "free some space" only when the refusal says
+  quota.
+- *A PR row that leaves with no tombstone.* `logOffToggle()` filtered `S.prHistory` with no `tombAdd()`, so a device that was behind got
+  the PR row back while the session was still marked. It now writes a tombstone for each PR row that goes for good, none for a row that
+  stays, and the undo puts the rows back stamped past their own delete.
+
+**Reproduced and not built.**
+- *A rename* (`exRenameEverywhere()`; `dataFixRename()` by reading): the old-name PR rows come back, but so do the sessions under the old
+  name, because a session renamed in place is one row edited on one device (item 6, which he said to leave). Tombstoning the PR rows
+  alone would leave new-name PR rows over old-name sessions.
+- *A session deleted offline and edited on the other device comes back* (S11a): the fix makes a delete beat a later edit, which keeps
+  less.
+- *Two clocks that disagree* (S11b, and S11c found on the way): a row redone inside the difference is swept, and a row written on the
+  fast device does not stay deleted. A pair of changes would fix both; one of them is not "only keeps more". His call.
+- *One corner*: "doesn't count" marked while behind when the cloud already holds an after-session answer for that session. The mark is
+  replaced (item 6, said in the Inbox) and the PR row's tombstone still stands, so the session counts with its PR row missing until he
+  taps the mark on and off. Run in the lab on both builds; before `v7zc` the PR row stayed and the mark was lost.
+
+**A mutant that was green, and why.** Removing the in-memory rule from `syncSeenSet()` and `syncBaseSet()` left every end-to-end test
+green: an upload ends in a state write, which takes a stored mark back anyway. The setters still hold the line alone on one path
+(connecting a new gist sets the mark with no state write after it), so two tests of the setters themselves were added (sz-26, sz-27).
+
+**A lab trap.** `makePair()` sets a device's seen mark and then writes the state with a raw `setItem`, as the connect path does. The
+first refused write after that takes the mark back to nothing, which is the safe direction (the device reads the cloud again). A test
+of the marks makes one stored change first.
+
+**Checked.** 52 more checks (8010 to 8062), all against the fake gist, with the app closed and opened as a new page over the same storage. Full suite 0 failed; three moved clocks green. 30 mutants, each landing exactly once, all red. `scripts/v7_sync_same.js --a <v7zb copy>`: 27 of 27 uploads and stored states byte for byte the same with no delete, no restore and working storage. `scripts/v7_sync_repro.js`: on `v7zb` S7a, S7b, S8a, S8b, S9, S10a, S10b and S11a to S11c confirmed; on `v7zc` S7a, S7c, S8a, S8b, S9 and S10a not reproduced, S10b and S11 still confirmed (not built), S7b confirmed by design (it runs the script's old method). No prescription path was touched, so no engine replay. Nothing talked to GitHub.

@@ -1028,3 +1028,11 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - DELTA is one tap away on every lift. Adding a lift, the 1RM test and keeping the screen on moved into More.
 - Your weights, sets and calls are the same as before.
 - It is still off until you pick Performance in Settings. If you stay on your current look, nothing changed.
+
+## Backups and restores hold (Dec 23)
+
+- **Something you bring back from a backup stays back.** If you deleted a session and later imported a backup that still had it, your other device deleted it again within a minute. A restore now wins over any delete made before it. A delete you make after the restore still works.
+- **A full phone can no longer put older data over your cloud copy.** If the phone ran out of storage mid-session, the session still uploaded, but closing and reopening the app could upload the older copy over it. The reopened app now reads the cloud first, and the message on screen says so.
+- **An import that does not fit says so.** Before, the page reloaded with your old data and no message. Now it tells you, keeps what you had and does not reload.
+- **A session marked "doesn't count" keeps its PR out.** Marking one while your other device had synced could bring its PR back. It stays out now, and returns when you take the mark off.
+- Your weights, sets and calls are the same as before.

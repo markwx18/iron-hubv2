@@ -25,12 +25,55 @@ const GIST_FILE = 'ironhub_data.json';
 const TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
 const GIST  = process.env.GIST_ID;
 
-if(!TOKEN || !GIST){
+const MAIN = require.main === module;   // required by the suite for restorePayload(): nothing below runs then
+if(MAIN && (!TOKEN || !GIST)){
   console.error('Set GH_TOKEN and GIST_ID. Both are in the app under Settings > Sync\n' +
                 '(the gist id is also the last path segment of the gist URL on github.com).');
   process.exit(1);
 }
 const H = {Authorization:'Bearer '+TOKEN, Accept:'application/vnd.github+json'};
+
+/* What `restore` publishes: the chosen revision, made new. Pure (it changes `good` and returns a count), so the
+ * suite runs it against the fake gist in scripts/sync_lab.js. `cur` is the gist's content right now.
+ *
+ * 1. exportedAt is now, so every device's pull gate opens (see the header).
+ * 2. Every history row is stamped now (V7, v7zc). The app writes a delete down (data.tombs) and a delete covers a
+ *    row written at or before it. A revision from before a delete still holds the deleted row with its old stamp,
+ *    so the first device to pull the restore took the row out again and uploaded that: the restore undid itself.
+ *    A restore is a write of every row it holds, made now, so no earlier delete covers them. A delete made after
+ *    the restore still does.
+ * 3. The deletes the current copy holds stay written down beside the revision's own: none is dropped.
+ * HISTORY is the app's SYNC_HISTORY, less tombs. The suite checks the two lists are the same. */
+const HISTORY = ['weights','nutrition','readiness','logs','prHistory','pain','practice','sessionMeta','predictions','forecasts',
+  'forecastRatings','liftNotes','dayReasons','holds','schedTemp','replyMarks','swapTrials','watches','planRecord','letters','spend','targetHist'];
+const TOMB_KEEP = 500, SKEW_MAX = 10 * 60000;
+function restorePayload(good, cur, now){
+  good.exportedAt = now;
+  good.data.meta = good.data.meta || {};
+  // changedAt must stay strictly below exportedAt: a payload always stamps exportedAt after the
+  // changedAt it carries, and applyPulled() relies on that ordering.
+  good.data.meta.changedAt = now - 1000;
+  good.data.meta.pushedAt  = now - 1000;
+  const tombs = Array.isArray(good.data.tombs) ? good.data.tombs.slice() : [], have = {};
+  tombs.forEach(r => { if(r && r.id) have[r.id] = 1; });
+  ((cur && cur.data && Array.isArray(cur.data.tombs)) ? cur.data.tombs : []).forEach(r => {
+    if(r && typeof r.id === 'string' && +r.at > 0 && !have[r.id]){ tombs.push(r); have[r.id] = 1; }
+  });
+  let newest = 0;
+  tombs.forEach(r => { if(r && +r.at > newest) newest = +r.at; });
+  if(tombs.length){
+    tombs.sort((a, b) => ((+(a && a.at) || 0) - (+(b && b.at) || 0)) || String((a && a.id) || '').localeCompare(String((b && b.id) || '')));
+    good.data.tombs = tombs.slice(-TOMB_KEEP);
+  }
+  // A delete stamped a little later than this computer's clock (two clocks that disagree) is still an earlier delete.
+  const stamp = (newest >= now && newest - now <= SKEW_MAX) ? newest + 1 : now;
+  let rows = 0;
+  HISTORY.forEach(coll => {
+    if(!Array.isArray(good.data[coll])) return;
+    good.data[coll].forEach(r => { if(r && typeof r === 'object'){ r.t = stamp; rows++; } });
+  });
+  return {rows: rows, stamp: stamp, tombs: tombs.length, late: newest > stamp};
+}
 
 async function api(path){
   const r = await fetch('https://api.github.com'+path, {headers:H});
@@ -74,7 +117,7 @@ function describe(p){
   };
 }
 
-(async () => {
+async function main(){
   const [cmd, sha] = process.argv.slice(2);
 
   if(cmd === 'list'){
@@ -137,14 +180,9 @@ function describe(p){
     console.log('Current gist content saved to '+bak);
 
     const before = describe(good);
-    // Re-stamp so every device's pull gate (exportedAt > changedAt) actually opens. changedAt
-    // must stay strictly below exportedAt — a payload always stamps exportedAt after the
-    // changedAt it carries, and applyPulled() relies on that ordering.
-    const now = Date.now();
-    good.exportedAt = now;
-    good.data.meta = good.data.meta || {};
-    good.data.meta.changedAt = now - 1000;
-    good.data.meta.pushedAt  = now - 1000;
+    // Re-stamp so every device's pull gate (exportedAt > changedAt) actually opens, and so a delete written down
+    // before now cannot take a restored row out again. See restorePayload().
+    const did = restorePayload(good, cur, Date.now());
 
     const r = await fetch('https://api.github.com/gists/'+GIST, {
       method:'PATCH',
@@ -155,10 +193,15 @@ function describe(p){
     console.log('\nRestored revision '+sha.slice(0,7)+' to the gist, re-stamped as new.');
     console.log('  sessions: '+before.sessions+'  (through '+before.lastSession+')');
     console.log('  weigh-ins: '+before.weighins+' (through '+before.lastWeighin+')');
+    console.log('  '+did.rows+' history rows stamped as written now; '+did.tombs+' deletes kept written down.');
+    if(did.late) console.log('  NOTE: a delete in the gist is dated well after this computer\'s clock. A row it covers can still be removed; check the clock on the device that made it.');
     console.log('\nOpen Iron Hub on each device — the boot pull will take this copy.');
     return;
   }
 
   console.error('Commands: list | show <sha> | restore <sha>');
   process.exit(1);
-})().catch(e => { console.error('Error: '+e.message); process.exit(1); });
+}
+
+module.exports = { restorePayload, HISTORY };
+if(MAIN) main().catch(e => { console.error('Error: '+e.message); process.exit(1); });

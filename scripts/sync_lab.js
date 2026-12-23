@@ -153,4 +153,33 @@ async function makePair(html, opts){
   return {gist: gist, A: A, B: B, close(){ A.close(); B.close(); }};
 }
 
-module.exports = { makeGist, makeDevice, makePair, seedState, sleep, GIST_FILE };
+/* Storage that refuses a large write (the state) and still takes a small one (a sync mark): a quota that is nearly
+   full. Returns the way back. */
+function storageTight(d, max){
+  d.ev("window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if(String(v).length > " + (max || 2000) + ") throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); return window.__realSet.call(this, k, v); };");
+  return () => d.ev('Storage.prototype.setItem = window.__realSet; delete window.__realSet;');
+}
+/* Wait until a device has stopped talking to the gist: no upload in the air, and no new request for a moment. */
+async function settle(d, gist, ms){
+  const end = Date.now() + (ms || 4000);
+  let last = -1, still = 0;
+  while(Date.now() < end){
+    await sleep(60);
+    const n = gist.log.length, busy = d.ev("typeof _pushFlight !== 'undefined' && _pushFlight !== null") || d.ev("typeof _bgPulling !== 'undefined' && _bgPulling === true");
+    if(n === last && !busy){ if(++still >= 3) break; } else still = 0;
+    last = n;
+  }
+  d.quiet();
+}
+/* Close the app and open it again: a new page over the same storage. The boot runs, and its own sync with it, as on
+   his phone. Returns the new device (the old one is closed). */
+async function reopen(d, gist, html, opts){
+  const ls = {}, st = d.w.localStorage;
+  for(let i = 0; i < st.length; i++){ const k = st.key(i); ls[k] = st.getItem(k); }
+  d.close();
+  const n = makeDevice(d.name, gist, html, Object.assign({ls: ls}, opts || {}));
+  await settle(n, gist);
+  return n;
+}
+
+module.exports = { makeGist, makeDevice, makePair, seedState, sleep, GIST_FILE, storageTight, settle, reopen };
