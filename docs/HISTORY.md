@@ -5047,3 +5047,31 @@ count any more, because it is a drawn screen, and the sentence is a row that goe
 
 **Checked.** `v7x` against `v7y` with the look off: 264 screens, prompts and snapshots, 0 differ. 98 more checks (7651 to 7749). 80 mutants, all red.
 Three moved clocks green. Measured at 393 and 320 px, closed and opened, with the real fonts as well.
+
+### V7 stage 5C, Plan, Log and Library drawn to the locked design, and a LIVE fix (2026-12-23, `v7z`, tag `v7-stage-12e`)
+
+**Why.** The fifth of the six screens. The three live inside Today now, each with its own name in the top bar. The LIVE fix was asked for beside it.
+
+**What was built.**
+- *Plan*: this block in words, the next four weeks from Monday, the split by day, and one place for changes to the week: time away, one-week changes,
+  moving a day, and the calendar's state. Time away and one-week changes left Today's fold for it.
+- *Log*: this week, the sessions, Bench Practice, adding a past session, with the last eight weeks and the session scores in the fold.
+- *Library*: the search, the groups, one lift open at a time.
+- *The forms and rows are the app's own*, taken out into functions both looks draw (`planSegHTML()`, `logOpenHTML()`, `holdRowHTML()`, `tsRowHTML()` and
+  others). The older looks draw them byte for byte as before.
+- *LIVE, in every look*: an effort picked and not logged belonged to the lift he was on. Opening another lift clears it (`focusLiveEx()`), as a swap has
+  since `v7s`. No prescription changes.
+
+**Decisions.**
+- *"Move a day" is two dates trading places* inside the next seven days, through `tsCheck()` and `tsAdd()`. The cycle anchor and order never move.
+- *The split is still edited in Settings.* Plan shows a day's lifts and has the button that goes there.
+- *A time-away block opens and can be removed, not edited*: the app has no edit, and this stage adds no write path.
+- *The older log had no way past thirty sessions.* "Older sessions" brings thirty more a tap.
+- *No price on the screenshot import*: the app does not know it beforehand.
+
+**Found on the way.** The white search box in the Library and the squashed number boxes in the plan builder are fixed under this look only. The eight-week
+strip's sentence named colours; under this look it is a key with a swatch and a word each. An older section of the suite left a stand-in for
+`awayPlanGet()` behind it, which nothing had read until now.
+
+**Checked.** `v7y` against `v7z` with the look off: 264 screens, prompts and snapshots, 0 differ. 112 more checks (7749 to 7861). 77 mutants, all red.
+Three moved clocks green. Measured at 393 and 320 px, closed and opened, with the real fonts as well.

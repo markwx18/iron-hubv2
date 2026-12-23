@@ -993,3 +993,14 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Lab** holds forecasts, how the predictions have held up, tests, lift fit and your letters.
 - "Ask again" on an old forecast now fills in the form as it should.
 - It is still off until you pick it in Settings. If you stay on your current look, nothing else changed.
+
+---
+
+## The new Plan, Log and Library (Dec 23), in the Performance look only
+
+- **Plan** says what block you are in and what comes next, shows the next four weeks as a calendar, and opens each day of your split to its lifts.
+- Trips, sick days, one-week changes and moving a day are all in one place on Plan. They are no longer on Today.
+- **Log** starts with this week, then your sessions. You can now go back past the last 30.
+- **Library** has a search box you can read, and one lift open at a time.
+- It is still off until you pick it in Settings.
+- **One fix in every look, on LIVE:** if you picked an effort and then tapped another lift without logging, the effort followed you there. Now it clears. No weights change.

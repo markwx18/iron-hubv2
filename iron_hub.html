@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7y">
+<meta name="ironhub-build" content="2026-12-23-v7z">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3510,6 +3510,125 @@
     html[data-look="performance"] .pf-fr{grid-template-columns:58px minmax(0,1fr) 68px; gap:7px;}
     html[data-look="performance"] .pf-cells{gap:2px;}
   }
+  /* ---- 5C: Plan, Log and Library ---- */
+  html[data-look="performance"] .pf-dk{display:inline-flex; align-items:center; gap:6px; font:700 var(--pf-t-lab)/1 var(--disp); color:var(--text);}
+  html[data-look="performance"] .pf-dk i{width:10px; height:18px; border-radius:3px;}
+  html[data-look="performance"] .pf-ph{position:relative; display:flex; gap:3px; margin:2px 16px 14px;}
+  html[data-look="performance"] .pf-pad + .pf-ph{margin-top:0;}
+  html[data-look="performance"] .pf-ph i{min-width:4px; height:16px; border-radius:5px;}
+  html[data-look="performance"] .pf-ph i.past{opacity:.45;}
+  html[data-look="performance"] .pf-ph u{position:absolute; top:-5px; bottom:-5px; width:3px; border-radius:2px; background:var(--text); box-shadow:0 0 0 2px var(--panel);}
+  html[data-look="performance"] .pf-phr{display:grid; grid-template-columns:10px minmax(92px,auto) minmax(0,1fr) auto; gap:9px; align-items:center; min-height:38px; padding:7px 16px; border-top:1px solid var(--line); font-size:13.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-phr i{width:10px; height:10px; border-radius:3px;}
+  html[data-look="performance"] .pf-phr b{font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-phr.now span:nth-of-type(1){font-weight:600; color:var(--amber);}
+  html[data-look="performance"] .pf-in0 .pf-phr{padding:7px 0;}
+  html[data-look="performance"] .pf-in0 .pf-phr:first-child{border-top:none;}
+  html[data-look="performance"] .pf-cal{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:12px 12px 8px; text-align:center; font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-cal i{display:flex; flex-direction:column; align-items:center; gap:3px; min-height:52px; padding:5px 0 6px; border-radius:8px; background:var(--panel2); font-style:normal;}
+  html[data-look="performance"] .pf-cal small{font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-cal b{font:700 16px/1 var(--disp); color:var(--text);}
+  html[data-look="performance"] .pf-cal u{width:18px; height:0; border-top:4px solid currentColor; border-radius:2px; text-decoration:none;}
+  html[data-look="performance"] .pf-cal .n{box-shadow:inset 0 0 0 2px var(--amber);}
+  html[data-look="performance"] .pf-cal .dn{background:none;}
+  html[data-look="performance"] .pf-cal .dl b, html[data-look="performance"] .pf-cal .dl u{opacity:.55;}
+  html[data-look="performance"] .pf-cal .ts u{border-top-style:dotted; border-radius:0;}
+  html[data-look="performance"] .pf-splk.top{padding-top:12px;}
+  html[data-look="performance"] .pf-spl{grid-template-columns:44px minmax(0,1fr) auto 16px;}
+  html[data-look="performance"] .pf-lf{display:grid; grid-template-columns:minmax(0,1fr) auto 58px; gap:10px; align-items:center; min-height:40px; padding:5px 0; border-top:1px solid var(--line); font-size:13.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-lf:first-child{border-top:none;}
+  html[data-look="performance"] .pf-lf b{font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-lf small{display:block; font-size:12.5px;}
+  html[data-look="performance"] .pf-lf > span + span{text-align:right; font-variant-numeric:tabular-nums;}
+  html[data-look="performance"] .pf-in > .pf-btn{margin-top:12px;}
+  html[data-look="performance"] .pf-in > p.pf-ln{color:var(--text);}
+  html[data-look="performance"] .pf-mverr{margin-top:12px;}
+  html[data-look="performance"] .pf-mverr p{margin:4px 0 0; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-in .hold-head, html[data-look="performance"] .pf-seg .str-sec-h{display:none;}
+  html[data-look="performance"] .pf-in .hold-row, html[data-look="performance"] .pf-seg .str-sec{margin:0; padding:0; border:none; background:none;}
+  html[data-look="performance"] .pf-in .hold-row p{margin:6px 0; font-size:13.5px; line-height:1.45;}
+  html[data-look="performance"] .pf-in .rd3-gl{font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] .pf-in .rd3-pill{font-size:var(--pf-t-note) !important;}
+  html[data-look="performance"] .pf-in .hold-dates{display:grid; grid-template-columns:1fr 1fr; gap:var(--pf-s4);}
+  html[data-look="performance"] .pf-in .hold-dates input, html[data-look="performance"] .pf-in .hold-dates label{width:100%; min-width:0; box-sizing:border-box;}
+  /* the builder and the week editor: boxes wide enough to read the number in them */
+  html[data-look="performance"] .meso-prow, html[data-look="performance"] .meso-wk{border-radius:var(--r-ctl); background:var(--panel2);}
+  html[data-look="performance"] .meso-prow-top{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;}
+  html[data-look="performance"] .meso-prow-top select{width:100%; min-width:0;}
+  html[data-look="performance"] #meso .pf-in > .card{background:none;}
+  html[data-look="performance"] .meso-prow-grid{grid-template-columns:1fr 1fr; gap:var(--pf-s4);}
+  html[data-look="performance"] .meso-prow-grid .field:first-child{grid-column:1 / -1;}
+  html[data-look="performance"] .meso-pair input, html[data-look="performance"] .meso-pair select{flex:1 1 0; width:100% !important; min-width:0; padding:0 8px; text-align:center;}
+  html[data-look="performance"] .meso-x{min-width:var(--pf-tap); min-height:var(--pf-tap);}
+  html[data-look="performance"] .meso-cal{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));}
+  html[data-look="performance"] .meso-wk-n, html[data-look="performance"] .meso-wk-now, html[data-look="performance"] .meso-wk-date, html[data-look="performance"] .meso-wk-meta, html[data-look="performance"] .meso-wk-blk, html[data-look="performance"] .meso-rot-d, html[data-look="performance"] .meso-rot-note, html[data-look="performance"] .meso-prop .pill, html[data-look="performance"] .meso-ex, html[data-look="performance"] .meso-ex b, html[data-look="performance"] .meso-prop-dk, html[data-look="performance"] .meso-prop-dk i, html[data-look="performance"] .meso-warn, html[data-look="performance"] .meso-why{font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .meso-wk-now{color:var(--on-accent);}
+  html[data-look="performance"] .pf-seg .plan-edit{grid-template-columns:3fr 2fr;}
+  html[data-look="performance"] .pf-seg .plan-rr{background:var(--panel2);}
+  html[data-look="performance"] .pf-seg .lv-step, html[data-look="performance"] .pf-seg .lv-stepper input{min-width:var(--pf-tap); min-height:var(--pf-row);}
+  html[data-look="performance"] .pf-in .meso-check{display:flex; align-items:center; gap:10px; min-height:var(--pf-tap);}
+  html[data-look="performance"] .pf-in input[type="checkbox"]{width:24px; height:24px; min-height:0; margin:0; accent-color:var(--amber);}
+  /* the Log */
+  html[data-look="performance"] .pf-ses{display:grid; grid-template-columns:5px minmax(0,1fr) auto 30px; gap:12px; align-items:center; width:100%; min-height:54px; padding:6px 14px 6px 12px; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.3 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-ses:first-child{border-top:none;}
+  html[data-look="performance"] .pf-ses > i{height:34px; border-radius:3px;}
+  html[data-look="performance"] .pf-ses b{font-weight:600;}
+  html[data-look="performance"] .pf-ses small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-ses .v, html[data-look="performance"] .pf-lib .v{position:relative; font:700 var(--pf-t-head)/1 var(--disp); font-variant-numeric:tabular-nums; text-align:right; color:var(--text);}
+  html[data-look="performance"] .pf-ses:focus-visible, html[data-look="performance"] .pf-lib:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  html[data-look="performance"] .pf-prb{padding:4px 6px; border-radius:5px; background:var(--amber); font:700 13px/1 var(--disp); color:var(--on-accent);}
+  html[data-look="performance"] .pf-seso .lg-ex{padding:6px 0; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-seso .lg-ex:first-child{border-top:none;}
+  html[data-look="performance"] .pf-seso .lg-ex b{text-align:right;}
+  html[data-look="performance"] .pf-seso .lg-acts{flex-wrap:wrap; margin:10px 0 4px;}
+  html[data-look="performance"] .pf-seso .elog-toggle{min-height:var(--pf-tap); font:400 var(--pf-t-note)/1 var(--body); letter-spacing:0; text-transform:none;}
+  html[data-look="performance"] .pf-seso .et-chev, html[data-look="performance"] .pf-in .bp-row, html[data-look="performance"] .pf-in .bp-row *{font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] .pf-seso .elog-src, html[data-look="performance"] .pf-seso .elog-reason{font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] .pf-pad > .pf-btn{margin-top:12px;}
+  html[data-look="performance"] .pf-duo + .pf-past{margin-top:var(--pf-s2);}
+  html[data-look="performance"] .pf-tool small{font-size:var(--pf-t-note); line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-past .row{display:grid; grid-template-columns:1fr 1fr; gap:var(--pf-s4);}
+  html[data-look="performance"] .pf-past .row > div{min-width:0;}
+  html[data-look="performance"] .pf-past .row > div:has(> .btn), html[data-look="performance"] .pf-past .row > div:has(> input[type="file"]){grid-column:1 / -1;}
+  html[data-look="performance"] .pf-past .row input, html[data-look="performance"] .pf-past .row select{width:100%; min-width:0;}
+  html[data-look="performance"] .pf-in .setrow input{flex:1 1 0; width:100%; min-width:0; padding:0 6px;}
+  html[data-look="performance"] .pf-in .setrow .eff, html[data-look="performance"] .pf-in .setrow .rm, html[data-look="performance"] .pf-in .bp-row .rm{flex:none; min-width:var(--pf-tap); min-height:var(--pf-tap); font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] .pf-in .setrow .sn, html[data-look="performance"] .pf-in .setrow > span:first-child{width:24px; font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] .pf-in .sets + div:has(> .btn){padding-top:var(--pf-s2) !important;}
+  html[data-look="performance"] .pf-scr .lg-col i.miss{background:var(--dim);}
+  html[data-look="performance"] .pf-in .bp-acts{display:flex; flex-wrap:wrap; gap:var(--pf-s2); margin-top:12px;}
+  /* the Library */
+  html[data-look="performance"] .pf-libs{padding-top:var(--pf-s3);}
+  html[data-look="performance"] .pf-libs .pf-srch{display:block;}
+  html[data-look="performance"] .pf-libs .pf-srch input{height:50px; border-radius:14px; background:var(--panel); padding:0 16px; -webkit-appearance:none; appearance:none;}
+  html[data-look="performance"] .pf-libs .pf-srch input::placeholder{color:var(--dim);}
+  html[data-look="performance"] .pf-libs > .pf-chips{margin:var(--pf-s3) 0;}
+  html[data-look="performance"] .pf-libn{padding:0 var(--pf-s3);}
+  html[data-look="performance"] .pf-lib.lib-row{display:grid; grid-template-columns:18px minmax(0,1fr) auto 16px; gap:10px; align-items:center; width:100%; min-height:52px; margin:0; padding:7px 14px 7px 16px; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.3 var(--body); letter-spacing:0; text-transform:none;}
+  html[data-look="performance"] .pf-lib.lib-row:first-child{border-top:none;}
+  html[data-look="performance"] .pf-lib b{font-weight:600;}
+  html[data-look="performance"] .pf-lib small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-scr .lib-card{margin:0; padding:4px 16px 14px; border:none; border-radius:0; background:color-mix(in srgb, var(--panel2) 45%, transparent);}
+  html[data-look="performance"] .pf-scr .lib-card-h b, html[data-look="performance"] .pf-scr .lib-card .str-big{display:none;}   /* the row above says both */
+  html[data-look="performance"] .pf-scr input, html[data-look="performance"] .pf-scr select{color-scheme:dark;}
+  html[data-look="performance"] .pf-scr .lib-card input:not([type="checkbox"]), html[data-look="performance"] .pf-scr .lib-card .btn, html[data-look="performance"] .pf-scr .lib-card .sub-head{min-height:var(--pf-tap);}
+  html[data-look="performance"] .pf-scr .lib-card input:not([type="checkbox"]){min-width:0; border-radius:var(--r-ctl); background:var(--base); font-size:16px; color:var(--text);}
+  html[data-look="performance"] .pf-scr .lib-sw{min-height:var(--pf-tap);}
+  html[data-look="performance"] .pf-scr .lib-card .chart-h, html[data-look="performance"] .pf-scr .lib-card .stat .l, html[data-look="performance"] .pf-scr .lib-legend{font-size:var(--pf-t-tiny) !important;}
+  @media (max-width:350px){
+    html[data-look="performance"] .meso-prow-top{grid-template-columns:minmax(0,1fr) 44px;}
+    html[data-look="performance"] .meso-prow-top .meso-name{order:3; grid-column:1 / -1;}
+    html[data-look="performance"] .pf-phr{grid-template-columns:10px 84px minmax(0,1fr); gap:7px; padding:7px 12px;}
+    html[data-look="performance"] .pf-phr span:last-child{grid-column:2 / -1; margin-top:-6px;}
+    html[data-look="performance"] .pf-cal{gap:3px; padding:10px 8px;}
+    html[data-look="performance"] .pf-spl{grid-template-columns:40px minmax(0,1fr) auto 16px; gap:7px;}
+    html[data-look="performance"] .pf-ses{gap:9px; padding-right:12px;}
+    html[data-look="performance"] .pf-past .row, html[data-look="performance"] .pf-in .hold-dates{grid-template-columns:1fr;}
+    html[data-look="performance"] .pf-past .ex-head, html[data-look="performance"] .pf-past .sets{padding-left:8px; padding-right:4px;}
+    html[data-look="performance"] .pf-past .setrow{gap:4px;}
+    html[data-look="performance"] .pf-past .setrow > span:first-child{width:20px;}
+    html[data-look="performance"] .pf-in .setrow input{padding:0 2px;}
+  }
   /* PERF-CSS-END */
 </style>
 
@@ -4590,18 +4709,22 @@ function tsContextLine(){
   return 'One-week changes in force (laid over the usual order, gone by themselves after the last date; the order carries on as it was): '+
     up.map(function(u){ return u.date+' '+(u.day === 'REST' ? 'rest' : u.day)+' (usually '+(u.was === 'REST' ? 'rest' : u.was)+')'; }).join(', ')+'.';
 }
+/* One one-week change, with the way back. */
+function tsRowHTML(id, list){
+  const w = function(x){ return x === 'REST' ? 'rest' : x; };
+  return '<div class="hold-row"><p class="small">'+list.map(function(u){
+    return '<b>'+esc(fmtDate(u.date))+'</b> '+esc(w(u.day))+' <span style="color:var(--dim)">(usually '+esc(w(u.was))+')</span>';
+  }).join(' · ')+'</p>'+(list[0].note ? '<p class="small" style="color:var(--dim)">'+esc(list[0].note)+'</p>' : '')+
+    '<div><button class="btn ghost sm" style="margin-top:6px" data-id="'+esc(id)+'" onclick="tsCancelTap(this)">Back to the usual order</button></div></div>';
+}
 function tsCardHTML(){
   const up = tsUpcoming();
   if(!up.length) return '';
   const byRow = {};
   up.forEach(function(u){ (byRow[u.id] = byRow[u.id] || []).push(u); });
-  const w = function(x){ return x === 'REST' ? 'rest' : x; };
   let h = '<div class="dash-sec">One-week change</div><div class="card" id="tsCard">';
   Object.keys(byRow).forEach(function(id){
-    h += '<div class="hold-row"><p class="small">'+byRow[id].map(function(u){
-      return '<b>'+esc(fmtDate(u.date))+'</b> '+esc(w(u.day))+' <span style="color:var(--dim)">(usually '+esc(w(u.was))+')</span>';
-    }).join(' · ')+'</p>'+(byRow[id][0].note ? '<p class="small" style="color:var(--dim)">'+esc(byRow[id][0].note)+'</p>' : '')+
-      '<div><button class="btn ghost sm" style="margin-top:6px" data-id="'+esc(id)+'" onclick="tsCancelTap(this)">Back to the usual order</button></div></div>';
+    h += tsRowHTML(id, byRow[id]);
   });
   return h+'<p class="small" style="margin-top:8px;color:var(--dim)">These dates only. The order carries on as it was afterwards.</p></div>';
 }
@@ -4609,7 +4732,7 @@ function tsCancelTap(el){
   const id = el && el.dataset && el.dataset.id;
   if(!id || !tsCancel(id)) return;
   try{ setAccent(); renderHeader(); }catch(e){}
-  try{ renderHome(); }catch(e){}
+  awayPaint();
   try{ renderNotif(); }catch(e){}
 }
 function todayKey(){
@@ -7216,17 +7339,9 @@ function twHTML(){
         }).join('')+'<span class="tw-n">'+(w.planned ? w.done+'/'+w.planned : '\u2013')+'</span></div>';
     }).join('')+'</div><p class="small tw-key">\u2713 trained (outlined: on a rest day) \u00b7 \u2715 missed, no reason given \u00b7 \u2013 a hold, a reason, or made up \u00b7 outlined: today or still to come. Tap a trained day to open it.</p></div>';
 }
-function logHeroHTML(){
-  const t = todayKey(), mon = weekKeyOf(t), have = logsByDate();
-  let planned = 0, done = 0;
-  for(let i = 0; i < 7; i++){ const k = mesoAddDays(mon, i); if(scheduledDayFor(k) !== 'REST') planned++; if(have[k]) done++; }
-  let st = {current:0, longest:0};
-  try{ st = streakStats(); }catch(e){}
-  const year = (S.logs || []).filter(function(l){ return l && String(l.date).slice(0, 4) === t.slice(0, 4); }).length;
-  let h = '<div class="lg-hero"><div class="lg-week"><span class="cc-eyebrow">This week</span><div class="plan-day"><b>'+done+'</b><span>of '+planned+'</span></div></div>'+
-    '<div class="lg-side"><span class="str-chip" style="color:var(--good)">Streak '+st.current+' \u00b7 best '+st.longest+'</span><span class="small">'+year+' sessions in '+t.slice(0, 4)+'</span></div></div>';
-  // the strip: a column per week, Monday at the top
-  h += '<div class="lg-heat" aria-label="The last '+LOG_HEAT_WEEKS+' weeks, Monday to Sunday">';
+/* The strip: a column per week, Monday at the top. */
+function logHeatHTML(have, t, mon){
+  let h = '<div class="lg-heat" aria-label="The last '+LOG_HEAT_WEEKS+' weeks, Monday to Sunday">';
   for(let wk = LOG_HEAT_WEEKS - 1; wk >= 0; wk--){
     const m = mesoAddDays(mon, -7 * wk);
     h += '<div class="lg-col">';
@@ -7237,7 +7352,18 @@ function logHeroHTML(){
     }
     h += '</div>';
   }
-  return h+'</div><p class="small" style="color:var(--dim)">Monday to Sunday \u00b7 green trained \u00b7 today amber \u00b7 a dark square is a planned day missed with no reason</p>';
+  return h+'</div>';
+}
+function logHeroHTML(){
+  const t = todayKey(), mon = weekKeyOf(t), have = logsByDate();
+  let planned = 0, done = 0;
+  for(let i = 0; i < 7; i++){ const k = mesoAddDays(mon, i); if(scheduledDayFor(k) !== 'REST') planned++; if(have[k]) done++; }
+  let st = {current:0, longest:0};
+  try{ st = streakStats(); }catch(e){}
+  const year = (S.logs || []).filter(function(l){ return l && String(l.date).slice(0, 4) === t.slice(0, 4); }).length;
+  let h = '<div class="lg-hero"><div class="lg-week"><span class="cc-eyebrow">This week</span><div class="plan-day"><b>'+done+'</b><span>of '+planned+'</span></div></div>'+
+    '<div class="lg-side"><span class="str-chip" style="color:var(--good)">Streak '+st.current+' \u00b7 best '+st.longest+'</span><span class="small">'+year+' sessions in '+t.slice(0, 4)+'</span></div></div>';
+  return h+logHeatHTML(have, t, mon)+'<p class="small" style="color:var(--dim)">Monday to Sunday \u00b7 green trained \u00b7 today amber \u00b7 a dark square is a planned day missed with no reason</p>';
 }
 function logChipsHTML(){
   const keys = [];
@@ -7259,6 +7385,21 @@ function logGo(id){
   return true;
 }
 function logToggle(id){ logOpen[id] = !logOpen[id]; renderLog(); }
+/* What a session opens to: every set, the gear, the warm-up, and what he can do to it. */
+function logOpenHTML(l, prs, off){
+  const prNames = prs.map(function(p){ return p.exercise; });
+  return (l.entries || []).map(function(e){
+      return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>'+
+        (Array.isArray(e.gear) && e.gear.length ? '<p class="small lg-gear" style="color:var(--dim);margin:0 0 4px">Gear: '+esc(e.gear.join(', '))+'</p>' : '');
+    }).join('')+
+    (warmLineHTML(l.warmup) ? '<p class="small lg-warm" style="color:var(--dim);margin:6px 0 0">'+warmLineHTML(l.warmup)+'</p>' : '')+
+    (off ? '<p class="small" style="color:var(--dim);margin:6px 0 0">Not counted. It still counts as a day you trained and as load, but no target, chart, PR, plateau read or forecast uses its weights.</p>' : '')+
+    '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button>'+
+      '<button class="btn ghost sm" onclick="logOffToggle('+l.id+')">'+(off ? 'Count it again' : 'Doesn’t count')+'</button>'+
+      '<button class="btn ghost sm" onclick="delLog('+l.id+')">Delete</button></div>'+
+    '<div class="elog-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\');this.querySelector(\'.et-chev\').classList.toggle(\'open\')">\u2699 Engine log <span class="et-chev">\u25be</span></div>'+
+    '<div class="elog-wrap">'+engineLogHTML(l)+'</div>';
+}
 function logRowHTML(l){
   const sets = (l.entries || []).reduce(function(t, e){ return t + (e.sets || []).length; }, 0);
   let mins = null;
@@ -7276,34 +7417,27 @@ function logRowHTML(l){
     '<span class="lg-r">'+lfbLogScoreHTML(l)+(prs.length ? '<span class="str-chip" style="color:var(--amber)">PR \u00d7'+prs.length+'</span>' : '')+
       (meta && meta.feel ? '<span class="small">'+esc(FEEL_LABELS[meta.feel - 1] || '')+'</span>' : '')+'</span></button>';
   if(open){
-    const prNames = prs.map(function(p){ return p.exercise; });
-    h += '<div class="lg-open">'+(l.entries || []).map(function(e){
-        return '<div class="lg-ex"><span>'+esc(e.exercise)+'</span><b'+(prNames.indexOf(e.exercise) >= 0 ? ' class="pr"' : '')+'>'+esc(summ(e.sets))+(prNames.indexOf(e.exercise) >= 0 ? ' \u00b7 PR' : '')+'</b></div>'+
-          (Array.isArray(e.gear) && e.gear.length ? '<p class="small lg-gear" style="color:var(--dim);margin:0 0 4px">Gear: '+esc(e.gear.join(', '))+'</p>' : '');
-      }).join('')+
-      (warmLineHTML(l.warmup) ? '<p class="small lg-warm" style="color:var(--dim);margin:6px 0 0">'+warmLineHTML(l.warmup)+'</p>' : '')+
-      (off ? '<p class="small" style="color:var(--dim);margin:6px 0 0">Not counted. It still counts as a day you trained and as load, but no target, chart, PR, plateau read or forecast uses its weights.</p>' : '')+
-      '<div class="lg-acts"><button class="btn ghost sm" onclick="openEditSession('+l.id+')">Edit</button>'+
-        '<button class="btn ghost sm" onclick="logOffToggle('+l.id+')">'+(off ? 'Count it again' : 'Doesn’t count')+'</button>'+
-        '<button class="btn ghost sm" onclick="delLog('+l.id+')">Delete</button></div>'+
-      '<div class="elog-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\');this.querySelector(\'.et-chev\').classList.toggle(\'open\')">\u2699 Engine log <span class="et-chev">\u25be</span></div>'+
-      '<div class="elog-wrap">'+engineLogHTML(l)+'</div></div>';
+    h += '<div class="lg-open">'+logOpenHTML(l, prs, off)+'</div>';
   }
   return h;
 }
-function renderLog(){
-  const el = $('#log');
-  let past = '<h2>Screenshot Import</h2><div class="card">'+
-    '<p class="small">Upload a workout-summary screenshot (Gymverse or similar). The AI reads it, matches exercises to your split, and you confirm before it saves.</p>'+
+/* A past session, from a screenshot or by hand. */
+function logShotHTML(){
+  return '<p class="small">Upload a workout-summary screenshot (Gymverse or similar). The AI reads it, matches exercises to your split, and you confirm before it saves.</p>'+
     '<div class="row" style="margin-top:10px"><div><input type="file" id="shot" accept="image/*"></div>'+
     '<div style="flex:none"><button class="btn sm" onclick="ingestShot()">Read Screenshot</button></div></div>'+
-    '<div id="shotOut" style="margin-top:10px"></div></div>';
-
-  past += '<h2>Manual Entry</h2><div class="card">'+
-    '<div class="row"><div><label>Date</label><input type="date" id="mDate" value="'+todayKey()+'"></div>'+
+    '<div id="shotOut" style="margin-top:10px"></div>';
+}
+function logManualHTML(){
+  return '<div class="row"><div><label>Date</label><input type="date" id="mDate" value="'+todayKey()+'"></div>'+
     '<div><label>Day</label><select id="mDay">'+Object.keys(S.split).map(k=>'<option value="'+k+'">'+k+' — '+esc(S.split[k].name)+'</option>').join('')+'</select></div>'+
     '<div style="flex:none"><button class="btn sm ghost" onclick="manualForm()">Open Form</button></div></div>'+
-    '<div id="mForm" style="margin-top:10px"></div></div>';
+    '<div id="mForm" style="margin-top:10px"></div>';
+}
+function renderLog(){
+  if(pfDrawn('log')){ pfLog(); return; }   // V7: the Performance look draws its own
+  const el = $('#log');
+  const past = '<h2>Screenshot Import</h2><div class="card">'+logShotHTML()+'</div><h2>Manual Entry</h2><div class="card">'+logManualHTML()+'</div>';
 
   let html = '';
   try{ html += logHeroHTML(); }catch(e){}
@@ -7499,6 +7633,27 @@ function bpPlan(){
 let bpOpen = '', bpDraft = null;
 /* where: 'live' is LIVE's idle screen (his ask, 2026-11-01: it moved there from Today), the one place that suggests it,
    so a pain flag takes it off there; 'log' is Train › Log, which always takes one and lists the last few. */
+/* Practice's own form, and what is on record: the card's, and the Performance look's. */
+function bpFormHTML(){
+  return '<div class="bp-sets">'+bpDraft.map(function(s, i){
+    return '<div class="setrow"><span class="sn">S'+(i+1)+'</span>'+
+      '<input inputmode="decimal" aria-label="Set '+(i+1)+' weight" placeholder="lb" data-bp="'+i+'" data-k="w" value="'+esc(String(s.w))+'" oninput="bpInput(this)"><span>×</span>'+
+      '<input inputmode="numeric" aria-label="Set '+(i+1)+' reps" placeholder="reps" data-bp="'+i+'" data-k="r" value="'+esc(String(s.r))+'" oninput="bpInput(this)">'+
+      '<button class="rm" title="Remove set" aria-label="Remove set '+(i+1)+'" data-bp="'+i+'" onclick="bpRemoveSet(this)">×</button></div>';
+  }).join('')+'</div>'+
+  (bpDraft.length >= BP_SETS_MAX ? '<p class="small bp-cap">'+BP_SETS_MAX+' sets is the cap, so practice stays light.</p>' : '')+
+  '<div class="bp-acts"><button class="btn sm" onclick="bpSave()">Save practice</button>'+
+  '<button class="btn ghost sm" onclick="bpAddSet()">+ set</button>'+
+  '<button class="btn ghost sm" onclick="bpCancel()">Cancel</button><span class="small err" id="bpMsg"></span></div>';
+}
+function bpHistHTML(){
+  const rec = practiceState().filter(function(p){ return p && p.date; }).slice()
+    .sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).slice(0, 6);
+  return !rec.length ? '' : '<div class="bp-hist">'+rec.map(function(p){
+    return '<div class="bp-row"><span class="bp-d">'+esc(homeShortDate(p.date))+'</span><span class="bp-s">Bench Practice · '+esc(bpSetsText(p)).replace(/ × /g, ' × ')+'</span>'+
+      '<button class="rm" title="Delete" aria-label="Delete practice on '+esc(fmtDate(p.date))+'" data-bp-id="'+esc(String(p.id))+'" onclick="bpDelete(this)">×</button></div>';
+  }).join('')+'</div>';
+}
 function bpCardHTML(where){
   const pl = bpPlan();
   if(where === 'live' && (pl.adv.stop || live)) return '';
@@ -7515,25 +7670,9 @@ function bpCardHTML(where){
   }
   if(pl.why) h += '<p class="small bp-why">'+esc(pl.why)+'</p>';
   if(open){
-    h += '<div class="bp-sets">'+bpDraft.map(function(s, i){
-      return '<div class="setrow"><span class="sn">S'+(i+1)+'</span>'+
-        '<input inputmode="decimal" aria-label="Set '+(i+1)+' weight" placeholder="lb" data-bp="'+i+'" data-k="w" value="'+esc(String(s.w))+'" oninput="bpInput(this)"><span>×</span>'+
-        '<input inputmode="numeric" aria-label="Set '+(i+1)+' reps" placeholder="reps" data-bp="'+i+'" data-k="r" value="'+esc(String(s.r))+'" oninput="bpInput(this)">'+
-        '<button class="rm" title="Remove set" aria-label="Remove set '+(i+1)+'" data-bp="'+i+'" onclick="bpRemoveSet(this)">×</button></div>';
-    }).join('')+'</div>'+
-    (bpDraft.length >= BP_SETS_MAX ? '<p class="small bp-cap">'+BP_SETS_MAX+' sets is the cap, so practice stays light.</p>' : '')+
-    '<div class="bp-acts"><button class="btn sm" onclick="bpSave()">Save practice</button>'+
-    '<button class="btn ghost sm" onclick="bpAddSet()">+ set</button>'+
-    '<button class="btn ghost sm" onclick="bpCancel()">Cancel</button><span class="small err" id="bpMsg"></span></div>';
+    h += bpFormHTML();
   }
-  if(where === 'log'){
-    const rec = practiceState().filter(function(p){ return p && p.date; }).slice()
-      .sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).slice(0, 6);
-    if(rec.length) h += '<div class="bp-hist">'+rec.map(function(p){
-      return '<div class="bp-row"><span class="bp-d">'+esc(homeShortDate(p.date))+'</span><span class="bp-s">Bench Practice · '+esc(bpSetsText(p)).replace(/ × /g, ' × ')+'</span>'+
-        '<button class="rm" title="Delete" aria-label="Delete practice on '+esc(fmtDate(p.date))+'" data-bp-id="'+esc(String(p.id))+'" onclick="bpDelete(this)">×</button></div>';
-    }).join('')+'</div>';
-  }
+  if(where === 'log') h += bpHistHTML();
   return h+'</div>';
 }
 function bpRepaint(){
@@ -16736,6 +16875,7 @@ function liveDoneRowHTML(ex,i){
 function focusLiveEx(i){
   const ex = live.exercises[i];
   if(ex.done){ ex.done = false; ex._reopened = true; }   // reopening a finished lift is a first-class move now
+  if(i !== liveActiveIdx){ liveDockEff = ''; liveDockLever = null; }   // an effort picked and not logged was for the lift he left
   liveActiveIdx = i; liveEditSet = null;
   saveLiveDraft(); renderLive();
   smoothScroll(document.getElementById('liveex-'+i), 'center');
@@ -19940,6 +20080,7 @@ function libCardHTML(x, pw){
   return h+'</div>';
 }
 function renderLibrary(){
+  if(pfDrawn('library')){ pfLibrary(); return; }   // V7: the Performance look draws its own
   const el=document.getElementById('library'); if(!el) return;
   const pwBy = {};
   try{ plateauWatch().forEach(function(r){ pwBy[r.lift] = r; }); }catch(e){}
@@ -23621,6 +23762,7 @@ function mesoConfirmStop(){
 
 function renderMeso(){
   const el = document.getElementById('meso'); if(!el) return;
+  if(pfDrawn('meso')){ pfPlan(); return; }   // V7: the Performance look draws its own
   const a = mesoActive();
   if(!a){ el.innerHTML = mesoBuilderHTML(); return; }
   mesoEnsureProposals();
@@ -23646,6 +23788,18 @@ function planBlocks(a){
   });
   out.forEach(function(b){ b.days = daysBetween(b.start, b.end) + 1; });
   return out;
+}
+/* This segment's length and type, through the week overlay's own calls: the hero's, and Change the plan's under the Performance look. */
+function planSegHTML(w, len, ended, _sx){
+  return '<section class="str-sec" aria-label="Edit this segment"><div class="str-sec-h"><span>Edit this segment</span></div>'+
+    '<div class="plan-edit"><div class="field"><label for="planLen">Length (days)</label><div class="lv-stepper"><button type="button" class="lv-step" aria-label="One day fewer" onclick="planLenStep(-1)">\u2212</button>'+
+      '<input id="planLen" type="number" inputmode="numeric" min="1" max="60" value="'+(w.days || len)+'" onchange="mesoSetWeekDays('+w.n+',this.value)">'+
+      '<button type="button" class="lv-step" aria-label="One day more" onclick="planLenStep(1)">+</button></div></div>'+
+    '<div class="field"><label>Rep range</label><div class="plan-rr">'+(ended ? 'yours (deload ended)' : _sx ? esc(strRangeTxt()) : w.repLo > 0 ? phaseRepTxt(w) : 'none')+'</div></div></div>'+
+    '<div class="plan-types">'+MESO_TYPE_ORDER.map(function(k){
+      return '<button type="button" class="lv-chip'+(k === w.type ? ' on' : '')+'" onclick="planSetType(\''+k+'\')">'+esc(MESO_TYPES[k].label)+'</button>';
+    }).join('')+'</div>'+
+    '<p class="small" style="color:var(--dim)">Shorter or longer moves every later date; an approved split stays.</p></section>';
 }
 function planHeroHTML(){
   const a = mesoActive(), w = mesoCurrentWeek();
@@ -23711,16 +23865,7 @@ function planHeroHTML(){
         : td.logged ? '<span class="small" style="color:var(--good)">Logged today \u2713</span>'
         : '<button class="btn sm" onclick="liveStartSession()">Start '+esc(td.dayKey)+'</button>')+'</div></section>';
   }
-  // this segment: its length and type, through the week overlay's own calls
-  h += '<section class="str-sec" aria-label="Edit this segment"><div class="str-sec-h"><span>Edit this segment</span></div>'+
-    '<div class="plan-edit"><div class="field"><label for="planLen">Length (days)</label><div class="lv-stepper"><button type="button" class="lv-step" aria-label="One day fewer" onclick="planLenStep(-1)">\u2212</button>'+
-      '<input id="planLen" type="number" inputmode="numeric" min="1" max="60" value="'+(w.days || len)+'" onchange="mesoSetWeekDays('+w.n+',this.value)">'+
-      '<button type="button" class="lv-step" aria-label="One day more" onclick="planLenStep(1)">+</button></div></div>'+
-    '<div class="field"><label>Rep range</label><div class="plan-rr">'+(ended ? 'yours (deload ended)' : _sx ? esc(strRangeTxt()) : w.repLo > 0 ? phaseRepTxt(w) : 'none')+'</div></div></div>'+
-    '<div class="plan-types">'+MESO_TYPE_ORDER.map(function(k){
-      return '<button type="button" class="lv-chip'+(k === w.type ? ' on' : '')+'" onclick="planSetType(\''+k+'\')">'+esc(MESO_TYPES[k].label)+'</button>';
-    }).join('')+'</div>'+
-    '<p class="small" style="color:var(--dim)">Shorter or longer moves every later date; an approved split stays.</p></section>';
+  h += planSegHTML(w, len, ended, _sx);
   return h+'</div>';
 }
 function planLenStep(d){
@@ -32010,10 +32155,10 @@ function awayPlanSubmit(id){
 async function awayRun(id){
   const b0 = holdById(id), p0 = awayPlanGet(id);
   if(_awayRunning || !b0 || b0.kind !== 'trip' || !p0 || p0.reply || p0.closed || !ovOn('holds') || !ovOn('awayPlan')) return false;
-  if(!S.settings.apiKey && !window._inClaude){ p0.err = 'No API key on this device — add one in Settings, then tap Plan my trip again.'; save(false); try{ renderHome(); }catch(e){} return false; }
+  if(!S.settings.apiKey && !window._inClaude){ p0.err = 'No API key on this device — add one in Settings, then tap Plan my trip again.'; save(false); awayPaint(); return false; }
   _awayRunning = id;
   try{
-    try{ renderHome(); }catch(e){}
+    awayPaint();
     const text = await callClaude([{role:'user', content:'Plan my trip.'}], awaySystem(b0), 4000, {effort:'medium', route:'awayplan'});
     const parsed = parseLooseJSON(text);
     if(!parsed || typeof parsed !== 'object') throw new Error('The reply could not be read.');
@@ -32039,7 +32184,7 @@ async function awayRun(id){
     return false;
   }finally{
     _awayRunning = '';
-    try{ renderHome(); }catch(e){}
+    awayPaint();
     try{ renderOps(); }catch(e){}
   }
 }
@@ -32145,7 +32290,7 @@ function holdSpreadUse(el){
   if(!sp.length) return;
   try{ sp.forEach(function(x){ tsAdd({changes:[{date:x.date, day:x.day}], note:'Around the trip '+holdSpan(b)}); }); }catch(e){ alert(e.name === 'Error' ? e.message : sayText('apply', e)+'\n\nTechnical detail: '+sayDetail(e)); }
   try{ setAccent(); renderHeader(); }catch(e){}
-  try{ renderHome(); }catch(e){}
+  awayPaint();
   try{ renderNotif(); }catch(e){}
 }
 /* For CHARLIE's chat only, and only while there is something to suggest. */
@@ -32169,7 +32314,7 @@ function holdNotifItems(){
 }
 /* Open the block's card. With Organization on it sits inside Today's fold, so the fold is opened first. */
 function holdGo(){
-  if(pfOn()){ setMode('review'); showMainTab('home'); pfFoldGo('holdCard'); return; }   // the fold has another name there
+  if(pfOn()){ pfPlanGo('holdCard'); return; }   // it is on Plan there
   try{ setMode('review'); showMainTab('home'); subOpen[subKey('Details & raw data')] = true; renderHome(); }catch(e){}
   try{ const el = document.getElementById('holdCard'); if(el) smoothScroll(el, 'start'); }catch(e){}
 }
@@ -32189,13 +32334,13 @@ function holdTodayHTML(){
    whether the form is open are module-scoped, so the 30 s repaint keeps them. */
 let holdDraft = {open:false, kind:'trip', from:'', to:'', gym:'none', note:'', err:''};
 function holdDraftReset(){ holdDraft = {open:false, kind:'trip', from:'', to:'', gym:'none', note:'', err:''}; }
-function holdFormOpen(on){ if(on){ holdDraftReset(); holdDraft.open = true; } else holdDraftReset(); try{ renderHome(); }catch(e){} }
+function holdFormOpen(on){ if(on){ holdDraftReset(); holdDraft.open = true; } else holdDraftReset(); awayPaint(); }
 function holdDraftSet(k, v){
   holdDraftRead();
   if(k === 'kind' && HOLD_KINDS.indexOf(v) >= 0) holdDraft.kind = v;
   if(k === 'gym' && holdOwn(HOLD_GYMS, v)) holdDraft.gym = v;
   holdDraft.err = '';
-  try{ renderHome(); }catch(e){}
+  awayPaint();
 }
 /* What is typed in the form's fields, taken before anything repaints it. */
 function holdDraftRead(){
@@ -32209,7 +32354,7 @@ function holdDraftSave(){
   holdDraftRead();
   const r = holdAdd({kind:holdDraft.kind, from:holdDraft.from, to:holdDraft.to || holdDraft.from, gym:holdDraft.gym, note:holdDraft.note});
   if(r.ok) holdDraftReset(); else holdDraft.err = r.error;
-  try{ renderHome(); }catch(e){}
+  awayPaint();
   try{ renderNotif(); }catch(e){}
   return r.ok;
 }
@@ -32218,31 +32363,24 @@ function holdCancelTap(el){
   if(!b) return;
   if(!confirm('Remove '+HOLD_TITLE[b.kind]+' '+holdSpan(b)+'? Its days count as ordinary days again.')) return;
   holdCancel(id);
-  try{ renderHome(); }catch(e){}
+  awayPaint();
   try{ renderNotif(); }catch(e){}
 }
-function holdCardHTML(){
-  if(!ovOn('holds')) return '';
-  const t = todayKey();
-  const rows = holdBlocks().filter(function(b){ return mesoAddDays(b.to, HOLD_AFTER_DAYS) >= t; });
-  let h = '<div class="dash-sec">Time away</div><div class="card" id="holdCard">';
-  rows.forEach(function(b){
-    const n = holdLen(b);
-    const when = t < b.from ? 'in '+stdPl(daysBetween(t, b.from), 'day') : t <= b.to ? 'day '+(daysBetween(b.from, t) + 1)+' of '+n
-      : 'over · holding through '+homeShortDate(mesoAddDays(b.to, HOLD_AFTER_DAYS));
-    h += '<div class="hold-row"><div class="hold-head"><b>'+HOLD_TITLE[b.kind]+' · '+esc(holdSpan(b))+'</b><span class="small">'+esc(when)+'</span></div>'+
-      '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
-      (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
-      (function(){ const sp = t < b.from ? holdSpread(b) : []; return sp.length ? '<div class="hold-sug"><p class="small">'+esc(holdSpreadText(sp, b))+'</p><button class="btn sm" data-id="'+esc(b.id)+'" onclick="holdSpreadUse(this)">Use it</button></div>' : ''; })()+
-      awayPlanHTML(b, t)+
-      '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
-  });
-  if(!holdDraft.open){
-    return h+(rows.length ? '' : '<p class="small">A trip, sick days or exams coming up? Add the days and they are not counted as misses. The schedule itself doesn’t change.</p>')+
-      '<button class="btn ghost sm" style="margin-top:8px" onclick="holdFormOpen(true)">Add days</button></div>';
-  }
+/* One block of time away, and the form: the card's, and the Performance look's Plan. */
+function holdRowHTML(b, t){
+  const n = holdLen(b);
+  const when = t < b.from ? 'in '+stdPl(daysBetween(t, b.from), 'day') : t <= b.to ? 'day '+(daysBetween(b.from, t) + 1)+' of '+n
+    : 'over · holding through '+homeShortDate(mesoAddDays(b.to, HOLD_AFTER_DAYS));
+  return '<div class="hold-row"><div class="hold-head"><b>'+HOLD_TITLE[b.kind]+' · '+esc(holdSpan(b))+'</b><span class="small">'+esc(when)+'</span></div>'+
+    '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
+    (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
+    (function(){ const sp = t < b.from ? holdSpread(b) : []; return sp.length ? '<div class="hold-sug"><p class="small">'+esc(holdSpreadText(sp, b))+'</p><button class="btn sm" data-id="'+esc(b.id)+'" onclick="holdSpreadUse(this)">Use it</button></div>' : ''; })()+
+    awayPlanHTML(b, t)+
+    '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
+}
+function holdFormHTML(){
   const pill = function(on, k, v, lab){ return '<button class="rd3-pill'+(on ? ' on' : '')+'" style="min-width:0;padding:8px 4px;font-size:12px" onclick="holdDraftSet(\''+k+'\',\''+v+'\')">'+esc(lab)+'</button>'; };
-  h += '<div class="hold-form"><div class="rd3-group"><span class="rd3-gl">What is it</span><div class="rd3-pills">'+
+  return '<div class="hold-form"><div class="rd3-group"><span class="rd3-gl">What is it</span><div class="rd3-pills">'+
     HOLD_KINDS.map(function(k){ return pill(holdDraft.kind === k, 'kind', k, k === 'trip' ? 'Trip' : HOLD_TITLE[k]); }).join('')+'</div></div>'+
     '<div class="hold-dates"><label>First day<input type="date" id="holdFrom" value="'+esc(holdDraft.from)+'" oninput="holdDraft.from=this.value"></label>'+
     '<label>Last day<input type="date" id="holdTo" value="'+esc(holdDraft.to)+'" oninput="holdDraft.to=this.value"></label></div>'+
@@ -32253,6 +32391,20 @@ function holdCardHTML(){
     (holdDraft.err ? '<p class="small" id="holdErr" style="margin-top:6px;color:var(--bad)">✖ '+esc(holdDraft.err)+'</p>' : '')+
     '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" onclick="holdDraftSave()">Save</button>'+
     '<button class="btn ghost sm" onclick="holdFormOpen(false)">Cancel</button></div></div>';
+}
+function holdCardHTML(){
+  if(!ovOn('holds')) return '';
+  const t = todayKey();
+  const rows = holdBlocks().filter(function(b){ return mesoAddDays(b.to, HOLD_AFTER_DAYS) >= t; });
+  let h = '<div class="dash-sec">Time away</div><div class="card" id="holdCard">';
+  rows.forEach(function(b){
+    h += holdRowHTML(b, t);
+  });
+  if(!holdDraft.open){
+    return h+(rows.length ? '' : '<p class="small">A trip, sick days or exams coming up? Add the days and they are not counted as misses. The schedule itself doesn’t change.</p>')+
+      '<button class="btn ghost sm" style="margin-top:8px" onclick="holdFormOpen(true)">Add days</button></div>';
+  }
+  h += holdFormHTML();
   return h+'</div>';
 }
 /* The level a pillar carries. facts(d) answers {exit, red, amber} for one day. A held day neither raises nor clears. */
@@ -37566,7 +37718,8 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
    - Every number and status comes from the app's own reader. Nothing here writes: a tap ends in the source's own function.
    - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
    ============================================================ */
-const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue', 'bulk', 'an_dev', 'fuel', 'an_recovery', 'hub_now', 'invest', 'ops', 'desk', 'forecasts', 'hub_out', 'hub_lib'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue', 'bulk', 'an_dev', 'fuel', 'an_recovery', 'hub_now', 'invest', 'ops', 'desk', 'forecasts', 'hub_out', 'hub_lib',
+  'meso', 'log', 'library'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
 let pfUi = {};
 function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
 function pfSec(title, note, body, o){
@@ -37657,9 +37810,9 @@ function pfHome(el){
   h += pfPart('What to expect', pfExpectHTML);
   h += pfPart('Plateau watch', pfWatchHTML);
   h += pfPart('Also', function(){ return pfAlsoHTML(t); });
-  // What the design does not draw, in the app's own cards. cbApply() folds these.
-  [['Away today', holdTodayHTML], ['Plan of Record', function(){ return planCardHTML('home'); }], ['Week plan', wpCardHTML], ['Time away', holdCardHTML],
-   ['One-week changes', tsCardHTML], ['Last session, DELTA', pfDebriefHTML], ['Winter Arc', function(){ return waLaunchHTML()+(waPhase() === 'active' ? '' : waCardHTML()); }]].forEach(function(x){
+  // What the design does not draw, in the app's own cards. cbApply() folds these. Time away and one-week changes are on Plan.
+  [['Away today', holdTodayHTML], ['Plan of Record', function(){ return planCardHTML('home'); }], ['Week plan', wpCardHTML],
+   ['Last session, DELTA', pfDebriefHTML], ['Winter Arc', function(){ return waLaunchHTML()+(waPhase() === 'active' ? '' : waCardHTML()); }]].forEach(function(x){
     try{ h += pfMore(x[0], x[1]()); }catch(e){ console.warn(x[0]+' failed', e); }
   });
   el.innerHTML = '<div class="pf-scr" data-cb-root>'+h+'</div>';
@@ -37882,7 +38035,7 @@ function pfAlsoHTML(t){
   }
   if(ovOn('holds')){
     const b = holdBlocks().find(function(x){ return x.to >= td; });
-    rows.push(pfRow('Time away', {sub:b ? HOLD_TITLE[b.kind]+', '+holdSpan(b)+'. Not counted as misses' : 'Add a trip, sick days or exams', val:!b ? 'None planned' : td < b.from ? 'In '+stdPl(daysBetween(td, b.from), 'day') : 'Day '+(daysBetween(b.from, td) + 1)+' of '+holdLen(b), tap:"pfFoldGo('holdCard')"}));
+    rows.push(pfRow('Time away', {sub:b ? HOLD_TITLE[b.kind]+', '+holdSpan(b)+'. Not counted as misses' : 'Add a trip, sick days or exams', val:!b ? 'None planned' : td < b.from ? 'In '+stdPl(daysBetween(td, b.from), 'day') : 'Day '+(daysBetween(b.from, td) + 1)+' of '+holdLen(b), tap:"pfPlanGo('holdCard')"}));
   }
   rows.push(pfRow('Streak', {sub:'Sessions without a missed day', val:st.current+', best '+st.longest, tap:"showMainTab('home','log')"}));
   rows.push(pfRow('Session log', {sub:'Every session, bench practice, add a past one', val:String(logs.length), tap:"showMainTab('home','log')"}));
@@ -38879,6 +39032,239 @@ function pfLibraryRowsHTML(){
 }
 function pfHubLib(){ pfScr('hub_lib', [pfPart('Letters', pfLettersHTML), pfPart('Library', pfLibraryRowsHTML)]); }
 
+/* ---- 5C: Plan, Log and Library, the other three views of Today. Time away and one-week changes live on Plan here; the
+   writers are the app's own (holdAdd, tsAdd, the mesocycle functions), and every id and handler is kept. ---- */
+function pfDk(k){ return '<span class="pf-dk"><i style="background:'+dayColor(k)+'"></i>'+esc(k)+'</span>'; }
+function pfSpan(a, b){ return a === b ? homeShortDate(a) : homeShortDate(a)+' to '+homeShortDate(b); }
+/* Somewhere on Settings: its folds are opened for this look at it, not remembered. */
+function pfSetGo(id){
+  setMode('review'); showReviewTab('settings');
+  const el = document.getElementById(id); if(!el) return;
+  for(let f = el.closest('.sub'); f; f = f.parentElement && f.parentElement.closest('.sub')){
+    if(f.classList.contains('open')) continue;
+    f.classList.add('open'); const hd = f.querySelector('.sub-head'); if(hd) hd.setAttribute('aria-expanded', 'true');
+  }
+  smoothScroll(el, 'start');
+}
+function pfPlanGo(id){
+  setMode('review'); showMainTab('home', 'meso');
+  const el = document.getElementById(id); if(el) smoothScroll(el, 'start');
+}
+/* Time away and one-week changes are drawn on Today in the other looks and on Plan in this one. */
+function awayPaint(){
+  try{ renderHome(); }catch(e){}
+  if(pfDrawn('meso') && MODE !== 'live' && activeMainTab === 'home' && navMemory.home === 'meso') try{ renderMeso(); }catch(e){}
+}
+
+/* ---- Plan ---- */
+function pfPlan(){
+  if(mesoActive()) mesoEnsureProposals();
+  pfScr('meso', [pfPart('Block', pfBlockHTML), pfPart('Next 4 weeks', pfCalHTML), pfPart('The split', pfSplitHTML), pfPart('Changes to the week', pfChangesHTML)]);
+}
+/* What a block trains, in the fewest words, read where the engine reads it. */
+function pfBlockReps(w){
+  if(w.type === 'rest') return 'No training';
+  if(w.type === 'deload') return mesoDeloadEndedOn(w) ? 'Ended early' : 'Lighter, 2 sets';
+  return w.type === 'str' && strRulesOn() ? strRangeTxt() : w.repLo > 0 ? phaseRepTxt(w)+' reps' : 'No rep target';
+}
+function pfBlockHTML(){
+  const a = mesoActive();
+  if(!a) return pfSec('Block', '', pfEmpty('No plan running', 'Your normal split runs every week until you build one.')+
+    pfOpenRow('build', 'Build a plan', {sub:'Blocks, their weeks, reps and deloads', body:mesoBuilderHTML}));
+  const t = todayKey(), w = mesoCurrentWeek(), blocks = planBlocks(a), first = a.weeks[0], last = a.weeks[a.weeks.length - 1];
+  const at = blocks.findIndex(function(b){ return t >= b.start && t <= b.end; });
+  const wk = function(b){ return a.weeks.find(function(x){ return x.blockId === b.id; }) || {}; };
+  const col = function(b){ return (MESO_TYPES[b.type] || MESO_TYPES.custom).accent; };
+  let note = '', big, say = [], warn = '';
+  if(!w){
+    big = t > last.endKey ? 'Plan complete' : 'Not started yet';
+    say.push(t > last.endKey ? 'It ran '+pfSpan(first.startKey, last.endKey)+'.' : 'Week 1 begins '+homeShortDate(first.startKey)+'. Your normal split runs until then.');
+  } else {
+    const ended = mesoDeloadEndedOn(w), nd = mesoNextDeload(), n = mesoWeeksUntil(nd), nx = blocks[at + 1], len = daysBetween(w.startKey, w.endKey) + 1;
+    note = w.blockLen > 1 ? 'Week '+w.blockWeek+' of '+w.blockLen : 'Day '+(daysBetween(w.startKey, t) + 1)+' of '+len;
+    big = w.name;
+    say.push(ended ? 'Ended early on '+homeShortDate(ended)+'. Normal training since.' : pfBlockReps(w)+(w.type !== 'deload' && w.type !== 'rest' && w.rpeLo > 0 ? ', effort '+w.rpeLo+' to '+w.rpeHi+' of 10' : '')+'.');
+    if(nd && nd.startKey > t) say.push(n === 0 ? 'Deload this week, from '+homeShortDate(nd.startKey)+'.' : 'Deload in '+pfPl(n, 'week')+'.');
+    if(nx && nx.type !== 'deload') say.push(nx.name+' from '+homeShortDate(nx.start)+'.');
+    if(w.type === 'str' && strRulesOn()) say.push(strPurposeLine());
+    const rec = (a.splits || {})[w.blockId];
+    if(w.type === 'str' && !(rec && rec.status === 'approved')) warn = '<div class="pf-pad">'+pfStatus('warn', 'The strength split is not approved')+'<p>Your normal split is running until you approve it below.</p></div>';
+  }
+  const total = blocks.reduce(function(x, b){ return x + b.days; }, 0), gone = Math.max(0, Math.min(total, daysBetween(first.startKey, t)+.5));
+  const bar = '<div class="pf-ph" role="img" aria-label="'+esc('The plan, '+pfSpan(first.startKey, last.endKey)+': '+blocks.map(function(b, i){ return b.name+(i === at ? ', now' : ''); }).join(', '))+'">'+
+    blocks.map(function(b, i){ return '<i class="'+(i === at ? 'now' : b.end < t ? 'past' : '')+'" style="flex:'+b.days+';background:'+col(b)+'"></i>'; }).join('')+(w ? '<u style="left:'+(gone / total * 100).toFixed(1)+'%"></u>' : '')+'</div>';
+  const row = function(b){
+    const i = blocks.indexOf(b);
+    return '<div class="pf-phr'+(i === at ? ' now' : '')+'"><i style="background:'+col(b)+'"></i><b>'+esc(b.name)+'</b><span>'+esc(i === at ? 'Now, to '+homeShortDate(b.end) : pfSpan(b.start, b.end))+'</span><span>'+esc(pfBlockReps(wk(b)))+'</span></div>';
+  };
+  const near = blocks.slice(Math.max(0, at), Math.max(0, at) + 5), rest = blocks.filter(function(b){ return near.indexOf(b) < 0; });
+  const str = a.weeks.filter(function(x, i, l){ return x.type === 'str' && l.findIndex(function(y){ return y.blockId === x.blockId; }) === i; });
+  const todo = str.filter(function(x){ const r = (a.splits || {})[x.blockId]; return x.endKey >= t && !(r && r.status === 'approved'); }).length;
+  return pfSec('Block', note, '<div class="pf-pad"><span class="pf-big">'+esc(big)+'</span><p>'+esc(say.join(' '))+'</p></div>'+warn+bar+near.map(row).join('')+
+    (rest.length ? pfOpenRow('blocks', 'Every block', {sub:'Earlier and later ones', end:blocks.length+' in all', body:function(){ return '<div class="pf-in0">'+rest.map(row).join('')+'</div>'; }}) : '')+
+    (str.length ? pfOpenRow('strsplit', 'Strength block split', {sub:'Its own days, built from your trends', end:todo ? todo+' to approve' : 'Approved', body:mesoProposalsHTML}) : '')+
+    pfOpenRow('build', 'Change the plan', {sub:'This block’s length and type, any week, or start again', body:function(){
+      const len = w ? Math.max(1, daysBetween(w.startKey, w.endKey) + 1) : 0;
+      return (w ? '<div class="pf-seg">'+planSegHTML(w, len, mesoDeloadEndedOn(w), w.type === 'str' && strRulesOn())+'</div>' : '')+mesoCalendarHTML()+mesoControlsHTML(); }}));
+}
+/* Four weeks from this Monday, off the one schedule every screen asks. */
+function pfCalHTML(){
+  const t = todayKey(), mon = weekKeyOf(t), have = logsByDate(), dw = deloadWindow(), see = {};
+  const cells = Array.from({length:28}, function(_, i){
+    const d = mesoAddDays(mon, i), l = (have[d] || [])[0], b = l ? null : holdOn(d), k = l ? l.day : scheduledDayFor(d), rest = !k || k === 'REST';
+    const dl = !!(dw && d >= dw.start && d <= dw.until) || mesoDeloadOn(mesoWeekAt(d), d), ts = !l && d >= t && !!tsDayOn(d);
+    if(b) see.away = 1; if(dl) see.dl = 1; if(ts) see.ts = 1; if(!rest && /^S\d$/.test(k)) see.str = 1;
+    const say = fmtDate(d)+', '+(b ? HOLD_TITLE[b.kind].toLowerCase()+(rest ? '' : ', '+k+' on the schedule') : rest ? 'rest' : k+(l ? ', trained' : d < t ? ', planned, not trained' : ''))+(dl ? ', deload' : '')+(ts ? ', changed for one week' : '')+(d === t ? ', today' : '');
+    return '<i role="img" class="'+[d === t ? 'n' : '', d < t ? 'dn' : '', dl ? 'dl' : '', ts ? 'ts' : ''].filter(Boolean).join(' ')+'" aria-label="'+esc(say)+'"><small>'+(+d.slice(8))+'</small><b>'+esc(b ? '–' : rest ? '·' : k)+'</b><u style="color:'+(b || rest ? 'transparent' : dayColor(k))+'"></u></i>';
+  }).join('');
+  const key = [see.away ? '– is time away.' : '', see.dl ? 'Faded days are a deload.' : '', see.ts ? 'A broken line is a one-week change.' : '', see.str ? 'S days are the strength block’s own.' : '', 'A day’s colour is the same everywhere in the app.'].filter(Boolean).join(' ');
+  return pfSec('Next 4 weeks', pfSpan(mon, mesoAddDays(mon, 27)), '<div class="pf-cal">'+['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function(x){ return '<span aria-hidden="true">'+x+'</span>'; }).join('')+cells+'</div><p class="pf-splk">'+key+'</p>');
+}
+/* The split in force, a row a day. The editor is the one in Settings, or the block's own. */
+function pfSplitHTML(){
+  const src = activeSplitObj(), mine = baseSplitObj() === S.split, days = Object.keys(src);
+  const of = function(k){ return ((src[k] || {}).exercises || []); }, sets = function(k){ return of(k).reduce(function(n, x){ return n + (+(x && x.sets) || 3); }, 0); };
+  const w = mesoCurrentWeek();
+  return pfSec('The split', pfPl(days.length, 'day')+', '+days.reduce(function(n, k){ return n + sets(k); }, 0)+' sets', (mine ? '' : '<p class="pf-splk top">This strength block’s own split. Your usual one is back when it ends.</p>')+days.map(function(k){
+    const on = pfUi.day === k;
+    return '<button type="button" class="pf-row pf-spl" data-k="day" data-v="'+esc(k)+'" aria-expanded="'+on+'" onclick="pfTap(this)">'+pfDk(k)+'<span><b>'+esc(dayName(k) || k)+'</b></span><span class="pf-v">'+pfPl(of(k).length, 'lift')+', '+pfPl(sets(k), 'set')+'</span>'+pfGo(on ? 'up' : 'down')+'</button>'+
+      (on ? '<div class="pf-in">'+of(k).map(function(x){
+          const nm = exName(x), r = anRepsFor(nm, 'mine'), tags = [isStrMode(nm) ? 'Strength' : '', isFormFocus(nm) ? 'Form focus' : '', isMaxed(nm) ? 'Maxed' : ''].filter(Boolean).join(', ');
+          return '<div class="pf-lf"><span><b>'+esc(nm)+'</b>'+(tags ? '<small>'+tags+'</small>' : '')+'</span><span>'+(+(x && x.sets) || 3)+' × '+r.lo+(r.hi > r.lo ? '–'+r.hi : '')+'</span><span>'+(isMaxed(nm) ? 'reps only' : '+'+incForExercise(nm)+' lb')+'</span></div>';
+        }).join('')+
+        (mine ? '<button type="button" class="pf-btn" data-day="'+esc(k)+'" onclick="pfSplitEdit(this.dataset.day)">Edit '+esc(k)+'</button>'
+          : w && (mesoActive().splits || {})[w.blockId] ? '<button type="button" class="pf-btn" data-b="'+esc(w.blockId)+'" onclick="mesoOpenSplitEdit(this.dataset.b)">Edit this block’s split</button>' : '')+'</div>' : '');
+  }).join(''));
+}
+function pfSplitEdit(k){ sdOpen[k] = true; pfSetGo('sdbody-'+k); }
+/* Time away, one-week changes, moving a day, and whether the calendar follows. */
+function pfChangesHTML(){
+  const t = todayKey(), rows = [];
+  if(ovOn('holds')) holdBlocks().filter(function(b){ return mesoAddDays(b.to, HOLD_AFTER_DAYS) >= t; }).forEach(function(b){
+    // A trip plan that failed is never behind a tap.
+    const k = 'hold:'+b.id, body = holdRowHTML(b, t), bad = /data-fail/.test(body), keep = pfUi[k];
+    if(bad) pfUi[k] = 'open';
+    rows.push(pfOpenRow(k, HOLD_TITLE[b.kind]+', '+holdSpan(b), {sub:(b.kind === 'trip' ? HOLD_GYMS[b.gym]+'. ' : '')+'Not counted as misses', end:bad ? 'Plan failed' : t < b.from ? 'In '+stdPl(daysBetween(t, b.from), 'day') : t <= b.to ? 'Now' : 'Over', body:body}));
+    if(bad) pfUi[k] = keep;
+  });
+  const by = {}, say = function(x){ return x === 'REST' ? 'rest' : x; };
+  tsUpcoming().forEach(function(u){ (by[u.id] = by[u.id] || []).push(u); });
+  Object.keys(by).forEach(function(id){
+    rows.push(pfOpenRow('ts:'+id, by[id].map(function(u){ return homeShortDate(u.date)+' '+say(u.day); }).join(', '), {sub:'Changed for one week', body:function(){ return tsRowHTML(id, by[id])+'<p>These dates only. The order carries on as it was afterwards.</p>'; }}));
+  });
+  rows.push(pfOpenRow('move', 'Move a day this week', {sub:'Two days trade places, once. The order carries on after', body:pfMoveHTML}));
+  if(ovOn('holds')){
+    const on = !!holdDraft.open;
+    rows.push('<button type="button" class="pf-row" aria-expanded="'+on+'" onclick="holdFormOpen(!holdDraft.open)"><span><b>Add time away</b><small>Trip, sick or exams</small></span><span class="pf-v"></span>'+pfGo(on ? 'up' : 'plus')+'</button>'+(on ? '<div class="pf-in">'+holdFormHTML()+'</div>' : ''));
+  }
+  rows.push(pfCalRowHTML());
+  return pfSec('Changes to the week', '', rows.join(''), {id:'holdCard'});
+}
+function pfCalRowHTML(){
+  const cfg = gcalCfg(), nt = gcalNote(), bad = !!(cfg && nt.ok === false);
+  const st = !cfg ? ['none', 'Calendar not connected'] : bad ? ['bad', 'Calendar is not updating'] : nt.first ? ['good', 'Calendar written '+syncAgo(nt.at)] : ['none', 'Calendar connected, nothing written yet'];
+  return '<button type="button" class="pf-row"'+(bad ? ' data-fail' : '')+' onclick="pfSetGo(\'gcalCard\')"><span>'+pfStatus(st[0], st[1], 16)+'</span><span class="pf-v">'+(bad ? 'Fix' : cfg ? '' : 'Set up')+'</span>'+pfGo('right')+'</button>';
+}
+/* Move a day: pick it, pick where it goes, and the two dates trade places. tsCheck() is the one judge, here and at the tap. */
+function pfMovePlan(){
+  const a = pfUi.mvA, b = pfUi.mvB;
+  return a && b && a !== b ? [{date:a, day:scheduledDayFor(b) || 'REST'}, {date:b, day:scheduledDayFor(a) || 'REST'}] : null;
+}
+function pfMoveErr(s){ return String(s || '').replace(/;? ?[^.;]*\([a-z]+_[a-z_]+\)[^.]*/g, ''); }   // the check speaks to a coach too, and names its tools
+function pfMoveHTML(){
+  const t = todayKey(), have = logsByDate(), days = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return mesoAddDays(t, i); }).filter(function(d){ return !have[d]; });
+  const isRest = function(d){ const k = scheduledDayFor(d); return !k || k === 'REST'; };
+  const chips = function(k, list){ return '<div class="pf-chips">'+list.map(function(d){
+    return pfChip(WP_DOW[new Date(d+'T12:00:00').getDay()]+' '+(+d.slice(8)), {on:pfUi[k] === d, note:isRest(d) ? 'rest' : scheduledDayFor(d), tap:'pfTap(this)', data:{k:k, v:d}}); }).join('')+'</div>'; };
+  const from = days.filter(function(d){ return !isRest(d); });
+  if(!from.length) return '<p>No training day is left to move in the next seven days.</p>';
+  if(from.indexOf(pfUi.mvA) < 0) pfUi.mvA = null;
+  if(!pfUi.mvA || pfUi.mvB === pfUi.mvA || days.indexOf(pfUi.mvB) < 0) pfUi.mvB = null;
+  let h = '<p>Which day moves?</p>'+chips('mvA', from);
+  if(pfUi.mvA) h += '<p>Where does it go?</p>'+chips('mvB', days.filter(function(d){ return d !== pfUi.mvA; }));
+  const ch = pfMovePlan();
+  if(ch){
+    const v = tsCheck({changes:ch});
+    h += v.ok ? '<p class="pf-ln">'+ch.map(function(c){ return esc(fmtDate(c.date))+' becomes '+(c.day === 'REST' ? 'rest' : esc(c.day)); }).join(', ')+'.</p><button type="button" class="pf-btn go" onclick="pfMoveGo()">Move it</button>'
+      : '<div class="pf-mverr">'+pfStatus('warn', 'That can’t be moved')+'<p>'+esc(pfMoveErr(v.error))+'</p></div>';
+  }
+  return h;
+}
+function pfMoveGo(){
+  const ch = pfMovePlan(); if(!ch) return;
+  try{ tsAdd({changes:ch, note:'Moved by you'}); }catch(e){ alert(e.name === 'Error' ? pfMoveErr(e.message) : sayText('apply', e)+'\n\nTechnical detail: '+sayDetail(e)); return; }
+  pfUi.mvA = pfUi.mvB = pfUi.move = null;
+  try{ setAccent(); renderNotif(); }catch(e){}
+  pfRepaint();
+}
+
+/* ---- Log ---- */
+const PF_LOG_ROWS = 11, PF_LOG_MORE = 30;   // sessions shown at first, and how many more each tap on Older brings
+let pfLogN = PF_LOG_ROWS;
+function pfLog(){
+  pfScr('log', [pfPart('This week', pfLogWeekHTML), pfPart('Sessions', pfSessionsHTML), pfPart('Bench practice', pfPracticeHTML), pfPart('Add a past session', pfPastHTML),
+    pfMore('The last 8 weeks', pfPart('The last 8 weeks', function(){ return pfSec('The last 8 weeks', 'Monday to Sunday', '<div class="pf-pad">'+logHeatHTML(logsByDate(), todayKey(), weekKeyOf(todayKey()))+pfKey([['--good', 'Trained'], ['--amber', 'Today'], ['--dim', 'Missed, with no reason']])+'</div>'); })),
+    pfMore('Session scores', pfPart('Session scores', function(){ const x = lfbStripHTML(); return x ? pfSec('Session scores', '', '<div class="pf-pad">'+x+'</div>') : ''; }))]);
+}
+function pfScoreOf(l){ if(!lfbOn('score')) return null; try{ return sessionScore(l); }catch(e){ return null; } }
+function pfLogNew(){ return (S.logs || []).filter(function(l){ return l && l.date; }).sort(function(a, b){ return String(b.date).localeCompare(String(a.date)) || ((+b.id || 0) - (+a.id || 0)); }); }
+function pfLogWeekHTML(){
+  const t = todayKey(), mon = weekKeyOf(t), have = logsByDate(), st = streakStats(), sc = [];
+  let planned = 0, done = 0;
+  for(let i = 0; i < 7; i++){ const k = mesoAddDays(mon, i); if(scheduledDayFor(k) !== 'REST') planned++; if(have[k]) done++; }
+  pfLogNew().some(function(l){ const s = pfScoreOf(l); if(s) sc.push(s.score); return sc.length >= LFB_STRIP_N; });
+  const y = t.slice(0, 4), list = [{v:done, u:'of '+planned, l:'Sessions'}, {v:pfLogNew().filter(function(l){ return l.date.slice(0, 4) === y; }).length, l:'In '+y}];
+  if(lfbOn('score')) list.push({v:sc.length ? Math.round(sc.reduce(function(a, b){ return a + b; }, 0) / sc.length) : null, l:sc.length ? 'Average of last '+sc.length : 'Average score'});
+  return pfSec('This week', 'Streak '+st.current+', best '+st.longest, pfStats(list));
+}
+function pfSessionsHTML(){
+  const all = pfLogNew(), keys = all.map(function(l){ return l.day; }).filter(function(k, i, a){ return k && a.indexOf(k) === i; }).sort();
+  if(!all.length) return pfSec('Sessions', '', pfEmpty('No sessions yet', 'Your first one starts the engine: weights, records and projections all build from it.'));
+  const hit = all.filter(function(l){ return logFilter === 'all' ? true : logFilter === 'pr' ? logPRsOn(l).length > 0 : l.day === logFilter; });
+  const list = hit.filter(function(l, i){ return i < pfLogN || l.id === logPin; }), more = hit.length - list.length;
+  const chips = '<div class="pf-chips" role="group" aria-label="Filter sessions">'+['all', 'pr'].concat(keys).map(function(k){
+    return '<button type="button" class="pf-chip" aria-pressed="'+(logFilter === k)+'" data-f="'+esc(k)+'" onclick="logSetFilter(this.dataset.f)">'+(k === 'all' ? 'All' : k === 'pr' ? 'PRs' : pfDk(k))+'</button>'; }).join('')+'</div>';
+  return pfSec('Sessions', lfbOn('score') ? 'Score out of 100' : '', chips+pfCard({body:list.map(pfSesHTML).join('')+(list.length ? '' : '<p class="pf-splk top">No session matches that filter.</p>')+
+    (more > 0 ? pfRow('Older sessions', {val:more+' more', go:'down', tap:'pfLogN += PF_LOG_MORE; renderLog()'}) : '')}), {bare:true});
+}
+function pfSesHTML(l){
+  const sets = (l.entries || []).reduce(function(n, e){ return n + ((e && e.sets) || []).length; }, 0), s = pfScoreOf(l), prs = logPRsOn(l), off = logOff(l), open = !!logOpen[l.id], meta = sessionMetaFor(l.id);
+  let mins = null; try{ mins = (sessionDensity(l) || {}).mins || null; }catch(e){}
+  const bits = [homeShortDate(l.date)+(String(l.date).slice(0, 4) === todayKey().slice(0, 4) ? '' : ', '+String(l.date).slice(0, 4)), l.day, s ? s.done+' of '+s.planned+' sets' : pfPl(sets, 'set')];
+  if(mins) bits.push(mins+' min');
+  if(l.deload) bits.push('deload'); if(l.home) bits.push('home'); if(off) bits.push('not counted');
+  return '<button type="button" class="pf-ses" data-log="'+esc(String(l.id))+'" aria-expanded="'+open+'" onclick="logToggle('+(+l.id)+')"><i style="background:'+dayColor(l.day)+'"></i><span><b>'+esc(l.dayName || dayName(l.day) || l.day)+'</b><small>'+esc(bits.join(' · '))+'</small></span>'+
+    (prs.length ? '<span class="pf-prb">PR'+(prs.length > 1 ? ' ×'+prs.length : '')+'</span>' : '<span></span>')+'<span class="v">'+(s ? s.score+'<span class="pf-sr"> out of 100</span>' : '')+'</span></button>'+
+    (open ? '<div class="pf-in pf-seso">'+(meta && meta.feel ? '<p>Felt '+esc(String(FEEL_LABELS[meta.feel - 1] || '').toLowerCase())+'.</p>' : '')+logOpenHTML(l, prs, off)+'</div>' : '');
+}
+function pfPracticeHTML(){
+  const pl = bpPlan(), done = practiceState().filter(function(p){ return p && p.date === todayKey(); }), open = bpOpen === 'log' && Array.isArray(bpDraft), n = practiceState().filter(function(p){ return p && p.date; }).length;
+  const say = done.length ? 'Logged today: '+done.map(bpSetsText).join(' · ')+'.' : 'Stop with 4 or more reps left. '+(pl.base.src !== 'e1rm' ? 'It starts at '+BP_DEFAULT_W+' until you have recent bench sessions.' : pl.light ? 'Your usual is '+pl.base.w+' lb, '+Math.round(BP_PCT * 100)+'% of your recent max.' : 'That is '+Math.round(BP_PCT * 100)+'% of your recent max.');
+  return pfSec('Bench practice', 'Counts as load, not strength', '<div class="pf-pad"><span class="pf-big">'+pl.w+' lb<small>'+pl.n+' × '+BP_LO+' to '+BP_HI+'</small></span><p>'+esc(say)+'</p>'+
+    (pl.why ? '<p>'+pfStatus('warn', pl.why, 15)+'</p>' : '')+(open ? '' : '<button type="button" class="pf-btn" onclick="bpStart(\'log\')">'+(done.length ? 'Log again' : 'Log practice')+'</button>')+'</div>'+
+    (open ? '<div class="pf-in">'+bpFormHTML()+'</div>' : '')+(n ? pfOpenRow('bpHist', 'Past practice', {end:n+' logged', body:bpHistHTML}) : ''));
+}
+function pfPastHTML(){
+  const tile = function(v, t, s){ const on = pfUi.past === v; return '<button type="button" class="pf-tool" data-k="past" data-v="'+v+'" aria-expanded="'+on+'" onclick="pfTap(this)"><b>'+t+'</b><small>'+s+'</small></button>'; };
+  return pfSec('Add a past session', '', '<div class="pf-duo">'+tile('shot', 'From a screenshot', 'The AI reads it, you check it before it saves.')+tile('hand', 'By hand', 'Pick the day and fill in the sets.')+'</div>'+
+    (pfUi.past === 'shot' ? pfCard({body:'<div class="pf-in">'+logShotHTML()+'</div>', cls:'pf-past'}) : pfUi.past === 'hand' ? pfCard({body:'<div class="pf-in">'+logManualHTML()+'</div>', cls:'pf-past'}) : ''), {bare:true});
+}
+
+/* ---- Library ---- */
+function pfLibrary(){
+  let by = {}; try{ plateauWatch().forEach(function(r){ by[r.lift] = r; }); }catch(e){ by = null; }
+  const lifts = libLifts(), shown = lifts.filter(function(x){ return libMatches(x, libGroup, ''); }), any = shown.some(function(x){ return libMatches(x, libGroup, libQuery); });
+  const rows = shown.map(function(x){
+    const pw = by && by[x.name], best = bestE1RM(x.name), on = libSel === x.name, flags = [isStrMode(x.name) ? 'Strength' : '', isFormFocus(x.name) ? 'Form focus' : '', isMaxed(x.name) ? 'Maxed' : ''].filter(Boolean);
+    return '<button type="button" class="lib-row pf-lib" data-name="'+esc(x.name)+'"'+(libMatches(x, libGroup, libQuery) ? '' : ' style="display:none"')+' aria-expanded="'+on+'" onclick="libPick(this.getAttribute(\'data-name\'))">'+pfShape(pw ? PF_PW_TONE[pw.lvl] || 'none' : 'none', 15)+
+      '<span><b>'+esc(x.name)+'</b><small>'+esc([(musclesFor(x.name).p || [])[0] || 'Other', x.days.join(', ')].concat(flags).join(' · '))+'</small><span class="pf-sr">, '+esc(pw ? pw.word : 'not watched')+'</span></span><span class="v">'+(best > 0 ? Math.round(best) : '–')+'</span>'+pfGo(on ? 'up' : 'down')+'</button>'+(on ? libCardHTML(x, pw) : '');
+  }).join('');
+  pfScr('library', ['<div class="pf-sec pf-libs" data-pf="lib"><label class="pf-srch" for="libSearch"><span class="pf-sr">Find an exercise</span><input id="libSearch" type="search" placeholder="Find an exercise" autocomplete="off" value="'+esc(libQuery)+'" oninput="libFilterRows(this.value)"></label>'+
+    '<div class="pf-chips" role="group" aria-label="Filter by muscle">'+LIB_GROUPS.map(function(g){ return pfChip(g[1], {on:libGroup === g[0], tap:'libSetGroup(this.dataset.g)', data:{g:g[0]}}); }).join('')+'</div>'+
+    pfCard({body:rows+(shown.length ? '<p id="libNone" class="pf-splk top"'+(any ? ' style="display:none"' : '')+'>No lift by that name.</p>' : '<p class="pf-splk top">No lift on your split works that muscle.</p>')})+
+    '<p class="pf-dimp pf-libn">'+pfPl(lifts.length, 'lift')+' on your split. The number is your best estimated max, in lb. Tap one for its trend, settings and form cues.</p></div>']);
+}
+
 const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 
 /* ============================================================
@@ -39237,7 +39623,7 @@ const DEPTH_TAGS = {
 };
 /* V7 stage 5C: on a screen drawn to the design, what the design draws is open at every depth, and what the app has besides it
    (pfMore) folds at Basic. DEPTH_PF names what comes back at Intermediate. A failure is never tagged. */
-const DEPTH_PF = {home:/^(Away today|Plan of Record|Time away)$/};
+const DEPTH_PF = {home:/^(Away today|Plan of Record)$/};
 function pfDepthTag(id, kids){
   let n = 0;
   kids.forEach(function(c){
