@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7v">
+<meta name="ironhub-build" content="2026-12-22-v7w">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3107,6 +3107,148 @@
     html[data-look="performance"] .pf-key .pl{max-width:112px;}
     html[data-look="performance"] .pf-lift{grid-template-columns:14px minmax(0,1fr) auto 34px; gap:6px; padding:4px 10px;}
     html[data-look="performance"] .pf-half.pf-half{padding:12px 10px;}
+  }
+  /* Progress: rows that open, keys, bars, dials */
+  html[data-look="performance"] .pf-in{padding:4px 16px 14px; background:color-mix(in srgb, var(--panel2) 45%, transparent);}
+  html[data-look="performance"] .pf-in > p{margin:6px 0 10px; font-size:13.5px; line-height:1.45; color:var(--muted);}
+  html[data-look="performance"] .pf-in > .card, html[data-look="performance"] .pf-in > .goal-card{padding:var(--pf-s4) 0; background:none; border:none !important;}
+  html[data-look="performance"] .pf-in0 .pf-row{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-card > .pf-in + .pf-row{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-under-h{margin:-4px var(--pf-s3) 0; font-size:var(--pf-t-note); color:var(--muted);}
+  html[data-look="performance"] .pf-key2{margin:0; padding:4px 16px 12px; font-size:12.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-key2.mid{text-align:center;}
+  html[data-look="performance"] .pf-key2 b{font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-keys{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; padding:4px 8px 10px; font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-keys i{display:inline-block; width:11px; height:11px; margin-right:5px; border-radius:3px; vertical-align:-1px;}
+  html[data-look="performance"] .pf-chb{padding:var(--pf-s3) 4px 0;}
+  html[data-look="performance"] .pf-bars{display:block; width:100%; height:auto;}
+  html[data-look="performance"] .pf-bars text{font:400 12px var(--body); fill:var(--muted);}
+  html[data-look="performance"] .pf-bars .lab{font:600 13px var(--disp); fill:var(--text);}
+  html[data-look="performance"] .pf-bars .g{stroke:var(--line);}
+  html[data-look="performance"] .pf-bars .r{stroke:var(--text); stroke-opacity:.75; stroke-width:1.3; stroke-dasharray:4 4;}
+  html[data-look="performance"] .pf-bars .none{fill:none; stroke:var(--line2); stroke-dasharray:3 3;}
+  html[data-look="performance"] .pf-meter{position:relative; display:block; height:8px; border-radius:4px; background:var(--panel2);}
+  html[data-look="performance"] .pf-meter i{display:block; height:100%; max-width:100%; border-radius:4px;}
+  html[data-look="performance"] .pf-meter u{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--text);}
+  html[data-look="performance"] .pf-vd{display:grid; grid-template-columns:142px minmax(0,1fr); gap:14px; align-items:center; padding:14px 16px 10px;}
+  html[data-look="performance"] .pf-vd h3{margin:0; overflow-wrap:anywhere; font:700 24px/1.05 var(--disp); letter-spacing:.01em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .pf-vd p{margin:5px 0 0; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-half-d{position:relative; height:94px; text-align:center;}
+  html[data-look="performance"] .pf-half-d svg{display:block; width:100%; height:auto;}
+  html[data-look="performance"] .pf-half-d path{fill:none; stroke-width:13; stroke:var(--panel2);}
+  html[data-look="performance"] .pf-half-d .v{stroke:var(--pf-train);}
+  html[data-look="performance"] .pf-half-d .b{stroke:color-mix(in srgb, var(--zone) 65%, transparent);}
+  html[data-look="performance"] .pf-half-d line{stroke:var(--text); stroke-width:4; stroke-linecap:round;}
+  html[data-look="performance"] .pf-half-d b{position:absolute; left:0; right:0; top:44px; font:700 34px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-half-d span{position:absolute; left:0; right:0; top:78px; font-size:var(--pf-t-tiny); line-height:1.2; color:var(--muted);}
+  html[data-look="performance"] .pf-pad h3{margin:0; font:600 var(--pf-t-lab)/1.15 var(--disp); letter-spacing:.02em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .pf-pad p.pf-ln{color:var(--text);}
+  html[data-look="performance"] .pf-ln .pf-st{align-items:flex-start;}
+  html[data-look="performance"] .pf-ln .pf-shape{margin-top:3px;}
+  /* Progress: the muscles under the map */
+  html[data-look="performance"] .pf-scr .bodymap-card{margin:0; padding:var(--pf-s3) 12px var(--pf-s2); border:none; border-radius:0; background:none; box-shadow:none;}
+  html[data-look="performance"] .pf-sel{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; min-height:62px; padding:8px 10px 8px 16px; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-sel b{font:700 19px/1.1 var(--disp); text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] .pf-sel p{margin:2px 0 0; font-size:13.5px; line-height:1.35; color:var(--muted);}
+  html[data-look="performance"] .pf-mu{display:grid; grid-template-columns:1fr 1fr; gap:0 14px; padding:6px 14px 10px; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-mu button{display:grid; grid-template-columns:1fr auto; align-content:center; gap:5px 6px; width:100%; min-width:0; min-height:48px; padding:0; border:none; background:none; font:400 13px/1.2 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-mu .v{font-size:12px; color:var(--muted);}
+  html[data-look="performance"] .pf-mu [aria-pressed="true"]{color:var(--amber);}
+  html[data-look="performance"] .pf-vb{position:relative; grid-column:1/-1; display:block; height:11px; overflow:hidden; border-radius:5px; background:var(--panel2);}
+  html[data-look="performance"] .pf-vb i{position:absolute; top:3px; bottom:3px; left:0; border-radius:4px;}
+  html[data-look="performance"] .pf-vb .vz{top:0; bottom:0; border-radius:0; border-left:1.5px solid var(--text); border-right:1.5px solid var(--text); background:color-mix(in srgb, var(--text) 13%, transparent);}
+  html[data-look="performance"] .pf-vb .vc{opacity:.42;}
+  /* Progress: the verdict, the weeks, the year */
+  html[data-look="performance"] .pf-pts{padding:0 0 var(--pf-s3);}
+  html[data-look="performance"] .pf-pt{display:grid; grid-template-columns:92px minmax(0,1fr) 58px; gap:10px; align-items:center; min-height:34px; padding:0 16px; font-size:13.5px; color:var(--text);}
+  html[data-look="performance"] .pf-pt span:last-child{text-align:right; color:var(--muted);}
+  html[data-look="performance"] .pf-scr > .p2-photos{margin-top:var(--pf-s5);}
+  html[data-look="performance"] .pf-in input, html[data-look="performance"] .pf-in select, html[data-look="performance"] #onerm input, html[data-look="performance"] #onerm select, html[data-look="performance"] .pf-in .del{min-height:var(--pf-tap); font-size:max(16px, 1em);}
+  html[data-look="performance"] .pf-in .del{padding:0 12px; font-size:13px;}
+  html[data-look="performance"] .pf-in .pw-note{font-size:var(--pf-t-tiny);}
+  html[data-look="performance"] #onerm{display:grid; gap:var(--pf-s3);}
+  html[data-look="performance"] #onerm > p, html[data-look="performance"] #onerm > .small{margin:0; padding:0 var(--pf-s3);}
+  html[data-look="performance"] .pf-tw{padding:12px 12px 6px;}
+  html[data-look="performance"] .pf-tw .tw *{font-size:12.5px;}
+  html[data-look="performance"] .pf-tw .tw .tw-c{height:44px;}
+  html[data-look="performance"] main section.stacked:has(> .pf-scr)::before{display:none;}
+  html[data-look="performance"] .pf-tr{width:100%; border-collapse:collapse;}
+  html[data-look="performance"] .pf-tr th{padding:11px 0 7px; font:400 12.5px/1.2 var(--body); letter-spacing:0; text-transform:none; text-align:right; color:var(--muted);}
+  html[data-look="performance"] .pf-tr td{padding:9px 0; border-top:1px solid var(--line); font:700 21px/1 var(--disp); font-variant-numeric:tabular-nums; text-align:right; vertical-align:top; color:var(--text);}
+  html[data-look="performance"] .pf-tr small{display:block; margin-top:4px; font:400 var(--pf-t-tiny)/1.2 var(--body); white-space:nowrap; color:var(--muted);}
+  html[data-look="performance"] .pf-tr td:first-child, html[data-look="performance"] .pf-tr th:first-child{padding-left:16px; text-align:left;}
+  html[data-look="performance"] .pf-tr td:first-child{font:600 var(--pf-t-body)/1.25 var(--body);}
+  html[data-look="performance"] .pf-tr td:last-child, html[data-look="performance"] .pf-tr th:last-child{padding-right:16px;}
+  html[data-look="performance"] .pf-tr .pj{color:var(--amber);}
+  html[data-look="performance"] .pf-gns{padding:6px 0; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-gn{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; padding:7px 16px; font-size:var(--pf-t-body); color:var(--text);}
+  html[data-look="performance"] .pf-gn b{font-weight:600; overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-gn span{color:var(--muted);}
+  html[data-look="performance"] .pf-gn .pf-meter{grid-column:1/-1;}
+  /* Progress: the lifts */
+  html[data-look="performance"] .pf-ch{padding:12px 10px 10px;}
+  html[data-look="performance"] .pf-ch p{margin:6px 0 0; padding:0 6px; font-size:13.5px; line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-four{display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-four > div{min-width:0; padding:10px 4px 10px 16px;}
+  html[data-look="performance"] .pf-four > div:nth-child(even){border-left:1px solid var(--line);}
+  html[data-look="performance"] .pf-four > div:nth-child(n+3){border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-four b{display:block; font:700 25px/1.05 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-four span{font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-track.miles{overflow:visible; margin-bottom:7px;}
+  html[data-look="performance"] .pf-track u{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--line2);}
+  html[data-look="performance"] .pf-track u.at{width:3px; background:var(--text);}
+  html[data-look="performance"] .pf-ticks{position:relative; height:17px; font-size:var(--pf-t-tiny); color:var(--muted);}
+  html[data-look="performance"] .pf-ticks span{position:absolute; transform:translateX(-50%); white-space:nowrap;}
+  html[data-look="performance"] .pf-ticks .y{font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-lf{display:grid; grid-template-columns:minmax(0,1fr) 64px 44px 40px; gap:8px; align-items:center; width:100%; min-height:54px; padding:5px 14px 5px 16px; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.25 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-lf:first-child{border-top:none;}
+  html[data-look="performance"] .pf-lf[aria-pressed="true"], html[data-look="performance"] .pf-ol[aria-pressed="true"]{background:var(--panel2);}
+  html[data-look="performance"] .pf-lf .m{min-width:0;}
+  html[data-look="performance"] .pf-lf .m > b{display:block; font-weight:600; overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-lf .pf-st{font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-lf .e{font:700 23px/1 var(--disp); font-variant-numeric:tabular-nums; text-align:right;}
+  html[data-look="performance"] .pf-lf .d{font:500 13px/1 var(--mono); text-align:right; color:var(--muted);}
+  html[data-look="performance"] .pf-ol{grid-template-columns:18px minmax(0,1fr) auto;}
+  html[data-look="performance"] .pf-ol .t b{display:block; font-weight:600;}
+  html[data-look="performance"] .pf-ol .t small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-ol .n{font:700 21px/1 var(--disp); font-variant-numeric:tabular-nums; color:var(--text);}
+  html[data-look="performance"] .pf-rad{padding:8px 8px 0;}
+  html[data-look="performance"] .pf-goal + .pf-goal, html[data-look="performance"] .pf-goal + .pf-row{border-top:1px solid var(--line);}
+  html[data-look="performance"] .pf-goal .pf-big{display:block; margin-top:6px;}
+  html[data-look="performance"] .pf-pr{display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:10px; align-items:center; min-height:50px; padding:6px 16px; border-top:1px solid var(--line); font-size:var(--pf-t-body); color:var(--text);}
+  html[data-look="performance"] .pf-pr:first-child{border-top:none;}
+  html[data-look="performance"] .pf-pr > span:first-child{font-size:13.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-pr b{display:block; font-weight:600;}
+  html[data-look="performance"] .pf-pr small{font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-pr .v{font:700 20px/1 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  html[data-look="performance"] .pf-in .pf-pr{padding:6px 0;}
+  html[data-look="performance"] .pf-fld{display:grid; gap:4px; margin:8px 0; font-size:13px; letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-tool{display:flex; flex-direction:column; gap:5px; min-height:var(--pf-row); padding:12px 14px; border:none; border-radius:var(--r-card); background:var(--panel); text-align:left; letter-spacing:0; text-transform:none; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-tool[aria-expanded="true"]{box-shadow:inset 0 -2px 0 var(--amber);}
+  html[data-look="performance"] .pf-tool b{font:600 var(--pf-t-lab)/1 var(--disp); letter-spacing:.02em; text-transform:uppercase;}
+  html[data-look="performance"] .pf-tool span{font:400 13px/1.35 var(--body); color:var(--muted);}
+  /* Progress: the load */
+  html[data-look="performance"] .pf-paces{padding:6px 0;}
+  html[data-look="performance"] .pf-pace{display:grid; grid-template-columns:26px minmax(0,1fr) auto; gap:8px 10px; align-items:center; padding:7px 16px; font-size:var(--pf-t-body); color:var(--text);}
+  html[data-look="performance"] .pf-pace b{font:700 16px/1 var(--disp);}
+  html[data-look="performance"] .pf-pace .v{font:700 19px/1 var(--disp); font-variant-numeric:tabular-nums;}
+  html[data-look="performance"] .pf-pace small{font:400 12.5px/1 var(--body); color:var(--muted);}
+  html[data-look="performance"] .pf-pace .pf-meter{grid-column:2/-1; height:7px;}
+  @media (max-width:350px){
+    html[data-look="performance"] .pf-mu{grid-template-columns:1fr; padding:6px 12px 10px;}
+    html[data-look="performance"] .pf-vd{grid-template-columns:122px minmax(0,1fr); gap:10px; padding:12px;}
+    html[data-look="performance"] .pf-vd h3{font-size:20px;}
+    html[data-look="performance"] .pf-half-d{height:84px;}
+    html[data-look="performance"] .pf-half-d b{top:34px; font-size:30px;}
+    html[data-look="performance"] .pf-half-d span{top:67px;}
+    html[data-look="performance"] .pf-tw{padding:10px 6px 4px;}
+    html[data-look="performance"] .pf-tr td{font-size:18px;}
+    html[data-look="performance"] .pf-tr td:first-child, html[data-look="performance"] .pf-tr th:first-child{padding-left:10px;}
+    html[data-look="performance"] .pf-tr td:last-child, html[data-look="performance"] .pf-tr th:last-child{padding-right:10px;}
+    html[data-look="performance"] .pf-tr td:first-child{font-size:13px;}
+    html[data-look="performance"] .pf-lf{grid-template-columns:minmax(0,1fr) 42px 38px; padding:5px 10px;}
+    html[data-look="performance"] .pf-lf > svg{display:none;}
+    html[data-look="performance"] .pf-pt{grid-template-columns:82px minmax(0,1fr) 54px; padding:0 12px;}
   }
   /* PERF-CSS-END */
 </style>
@@ -7505,36 +7647,8 @@ function progressStatusCardHTML(pre){
 const TIER_ORDER  = PSTATUS_TIERS.map(t=>t.key);
 const TIER_LABELS = PSTATUS_TIERS.reduce((m,t)=>{ m[t.key]=t.label; return m; },{});
 const TIER_COLS   = PSTATUS_TIERS.reduce((m,t)=>{ m[t.key]=t.col; return m; },{});
-function nextLevelCardHTML(pre){
-  const r = pre || computeProgressStatus();
-  if(!r.tier) return '';
-  if(r.tier==='rapid'){
-    const c = TIER_COLS.rapid, b = r.rapid && r.rapid.best;
-    return '<div class="card" style="border-left:4px solid '+c+'">'+
-      '<b style="font-size:13px;letter-spacing:.05em;color:'+c+'">\u25c9 RAPID PROGRESS \u2014 You\u2019re excelling</b>'+
-      '<p class="small" style="margin-top:6px">Top of the ladder, and not on averages \u2014 you cleared all four checks: '+
-      (b ? 'your '+esc(b.lift)+' is running at '+Math.round(b.ratio*100)+'% of its cap rate' : 'a main lift is past its cap rate')+
-      ', the gain is going to the bar rather than the scale, a PR landed inside the last '+RAPID_PR_DAYS+' days, and nothing is flagged for attention.</p>'+
-      '<p class="small" style="margin-top:6px">Treat this as a window, not a new baseline \u2014 nobody outruns their cap rate indefinitely. Bank it: leave the food and the sleep exactly where they are, resist adding volume just because it\u2019s working, and let it run until the numbers say otherwise.</p></div>';
-  }
-  if(r.tier==='accel'){
-    const c = TIER_COLS.accel, un = (r.rapid && r.rapid.unmet) || [];
-    let h = '<div class="card" style="border-left:4px solid '+c+'">'+
-      '<b style="font-size:13px;letter-spacing:.05em;color:'+c+'">\u26a1 ACCELERATED \u2014 You\u2019re doing everything right</b>'+
-      '<p class="small" style="margin-top:6px">Strength is climbing, you\u2019re hitting sessions, and the scale is moving at the right rate. The job now is consistency \u2014 don\u2019t change what\u2019s working, just keep showing up and eating.</p>';
-    // Accelerated is the "nothing to fix" card, so the RAPID checks go underneath as a
-    // footnote rather than as advice. The tier above should be visible from here, but not at
-    // the cost of turning a card that says "you are doing everything right" into a to-do list.
-    if(un.length){
-      h += '<div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--line)">'+
-        '<div class="small" style="color:'+TIER_COLS.rapid+';font-weight:700">\u25b8 Still between you and RAPID PROGRESS</div>'+
-        un.map(u=>'<div class="small" style="padding:3px 0 0;color:var(--muted)">'+esc(u)+'</div>').join('')+'</div>';
-    }
-    return h+'</div>';
-  }
-  const nextTier = TIER_ORDER[TIER_ORDER.indexOf(r.tier)+1];
-  const nextLabel = TIER_LABELS[nextTier];
-  const nextCol = TIER_COLS[nextTier];
+/* What stands between him and the next step: the weakest part first, then what to do about it. */
+function nextLevelActions(r){
   // identify the weakest available component
   const components = [];
   if(r.st.available) components.push({key:'strength', score:r.st.score, w:0.5});
@@ -7601,6 +7715,39 @@ function nextLevelCardHTML(pre){
     }
   }
   if(!actions.length) actions.push('Keep doing what you\u2019re doing and push every session a little harder than feels comfortable.');
+  return {components:components, weakest:weakest, actions:actions};
+}
+function nextLevelCardHTML(pre){
+  const r = pre || computeProgressStatus();
+  if(!r.tier) return '';
+  if(r.tier==='rapid'){
+    const c = TIER_COLS.rapid, b = r.rapid && r.rapid.best;
+    return '<div class="card" style="border-left:4px solid '+c+'">'+
+      '<b style="font-size:13px;letter-spacing:.05em;color:'+c+'">\u25c9 RAPID PROGRESS \u2014 You\u2019re excelling</b>'+
+      '<p class="small" style="margin-top:6px">Top of the ladder, and not on averages \u2014 you cleared all four checks: '+
+      (b ? 'your '+esc(b.lift)+' is running at '+Math.round(b.ratio*100)+'% of its cap rate' : 'a main lift is past its cap rate')+
+      ', the gain is going to the bar rather than the scale, a PR landed inside the last '+RAPID_PR_DAYS+' days, and nothing is flagged for attention.</p>'+
+      '<p class="small" style="margin-top:6px">Treat this as a window, not a new baseline \u2014 nobody outruns their cap rate indefinitely. Bank it: leave the food and the sleep exactly where they are, resist adding volume just because it\u2019s working, and let it run until the numbers say otherwise.</p></div>';
+  }
+  if(r.tier==='accel'){
+    const c = TIER_COLS.accel, un = (r.rapid && r.rapid.unmet) || [];
+    let h = '<div class="card" style="border-left:4px solid '+c+'">'+
+      '<b style="font-size:13px;letter-spacing:.05em;color:'+c+'">\u26a1 ACCELERATED \u2014 You\u2019re doing everything right</b>'+
+      '<p class="small" style="margin-top:6px">Strength is climbing, you\u2019re hitting sessions, and the scale is moving at the right rate. The job now is consistency \u2014 don\u2019t change what\u2019s working, just keep showing up and eating.</p>';
+    // Accelerated is the "nothing to fix" card, so the RAPID checks go underneath as a
+    // footnote rather than as advice. The tier above should be visible from here, but not at
+    // the cost of turning a card that says "you are doing everything right" into a to-do list.
+    if(un.length){
+      h += '<div style="margin-top:9px;padding-top:8px;border-top:1px solid var(--line)">'+
+        '<div class="small" style="color:'+TIER_COLS.rapid+';font-weight:700">\u25b8 Still between you and RAPID PROGRESS</div>'+
+        un.map(u=>'<div class="small" style="padding:3px 0 0;color:var(--muted)">'+esc(u)+'</div>').join('')+'</div>';
+    }
+    return h+'</div>';
+  }
+  const nextTier = TIER_ORDER[TIER_ORDER.indexOf(r.tier)+1];
+  const nextLabel = TIER_LABELS[nextTier];
+  const nextCol = TIER_COLS[nextTier];
+  const A = nextLevelActions(r), components = A.components, weakest = A.weakest, actions = A.actions;
   return '<div class="card" style="border-left:4px solid '+nextCol+'">'+
     '<b style="font-size:13px;letter-spacing:.05em;color:'+nextCol+'">HOW TO REACH: '+esc(nextLabel.toUpperCase())+'</b>'+
     '<p class="small" style="margin:6px 0 4px">Weakest link: <b>'+esc(weakest ? weakest.key.charAt(0).toUpperCase()+weakest.key.slice(1) : 'unknown')+'</b>'+(components.length>1?' (strength '+(r.st.available?Math.round(r.st.score*100)+'%':'—')+' \u00b7 consistency '+(r.co.available?Math.round(r.co.score*100)+'%':'—')+' \u00b7 bulk rate '+(r.bu.available?Math.round(r.bu.score*100)+'%':'—')+')':'')+'</p>'+
@@ -7882,8 +8029,9 @@ function maintFoldHTML(){
     '<p class="small" style="margin-top:10px;color:var(--dim)">An estimate, not a target. Nothing in the app uses it.</p></div>';
   return subSection('Maintenance estimate', h, false, {pref:'bulk.maint', cls:'grp', summary:say});
 }
-function projectionCardHTML(){
-  const horizons = [{w:13,label:'3 months'},{w:26,label:'6 months'},{w:52,label:'1 year'}];
+function projectionHorizons(){ return [{w:13,label:'3 months'},{w:26,label:'6 months'},{w:52,label:'1 year'}]; }
+function projectionRows(){
+  const horizons = projectionHorizons();
   const rows = [];
   for(const lift in PR_LIFTS){
     const pts = e1rmSeries(lift);
@@ -7898,6 +8046,10 @@ function projectionCardHTML(){
     const cells = horizons.map(h=>projectMetric(bwSmoothed, 1.2, h.w));
     if(cells.some(c=>c)) rows.push({label:'Bodyweight', unit:'lb', cur:bw[bw.length-1].v, cells});
   }
+  return rows;
+}
+function projectionCardHTML(){
+  const horizons = projectionHorizons(), rows = projectionRows();
   if(!rows.length){
     return '<div class="card"><p class="small">Projections need at least 3 logged sessions of bench/squat or 3 bodyweight entries spanning some time. Keep logging and these will appear.</p></div>';
   }
@@ -8451,7 +8603,18 @@ function liftTipsHTML(exercise){
     tips.track.map(t=>'<div class="small" style="padding:2px 0">\u2022 '+esc(t)+'</div>').join('')+
     '</div></details>';
 }
+/* The form for a new goal: the same fields and ids wherever it is drawn. */
+function roadFormHTML(){
+  const allEx = [...new Set(Object.values(S.split).flatMap(d=>(d.exercises||[]).map(exName)))].sort();
+  return '<div class="row">'+
+    '<div><label>Lift</label><select id="gEx">'+allEx.map(e=>'<option'+(e==='Barbell Bench Press'?' selected':'')+'>'+esc(e)+'</option>').join('')+'</select></div>'+
+    '<div><label>Target weight (lb)</label><input inputmode="numeric" id="gTgt" placeholder="225"></div>'+
+    '<div><label>Deadline (optional)</label><input type="date" id="gDl"></div>'+
+    '<div style="flex:none"><button class="btn sm" onclick="addGoal()">Start the Road</button></div></div>'+
+    '<p class="small" style="margin-top:8px">Target is a literal weight \u2014 the road is complete the moment your heaviest logged set actually hits this number, for any number of reps.</p>';
+}
 function renderRoad(){
+  if(pfOn()){ pfRoad(); return; }
   const el = $('#road');
   const allEx = [...new Set(Object.values(S.split).flatMap(d=>(d.exercises||[]).map(exName)))].sort();
   let html = '<h2>Goal Roads</h2>';
@@ -8459,12 +8622,7 @@ function renderRoad(){
     html += '<div class="card"><p class="small">Pick a lift, name the number, and the road tracks every session between you and it \u2014 pace, projection, and whether you\u2019re on schedule.</p></div>';
   }
   S.road.forEach(g=>{ html += goalCard(g); });
-  html += '<h2>Add a Goal</h2><div class="card"><div class="row">'+
-    '<div><label>Lift</label><select id="gEx">'+allEx.map(e=>'<option'+(e==='Barbell Bench Press'?' selected':'')+'>'+esc(e)+'</option>').join('')+'</select></div>'+
-    '<div><label>Target weight (lb)</label><input inputmode="numeric" id="gTgt" placeholder="225"></div>'+
-    '<div><label>Deadline (optional)</label><input type="date" id="gDl"></div>'+
-    '<div style="flex:none"><button class="btn sm" onclick="addGoal()">Start the Road</button></div></div>'+
-    '<p class="small" style="margin-top:8px">Target is a literal weight \u2014 the road is complete the moment your heaviest logged set actually hits this number, for any number of reps.</p></div>';
+  html += '<h2>Add a Goal</h2><div class="card">'+roadFormHTML()+'</div>';
   el.innerHTML = html;
 }
 function goalCard(g){
@@ -14152,7 +14310,7 @@ const NAV_GROUPS_PF = [
     {id:'library',     label:'Library'}]},
   {id:'progress', label:'Progress', ic:'progress', subs:[
     {id:'progress',    label:'Overview', show:['progress','an_over','pg_more']},
-    {id:'strength',    label:'Lifts',    show:['an_pred','an_overload','an_strength','road']},
+    {id:'strength',    label:'Lifts',    show:['an_pred','an_overload','road','an_strength']},
     {id:'an_fatigue',  label:'Load'}]},
   {id:'body',     label:'Body',     ic:'body', subs:[
     {id:'bulk',        label:'Weight',   show:['bulk','an_dev']},
@@ -17624,6 +17782,11 @@ function deloadCheck(){
   let severity = score>=4 ? 'recommend' : score>=2 ? 'watch' : 'clear';
   return {severity, score, reasons};
 }
+function deloadHowText(sev){
+  return sev === 'recommend'
+    ? 'Take a deload week: keep the same exercises but drop to ~60% of your working weights, cut each lift to 2 sets, and stay 3\u20134 reps shy of failure. You\u2019ll come back stronger \u2014 fatigue is masking fitness right now.'
+    : 'Not urgent, but the signals are building. Make sure you\u2019re hitting your '+calTarget()+' cal target and 8h sleep this week. If the grinders keep stacking up, deload next week.';
+}
 function deloadCardHTML(){
   if(deloadActive()){
     return '<div class="card" style="border-left:3px solid var(--violet)"><div class="chart-h" style="margin-bottom:4px">Fatigue check <span class="pill" style="border-color:var(--violet);color:var(--violet)">Deloading</span></div>'+
@@ -17648,9 +17811,7 @@ function deloadCardHTML(){
   }
   const col = d.severity==='recommend' ? 'var(--red)' : 'var(--amber)';
   const head = d.severity==='recommend' ? 'Deload recommended' : 'Watch for fatigue';
-  let how = d.severity==='recommend'
-    ? 'Take a deload week: keep the same exercises but drop to ~60% of your working weights, cut each lift to 2 sets, and stay 3\u20134 reps shy of failure. You\u2019ll come back stronger \u2014 fatigue is masking fitness right now.'
-    : 'Not urgent, but the signals are building. Make sure you\u2019re hitting your '+calTarget()+' cal target and 8h sleep this week. If the grinders keep stacking up, deload next week.';
+  const how = deloadHowText(d.severity);
   return '<div class="card" style="border-left:3px solid '+col+'"><div class="chart-h" style="margin-bottom:6px">Fatigue check <span class="pill" style="border-color:'+col+';color:'+col+'">'+head+'</span></div>'+
     '<div class="small" style="margin-bottom:8px">'+d.reasons.map(r=>'<div class="exinfo-cue"><span style="color:'+col+'">\u25b8</span>'+esc(r)+'</div>').join('')+'</div>'+
     '<p class="small" style="color:var(--text)">'+how+'</p>'+deloadForecastLineHTML()+
@@ -18745,6 +18906,7 @@ function splitSwapPick(i){
 
 /* Progress: body map + ported progress, then (after the year review) Fatigue check + volume + photos */
 function renderProgressV2(){
+  if(pfOn()){ pfProgress(); renderProgressMore(); return; }
   renderProgress();
   const sec=document.getElementById('progress'); if(!sec) return;
   if(!sec.querySelector('.bodymap-card')){
@@ -18759,6 +18921,7 @@ function renderProgressV2(){
    renderProgressV2() and the photos live in this part now. */
 function renderProgressMore(){
   const sec = document.getElementById('pg_more'); if(!sec) return;
+  if(pfOn()){ pfProgressMore(); return; }
   const vol = volumeSeries();
   let h = '<div class="p2-extras">'+deloadCardHTML()+
     (vol.length>=1 ? subSection('Volume trend', '<div class="chart-h" style="font-size:11px">Weekly tonnage (lb lifted)</div>'+lineChart(vol,'#46CDBA'), false) : '')+'</div>';
@@ -18778,6 +18941,7 @@ function rawFoldsLast(sec){
 }
 /* Road: goals + PR charts + 1RM lab subsection */
 function renderRoadV2(){
+  if(pfOn()){ pfRoad(); return; }
   renderRoad();
   injectRoadCharts();
   const sec=document.getElementById('road'); if(!sec || sec.querySelector('.p2-onerm')) return;
@@ -25524,6 +25688,7 @@ function anPRRow(p){
 }
 function renderAnPRs(){
   const el = document.getElementById('an_strength'); if(!el) return;
+  if(pfOn()){ pfAnPRs(); return; }
   prBackfillOnce();
   const all = prHistorySorted();
   if(!all.length){
@@ -28769,6 +28934,7 @@ function predIntelLine(){
 }
 function renderAnPred(){
   const el = document.getElementById('an_pred'); if(!el) return;
+  if(pfOn()){ pfAnPred(); return; }
   const lifts = anBigLifts(5);
   if(!lifts.length){ el.innerHTML = anEmpty('Predictions need at least 5 sessions per lift spanning a month or more.')+predRecordCardHTML(); return; }
   // Deliberately ONE lift's worth of content: whatever the two selectors below say. The tab
@@ -28964,6 +29130,7 @@ function olRowHTML(s, note, pw){
 }
 function renderAnOverload(){
   const el = document.getElementById('an_overload'); if(!el) return;
+  if(pfOn()){ pfAnOverload(); return; }
   const sigs = olSignals();
   if(!sigs.length){
     el.innerHTML = anEmpty('Overload status needs at least '+OL_MIN_SESSIONS+' logged sessions on a lift before it can read a direction.');
@@ -28992,6 +29159,7 @@ function renderAnOverload(){
 /* ---------------- FATIGUE TAB ---------------- */
 function renderAnFatigue(){
   const el = document.getElementById('an_fatigue'); if(!el) return;
+  if(pfOn()){ pfLoad(); return; }
   const fi = fatigueIndex();
   let h = '';
   if(!fi.ok){
@@ -29225,8 +29393,17 @@ function recapCardHTML(){
 }
 
 /* ---------------- OVERVIEW (annual review + milestones) ---------------- */
+function anYearGains(year){
+  return anBigLifts(4).slice(0,5).map(ex=>{
+    const pts = e1rmSeries(ex).filter(p=>p.date.startsWith(year));
+    if(pts.length<2) return null;
+    const first = pts[0].v, best = Math.max(...pts.map(p=>p.v));
+    return {ex, first, best, gain:best-first};
+  }).filter(g=>g && g.gain>0.5).sort((a,b)=>b.gain-a.gain);
+}
 function renderAnOverview(){
   const el = document.getElementById('an_over'); if(!el) return;
+  if(pfOn()){ pfOverview(); return; }
   const year = todayKey().slice(0,4);
   const logs = S.logs.filter(l=>l.date.startsWith(year));
   if(!logs.length){
@@ -29248,12 +29425,7 @@ function renderAnOverview(){
   const bigMonth = Object.entries(monthCount).sort((a,b)=>b[1]-a[1])[0];
   const monthName = m => new Date(m+'-02T00:00:00').toLocaleString('en-US',{month:'long'});
   // e1RM gains this year for top lifts
-  const gains = anBigLifts(4).slice(0,5).map(ex=>{
-    const pts = e1rmSeries(ex).filter(p=>p.date.startsWith(year));
-    if(pts.length<2) return null;
-    const first = pts[0].v, best = Math.max(...pts.map(p=>p.v));
-    return {ex, first, best, gain:best-first};
-  }).filter(g=>g && g.gain>0.5).sort((a,b)=>b.gain-a.gain);
+  const gains = anYearGains(year);
   // bodyweight change this year
   const bw = [...S.weights].filter(w=>w.date.startsWith(year)).sort((a,b)=>a.date.localeCompare(b.date));
   // actual-weight PRs set this year
@@ -37030,7 +37202,7 @@ function pfStats(list){   // [{v, u, l}]: a figure, its unit, its label. A figur
 }
 function pfRow(label, o){
   o = o || {};
-  return '<button type="button" class="pf-row"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+pfAttrs(o)+'><span><b>'+esc(label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+'</span><span class="pf-v">'+(o.val || '')+'</span>'+pfGo('right')+'</button>';
+  return '<button type="button" class="pf-row"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+pfAttrs(o)+'><span><b>'+esc(label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+'</span><span class="pf-v">'+(o.val || '')+'</span>'+pfGo(o.go || 'right')+'</button>';
 }
 function pfEmpty(what, next){   // what is missing, then what would fill it
   return '<div class="pf-empty">'+pfShape('none', 18)+'<span>'+esc(what || 'Nothing to show yet')+'</span>'+(next ? '<small>'+esc(next)+'</small>' : '')+'</div>';
@@ -37043,7 +37215,7 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
    - Every number and status comes from the app's own reader. Nothing here writes: a tap ends in the source's own function.
    - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
    ============================================================ */
-const PF_SCREENS = ['home'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
 let pfUi = {};
 function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
 function pfSec(title, note, body, o){
@@ -37359,6 +37531,361 @@ function pfDepthHTML(){
   const cur = uiDepth();
   return '<div class="pf-chips" role="radiogroup" aria-label="Detail">'+DEPTH_LEVELS.map(function(d){ return '<button type="button" class="pf-chip" role="radio" aria-checked="'+(d === cur)+'" data-d="'+d+'" onclick="depthTap(this)"><span>'+DEPTH_LABEL[d]+'</span></button>'; }).join('')+'</div>'+
     '<p class="pf-dimp">'+PF_DEPTH_SAY+'</p>';
+}
+/* ---- 5C: Progress. Overview is #progress, #an_over and #pg_more; Lifts is #an_pred, #an_overload, #road and #an_strength;
+   Load is #an_fatigue. Each section draws its own parts, so every handler that redraws one still does. ---- */
+function pfScr(id, parts){ const el = document.getElementById(id); if(el) el.innerHTML = '<div class="pf-scr" data-cb-root>'+parts.join('')+'</div>'; return el; }
+/* A row that opens something under it, in the same card. */
+function pfOpenRow(k, label, o){
+  o = o || {};
+  const v = o.of || 'open', on = pfUi[k] === v;
+  return pfRow(label, {sub:o.sub, val:esc(o.end || ''), go:on ? 'up' : 'down', tap:o.tap || 'pfTap(this)', aria:o.aria, data:{k:k, v:v}}).replace('<button', '<button aria-expanded="'+on+'"')+(on ? '<div class="pf-in">'+(typeof o.body === 'function' ? o.body() : o.body || '')+'</div>' : '');
+}
+function pfKey(list){ return '<div class="pf-keys">'+list.map(function(x){ return '<span><i style="background:var('+x[0]+')"></i>'+esc(x[1])+'</span>'; }).join('')+'</div>'; }
+let pfBarN = 0;
+/* Bars over time. o.band: judged against a range, so coloured by it, with the range as two dashed lines and a key under it.
+   o.col: only an amount, one colour. o.open: the last one is not over yet, so it is hatched. A null is a dashed place, never a 0. */
+function pfBars(vals, o){
+  const n = vals.length;
+  if(!n) return pfEmpty(o.none || 'Nothing to draw yet');
+  const W = Math.max(270, Math.min(560, ckW() + 16)), H = o.h || 150, T = o.lab ? 18 : 12, B = 20, L = 36, R = 10, bw = (W - L - R) / n, lo = o.min || 0;
+  const seen = vals.filter(function(v){ return v !== null; }).concat(o.band ? [o.band[1]] : []);
+  let hi = o.max || Math.max.apply(null, seen.concat([lo + 1])) * 1.06;
+  const step = ckNiceStep(lo, hi), y = function(v){ return T + (hi - v) / (hi - lo) * (H - T - B); }, z = n > 12 ? 2 : 3;
+  if(!o.max) hi = Math.ceil(hi / step) * step;
+  let defs = '', s = '';
+  for(let v = lo; v <= hi + step / 1000; v += step) s += '<line class="g" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text x="'+(L - 6)+'" y="'+(y(v) + 4).toFixed(1)+'" text-anchor="end">'+(Math.round(v * 100) / 100)+(v ? o.u || '' : '')+'</text>';
+  vals.forEach(function(v, i){
+    const x = L + i * bw + z, w = Math.max(2, bw - 2 * z);
+    if(v === null) s += '<rect class="none" x="'+x.toFixed(1)+'" y="'+(T + 8)+'" width="'+w.toFixed(1)+'" height="'+(H - B - T - 8)+'" rx="4"/>';
+    else {
+      const j = !o.band ? '' : v < o.band[0] ? '--pf-under' : v > o.band[1] ? '--pf-over' : '--pf-in';
+      let f = j ? 'var('+j+')' : o.col || 'var(--pf-train)';
+      if(o.open && i === n - 1){
+        const id = 'pfh'+(++pfBarN);
+        defs = '<defs><pattern id="'+id+'" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--panel2)"/><rect width="2.4" height="5" style="fill:'+(o.band ? 'var(--muted)' : f)+'"/></pattern></defs>';
+        f = 'url(#'+id+')';
+      }
+      s += '<rect data-j="'+(o.open && i === n - 1 ? 'open' : j.slice(5))+'" x="'+x.toFixed(1)+'" y="'+Math.min(y(v), H - B - 2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(2, H - B - y(v)).toFixed(1)+'" rx="4" style="fill:'+f+'"/>';
+      if(o.lab) s += '<text class="lab" x="'+(x + w / 2).toFixed(1)+'" y="'+(y(v) - 4).toFixed(1)+'" text-anchor="middle">'+esc(o.lab(v))+'</text>';
+    }
+    if(o.x) s += '<text x="'+(x + w / 2).toFixed(1)+'" y="'+(H - 5)+'" text-anchor="middle">'+esc(o.x[i])+'</text>';
+  });
+  (o.band || []).forEach(function(v){ if(v > lo && v < hi) s += '<line class="r" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/>'; });
+  if(!o.x) s += '<text x="'+L+'" y="'+(H - 5)+'">'+esc(o.a || '')+'</text><text x="'+(W - R)+'" y="'+(H - 5)+'" text-anchor="end">'+esc(o.z || '')+'</text>';
+  return '<svg class="pf-bars" viewBox="0 0 '+W.toFixed(0)+' '+H+'" role="img" aria-label="'+esc(o.t || '')+'">'+defs+s+'</svg>';
+}
+/* A half dial. seg: so many of n steps. Otherwise frac with the good part of the range, and a needle. */
+function pfDial(o){
+  const C = Math.PI * 58, arc = 'M13 78A58 58 0 0 1 129 78';
+  let s = '';
+  if(o.of) for(let i = 0; i < o.of; i++) s += '<path class="'+(i < o.n ? 'v' : 't')+'" d="'+arc+'" stroke-dasharray="'+(C / o.of - 4).toFixed(1)+' '+(C * 2).toFixed(1)+'" stroke-dashoffset="'+(-(C / o.of * i + 2)).toFixed(1)+'"/>';
+  else {
+    s = '<path class="t" d="'+arc+'"/><path class="b" d="'+arc+'" stroke-dasharray="'+(C * (o.band[1] - o.band[0])).toFixed(1)+' '+(C * 2).toFixed(1)+'" stroke-dashoffset="'+(-C * o.band[0]).toFixed(1)+'"/>';
+    if(o.frac !== null) s += '<line x1="71" y1="13" x2="71" y2="31" transform="rotate('+(-90 + 180 * Math.max(0, Math.min(1, o.frac))).toFixed(1)+' 71 78)"/>';
+  }
+  return '<div class="pf-half-d"><svg viewBox="0 0 142 86" aria-hidden="true">'+s+'</svg><b>'+esc(o.big)+'</b><span>'+esc(o.sub)+'</span></div>';
+}
+
+/* ---- Overview ---- */
+function pfProgress(){
+  const el = pfScr('progress', [pfPart('Muscles', pfMusclesHTML), pfPart('Overall', pfOverallHTML), pfPart('Training weeks', pfWeeksHTML), pfPart('Where you’re headed', pfAheadHTML)]);
+  if(el && document.getElementById('bmlegend-progress')) try{ initBodyMap('progress'); }catch(e){ console.warn('muscle map failed', e); }
+}
+function pfMusclesHTML(){
+  let z = null, note = '';
+  try{ z = volZones(todayKey()); note = (z.win.rest ? 'Last split week, ' : 'Split week, ')+homeShortDate(z.win.from)+' to '+homeShortDate(z.win.to); }catch(e){}
+  return pfSec('Muscles', note, '<div class="bodymap-card" id="bmcard-progress">'+bodyMapInner('weekly', 'progress')+'</div><div id="pfMus">'+pfMusListHTML()+'</div>', {k:'muscles'});
+}
+const PF_LVL_VAR = {yellow:'--pf-under', zone:'--pf-in', red:'--pf-over'};
+function pfMusListHTML(){
+  let z;
+  try{ z = volZones(todayKey()); }
+  catch(e){ console.error('volZones', e); return '<div class="pf-pad" data-fail="1">'+pfStatus('bad', 'The volume zones could not be worked out')+'<p>Nothing is judged here.</p></div>'; }
+  const all = z.rows.concat(z.counted), under = z.rows.filter(function(r){ return /^(untouched|minimal|low)$/.test(r.lvl); })[0];
+  const at = all.filter(function(r){ return r.g === hmOpen; })[0] || under || all[0];
+  if(!at) return pfEmpty('No muscle to list yet', 'It fills in from your first session.');
+  const max = Math.max.apply(null, all.map(function(r){ return Math.max(r.sets + (r.planned || 0), r.lvl ? r.hi * 1.15 : 0); }).concat([1]));
+  const pc = function(x){ return (Math.min(1, x / max) * 100).toFixed(1)+'%'; }, n1 = function(x){ return Math.round(x * 10) / 10; }, open = pfUi.mus === at.g;
+  let h = '<div class="pf-sel"><div><b>'+esc(at.g)+'</b><p>'+n1(at.sets)+' done'+(at.planned ? ', '+n1(at.planned)+' to come' : '')+'. '+(at.lvl ? 'Aim for '+n1(at.lo)+' to '+n1(at.hi)+'.'+(at.why && at.why.length ? ' '+esc(at.why.join('; '))+'.' : '') : 'Counted, not judged.')+'</p></div>'+
+    '<button type="button" class="pf-btn" data-g="'+esc(at.g)+'" aria-expanded="'+open+'" onclick="pfMusSes(this)">Sessions</button></div>';
+  if(open){ const was = hmOpen; hmOpen = at.g; try{ h += '<div class="pf-in">'+hmSrcHTML(at.g, z.win)+'</div>'; }finally{ hmOpen = was; } }
+  h += '<div class="pf-mu">'+all.map(function(r){
+    const c = r.lvl ? 'var('+PF_LVL_VAR[BM_LVL[r.lvl]]+')' : 'var(--dim)', word = r.lvl ? hmDoneLvl(r) : 'counted';
+    return '<button type="button" data-g="'+esc(r.g)+'" aria-pressed="'+(r === at)+'" onclick="pfMus(this)"><span>'+esc(r.g)+'</span><span class="v">'+n1(r.sets)+(r.planned ? '+'+n1(r.planned) : '')+' '+esc(word)+'</span>'+
+      '<span class="pf-vb" aria-hidden="true">'+(r.lvl ? '<i class="vz" style="left:'+pc(r.lo)+';width:'+((Math.min(1, r.hi / max) - Math.min(1, r.lo / max)) * 100).toFixed(1)+'%"></i>' : '')+
+      (r.planned ? '<i class="vc" style="width:'+pc(r.sets + r.planned)+';background:'+c+'"></i>' : '')+'<i class="vs" style="width:'+pc(r.sets)+';background:'+c+'"></i></span></button>';
+  }).join('')+'</div>';
+  return h+'<p class="pf-key2"><b>Same colours as the body.</b> Solid is done, faded is still scheduled, the bracket is the range to aim for. The word is for the sets done. Helper muscles count half.'+(z.note ? ' '+esc(z.note) : '')+'</p>'+
+    '<div class="pf-in0">'+pfOpenRow('musHow', 'How the range is set', {tap:'pfMusHow()', body:function(){ return '<p>'+esc(pfZoneSay(z))+'</p>'; }})+'</div>';
+}
+function pfZoneSay(z){
+  return 'It starts from a rough guide ('+VZ_GUIDE.lo+'–'+VZ_GUIDE.hi+' hard sets a week; from '+VZ_GUIDE_SMALL.lo+' for '+VZ_SMALL.join(', ').toLowerCase()+'), moves with '+
+    (z.usualOf >= VZ_MIN_BACK ? 'your last '+z.usualOf+' split weeks like this one' : 'the guide alone, until there are '+VZ_MIN_BACK+' split weeks like this one to compare with')+', and only ever comes down for recovery or a long gap. '+
+    (z.rec.src ? 'Recovery is read from '+(z.rec.src === 'WHOOP' ? 'WHOOP, final readings only.' : 'your check-ins.') : 'Too few recovery readings this week, so recovery is not used.')+' '+HM_COUNTED.join(', ')+' mostly work inside other lifts, so they are counted and not judged.';
+}
+/* The list is drawn again and nothing else is: the 3D model keeps its place and its rotation. */
+function pfMusPaint(g){
+  const box = document.getElementById('pfMus'); if(!box) return;
+  box.innerHTML = pfMusListHTML();
+  const b = [].slice.call(box.querySelectorAll('.pf-mu button')).find(function(x){ return x.getAttribute('data-g') === g; });
+  return b;
+}
+function pfMus(el){ const g = el.getAttribute('data-g'); hmOpen = g; if(pfUi.mus) pfUi.mus = g; const b = pfMusPaint(g); if(b) b.focus({preventScroll:true}); }
+function pfMusHow(){ pfUi.musHow = pfUi.musHow ? null : 'open'; pfMusPaint(''); const b = document.querySelector('#pfMus .pf-in0 .pf-row'); if(b) b.focus({preventScroll:true}); }
+function pfMusSes(el){ const g = el.getAttribute('data-g'); hmOpen = g; pfUi.mus = pfUi.mus === g ? null : g; pfMusPaint(g); const b = document.querySelector('#pfMus .pf-sel .pf-btn'); if(b) b.focus({preventScroll:true}); }
+
+function pfOverallHTML(){
+  const r = computeProgressStatus();
+  if(!r.tier) return pfSec('Overall', '', pfEmpty('Not enough data for a verdict yet', 'A few sessions, with bench or squat among them, fill it in.'));
+  const n = TIER_ORDER.indexOf(r.tier) + 1, of = TIER_ORDER.length, sc = function(x){ return x.available ? Math.max(0, Math.min(1, x.score)) : 0; };
+  const why = [r.st.available ? r.st.notes.join(', ') : '', r.co.available ? r.co.distinctDays+' of '+r.co.expectedPerWeek+' sessions in 7 days' : '', r.bu.available ? (r.bu.rate >= 0 ? '+' : '−')+Math.abs(r.bu.rate).toFixed(2)+' lb a week' : ''].filter(Boolean).join('. ');
+  const part = function(lab, x, end, col){ return '<div class="pf-pt"><span>'+lab+'</span><span class="pf-meter"><i style="width:'+(sc(x) * 100).toFixed(0)+'%;background:var('+col+')"></i></span><span>'+esc(x.available ? end : 'No data')+'</span></div>'; };
+  let next = '';
+  if(r.tier === 'rapid') next = '<h3>At the top step</h3><p>All four checks are cleared. Treat it as a window, not a new baseline: leave the food and the sleep where they are and let it run.</p>';
+  else {
+    const rapid = (r.rapid && r.rapid.unmet) || [], list = r.tier === 'accel' ? rapid : nextLevelActions(r).actions;
+    next = list.length ? '<h3>Between you and step '+(n + 1)+'</h3>'+list.map(function(x){ return '<p class="pf-ln">'+pfStatus('warn', x, 14)+'</p>'; }).join('') : '';
+  }
+  const w = TIER_LABELS[r.tier] || r.tier;
+  return pfSec('Overall', 'Step '+n+' of '+of, '<div class="pf-vd">'+pfDial({n:n, of:of, big:String(n), sub:'of '+of})+'<div><h3>'+esc(w.charAt(0).toUpperCase()+w.slice(1).toLowerCase())+'</h3><p>'+esc(why)+'.</p></div></div>'+
+    '<div class="pf-pts">'+part('Strength', r.st, Math.round(sc(r.st) * 100)+'%', '--pf-train')+part('Sessions', r.co, r.co.distinctDays+'/'+r.co.expectedPerWeek, '--pf-show')+part('Bodyweight', r.bu, Math.round(sc(r.bu) * 100)+'%', '--pf-body')+'</div>'+
+    (next ? '<div class="pf-pad">'+next+'</div>' : '')+'<p class="pf-foot">Strength is half of it, sessions 30%, bodyweight 20%'+(r.bu.available ? ' ('+esc(bwThrough(r.bu))+')' : '')+'.</p>');
+}
+function pfWeeksHTML(){
+  const wks = twWeeks();
+  if(!wks.length) return '';
+  const p = wks.reduce(function(a, w){ return a + w.planned; }, 0), d = wks.reduce(function(a, w){ return a + w.done; }, 0);
+  const box = document.createElement('div'); box.innerHTML = twHTML();
+  const tw = box.querySelector('.tw');
+  return pfSec('Training weeks', d+' of '+p+' planned', '<div class="pf-tw">'+(tw ? tw.outerHTML : '')+'</div><p class="pf-key2">✓ trained (outlined: on a rest day), ✕ missed, – away or excused. An empty outline is today or still to come. Tap a trained day to open it.</p>'+
+    pfRow('Open the session log', {val:esc(String((S.logs || []).length)), tap:"showReviewTab('log')"}), {k:'weeks'});
+}
+function pfAheadHTML(){
+  const hz = projectionHorizons(), rows = projectionRows();
+  if(!rows.length) return pfSec('Where you’re headed', '', pfEmpty('Nothing to project yet', 'It needs 3 sessions of bench or squat, or 3 weigh-ins.'), {k:'ahead'});
+  return pfSec('Where you’re headed', 'Wider the further out', '<table class="pf-tr"><thead><tr><th><span class="pf-sr">What</span></th><th>Now</th>'+hz.map(function(h){ return '<th>'+h.label.replace('months', 'mo')+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td>'+esc(r.label.replace('Barbell ', ''))+'<small>'+esc(r.unit.replace('lb e1RM', 'Est. max, lb'))+'</small></td><td>'+r.cur+'</td>'+r.cells.map(function(c){ return c ? '<td class="pj">'+c.value+'<small>'+c.lo+'–'+c.hi+'</small></td>' : '<td>–</td>'; }).join('')+'</tr>';
+  }).join('')+'</tbody></table><p class="pf-foot">Drawn from your current line and capped at realistic rates. Not a promise.</p>', {k:'ahead'});
+}
+function pfOverview(){ pfScr('an_over', [pfPart('This year', pfYearHTML)]); }
+function pfYearHTML(){
+  const y = todayKey().slice(0, 4), logs = S.logs.filter(function(l){ return l.date.startsWith(y); }), slides = recapSlides().length;
+  const recap = slides ? pfRow('Open the recap', {sub:recapTitle(), val:slides+' slides', tap:'recapOpen()'}) : '';
+  if(!logs.length) return pfSec(y+' so far', '', pfEmpty('Nothing logged in '+y+' yet')+recap, {k:'year'});
+  let sets = 0, vol = 0; const ex = {}, by = {};
+  logs.forEach(function(l){ by[l.date.slice(0, 7)] = (by[l.date.slice(0, 7)] || 0) + 1; l.entries.forEach(function(e){ ex[e.exercise] = 1; sets += e.sets.length; e.sets.forEach(function(s){ vol += (+s.w || 0) * (+s.r || 0); }); }); });
+  const top = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; })[0], bw = S.weights.filter(function(w){ return w.date.startsWith(y); }).sort(function(a, b){ return a.date.localeCompare(b.date); });
+  const gains = anYearGains(y), best = gains.length ? gains[0].gain : 1;
+  return pfSec(y+' so far', '', pfStats([{v:logs.length, l:'Sessions'}, {v:sets.toLocaleString(), l:'Sets'}, {v:vol >= 1e6 ? (vol / 1e6).toFixed(1)+'M' : Math.round(vol / 1000)+'k', l:'Pounds moved'}, {v:Object.keys(ex).length, l:'Exercises'}])+
+    (gains.length ? '<div class="pf-gns">'+gains.map(function(g){ return '<div class="pf-gn"><b>'+esc(g.ex)+'</b><span>+'+Math.round(g.gain)+' lb, '+Math.round(g.first)+' to '+Math.round(g.best)+'</span><span class="pf-meter"><i style="width:'+(g.gain / best * 100).toFixed(0)+'%;background:var(--pf-train)"></i></span></div>'; }).join('')+'</div>' : '')+
+    '<p class="pf-foot">'+(gains.length ? 'Estimated max, first session this year to the best. ' : '')+'Biggest month: '+esc(new Date(top+'-02T00:00:00').toLocaleString('en-US', {month:'long'}))+', '+by[top]+' sessions.'+(bw.length >= 2 ? ' Bodyweight '+bw[0].lbs+' to '+bw[bw.length - 1].lbs+' lb.' : '')+'</p>'+recap, {k:'year'});
+}
+function pfProgressMore(){ pfScr('pg_more', ['<div class="p2-photos">'+pfPart('Progress photos', photoCardHTML)+'</div>', pfPart('Best sets', progressBestSetsFold)]); }
+
+/* ---- Lifts ---- */
+/* A bodyweight lift, or one logged at a placeholder load, has no pounds to speak of: it is counted in reps. */
+function pfNoLoad(nm){ const p = actualPR(nm); return isBodyweight(nm) || !p || p.w <= 1; }
+/* The best estimated max of the last 4 weeks against the best of the 4 weeks that ended 8 weeks ago. null when either has none. */
+function pfGain(nm){
+  if(pfNoLoad(nm)) return null;
+  const t = todayKey(), pts = e1rmSeries(nm, {excludeHome:true}), top = function(a, b){ const v = pts.filter(function(p){ return p.date > a && p.date <= b; }).map(function(p){ return p.v; }); return v.length ? Math.max.apply(null, v) : null; };
+  const now = top(mesoAddDays(t, -28), t), was = top(mesoAddDays(t, -84), mesoAddDays(t, -56));
+  return now === null || was === null ? null : Math.round(now - was);
+}
+function pfLiftNames(){ const a = pwMainRows(plateauWatch()).map(function(r){ return r.lift; }); return a.concat(anBigLifts(OL_MIN_SESSIONS).filter(function(n){ return a.indexOf(n) < 0; })); }
+function pfLift(el){   // a tap on a lift in either list: the chart at the top is that lift
+  anEnsembleEx = el.getAttribute('data-lift'); strDipSel = null; pfUi.why = null;
+  pfRepaint();
+  const c = document.getElementById('an_pred'); if(c) try{ smoothScroll(c, 'start'); }catch(e){}
+}
+function pfAnPred(){ pfScr('an_pred', [pfPart('The lift', pfLiftHTML)]); }
+function pfLiftHTML(){
+  const names = pfLiftNames();
+  if(!names.length) return pfSec('Lifts', '', pfEmpty('No lift has enough sessions yet', 'A chart starts at '+OL_MIN_SESSIONS+' logged sessions of one lift.'), {k:'lift'});
+  if(!anEnsembleEx || names.indexOf(anEnsembleEx) < 0) anEnsembleEx = names[0];
+  const nm = anEnsembleEx, t = todayKey(), from = mesoAddDays(t, -STR_HIST_DAYS), rows = plateauWatch(), risk = rows.find(function(r){ return r.lift === nm; }) || null, res = anEnsembleFor(nm, 28), st = strStatus(nm, risk, res), reps = pfNoLoad(nm);
+  let dips = []; try{ dips = liftDips(nm).filter(function(d){ return d.date >= from; }); }catch(e){}
+  let h = '';
+  if(res.ok){
+    let marks = []; try{ marks = ckEventMarks(from).concat(dips.map(function(d){ return {kind:'dip', date:d.date, v:d.v, label:'DIP', go:"strDip('"+d.date+"')"}; })); }catch(e){}
+    const mod = {}; try{ const ok = {}; e1rmSeries(nm, {excludeHome:true, excludeMod:true}).forEach(function(p){ ok[p.date] = 1; }); e1rmSeries(nm).forEach(function(p){ if(!ok[p.date]) mod[p.date] = 1; }); }catch(e){}
+    const end = function(p){ const a = res.series[p]; return Math.round(a[a.length - 1].v); }, last = res.series[50][res.series[50].length - 1].date, cw = ckW();
+    let held = ''; try{ const E = predRecord().e1rm28; if(E.n >= 3) held = ' Forecasts like this held '+E.hits+' of '+E.n+'.'; }catch(e){}
+    h += '<div class="pf-ch">'+ckHovWrap('fan|hero', anFanChartSVG(res, cw, ckH(cw, 210), {hover:'fan|hero', histDays:STR_HIST_DAYS, marks:marks, modDates:mod, noMeter:true, fromFit:true, bandOnly:true, rail:true, shortDates:true}))+ckMarkKeyHTML(marks, from)+
+      '<p>'+(isMaxed(nm) ? 'At the machine’s top, so there is no weight to forecast. Progress here is reps.'
+        : 'Likely '+end(10)+' to '+end(90)+' by '+esc(homeShortDate(last))+'.'+held+((pwIssue(risk) || (risk && risk.program)) && /^(holding|slowing|falling)$/.test(risk.state) ? ' The line runs through older gains, so read it as the high side.' : ''))+'</p></div>';
+  } else h += pfEmpty('No forecast for this lift yet', res.why);
+  const pr = actualPR(nm), hard = liftHardShare(nm), pw = risk && isFinite(risk.perWeek) ? risk.perWeek : res.ok ? Math.round(res.perWeek * 10) / 10 : null;
+  h += '<div class="pf-four">'+[[reps ? '–' : Math.round(bestE1RM(nm))+' lb', reps ? 'No weight to estimate from' : 'Estimated max'], [pr ? (reps ? pr.r+' reps' : pr.w+' × '+pr.r) : '–', reps ? 'Most reps' : 'Heaviest set'], [reps || pw === null ? '–' : (pw >= 0 ? '+' : '−')+Math.abs(pw)+' lb', 'A week, on this line'], [hard.pct === null ? '–' : hard.pct+'%', 'Sets that ran hard']].map(function(x){ return '<div><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'; }).join('')+'</div>';
+  h += pfMilesHTML(nm, pr, reps);
+  let why = ''; try{ why = strWhyHTML(nm, risk, dips); }catch(e){}
+  if(why){ if(strDipSel) pfUi.why = 'open'; h += pfOpenRow('why', pwFlagged(risk) ? 'Why it is '+risk.word : 'The last dip', {sub:'Likely factors, and how it was read', body:why}); }
+  if(!reps && strLifts().indexOf(nm) >= 0) h += pfOpenRow('fan', 'Project it further', {sub:'Up to a year, as a max or at a rep range', body:function(){ return anEnsembleCardHTML(); }});
+  let fit = null; try{ fit = selState().lifts.find(function(x){ return x.lift === nm; }) || null; }catch(e){}
+  h += pfRow('Lift file', {sub:'Every call and why, fit score, technique', val:fit && fit.fit !== null ? 'Fit '+fit.fit : '', tap:'pfFile(this)', data:{lift:nm}});
+  const tone = pwFlagged(risk) ? PF_PW_TONE[risk.lvl] || 'none' : 'good';
+  return '<div class="pf-sec" data-pf="lift">'+pfHead(nm, '')+'<p class="pf-under-h">'+pfStatus(risk || res.ok ? tone : 'none', st.txt, 14)+'</p>'+pfCard({body:h})+'</div>';
+}
+/* Pounds a week his heaviest set has been moving: the goal road's own rate and cap. The estimated max is no use for it, being past the next plate already. */
+function pfTopSlope(nm){
+  const pts = prSeries(nm), reg = pts.length >= 2 ? linreg(pts.slice(-12)) : null;
+  return reg ? Math.min(reg.slope * 7, PR_LIFTS[nm] ? PR_LIFTS[nm].capPerWeek : 2) : 0;
+}
+/* The weights ahead: the app's own milestones for bench and squat; for another lift, round weights from its first top set on. */
+function pfMiles(nm, now){
+  if(PR_LIFTS[nm]) return PR_LIFTS[nm].milestones.slice();
+  const first = (prSeries(nm)[0] || {v:now}).v, step = now < 60 ? 5 : now < 160 ? 10 : 25, out = [];
+  for(let v = Math.floor(first / step) * step; v <= now + 2 * step; v += step) if(v > 0) out.push(v);
+  return out.slice(-7);
+}
+function pfMilesHTML(nm, pr, reps){
+  if(reps || !pr) return '';
+  const ms = pfMiles(nm, pr.w), next = ms.find(function(m){ return m > pr.w; }), lo = ms[0], hi = ms[ms.length - 1];
+  if(!(hi > lo)) return '';
+  if(isMaxed(nm)) return '<div class="pf-pad"><h3>At the machine’s top</h3><p>'+pr.w+' lb is the heaviest setting, so the next step is reps.</p></div>';
+  const x = function(q){ return Math.max(0, Math.min(100, (q - lo) / (hi - lo) * 100)); }, hit = ms.filter(function(m){ return m <= pr.w; }).length, near = ms.indexOf(next);
+  let say = '';
+  if(next){
+    const slope = pfTopSlope(nm), days = Math.round((next - pr.w) / slope * 7);
+    say = slope > 0.05 && days < 366 ? ' At the rate your top weight has been moving, about '+homeShortDate(mesoAddDays(todayKey(), days))+'.' : ' No date yet: your top weight has not been moving fast enough to say.';
+  }
+  return '<div class="pf-pad"><h3>'+(next ? 'Next: '+next+' lb' : 'Every milestone passed')+'</h3><div class="pf-track miles"><i style="width:'+x(pr.w).toFixed(1)+'%"></i>'+ms.slice(1, -1).map(function(m){ return '<u style="left:'+x(m).toFixed(1)+'%"></u>'; }).join('')+'</div>'+
+    '<div class="pf-ticks" aria-hidden="true">'+ms.map(function(m, i){ return ms.length > 6 && i !== near && i !== 0 && i !== ms.length - 1 && Math.abs(i - near) % 2 ? '' : '<span class="'+(m <= pr.w ? 'y' : '')+'" style="left:'+Math.min(96, Math.max(4, x(m))).toFixed(1)+'%">'+m+'</span>'; }).join('')+'</div><p>'+hit+' of '+ms.length+' milestones, by weight lifted.'+esc(say)+'</p></div>';
+}
+function pfAnOverload(){ pfScr('an_overload', [pfPart('Main lifts', pfMainsHTML), pfPart('Strength by muscle', pfRadarHTML)]); }
+const PF_OL_TONE = {attention:'bad', stalling:'warn', 'on-track':'good', stale:'none'};
+function pfMainsHTML(){
+  const rows = plateauWatch(), mains = pwMainRows(rows), names = mains.map(function(r){ return r.lift; });
+  const sigs = olSignals().filter(function(s){ return names.indexOf(s.lift) < 0; }), all = pfUi.lifts === 'open', by = {};
+  rows.forEach(function(r){ by[r.lift] = r; });
+  let h = '';
+  if(mains.length) h += pfSec('Main lifts', 'Max and 8-week change', mains.map(function(r){
+    const g = pfGain(r.lift), tone = pwFlagged(r) ? PF_PW_TONE[r.lvl] || 'none' : 'good';
+    return '<button type="button" class="pf-lf" data-lift="'+esc(r.lift)+'" aria-pressed="'+(r.lift === anEnsembleEx)+'" onclick="pfLift(this)"><span class="m"><b>'+esc(r.lift)+'</b>'+pfStatus(tone, r.word+(r.sig[0] && pwFlagged(r) ? ': '+r.sig[0].txt : ''), 12)+'</span>'+
+      pwSparkSVG(r.spark, 'var(--'+(tone === 'none' ? 'muted' : tone)+')')+'<span class="e">'+(pfNoLoad(r.lift) ? '–' : Math.round(bestE1RM(r.lift)))+'</span><span class="d">'+(g === null ? '–' : g > 0 ? '+'+g : g < 0 ? '−'+Math.abs(g) : '0')+'</span></button>';
+  }).join(''), {k:'mains'});
+  else h += pfSec('Main lifts', '', pfEmpty('No main lift has 5 sessions yet'), {k:'mains'});
+  if(sigs.length){
+    const n = all ? sigs.length : 6;
+    h += pfSec('Other lifts', Math.min(n, sigs.length)+' of '+sigs.length, sigs.slice(0, n).map(function(s){
+      const w = by[s.lift], tone = w ? (pwFlagged(w) ? PF_PW_TONE[w.lvl] || 'none' : 'good') : PF_OL_TONE[s.verdict] || 'none', pr = actualPR(s.lift);
+      return '<button type="button" class="pf-row pf-ol" data-lift="'+esc(s.lift)+'" aria-pressed="'+(s.lift === anEnsembleEx)+'" onclick="pfLift(this)">'+pfShape(tone, 15)+'<span class="t"><b>'+esc(s.lift)+'</b><small>'+esc(w ? w.word+(w.sig[0] ? ', '+w.sig[0].txt : '') : OL_VERDICTS[s.verdict].label.toLowerCase())+(s.flag ? '. Flagged: '+esc(s.flag.title) : '')+'</small></span><span class="n">'+(pfNoLoad(s.lift) ? (pr ? pr.r+' reps' : '–') : Math.round(s.cur))+'</span></button>';
+    }).join('')+(sigs.length > 6 ? pfRow(all ? 'Show six' : 'All '+sigs.length+' lifts', {go:all ? 'up' : 'down', tap:'pfTap(this)', data:{k:'lifts', v:'open'}}) : '')+pfRow('The library', {sub:'Technique, form focus, strength mode, rename', tap:"showReviewTab('library')"}), {k:'others'});
+  }
+  const prog = pwProgramHTML(rows);
+  return h+(prog ? pfCard({body:'<div class="pf-pad">'+prog+'</div>'}) : '');
+}
+function pfRadarHTML(){
+  const box = document.createElement('div'); box.innerHTML = strengthRadarHTML();
+  const svg = box.querySelector('svg'), p = box.querySelector('p');
+  return pfSec('Strength by muscle', '12 weeks', svg ? '<div class="pf-rad">'+svg.outerHTML+'</div><p class="pf-key2 mid">'+esc(p ? p.textContent : '')+'</p>' : pfEmpty('Not enough lifts to compare yet', p ? p.textContent : ''), {k:'radar'});
+}
+function pfRoad(){ pfScr('road', [pfPart('Goal road', pfRoadHTML)]); if(pfUi.goal) try{ injectRoadCharts(); }catch(e){} }
+function pfRoadHTML(){
+  const list = S.road || [];
+  let h = list.map(function(g){
+    const pts = prSeries(g.exercise), cur = pts.length ? pts[pts.length - 1].v : 0, start = !g.start || g.start > cur ? (pts.length ? pts[0].v : 0) : g.start, done = cur >= g.target, f = Math.max(0, Math.min(1, (cur - start) / Math.max(g.target - start, 1)));
+    let at = null, st = done ? pfStatus('good', 'Reached') : pfStatus('none', 'No date set');
+    if(g.deadline && !done){
+      const made = new Date(+g.id || 0), d0 = +g.id > 1e12 ? made.getFullYear()+'-'+String(made.getMonth() + 1).padStart(2, '0')+'-'+String(made.getDate()).padStart(2, '0') : null, all = d0 ? daysBetween(d0, g.deadline) : 0, gone = d0 ? daysBetween(d0, todayKey()) : 0;
+      if(g.deadline < todayKey()) st = pfStatus('bad', 'The date has passed');
+      else if(all <= 0) st = pfTopSlope(g.exercise) >= (g.target - cur) / Math.max(daysBetween(todayKey(), g.deadline) / 7, 0.15) ? pfStatus('good', 'On pace for '+homeShortDate(g.deadline)) : pfStatus('warn', 'Behind the pace for '+homeShortDate(g.deadline));
+      else { at = Math.max(0, Math.min(1, gone / all)); st = f >= at ? pfStatus('good', 'On the road for '+homeShortDate(g.deadline)) : pfStatus('warn', 'Behind the road for '+homeShortDate(g.deadline)); }
+    }
+    const k = String(g.id), cp = Math.min(82, Math.max(18, f * 100));
+    return '<div class="pf-goal"><div class="pf-pad"><h3>'+esc(g.exercise)+'</h3><span class="pf-big">'+esc(String(g.target))+'<small>lb'+(g.deadline ? ' by '+esc(homeShortDate(g.deadline)) : '')+'</small></span><div class="pf-track miles"><i style="width:'+(f * 100).toFixed(1)+'%"></i>'+(at === null ? '' : '<u class="at" style="left:'+(at * 100).toFixed(1)+'%"></u>')+'</div>'+
+      '<div class="pf-ticks" aria-hidden="true"><span style="left:4%">'+Math.round(start)+'</span><span class="y" style="left:'+cp.toFixed(1)+'%">'+Math.round(cur)+' now</span><span style="left:96%">'+esc(String(g.target))+'</span></div><p class="pf-ln">'+st+'</p><p>It moves only when you lift a heavier weight, for any reps.'+(at === null ? '' : ' The mark is where the road says you should be today.')+'</p></div>'+
+      pfOpenRow('goal', 'Pace, chart and tips', {of:k, body:function(){ return goalCard(g); }})+'</div>';
+  }).join('');
+  if(!list.length) h = pfEmpty('No goal set', 'Pick a lift and a number, and the road shows whether you are on pace for it.');
+  return pfSec('Goal road', list.length ? pfPl(list.length, 'goal') : '', h+pfOpenRow('goalNew', 'Add a goal', {body:roadFormHTML}), {k:'road'});
+}
+function pfPl(n, w){ return n+' '+w+(n === 1 ? '' : 's'); }
+function pfAnPRs(){ prBackfillOnce(); pfScr('an_strength', [pfPart('Records', pfRecordsHTML), pfPart('Tools', pfToolsHTML), pfMore('Prediction record', pfPart('Prediction record', predRecordCardHTML))]); if(pfUi.tool) try{ render1RMLab(); }catch(e){ console.warn('1RM lab failed', e); } }
+function pfRecordsHTML(){
+  const all = prHistorySorted(), y = todayKey().slice(0, 4), n = all.filter(function(p){ return p.date.slice(0, 4) === y; }).length;
+  if(!all.length) return pfSec('Records', '', pfEmpty('No records yet', 'Every time you beat your best estimated max, it lands here for good.'));
+  const row = function(p){ return '<div class="pf-pr"><span>'+esc(homeShortDate(p.date))+'</span><div><b>'+esc(p.exercise)+'</b><small>'+(p.prev > 0 && p.gain > 0 ? '+'+Math.round(p.gain * 10) / 10+' lb, was '+Math.round(p.prev) : 'First on record')+(p.practice ? ', Bench Practice' : '')+'</small></div><span class="v">'+(+p.weight > 1 ? p.weight+' × '+p.reps : p.reps+' reps')+'</span></div>'; };
+  const lifts = all.map(function(p){ return p.exercise; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).sort();
+  if(anPRPick !== 'all' && lifts.indexOf(anPRPick) < 0) anPRPick = 'all';
+  return pfSec('Records', n+' this year', all.slice(0, 5).map(row).join('')+pfOpenRow('prs', 'All records', {end:String(all.length), body:function(){
+    const rows = anPRPick === 'all' ? all : all.filter(function(p){ return p.exercise === anPRPick; }), big = all.reduce(function(a, p){ return (p.gain || 0) > (a.gain || 0) ? p : a; }, all[0]);
+    return '<label class="pf-fld"><span>Lift</span><select onchange="anPRPick=this.value;renderAnPRs()"><option value="all">All lifts</option>'+lifts.map(function(l){ return '<option value="'+esc(l)+'"'+(l === anPRPick ? ' selected' : '')+'>'+esc(l)+'</option>'; }).join('')+'</select></label>'+
+      '<p>'+pfPl(rows.length, 'record')+'. Biggest jump: +'+Math.round((big.gain || 0) * 10) / 10+' lb on '+esc(big.exercise)+'.</p>'+rows.map(row).join('');
+  }}));
+}
+function pfToolsHTML(){
+  const on = pfUi.tool, b = function(v, t, p){ return '<button type="button" class="pf-tool" data-k="tool" data-v="'+v+'" aria-expanded="'+(on === v)+'" onclick="pfTool(this)"><b>'+t+'</b><span>'+p+'</span></button>'; };
+  return pfSec('Tools', '', '<div class="pf-duo">'+b('rm', '1RM test', 'Warm-up ramp to a true single, every 8 to 12 weeks.')+b('plates', 'Plate math', 'What goes on each side for any weight.')+'</div>'+(on ? '<div id="onerm"></div>' : ''), {bare:true});
+}
+function pfTool(el){ const v = el.getAttribute('data-v'); pfTap(el); if(pfUi.tool === 'plates'){ const i = document.getElementById('pcWeight'); if(i) try{ smoothScroll(i.closest('.card'), 'center'); }catch(e){} } }
+/* Everything the app keeps on one lift that the screen has no room for, in the app's own overlay. It only reads. */
+function pfFile(el){
+  const nm = el.getAttribute('data-lift'); if(!nm) return;
+  const part = function(t, f){ let x = ''; try{ x = f(); }catch(e){ console.warn('lift file: '+t, e); x = '<p class="small" data-fail="1">This part could not be read.</p>'; } return x ? '<div class="exinfo-sec"><div class="exinfo-h">'+t+'</div>'+x+'</div>' : ''; };
+  showExInfo(nm);
+  const box = document.getElementById('exInfoBody'); if(!box) return;
+  box.innerHTML = part('Trend', function(){
+    const s = olSignals().find(function(x){ return x.lift === nm; }); if(!s) return '<p class="small">Too few sessions for a trend yet.</p>';
+    const rep = olReport(), note = rep && olReportFresh(rep) ? rep.lifts.find(function(r){ return r.lift === nm; }) : null;
+    return '<p class="small">'+(s.perWeek >= 0 ? '+' : '−')+Math.abs(s.perWeek).toFixed(2)+' lb a week over '+s.sessions+' sessions, R² '+s.r2.toFixed(2)+'. Best estimated max '+Math.round(s.cur)+' lb.'+(s.hardPct !== null && s.hardPct !== undefined ? ' '+s.hardPct+'% of recent sets were grinders or failures.' : '')+(s.maxed ? ' At the machine’s top.' : '')+'</p>'+(note && note.tip ? '<p class="small">DELTA, '+esc(fmtDate(rep.day))+': '+esc(note.tip)+'</p>' : '');
+  })+part('Fit score', function(){
+    const f = selState().lifts.find(function(x){ return x.lift === nm; }); if(!f) return '';
+    return '<p class="small">'+(f.fit === null ? '' : f.fit+' of 100. ')+esc(f.word)+'.</p>'+(f.rows || []).map(function(r){ return '<p class="small">'+(r.pts ? '−'+r.pts+' ' : '')+esc(r.label+': '+r.txt)+'</p>'; }).join('');
+  })+part('What the app asked for', function(){ return rxLogHTML(nm, RX_SHOW); })+box.innerHTML+part('Tips', function(){ return liftTipsHTML(nm); });
+}
+
+/* ---- Load ---- */
+const PF_FI_WORD = {fresh:'Below your usual', productive:'About your usual', high:'Above your usual', overreached:'Well above your usual'};
+function pfLoad(){ pfScr('an_fatigue', [pfPart('Fatigue', pfFatigueHTML), pfPart('Weekly strain', pfStrainHTML), pfPart('Next deload', pfDeloadHTML), pfPart('Training pace', pfPaceHTML), pfPart('Weight moved', pfMovedHTML)]); }
+function pfFatigueHTML(){
+  const fi = fatigueIndex(), q = deloadQuietUntil(), d = deloadActive() || q ? null : deloadCheck(), f = function(r){ return (r - 0.4) / 1.4; };
+  let h = '';
+  if(fi.ok) h += '<div class="pf-vd">'+pfDial({frac:f(fi.ratio), band:[f(0.75), f(1.25)], big:fi.ratio.toFixed(2), sub:'times usual'})+'<div><h3>'+PF_FI_WORD[fi.status]+'</h3><p>'+fi.acute+' effort-weighted sets in the last 7 days. Your 4-week norm is '+fi.chronic+'. Blue is the productive range.'+(fi.lowDays >= 2 ? ' '+fi.lowDays+' low-readiness days are weighted in.' : '')+'</p></div></div>'+
+    '<p class="pf-foot">'+(q && /^(high|overreached)$/.test(fi.status) ? 'Above your adapted load. '+esc(deloadQuietText(q))+' This is information only.' : esc(FATIGUE_LABELS[fi.status].replace(/^[^—]*— /, '').replace(/^./, function(c){ return c.toUpperCase(); })))+'</p>';
+  else h += pfEmpty('No usual week to compare with yet', fi.reason);
+  if(d) h += '<div class="pf-pad"><h3>What it looked at</h3>'+(d.reasons.length ? d.reasons.map(function(r){ return '<p class="pf-ln">'+pfStatus(d.severity === 'recommend' ? 'bad' : 'warn', r, 14)+'</p>'; }).join('') : '<p class="pf-ln">'+pfStatus('good', 'Main lifts, hard sets and weeks since a break: no sign of needing one', 14)+'</p>')+(d.severity === 'clear' ? '' : '<p>'+esc(deloadHowText(d.severity))+'</p>')+'</div>';
+  return pfSec('Fatigue', 'Load against your usual', h);
+}
+function pfStrainHTML(){
+  const wk = anStrainByWeek(10), fi = fatigueIndex();
+  if(wk.filter(function(w){ return w.v > 0; }).length < 3) return pfSec('Weekly strain', '', pfEmpty('Needs 3 weeks of training'));
+  const band = fi.ok ? [fi.chronic * 0.75, fi.chronic * 1.25] : null;
+  return pfSec('Weekly strain', '10 weeks', '<div class="pf-chb">'+pfBars(wk.map(function(w){ return Math.round(w.v); }), {h:172, band:band, open:1, a:homeShortDate(wk[0].date), z:'This week so far', t:'Effort-weighted sets a week for ten weeks: '+wk.map(function(w){ return Math.round(w.v); }).join(', ')+(band ? '. Your productive range is '+Math.round(band[0])+' to '+Math.round(band[1]) : '')})+'</div>'+
+    (band ? pfKey([['--pf-under', 'Under'], ['--pf-in', 'Productive'], ['--pf-over', 'Above']])+'<p class="pf-key2">The dashed lines are your productive range, 25% either side of your 4-week norm. This week is hatched because it is not over.</p>' : ''));
+}
+function pfDeloadHTML(){
+  const btn = function(t, tap, go){ return '<button type="button" class="pf-btn'+(go ? ' go' : '')+'" onclick="'+tap+'">'+t+'</button>'; }, quiet = deloadQuietUntil();
+  const box = function(big, p, acts){ return pfSec('Next deload', '', '<div class="pf-pad"><span class="pf-big">'+esc(big)+'</span>'+p.filter(Boolean).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+(acts ? '<div class="pf-two">'+acts+'</div>' : '')+'</div>', {k:'deload'}); };
+  if(deloadActive()) return box('Deloading now', ['Through '+fmtDate(deloadWindow().until)+'. Sessions this week are lighter and left out of your progression and trends.'], btn('End it early', 'endDeloadWeek();renderAnFatigue()'));
+  const rb = restBreakNear();
+  if(rb) return box('Rest does the job', [restBreakText(rb)], '');
+  const f = deloadForecast(), start = btn('Start one now', 'pfDeloadStart()'), sug = fatigueSuggestsDeload();
+  if(quiet) return box('Quiet until '+homeShortDate(quiet), [f && f.planned ? 'Your plan still has one on '+fmtDate(f.planned.start)+'.' : 'The numbers above still update. Nothing suggests a deload, and the agents are told not to.'], start+btn('Alerts back on', 'deloadQuietSet(false)'));
+  if(!f) return box('Nothing to forecast', ['No reading of when one is due yet.'], start+btn('Quiet for 8 weeks', 'deloadQuietSet(true)'));
+  const big = f.weeks === 0 ? 'Due now' : f.weeks === 1 ? 'About a week out' : f.weeks === 2 ? '1 to 2 weeks out' : f.weeks === 3 ? '2 to 3 weeks out' : f.planned ? 'Planned '+homeShortDate(f.planned.start) : f.horizon ? f.horizon.lo+' to '+f.horizon.hi+' weeks out' : 'None in sight';
+  return box(big, [sug ? 'Load has been well above your norm'+(sug.lowDays >= 2 ? ' and readiness is dipping' : '')+'. A deload week now costs you nothing and buys back performance.' : '', f.text,
+    f.ratioNow !== null && f.ratioWeekAgo !== null ? 'Load went from '+f.ratioWeekAgo+' to '+f.ratioNow+' times your usual in a week'+(f.feltNow === null ? '' : ', and sets ran '+(f.feltNow ? Math.abs(f.feltNow)+' RPE '+(f.feltNow > 0 ? 'harder' : 'easier')+' than planned' : 'as hard as planned'))+'.' : ''], start+btn('Quiet for 8 weeks', 'deloadQuietSet(true)')+(sug ? btn('Not now', 'fatigueDismiss()') : ''));
+}
+function pfDeloadStart(){ if(confirm('Start a deload week? Loads drop to ~60% for 2 sets and this week won’t count toward progression.')){ startDeloadWeek(); renderAnFatigue(); } }
+function pfPaceHTML(){
+  const by = densityByDay(), days = Object.keys(by).sort();
+  if(!days.length) return pfSec('Training pace', '', pfEmpty('No timed sessions yet', 'Each day shows once it has '+DENSITY_MIN+' of them.'), {k:'pace'});
+  const rows = days.map(function(d){ const a = by[d], last = a[a.length - 1]; return {d:d, n:a.length, last:last, use:a.length < DENSITY_MIN ? null : Math.round(pxMean(a.slice(0, -1).map(function(x){ return x.per10; })) * 10) / 10}; });
+  const max = Math.max.apply(null, rows.map(function(r){ return Math.max(r.last.per10, r.use || 0); })) * 1.1 || 1;
+  let wk = []; try{ wk = densityWeekly(); }catch(e){}
+  const w = wk.length >= DENSITY_WEEKS_MIN ? wk[wk.length - 1] : null;
+  return pfSec('Training pace', 'Sets per 10 minutes', '<div class="pf-paces">'+rows.map(function(r){
+    return '<div class="pf-pace"><b>'+esc(r.d)+'</b><span>'+(r.use === null ? r.n+' of '+DENSITY_MIN+' timed sessions' : esc(dayName(r.d) || '')+', '+r.last.sets+' sets in '+r.last.mins+' min')+'</span><span class="v">'+(r.use === null ? '–' : r.last.per10+' <small>usual '+r.use+'</small>')+'</span>'+
+      (r.use === null ? '' : '<span class="pf-meter" aria-hidden="true"><i style="width:'+(r.last.per10 / max * 100).toFixed(0)+'%;background:'+(dayColor(r.d))+'"></i><u style="left:'+(r.use / max * 100).toFixed(0)+'%"></u></span>')+'</div>';
+  }).join('')+'</div><p class="pf-foot">First set to last, in each day’s own colour. The mark is that day’s usual.'+(w ? ' This week is '+(Math.abs(w.v) < 3 ? 'about your usual pace' : Math.abs(w.v)+'% '+(w.v > 0 ? 'denser' : 'looser')+' than your usual')+' over '+pfPl(w.n, 'session')+'.' : '')+'</p>', {k:'pace'});
+}
+function pfMovedHTML(){
+  const v = volumeSeries().slice(-10);
+  if(!v.length) return pfSec('Weight moved', '', pfEmpty('Nothing logged yet'), {k:'moved'});
+  const k = v.map(function(x){ return Math.round(x.v / 100) / 10; }), now = v[v.length - 1].date === weekKeyOf(todayKey());
+  return pfSec('Weight moved', 'Thousand lb a week', '<div class="pf-chb">'+pfBars(k, {h:140, open:now, col:'var(--pf-train)', u:'k', a:homeShortDate(v[0].date), z:now ? 'This week so far' : 'Week of '+homeShortDate(v[v.length - 1].date), t:'Thousands of pounds lifted a week: '+k.join(', ')})+'</div>', {k:'moved'});
 }
 const PF_DEPTH_SAY = 'Basic shows what each screen is for and folds the rest at the bottom. Intermediate folds less. Advanced folds nothing. This device only, and a failure is never folded.';
 

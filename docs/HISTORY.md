@@ -4966,3 +4966,30 @@ rest day read "Next: a meal" because the planner answers for every day; the rest
 **Checked.** `v7u` against `v7v` with the look off: 264 screens, prompts and snapshots, 0 differ. 51 new checks (7484 to 7535), 40 mutants, all red. Three of
 them first passed: the call handed to the engine was not looked at, the level names were only looked for as colours, and a write on the first draw was already
 in the copy it was compared with. Measured in headless Chrome at 393 and 320 px, with the app's real fonts as well.
+
+### V7 stage 5C, Progress: Overview, Lifts and Load drawn to the locked design (2026-12-22, `v7w`, tag `v7-stage-12b`)
+
+**Why.** The second of the six screens.
+
+**What was built.**
+- *Nine sections, each still its own renderer.* Every old renderer asks `pfOn()` first and hands over, so whatever redraws a section still does, and no
+  section id moved. Order on a merged view is the `order` the shell already sets: the goal road now stands before the records.
+- *Overview*: the muscle map as it is, with every muscle under it as done, still scheduled and its range; the verdict as a dial with what is between him
+  and the next step; training weeks; where he is headed; the year. *Lifts*: one lift at a time, picked from two lists under it, with milestones on the
+  weight he has lifted, why, and the projection further out; the goal road; records; tools. *Load*: fatigue, strain, the deload, pace.
+- *Shared parts for the screens after it*: `pfScr()`, `pfOpenRow()`, `pfBars()` (judged against a range, or one colour for an amount), `pfDial()`, `pfKey()`.
+- *Six pieces cut out of old functions, word for word*, so both looks read one source: `nextLevelActions()`, `projectionHorizons()`, `projectionRows()`,
+  `roadFormHTML()`, `deloadHowText()`, `anYearGains()`.
+
+**Decisions.**
+- *A milestone's date is at the rate his top weight really moves* (the goal road's own rate, capped), not at the estimated max against the next plate.
+- *A lift with a placeholder or bodyweight load* is counted in reps, with no pounds, no milestones and no 8-week gain.
+- *The sheets of the prototype open in place.* The app has no sheets on these screens, and a row that opens under itself keeps his place.
+
+**Found on the way.** The narrow rule that hid a sparkline hid the status shapes beside it, which would have left colour alone. "0 RPE harder" is now "as hard as
+planned". A goal with a deadline and no start date said "no date set".
+
+**Checked.** `v7v` against `v7w` with the look off: 264 screens, prompts and snapshots, 0 differ. 50 new checks (7535 to 7585). 49 mutants: 46 red at
+first; the three that passed showed a tap test whose lift was already the one on top, a missing window never tried on a lift he trains, and an escape
+check the browser's own serializer was making for us. All 49 are red now. Three moved clocks green. Measured at 393 and 320 px, with the real fonts as well.
+The app's own muscle map keeps its small buttons and legend: no map is restyled.

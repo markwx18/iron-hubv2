@@ -962,3 +962,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **The whole brief is on the screen,** and a tap on a coach opens its chat.
 - Anything the design has no place for is in one fold at the bottom. A failure is never in the fold.
 - It is still off until you pick it in Settings. If you stay on your current look, nothing changed.
+
+---
+
+## The new Progress (Dec 22), in the Performance look only
+
+- **Overview** has the muscle map with every muscle under it as a bar: solid is done, faded is still scheduled, and the bracket is the range to aim for.
+- **Your overall level is a dial,** with what stands between you and the next step.
+- **Lifts shows one lift at a time.** Tap any lift in the lists and it moves to the top: its forecast, milestones, why it is holding, and its full file.
+- **Load** has fatigue, ten weeks of strain, the deload and your pace for each day.
+- It is still off until you pick it in Settings. If you stay on your current look, nothing changed.

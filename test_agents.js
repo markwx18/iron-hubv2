@@ -26723,7 +26723,7 @@ setTimeout(async () => {
       ev("orgOn = function(){ return true; }; __5look('performance');");
       const views = J("NAV_MODEL.map(function(m){ return m.label + ': ' + m.subs.map(function(s){ return s.label; }).join(); })");
       ok('5B the five tabs and their views are the locked ones', views.join(' | ') === 'Today: Today,Plan,Log,Library | Progress: Overview,Lifts,Load | Body: Weight,Fuel,Recovery | Hub: Now,Agents,Desk,Lab,Settings', views.join(' | '));
-      ok('5B merged views read in the locked order', (() => { const o = []; [['progress', 'strength'], ['body', 'bulk'], ['ops', 'hub_now'], ['ops', 'outlook']].forEach(v => { ev("showMainTab('" + v[0] + "','" + v[1] + "');"); o.push(on()); }); return o.join(' | '); })() === 'an_pred,an_overload,an_strength,road | bulk,an_dev | hub_now,invest | forecasts,hub_out,hub_lib');
+      ok('5B merged views read in the locked order', (() => { const o = []; [['progress', 'strength'], ['body', 'bulk'], ['ops', 'hub_now'], ['ops', 'outlook']].forEach(v => { ev("showMainTab('" + v[0] + "','" + v[1] + "');"); o.push(on()); }); return o.join(' | '); })() === 'an_pred,an_overload,road,an_strength | bulk,an_dev | hub_now,invest | forecasts,hub_out,hub_lib');
       ev("window.__5To = []; window.__5Scroll = window.scrollTo; window.scrollTo = function(o){ __5To.push(1); }; showReviewTab('an_overload');");
       const deep = ev('__5To.length'); ev("__5To = []; showReviewTab('an_pred');");
       ok('5B a part further down a view is scrolled to; the first part opens at the top', deep === 2 && ev('__5To.length') === 1, deep + ' ' + ev('__5To.length'));
@@ -26970,6 +26970,152 @@ setTimeout(async () => {
     } finally {
       ev("Object.keys(__c).forEach(function(k){ window[k] = __c[k]; }); if(__cUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __cUI); if(__cDay === null) localStorage.removeItem(FP_DAY_KEY); else localStorage.setItem(FP_DAY_KEY, __cDay);" +
          "S = JSON.parse(__cS); live = __cLive; pfUi = {}; subOpen = {}; fpPlanned = {date:'', sig:''}; nextPrPick = null; agActiveChat = 'zulu'; fpOpts = null; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__cNav); navMemory = n.mem; try{ setMode(n.mode); showMainTab(n.main); renderNotif(); }catch(e){} })();" +
+         "Object.keys(window).filter(function(k){ return /^__c/.test(k); }).forEach(function(k){ delete window[k]; });");
+    }
+  }
+
+  console.log('\n=== V7 STAGE 5C PROGRESS: OVERVIEW, LIFTS AND LOAD UNDER THE PERFORMANCE LOOK (2026-12-22) ===');
+  /* Drawn from the app's own readers over a small made-up history. No layout in jsdom: widths and tap sizes are measured in a real browser. */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)];
+    const sec = (k) => q('#reviewMode main section.on [data-pf="' + k + '"]'), txt = (k) => (sec(k) || {textContent: ''}).textContent.replace(/\s+/g, ' ');
+    const go = (v) => ev("showMainTab('progress','" + v + "'); cbApplyShown();"), put = (js) => { ev(js); go(ev('navMemory.progress')); };
+    const parts = () => qa('#reviewMode main section.on').sort((a, b) => a.style.order - b.style.order).map(s => s.id + ':' + [...s.querySelectorAll('[data-pf]')].map(x => x.getAttribute('data-pf')).join(',')).join(' ');
+    ev("window.__cS = JSON.stringify(S); window.__cUI = localStorage.getItem(UI_PREF_KEY); window.__cLive = live; live = null; window.__cNav = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory}); window.__cEx = anEnsembleEx; window.__cPick = anPRPick;" +
+       "window.__c = {}; ['orgOn','save','volZones','initBodyMap','computeProgressStatus','projectionRows','twWeeks','logGo','plateauWatch','olSignals','selState','isMaxed','fatigueIndex','deloadCheck','deloadActive','restBreakNear','deloadForecast','deloadQuietUntil','fatigueSuggestsDeload','startDeloadWeek','endDeloadWeek','deloadQuietSet','fatigueDismiss','confirm','anStrainByWeek','densityByDay','densityWeekly','volumeSeries','smoothScroll','recapSlides','predRecordCardHTML','rxLogHTML','hmSrcHTML'].forEach(function(k){ __c[k] = window[k]; });" +
+       "window.__cSaves = 0; save = function(){ __cSaves++; }; orgOn = function(){ return true; }; smoothScroll = function(){}; initBodyMap = function(){ window.__cMap = (window.__cMap || 0) + 1; };" +
+       "S.deload = null; S.practice = []; S.sessionMeta = {}; S.prBackfilled = true; S.weights = [];" +
+       // eleven weeks: bench climbs (messy reps), the row sits at one weight, dips are at a placeholder load
+       "S.logs = []; [[0,155,8],[1,155,7],[2,160,8],[3,160,9],[4,165,7],[5,165,8],[6,170,8],[7,175,6],[8,175,8],[9,180,7],[10,185,7]].forEach(function(x){ var d = mesoAddDays(todayKey(), -77 + 7 * x[0]);" +
+       "  S.logs.push({id:7000 + x[0], date:d, day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[{w:x[1], r:x[2]},{w:x[1] - 10, r:9}]}, {exercise:'Dips', sets:[{w:0.5, r:8 + x[0] % 4}]}]});" +
+       "  S.logs.push({id:7100 + x[0], date:mesoAddDays(d, 1), day:'D2', entries:[{exercise:'Cable Row', sets:[{w:150 + (x[0] > 3 ? 5 : 0), r:9 + x[0] % 3}]}]}); });" +
+       "window.__cw = [{lift:'Cable Row', lvl:'amber', state:'holding', word:'holding', sig:[{txt:'7 sessions at 155'}], spark:[1,2,2], perWeek:0.4}, {lift:'Barbell Bench Press', lvl:'green', state:'ok', word:'on track', sig:[{txt:'climbing'}], spark:[1,2,3], perWeek:3}]; plateauWatch = function(){ return __cw; };" +
+       "window.__cz = {rows:[{g:'Chest', sets:12, planned:0, lo:10, hi:14, lvl:'ideal', why:[]}, {g:'Quads', sets:0, planned:4, lo:9, hi:15, lvl:'untouched', why:['zone <lowered>']}, {g:'Back', sets:6, planned:8, lo:10, hi:15, lvl:'due', why:[]}, {g:'Biceps', sets:19, planned:0, lo:8, hi:12, lvl:'over', why:[]}], counted:[{g:'Traps', sets:5.5, planned:1, lvl:null}], win:{from:'2026-12-14', to:'2026-12-21'}, usualOf:3, rec:{src:null}, note:''}; volZones = function(){ return __cz; };" +
+       "uiPrefSet('depth', 'basic'); uiPrefSet('open.cb.an_strength', null); subOpen = {}; pfUi = {}; hmOpen = null; anEnsembleEx = null; anPRPick = 'all'; strDipSel = null;" +
+       "S.prHistory = []; [0,1,2,3,4,5,6].forEach(function(i){ S.prHistory.push({exercise:i % 2 ? 'Cable Row' : 'Barbell Bench Press', date:mesoAddDays('2026-11-01', i), e1rm:200 + i, weight:150 + i, reps:8, prev:199, gain:1 + i}); }); S.road = [];" +
+       "lookSet('performance'); setMode('review');");
+    try {
+      // ---- the three views, and nothing written ----
+      go('progress'); const vo = parts(); go('strength'); const vl = parts(); go('an_fatigue'); const vf = parts();
+      ok('5C Progress: the parts are the design\u2019s, in its order', vo === 'progress:muscles,Overall,weeks,ahead an_over:year pg_more:' && vl === 'an_pred:lift an_overload:mains,others,radar road:road an_strength:Records,Tools' && vf === 'an_fatigue:Fatigue,Weekly strain,deload,pace,moved', vo + ' | ' + vl + ' | ' + vf);
+      const s0 = ev('JSON.stringify(S)'); ev("__cSaves = 0; pfUi = {mus:'Back', musHow:'open', why:'open', fan:'open', lifts:'open', goalNew:'open', prs:'open', tool:'plates'}; hmOpen = 'Back';"); ['progress', 'strength', 'an_fatigue'].forEach(go);
+      ok('5C Progress only reads: with everything open S is byte for byte the same and nothing is saved', ev('JSON.stringify(S)') === s0 && ev('__cSaves') === 0);
+      ev('pfUi = {}; hmOpen = null;');
+      const drawn = () => ['progress', 'strength', 'an_fatigue'].map(v => { go(v); return qa('#reviewMode main section.on .pf-scr').length; }).join();
+      ev("lookSet('gunmetal');"); const g0 = drawn(); ev("lookSet('');"); const o0 = drawn(); ev("lookSet('performance');");
+      ok('5C with another look none of it is drawn', g0 === '0,0,0' && o0 === '0,0,0' && drawn() === '3,4,1', g0 + ' ' + o0);
+
+      // ---- the muscles ----
+      go('progress'); const mb = (g) => q('#pfMus .pf-mu [data-g="' + g + '"]'), barOf = (g) => mb(g).querySelector('.vs').getAttribute('style');
+      ok('5C each muscle: sets done, what is still to come, and the word for the sets done', mb('Chest').textContent === 'Chest12 ideal' && mb('Quads').textContent === 'Quads0+4 untouched' && mb('Back').textContent === 'Back6+8 low' && mb('Biceps').textContent === 'Biceps19 over', qa('#pfMus .pf-mu button').map(x => x.textContent).join());
+      ok('5C and the bar has the body\u2019s colour: covered by what is scheduled is on target', /--pf-in\)/.test(barOf('Chest')) && /--pf-in\)/.test(barOf('Back')) && /--pf-under\)/.test(barOf('Quads')) && /--pf-over\)/.test(barOf('Biceps')));
+      ok('5C a muscle that is only counted has no range, no word of judgement and no colour of one', mb('Traps').textContent === 'Traps5.5+1 counted' && !mb('Traps').querySelector('.vz') && /--dim/.test(barOf('Traps')));
+      ok('5C the one first shown is one that is under, with its range and the reason, escaped', /^Quads0 done, 4 to come\. Aim for 9 to 15\. zone &lt;lowered&gt;\./.test(q('#pfMus .pf-sel').innerHTML.replace(/<(?!lowered)[^>]*>/g, '').replace(/Sessions$/, '')), q('#pfMus .pf-sel').innerHTML);
+      const map = q('#bmcard-progress'), n0 = ev('__cMap'); mb('Traps').click(); const said = q('#pfMus .pf-sel').textContent; ev("hmSrcHTML = function(g, w){ return '<i id=\"cSrc\">' + g + w.from + '</i>'; };"); q('#pfMus .pf-sel .pf-btn').click(); const src = (q('#cSrc') || {}).textContent; q('#pfMus .pf-in0 .pf-row').click();
+      ok('5C a tap on a muscle, its sessions and the note redraw the list and never the 3D body', /^Traps5\.5 done, 1 to come\. Counted, not judged\./.test(said) && src === 'Traps2026-12-14' && /It starts from a rough guide/.test(txt('muscles')) && q('#bmcard-progress') === map && ev('__cMap') === n0, said + ' ' + src);
+      ok('5C the sessions leave the app\u2019s own open muscle as he tapped it', ev('hmOpen') === 'Traps');
+      ev("volZones = function(){ throw new Error('no'); };"); go('progress');
+      ok('5C zones that cannot be read say so and judge nothing', !!sec('muscles').querySelector('[data-fail]') && !q('#pfMus .pf-mu') && !!q('#bmcard-progress')); ev('volZones = function(){ return __cz; }; pfUi = {}; hmOpen = null;');
+
+      // ---- the overall step ----
+      put("computeProgressStatus = function(){ return {tier:'prog', st:{available:true, score:0.6, notes:['Press climbing slowly']}, co:{available:true, score:0.8, distinctDays:4, expectedPerWeek:5}, bu:{available:false}}; };");
+      ok('5C the step: which of five, its name, what it read, and what stands in the way', /Step 3 of 5/.test(txt('Overall')) && /Steady progress/.test(txt('Overall')) && /4 of 5 sessions in 7 days/.test(txt('Overall')) && /Between you and step 4/.test(txt('Overall')) && txt('Overall').indexOf(J('nextLevelActions(computeProgressStatus())').actions[0].slice(0, 40)) > 0 && qa('[data-pf="Overall"] .pf-half-d .v').length === 3, txt('Overall'));
+      ok('5C a part with no data says so and is not a full bar', /BodyweightNo data/.test(txt('Overall')) && /width:0%/.test(sec('Overall').querySelectorAll('.pf-pt i')[2].getAttribute('style')));
+      put("computeProgressStatus = function(){ return {tier:'accel', st:{available:true, score:1, notes:[]}, co:{available:true, score:1, distinctDays:5, expectedPerWeek:5}, bu:{available:true, score:1, rate:0.6}, rapid:{unmet:['No PR <yet>']}}; };");
+      ok('5C one step from the top it lists the checks still open', /step 5No PR <yet>/.test(txt('Overall')) && !/<yet>/.test(sec('Overall').innerHTML));
+      put("computeProgressStatus = function(){ return {tier:null}; };"); ok('5C no verdict is said, not drawn as step 0', /Not enough data/.test(txt('Overall')) && !sec('Overall').querySelector('.pf-half-d')); ev('computeProgressStatus = __c.computeProgressStatus;');
+
+      // ---- the weeks, the line ahead, the year ----
+      put("twWeeks = function(){ var m = weekKeyOf(todayKey()); return [{mon:m, done:1, planned:3, days:['done','rest','miss','rest','today','rest','rest'].map(function(s, i){ return {date:mesoAddDays(m, i), k:'D1', st:s, why:'', id:s === 'done' ? 7003 : null}; })}]; }; logGo = function(i){ window.__cGo = i; };");
+      const day = sec('weeks').querySelector('.tw-c.done'); day.click();
+      ok('5C the weeks: planned sessions done, and a trained day opens its session', /1 of 3 planned/.test(txt('weeks')) && String(ev('__cGo')) === '7003'); ev('twWeeks = __c.twWeeks;');
+      put("projectionRows = function(){ return [{label:'Barbell Bench Press', unit:'lb e1RM', cur:228, cells:[{value:251, lo:240, hi:262}, null, {value:300, lo:270, hi:330}]}]; };");
+      ok('5C ahead: now, three dates, a range under each, and a dash where there is none', qa('[data-pf="ahead"] tbody td').map(x => x.textContent).join('|') === 'Bench PressEst. max, lb|228|251240\u2013262|\u2013|300270\u2013330', qa('[data-pf="ahead"] tbody td').map(x => x.textContent).join('|')); ev('projectionRows = __c.projectionRows;'); go('progress');
+      const yl = J('S.logs.filter(function(l){ return l.date.slice(0, 4) === todayKey().slice(0, 4); }).length');
+      ok('5C this year: the counts are this year\u2019s', yl === 0 ? /Nothing logged/.test(txt('year')) : txt('year').indexOf(yl + 'Sessions') >= 0, txt('year'));
+      ev("window.__cL2 = S.logs; S.logs = []; recapSlides = function(){ return [1, 2]; };"); go('progress'); const ny = txt('year'); ev("S.logs = __cL2; recapSlides = __c.recapSlides;"); go('progress');
+      ok('5C a new year with nothing logged still opens last year\u2019s recap', /Nothing logged in/.test(ny) && /2 slides/.test(ny));
+
+      // ---- one lift ----
+      go('strength'); const head = () => sec('lift').querySelector('h2').textContent, four = () => [...sec('lift').querySelectorAll('.pf-four b')].map(x => x.textContent), names = J('pfLiftNames()');
+      ok('5C the first lift is a main one, with its chart and its four figures from the app\u2019s readers', head() === names[0] && !!sec('lift').querySelector('.pf-ch svg') && four().length === 4);
+      put("anEnsembleEx = 'Cable Row';"); const was0 = head(); q('#an_overload [data-lift="Barbell Bench Press"]').click();
+      ok('5C a tap on a lift puts it at the top', was0 === 'Cable Row' && head() === 'Barbell Bench Press' && four()[0] === Math.round(ev("bestE1RM('Barbell Bench Press')")) + ' lb' && four()[1] === '185 \u00d7 7' && four()[2] === '+3 lb' && q('#an_overload [data-lift="Barbell Bench Press"]').getAttribute('aria-pressed') === 'true', head() + four().join());
+      ok('5C milestones are counted by the weight lifted, not the estimated max', /Next: 205 lb/i.test(txt('lift')) && /5 of 8 milestones/.test(txt('lift')) && ev("bestE1RM('Barbell Bench Press')") > 205, txt('lift'));
+      const want = ev("homeShortDate(mesoAddDays(todayKey(), Math.round(20 / pfTopSlope('Barbell Bench Press') * 7)))");
+      ok('5C and the date for the next is at the rate his top weight moves, capped', txt('lift').indexOf('about ' + want) > 0 && ev("pfTopSlope('Barbell Bench Press')") <= ev("PR_LIFTS['Barbell Bench Press'].capPerWeek") && !sec('lift').querySelector('[data-k="why"]'), want);
+      ev("isMaxed = function(n){ return n === 'Barbell Bench Press'; };"); go('strength'); const mx = txt('lift'); ev('isMaxed = __c.isMaxed;');
+      ok('5C at the machine\u2019s top there is no next weight and no date', /machine\u2019s top/.test(mx) && !/Next:/.test(mx));
+      put("anEnsembleEx = 'Dips';");
+      ok('5C a bodyweight or placeholder lift is counted in reps and never in pounds', head() === 'Dips' && four().join() === '\u2013,11 reps,\u2013,' + (ev("liftHardShare('Dips').pct") === null ? '\u2013' : ev("liftHardShare('Dips').pct") + '%') && !/milestones|Project it further/.test(txt('lift')) && ev("pfGain('Dips')") === null, four().join());
+      put("anEnsembleEx = 'Cable Row';");
+      ok('5C a flagged lift says so in words and a shape, and why is one tap', /holding/.test(sec('lift').querySelector('.pf-under-h').textContent) && !!sec('lift').querySelector('.pf-under-h .is-warn') && !sec('lift').querySelector('.str-why'));
+      sec('lift').querySelector('[data-k="why"]').click(); sec('lift').querySelector('[data-k="fan"]').click();
+      ok('5C Why and Project it further open in place, together', !!sec('lift').querySelector('.str-why') && !!sec('lift').querySelector('.pf-in select') && sec('lift').querySelector('[data-k="fan"]').getAttribute('aria-expanded') === 'true');
+      const base = J("e1rmSeries('Barbell Bench Press').map(function(p){ return p.v; })"); ev("S.logs.push({id:7999, date:mesoAddDays(todayKey(), -60), day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[{w:100, r:5}]}]});");
+      ok('5C the 8-week change is the best of the last 4 weeks against the best of 8 to 12 weeks ago, whatever came between', ev("pfGain('Barbell Bench Press')") === Math.round(Math.max(...base.slice(-3)) - Math.max(...base.slice(0, 4))) && ev("pfGain('Skull Crusher')") === null && ev("(function(){ var keep = S.logs; S.logs = S.logs.filter(function(l){ return l.date > mesoAddDays(todayKey(), -29); }); try{ return bestE1RM('Barbell Bench Press') > 0 && pfGain('Barbell Bench Press') === null; }finally{ S.logs = keep; } })()"), ev("pfGain('Barbell Bench Press')")); ev('S.logs.pop();');
+
+      // ---- the other lifts, the file ----
+      put("olSignals = function(){ return ['A <b>','B','C','D','E','F','G','H'].map(function(n, i){ return {lift:n, verdict:['attention','stalling','stale'][i] || 'on-track', cur:100 + i, sessions:9, perWeek:-1.5, r2:0.5, hardPct:20, flag:null}; }); };");
+      const ol = () => qa('[data-pf="others"] .pf-ol');
+      ok('5C other lifts: six, worst first as the app ranks them, each with a shape and words', ol().length === 6 && ol().slice(0, 4).map(x => x.querySelector('.pf-shape').getAttribute('class').replace(/.*is-/, '')).join() === 'bad,warn,none,good' && /needs attention/.test(ol()[0].textContent) && !/<b>/.test(ol()[0].querySelector('.t b').innerHTML), ol().map(x => x.innerHTML).slice(0, 1).join());
+      sec('others').querySelector('[data-k="lifts"]').click(); ok('5C and all of them on one tap', ol().length === 8 && /8 of 8/.test(txt('others'))); ev('pfUi = {};');
+      put("olSignals = __c.olSignals; anEnsembleEx = 'Cable Row'; selState = function(){ return {lifts:[{lift:'Cable Row', fit:69, word:'Watch', rows:[{label:'Noise', txt:'<i>1%', pts:4}]}]}; };");
+      sec('lift').querySelector('[data-lift="Cable Row"]').click(); const file = q('#exInfoBody').innerHTML;
+      ok('5C the lift file: trend, fit, every call, in the app\u2019s own card, escaped', /Fit 69/.test(txt('lift')) && /lb a week over/.test(file) && /69 of 100\. Watch/.test(file) && /\u22124 Noise: &lt;i&gt;1%/.test(file) && /What the app asked for/.test(file) && ev('__cSaves') === 0);
+      ev("closeExInfo(); rxLogHTML = function(){ throw new Error('no'); };"); sec('lift').querySelector('[data-lift="Cable Row"]').click();
+      ok('5C a part of the file that cannot be read says so and costs only itself', /could not be read/.test(q('#exInfoBody').textContent) && /69 of 100/.test(q('#exInfoBody').textContent)); ev('closeExInfo(); rxLogHTML = __c.rxLogHTML; selState = __c.selState;');
+
+      // ---- the goal road ----
+      const goal = (o) => { put("S.road = [Object.assign({id:Date.now() - 50 * 86400000, exercise:'Barbell Bench Press', target:205, start:155, deadline:null}, " + o + ")];"); return txt('road'); };
+      ok('5C no goal says what one is for', /No goal set/.test((put('S.road = [];'), txt('road'))) && /Add a goal/.test(txt('road')));
+      const g1 = goal("{deadline:mesoAddDays(todayKey(), 100)}"), w1 = (sec('road').querySelector('.miles i') || {getAttribute: () => ''}).getAttribute('style'), g2 = goal("{deadline:mesoAddDays(todayKey(), 4)}"), g3 = goal("{deadline:mesoAddDays(todayKey(), -2)}"), g4 = goal("{target:180}"), g5 = goal('{}');
+      ok('5C the road: on it, behind it, the date passed, reached, or no date, each in words', /On the road for/.test(g1) && /width:60\.0%/.test(w1) && /Behind the road for/.test(g2) && /date has passed/.test(g3) && /Reached/.test(g4) && /No date set/.test(g5), [g1, g2, g3, g4, g5].join(' | '));
+      const g6 = goal("{id:5, deadline:mesoAddDays(todayKey(), 7)}"), g7 = goal("{id:5, deadline:mesoAddDays(todayKey(), 300)}");
+      ok('5C a goal with no start date is judged by the rate it needs', /Behind the pace/.test(g6) && /On pace/.test(g7) && !sec('road').querySelector('u.at'), g6);
+      sec('road').querySelector('[data-k="goal"]').click(); sec('road').querySelector('[data-k="goalNew"]').click();
+      ok('5C the app\u2019s own goal card and form open in place, with their ids', !!q('#road .goal-card .goal-chart') && ['gEx', 'gTgt', 'gDl'].every(i => qa('#' + i).length === 1));
+      q('#gTgt').value = '225'; ev("window.__cN = S.road.length; $('#gEx').value = 'Barbell Bench Press';"); ev('addGoal();');
+      ok('5C and the form adds a goal as it always did', ev('S.road.length') === ev('__cN') + 1 && qa('#road .pf-goal').length === 2 && ev('__cSaves') > 0); ev('S.road = []; __cSaves = 0; pfUi = {};');
+
+      // ---- records, tools, the fold ----
+      go('strength'); const pr = () => qa('[data-pf="Records"] .pf-pr');
+      ok('5C records: the newest five, newest first', pr().length === 5 && pr()[0].textContent === 'Nov 7Barbell Bench Press+7 lb, was 199156 \u00d7 8', pr()[0].textContent);
+      sec('Records').querySelector('[data-k="prs"]').click(); const sel = sec('Records').querySelector('select'); sel.value = 'Cable Row'; sel.dispatchEvent(new w.Event('change', {bubbles: true}));
+      ok('5C all of them open in place, and the lift filter keeps them open', qa('[data-pf="Records"] .pf-in .pf-pr').length === 3 && sec('Records').querySelector('select').value === 'Cable Row'); ev("anPRPick = 'all'; pfUi = {};"); go('strength');
+      const t0 = !!q('#onerm'); sec('Tools').querySelector('[data-v="rm"]').click(); const t1 = !!q('#onerm #rmLift') || !!q('#onerm select'), t2 = sec('Tools').querySelector('[data-v="rm"]').getAttribute('aria-expanded'); sec('Tools').querySelector('[data-v="rm"]').click();
+      ok('5C the tools open under their buttons and shut again', !t0 && t1 && t2 === 'true' && !q('#onerm'));
+      ev("predRecordCardHTML = function(){ return '<div class=\"card\" id=\"cPred\">P</div>'; };"); go('strength'); const f1 = q('#an_strength [data-cb-more]'), in1 = !!f1 && !!f1.querySelector('#cPred') && !f1.querySelector('[data-pf]'); ev("uiPrefSet('depth', 'adv');"); go('strength');
+      ok('5C what the design has no place for is in the fold, and open at Advanced', in1 && !q('#an_strength [data-cb-more]') && !!q('#cPred')); ev("uiPrefSet('depth', 'basic'); predRecordCardHTML = __c.predRecordCardHTML;");
+
+      // ---- the load ----
+      put("fatigueIndex = function(){ return {ok:true, ratio:1.3, acute:80, chronic:60, status:'high', lowDays:3}; }; deloadCheck = function(){ return {severity:'watch', reasons:['13 weeks <no> break']}; }; deloadActive = function(){ return false; }; restBreakNear = function(){ return null; }; deloadQuietUntil = function(){ return null; }; fatigueSuggestsDeload = function(){ return null; };" +
+          "deloadForecast = function(){ return {weeks:3, text:'Building.', ratioNow:1.3, ratioWeekAgo:1.1, feltNow:0, planned:null}; }; anStrainByWeek = function(){ return [40, 60, 90, 60, 20].map(function(v, i){ return {date:mesoAddDays('2026-11-16', 7 * i), v:v}; }); }; navMemory.progress = 'an_fatigue';");
+      ok('5C fatigue: how many times usual, in words, with what it looked at', /1\.30times usual/.test(txt('Fatigue')) && /Above your usual/.test(txt('Fatigue')) && /3 low-readiness days/.test(txt('Fatigue')) && !!sec('Fatigue').querySelector('.is-warn') && /13 weeks &lt;no&gt; break/.test(sec('Fatigue').innerHTML));
+      ok('5C strain: each week against the range, and this week hatched because it is not over', [...sec('Weekly strain').querySelectorAll('rect[data-j]')].map(x => x.getAttribute('data-j')).join() === 'under,in,over,in,open' && /url\(#/.test(sec('Weekly strain').querySelectorAll('rect[data-j]')[4].getAttribute('style')) && sec('Weekly strain').querySelectorAll('.r').length === 2 && /UnderProductiveAbove/.test(txt('Weekly strain')));
+      ok('5C bars: a missing value is a dashed place, never a 0', (() => { const b = ev("pfBars([5, null, 0], {t:'x'})"); return (b.match(/data-j/g) || []).length === 2 && (b.match(/class="none"/g) || []).length === 1; })());
+      ok('5C the next deload: how far, why, and sets that ran as planned are not called harder', /2 to 3 weeks out/.test(txt('deload')) && /1\.1 to 1\.3 times/.test(txt('deload')) && /as hard as planned/.test(txt('deload')) && !/Not now/.test(txt('deload')));
+      ev("window.__cD = []; confirm = function(){ return !!window.__cYes; }; startDeloadWeek = function(){ __cD.push('start'); }; endDeloadWeek = function(){ __cD.push('end'); }; deloadQuietSet = function(on){ __cD.push('quiet ' + on); }; fatigueDismiss = function(){ __cD.push('no'); };");
+      const press = (t) => { const b = [...sec('deload').querySelectorAll('button')].find(x => x.textContent === t); if (b) b.click(); return !!b; };
+      press('Start one now'); const no = J('__cD').join(); ev('__cYes = true;'); press('Start one now'); press('Quiet for 8 weeks');
+      ok('5C starting one asks first; each button is the app\u2019s own writer', no === '' && J('__cD').join() === 'start,quiet true', no + '/' + J('__cD').join());
+      put("__cD = []; fatigueSuggestsDeload = function(){ return {lowDays:3}; };"); const sg = /buys back performance/.test(txt('deload')) && press('Not now');
+      put("deloadQuietUntil = function(){ return '2027-02-01'; };"); const qt = /Quiet until Feb 1/.test(txt('deload')) && !/What it looked at/.test(txt('Fatigue')) && /information only/.test(txt('Fatigue')) && press('Alerts back on');
+      put("deloadQuietUntil = function(){ return null; }; restBreakNear = function(){ return {startKey:'2026-12-26', endKey:'2027-01-02', days:8}; }; window.__cRt = restBreakText; restBreakText = function(){ return 'A rest week is planned.'; };"); const rs = /Rest does the job/.test(txt('deload')) && !sec('deload').querySelector('button'); ev('restBreakText = __cRt;');
+      put("restBreakNear = function(){ return null; }; deloadActive = function(){ return true; }; window.__cDw = deloadWindow; deloadWindow = function(){ return {until:'2026-12-28'}; };"); const dl = /Deloading now/.test(txt('deload')) && press('End it early') && !press('Start one now'); ev('deloadWindow = __cDw; deloadActive = function(){ return false; };');
+      ok('5C suggested, quiet, a rest week near, and deloading each say so and offer only what fits', sg && qt && rs && dl && J('__cD').join() === 'no,quiet false,end', [sg, qt, rs, dl, J('__cD').join()].join());
+      put("fatigueIndex = function(){ return {ok:false, reason:'Two weeks more.'}; }; densityByDay = function(){ var s = function(n, p){ var a = []; for(var i = 0; i < n; i++) a.push({per10:p + (i === n - 1 ? 1 : 0), sets:13, mins:34}); return a; }; return {D1:s(5, 4), D2:s(2, 3)}; }; densityWeekly = function(){ return []; }; volumeSeries = function(){ return [{date:'2026-12-07', v:52000}, {date:weekKeyOf(todayKey()), v:9000}]; };");
+      ok('5C no norm yet is said, with no dial and no range on the bars', /Two weeks more/.test(txt('Fatigue')) && !sec('Fatigue').querySelector('.pf-half-d') && !sec('Weekly strain').querySelector('.r'));
+      const pc = [...sec('pace').querySelectorAll('.pf-pace')];
+      ok('5C pace: a day against its own usual, in the day\u2019s colour; too few sessions is a count, not a pace', /5 usual 4/.test(pc[0].textContent) && pc[0].querySelector('i').getAttribute('style').indexOf(ev("dayColor('D1')")) > 0 && /2 of 4 timed sessions\u2013/.test(pc[1].textContent) && !pc[1].querySelector('.pf-meter'), pc.map(x => x.textContent).join('|'));
+      ok('5C weight moved: an amount, so one colour and no judgement', [...sec('moved').querySelectorAll('rect[data-j]')].map(x => x.getAttribute('data-j')).join() === ',open' && /This week so far/.test(txt('moved')));
+      const lv = ['progress', 'strength', 'an_fatigue'].map(v => { go(v); return qa('#reviewMode main section.on .pf-scr').map(x => x.textContent).join(' '); }).join(' ');
+      ok('5C and no status on Progress is named by a colour', !/\b(red|amber|yellow|green)\b/i.test(lv), (lv.match(/.{20}\b(red|amber|yellow|green)\b.{10}/i) || [''])[0]);
+    } catch (e) {
+      ok('5C Progress section', false, e.stack);
+    } finally {
+      ev("Object.keys(__c).forEach(function(k){ window[k] = __c[k]; }); if(__cUI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __cUI);" +
+         "S = JSON.parse(__cS); live = __cLive; pfUi = {}; subOpen = {}; hmOpen = null; strDipSel = null; anEnsembleEx = __cEx; anPRPick = __cPick; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__cNav); navMemory = n.mem; try{ setMode(n.mode); showMainTab(n.main); renderNotif(); }catch(e){} })();" +
          "Object.keys(window).filter(function(k){ return /^__c/.test(k); }).forEach(function(k){ delete window[k]; });");
     }
   }
