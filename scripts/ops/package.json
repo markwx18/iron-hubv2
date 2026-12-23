@@ -1,0 +1,6 @@
+{
+  "name": "ironhub-ops",
+  "private": true,
+  "type": "module",
+  "description": "Files Iron Hub ops events as Trello cards, from the agents workflow. No dependencies. See docs/V7_OPS_SPEC.md."
+}

@@ -25,17 +25,20 @@ are all free at this usage.
 
 ## The channels
 
-Six channels, each with one job. **Five of them get a webhook, and each webhook goes in exactly
+Nine channels, each with one job. **Eight of them get a webhook, and each webhook goes in exactly
 one place.** This table is the part that's easiest to mix up, so come back to it while setting up.
 
 | Channel | What lands there | Posted by | Webhook? | Where the webhook URL goes |
 |---|---|---|---|---|
 | `#commands` | Replies to your `/ironhub …` commands | Discord itself, as replies | **No** | Nowhere. Command replies appear in whatever channel you type in. |
 | `#prs` | 🏆 New PRs | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_PRS`** |
-| `#alerts` | 🔎 New investigation flags · 📋 new agent proposals | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_ALERTS`** |
+| `#alerts` | 🔎 New investigation flags · 📋 new agent proposals · ✖ a Standard turning red · 🔔 a watch firing | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_ALERTS`** |
 | `#daily-brief` | ☀️ The morning brief | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_BRIEF`** |
 | `#weekly-letter` | 📬 ZULU's Sunday letter | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_LETTER`** |
 | `#releases` | 🚀 A note when a new app build ships | GitHub Action | Yes | GitHub repo secret **`DISCORD_RELEASES_WEBHOOK_URL`** |
+| `#system-health` | 🚨 Backup, storage, server, spend and agent problems · a check the app could not make · nothing backed up for 36 hours | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_HEALTH`** |
+| `#agent-activity` | 🤖 A short digest after each agent check | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_ACTIVITY`** |
+| `#system-directory` *(optional, not set up for now)* | 🗂 What changed when the build or a switch changes, with the roster | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_DIRECTORY`** |
 
 Things that trip people up:
 - **A webhook URL belongs to the channel it was created in.** If you paste the `#prs` URL into
@@ -68,6 +71,9 @@ Cloudflare Worker (this folder)
                                   → WEBHOOK_ALERTS → #alerts
                                   → WEBHOOK_BRIEF → #daily-brief
                                   → WEBHOOK_LETTER → #weekly-letter
+                                  → WEBHOOK_HEALTH → #system-health
+                                  → WEBHOOK_ACTIVITY → #agent-activity
+                                  → WEBHOOK_DIRECTORY → #system-directory   (optional)
 
 GitHub Action discord-release.yml → DISCORD_RELEASES_WEBHOOK_URL → #releases
                                     (only when the build marker changes)
@@ -78,6 +84,13 @@ show when the snapshot was taken, and flag it as stale after 12 hours.
 
 Each alert channel keeps its own record of what it has already posted. If `#alerts` fails to post,
 the next check retries `#alerts` only, so `#prs` never gets a duplicate.
+
+**The ops channels** (and the two new `#alerts` posts) read four sections of `discord_view.json`:
+`health`, `activity`, `events` and `directory`. The app writes them from build `2026-12-22-v7p` (every
+condition from `v7r`); with an older
+app the only thing that can post there is the 36-hour check. Kinds, keys, the contract and the dedup
+rules are in [`docs/V7_OPS_SPEC.md`](../docs/V7_OPS_SPEC.md). Trello is separate: it is filed by a job in
+GitHub Actions (`scripts/ops/`), not by this Worker.
 
 ---
 
@@ -96,6 +109,9 @@ WEBHOOK_PRS            step 1   (#prs webhook URL)
 WEBHOOK_ALERTS         step 1   (#alerts webhook URL)
 WEBHOOK_BRIEF          step 1   (#daily-brief webhook URL)
 WEBHOOK_LETTER         step 1   (#weekly-letter webhook URL)
+WEBHOOK_HEALTH         step 1   (#system-health webhook URL)
+WEBHOOK_ACTIVITY       step 1   (#agent-activity webhook URL)
+WEBHOOK_DIRECTORY      step 1   (optional; leave it unset for now)
 DISCORD_RELEASES_WEBHOOK_URL  step 1   (#releases webhook URL; goes to GitHub, not Cloudflare)
 DISCORD_APP_ID         step 2
 DISCORD_PUBLIC_KEY     step 2
@@ -106,11 +122,11 @@ GIST_TOKEN             step 3
 
 ### 1. Discord server, channels and webhooks
 1. Create a **private** server. Anyone who can see these channels can see your training data.
-2. Create six text channels: `#commands`, `#prs`, `#alerts`, `#daily-brief`, `#weekly-letter`,
-   `#releases`.
+2. Create eight text channels: `#commands`, `#prs`, `#alerts`, `#daily-brief`, `#weekly-letter`,
+   `#releases`, `#system-health`, `#agent-activity`. (`#system-directory` is optional and not set up for now.)
    A category such as "IRON HUB" keeps them together.
-3. Make **five** webhooks, one per channel, created *inside* that channel. `#commands` doesn't get one.
-   For each of `#prs`, `#alerts`, `#daily-brief`, `#weekly-letter` and `#releases`:
+3. Make **seven** webhooks, one per channel, created *inside* that channel. `#commands` doesn't get one.
+   For each of the others:
    - Hover the channel → ⚙️ *Edit Channel* → *Integrations* → *Webhooks* → **New Webhook**
    - Name the webhook after its channel (e.g. "prs"). The name is just a label, but it's how
      you'll tell the URLs apart later.
@@ -123,6 +139,8 @@ GIST_TOKEN             step 3
    | `#daily-brief` | `WEBHOOK_BRIEF` |
    | `#weekly-letter` | `WEBHOOK_LETTER` |
    | `#releases` | `DISCORD_RELEASES_WEBHOOK_URL` |
+   | `#system-health` | `WEBHOOK_HEALTH` |
+   | `#agent-activity` | `WEBHOOK_ACTIVITY` |
 
 4. Discord *Settings* → *Advanced* → turn on **Developer Mode**.
    - Right-click your own name → **Copy User ID**. This is `DISCORD_OWNER_ID`.
@@ -152,8 +170,8 @@ npx wrangler kv namespace create ALERTS
 ```
 Paste the printed `id` into `wrangler.toml` in place of `PASTE_KV_NAMESPACE_ID_HERE`.
 
-Then set the **8** Worker secrets. Each command prompts you to paste a value. Paste the one
-the command names, and double-check the three webhook ones against your note:
+Then set the **11** Worker secrets. Each command prompts you to paste a value. Paste the one
+the command names, and double-check the six webhook ones against your note:
 ```bash
 npx wrangler secret put GIST_ID
 npx wrangler secret put GIST_TOKEN
@@ -164,8 +182,13 @@ npx wrangler secret put WEBHOOK_PRS
 npx wrangler secret put WEBHOOK_ALERTS
 npx wrangler secret put WEBHOOK_BRIEF
 npx wrangler secret put WEBHOOK_LETTER
+npx wrangler secret put WEBHOOK_HEALTH
+npx wrangler secret put WEBHOOK_ACTIVITY
 ```
-Check the list before deploying. It should show exactly those 9 names, and
+With `WEBHOOK_DIRECTORY` unset, build and switch changes are marked seen and never posted. To turn them on later, make the
+channel and its webhook and run `npx wrangler secret put WEBHOOK_DIRECTORY`.
+
+Check the list before deploying. It should show exactly those 11 names, and
 `DISCORD_RELEASES_WEBHOOK_URL` should **not** be among them:
 ```bash
 npx wrangler secret list

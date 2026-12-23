@@ -4,6 +4,7 @@
    HARD BOUNDARY: everything in here READS. Discord can look at Iron Hub, never change it.
    There is no function in this file that produces a write to the gist, and there must never be
    one -- approving a proposal, or anything else that mutates training data, happens in the app. */
+import { KINDS, readEvent, isBuild, isDay, eventKey, daysApart, AGENT_NAMES } from './kinds.js';
 
 // The app's Forge x Ember palette (V3): amber, teal for good, the re-stepped red for bad, a warm dim.
 export const COLORS = { amber: 0xF28A3A, cyan: 0x54C2A4, violet: 0xB79BFF, zulu: 0xDFAE36, red: 0xD2476B, dim: 0x4A3B31 };
@@ -265,21 +266,28 @@ export function alertKeys(data) {
    second time. The channel -> watermark-keys map lives here so the two cannot drift apart. */
 export const ALERT_CHANNELS = {
   prs: { keys: ['prs'] },
-  alerts: { keys: ['flags', 'proposals'] },
+  alerts: { keys: ['flags', 'proposals', 'red', 'fired'] },
   brief: { keys: ['brief'] },
   // The weekly letter gets its own channel and its own watermark slice for the same reason as
   // the rest: sharing the brief's key would let a Sunday letter and that day's brief suppress
   // each other, since both would advance one scalar.
   letter: { keys: ['letter'] },
+  // V7: the ops channels. Everything they post comes from the app's snapshot (diffOps()), never from the data file.
+  health: { keys: ['ops', 'stale'] },
+  activity: { keys: ['activity'] },
+  directory: { keys: ['directory'] },
 };
-/* Returns {init, cur, channels:{prs:[msgs], alerts:[msgs], brief:[msgs]}}. `cur` is the full
+/* Returns {init, cur, keep, channels:{prs:[msgs], alerts:[msgs], ...}}. `cur` is the full
    current key set; the caller adopts each channel's slice of it only once that channel's posts
-   succeed. The FIRST run (no stored watermark) posts nothing, so months of history do not
-   flood the channels on day one. */
-export function diffAlerts(data, prevSeen) {
-  const cur = alertKeys(data);
-  const channels = { prs: [], alerts: [], brief: [], letter: [] };
-  if (!prevSeen || !prevSeen.init) return { init: true, cur, channels };
+   succeed. A key is `undefined` while the snapshot has no section for it, so it is adopted the first time the section
+   appears. `keep` is bookkeeping the caller stores whether or not anything posts. The FIRST run (no stored watermark)
+   posts nothing, so months of history do not flood the channels on day one. */
+export function diffAlerts(data, prevSeen, view, nowMs) {
+  const ops = diffOps(view, prevSeen, nowMs);
+  const cur = Object.assign(alertKeys(data), ops.cur);
+  const channels = {};
+  Object.keys(ALERT_CHANNELS).forEach((ch) => { channels[ch] = []; });
+  if (!prevSeen || !prevSeen.init) return { init: true, cur, channels, keep: ops.keep };
   const had = (arr) => new Set(arr || []);
   const pSeen = had(prevSeen.prs), fSeen = had(prevSeen.flags), qSeen = had(prevSeen.proposals);
 
@@ -301,10 +309,16 @@ export function diffAlerts(data, prevSeen) {
     alertEmbeds.push({ title: '📋 ' + newProps.length + ' proposal' + (newProps.length > 1 ? 's' : '') + ' ready', color: COLORS.zulu,
       description: clip(newProps.map((p) => '**' + ((AGENT_META[p.agent] || {}).name || p.agent) + '** — ' + safe(p.title)).join('\n'), 3500) + '\n\nApprove or reject in the app.' });
   }
+  // A Standard turning red and a watch firing share #alerts. `tracked` is false on a new key's silent first run.
+  const tracked = (k) => prevSeen[k] !== undefined;
+  if (tracked('red')) ops.fresh.red.forEach((e) => alertEmbeds.push(standardEmbed(view, e)));
+  if (tracked('fired') && ops.fresh.fired.length) alertEmbeds.push(watchEmbed(view, ops.fresh.fired));
   if (alertEmbeds.length) channels.alerts = packEmbeds(alertEmbeds);
   const brief = data.agents && data.agents.brief;
   if (cur.brief && cur.brief !== prevSeen.brief && brief && brief.text) {
-    channels.brief = packEmbeds(splitText(safe(brief.text), 4000).map((part, i) => ({ title: i === 0 ? '☀️ Daily brief · ' + brief.date : undefined, color: COLORS.zulu, description: part })));
+    // The short goes above the brief, never instead of it, and only when it is this brief's.
+    const short = view && view.brief && view.brief.date === brief.date ? shortOf(view.brief.short) : '';
+    channels.brief = packEmbeds(splitText((short ? '**' + short + '**\n\n' : '') + safe(brief.text), 4000).map((part, i) => ({ title: i === 0 ? '☀️ Daily brief · ' + brief.date : undefined, color: COLORS.zulu, description: part })));
   }
   const letter = data.agents && data.agents.letter;
   /* `undefined` means this deployment has never tracked the letter key at all -- the channel was
@@ -317,7 +331,199 @@ export function diffAlerts(data, prevSeen) {
       title: i === 0 ? '\u{1F4EC} Weekly letter' + (letter.week ? ' \u00b7 ' + letter.week : '') : undefined,
       color: COLORS.zulu, description: part })));
   }
-  return { init: false, cur, channels };
+  const health = [];
+  if (tracked('ops')) ops.fresh.ops.forEach((e) => health.push(healthEmbed(e)));
+  if (tracked('stale') && ops.fresh.stale) health.push(staleEmbed(ops.fresh.stale, view.generatedAt));
+  if (health.length) {
+    // The two facts /ironhub status shows, in the same places: the snapshot's age in the text (a footer cannot draw a
+    // Discord timestamp) and its build at the foot, after the state line.
+    const last = health[health.length - 1];
+    last.description += '\n\n' + snapshotNote(view, nowMs);
+    last.footer = { text: [healthLine(view, nowMs), 'build ' + (isBuild(view.build) ? view.build : '?')].filter(Boolean).join(' · ') };
+    channels.health = packEmbeds(health);
+  }
+  if (tracked('activity') && ops.fresh.runs.length) channels.activity = packEmbeds(ops.fresh.runs.map(runEmbed));
+  if (tracked('directory') && ops.fresh.directory) channels.directory = packEmbeds([directoryEmbed(ops.fresh.directory)]);
+  return { init: false, cur, channels, keep: ops.keep };
+}
+
+/* ---------- V7: the ops side (docs/V7_OPS_SPEC.md) ----------
+   Read from the app's snapshot: health, activity, events, directory (and, for the words on an #alerts post, standards
+   and desk). Nothing here reads the data file, and every sentence about an event is composed from checked codes
+   (kinds.js). The one thing the Worker works out for itself is that nothing has pushed for STALE_HOURS, which nothing
+   that depends on a push could report. */
+export const STALE_HOURS = 36;
+const HOUR = 3600000;
+const EVENTS_MAX = 20, SEEN_MAX = 80, RUNS_MAX = 3, RUN_SEEN_MAX = 10;
+const SEV_ICON = { high: '🚨', warn: '⚠️', info: 'ℹ️' };
+const SEV_COLOR = { high: COLORS.red, warn: COLORS.amber, info: COLORS.cyan };
+
+const slotOf = (e) => (e.kind === 'standard-red' ? 'red' : e.kind === 'watch-fired' ? 'fired' : 'ops');
+function trimMap(m) {
+  const k = Object.keys(m);
+  k.slice(0, Math.max(0, k.length - SEEN_MAX)).forEach((x) => delete m[x]);
+  return m;
+}
+/* Build markers: date, then version number, then letters. A device that has not updated yet is older, not "changed". */
+export function cmpBuild(a, b) {
+  const p = (s) => { const m = /^(\d{4}-\d{2}-\d{2})-v(\d+)([a-z]*)$/.exec(s || ''); return m ? [m[1], +m[2], m[3].length, m[3]] : ['', 0, 0, '']; };
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1;
+  return 0;
+}
+
+export function diffOps(view, prevSeen, nowMs) {
+  const prev = prevSeen || {};
+  const cur = {}, keep = {};
+  const fresh = { red: [], fired: [], ops: [], stale: 0, runs: [], directory: null };
+
+  if (view && Array.isArray(view.events)) {
+    const maps = { red: Object.assign({}, prev.red), fired: Object.assign({}, prev.fired), ops: Object.assign({}, prev.ops) };
+    view.events.slice(0, EVENTS_MAX).forEach((raw) => {
+      const e = readEvent(raw);
+      if (!e) return;
+      const k = KINDS[e.kind], map = maps[slotOf(e)], key = k.dedupAs ? eventKey(k.dedupAs, e.subject) : e.key, had = map[key];
+      // New: never posted, or a later incident. Two devices dating one incident differently post it once.
+      if (had !== undefined && !(e.since > had)) return;
+      // A day that has only slid forward is the same incident: remembered, not posted.
+      const same = had !== undefined && !!k.rolling && daysApart(had, e.since) <= k.rolling(e);
+      delete map[key];                          // re-inserted last, so trimMap() drops the longest unchanged
+      map[key] = e.since;
+      if (!same) fresh[slotOf(e)].push(e);
+      // Nothing posts for it, so no channel would save the newer day: it is bookkeeping (app.js stores `keep` anyway).
+      else if (e.since > had) keep[slotOf(e)] = Object.assign({}, keep[slotOf(e)] || prev[slotOf(e)], { [key]: e.since });
+    });
+    cur.red = trimMap(maps.red); cur.fired = trimMap(maps.fired); cur.ops = trimMap(maps.ops);
+  }
+
+  const at = Number(view && view.generatedAt) || 0;
+  if (at > 0 && nowMs) {
+    // The server pushes too, so a view it wrote says nothing about the phone. When the snapshot says who wrote it,
+    // judge from the newest one a device wrote (remembered to the hour, to spare KV writes).
+    const writer = view.health && view.health.writer;
+    const dev = Number(prev.devAt) || 0;
+    if (writer === 'device' && at - dev >= HOUR) keep.devAt = at;
+    const ref = writer === 'server' && dev ? dev : at;
+    const last = Number(prev.stale) || 0;
+    const isNew = nowMs - ref > STALE_HOURS * HOUR && ref > last + HOUR;
+    cur.stale = isNew ? ref : last;
+    if (isNew) fresh.stale = ref;
+  }
+
+  const runs = view && view.activity && view.activity.runs;
+  if (Array.isArray(runs)) {
+    const seen = Array.isArray(prev.activity) ? prev.activity : [];
+    const found = runs.slice(0, RUNS_MAX).filter((r) => r && typeof r.id === 'string' && /^[A-Za-z0-9]{1,24}$/.test(r.id) && seen.indexOf(r.id) < 0);
+    cur.activity = found.map((r) => r.id).concat(seen).slice(0, RUN_SEEN_MAX);
+    fresh.runs = found.reverse();               // the snapshot is newest first; post oldest first
+  }
+
+  const d = view && view.directory;
+  if (d && isBuild(d.build) && Array.isArray(d.switches)) {
+    const on = d.switches.filter((s) => s && typeof s.key === 'string' && s.on === true).map((s) => s.key).sort();
+    const was = prev.directory;
+    const c = was ? cmpBuild(d.build, was.build) : 1;
+    const changed = c > 0 || (c === 0 && on.join() !== (was.on || []).join());
+    cur.directory = changed ? { build: d.build, on } : was;
+    if (was && changed) fresh.directory = { d, was, on };
+  }
+  return { cur, keep, fresh };
+}
+
+function eventText(e) {
+  const k = KINDS[e.kind];
+  return safe(k.what(e)) + '\n' + k.why + (k.next ? '\n→ ' + k.next : '');
+}
+function healthEmbed(e) {
+  const k = KINDS[e.kind];
+  return { title: clip(SEV_ICON[k.sev] + ' ' + k.title(e), LIM.title), color: SEV_COLOR[k.sev], description: eventText(e) };
+}
+function staleEmbed(ref, generatedAt) {
+  const k = KINDS.stale;
+  // `ref` is older than the snapshot when the server wrote it: something did reach the gist, just nothing from a device.
+  const what = ref < generatedAt ? 'No device has backed up since ' : 'Nothing has reached the sync gist since ';
+  return { title: SEV_ICON[k.sev] + ' ' + k.title(), color: SEV_COLOR[k.sev],
+    description: what + '<t:' + unix(ref) + ':f> (<t:' + unix(ref) + ':R>).\n' + k.why + '\n→ ' + k.next };
+}
+/* The state line under the health posts: codes and two numbers, each checked. */
+function healthLine(view, nowMs) {
+  const h = view && view.health;
+  if (!h) return '';
+  const bits = [], word = (s) => (typeof s === 'string' && /^[a-z]{2,8}$/.test(s) ? s : '');
+  if (word(h.backup && h.backup.state)) bits.push('Backup: ' + h.backup.state);
+  if (word(h.clock && h.clock.state)) bits.push('Server clock: ' + h.clock.state);
+  const sp = h.spend;
+  if (sp && typeof sp.dayUsd === 'number' && typeof sp.dayCap === 'number' && isDay(sp.day)) {
+    // A snapshot can be days old, so "today" is said only when it is the day it was written on.
+    bits.push('$' + sp.dayUsd.toFixed(2) + ' of $' + sp.dayCap + (sp.day === etDay(nowMs) ? ' today' : ' on ' + sp.day));
+  }
+  if (sp && typeof sp.usd === 'number' && typeof sp.cap === 'number') bits.push('$' + sp.usd.toFixed(2) + ' of $' + sp.cap + ' this month');
+  if (h.auto === false) bits.push('Automatic runs off');
+  return bits.join(' · ');
+}
+const etDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+/* The #alerts posts carry the app's own words from sections the snapshot already has. The event itself holds none. */
+function standardEmbed(view, e) {
+  const k = KINDS['standard-red'];
+  const rows = (view && view.standards && view.standards.rows) || [];
+  const r = rows.find((x) => x && x.pillar === e.subject);
+  const lines = [k.what(e)];
+  if (r && r.why) lines.push(safe(r.why));
+  if (r && r.clears) lines.push('Clears when: ' + safe(r.clears));
+  if (r && r.motion) lines.push('Plan in motion: ' + safe(r.motion));
+  if (lines.length === 1) lines.push(k.why);
+  return { title: '✖ ' + k.title(e), color: COLORS.red, description: clip(lines.join('\n'), 1500) };
+}
+function watchEmbed(view, events) {
+  const k = KINDS['watch-fired'];
+  const fired = ((view && view.desk && view.desk.watches) || []).filter((w) => w && w.state === 'fired');
+  const none = events.length === 1 ? k.what() : events.length + ' watches you set crossed their lines.';
+  const lines = fired.length ? fired.map((w) => safe(w.text) + ' — ' + safe(w.progress)) : [none];
+  return { title: '🔔 ' + (events.length === 1 ? k.title() : events.length + ' watches fired'), color: COLORS.amber,
+    description: clip(lines.join('\n') + '\n→ ' + k.next, 1500) };
+}
+const count = (n) => (Number.isInteger(n) && n > 0 && n < 1000 ? n : 0);
+/* The app's one or two sentence line for Discord (its msgShape switch). The only model text in the ops sections: already
+   checked by the app, clipped and defused again here. '' when there is none. */
+const SHORT_MAX = 200;
+const shortOf = (s) => (typeof s === 'string' && s.trim() ? safe(clip(s.replace(/\s+/g, ' ').trim(), SHORT_MAX)) : '');
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function runEmbed(run) {
+  const agents = (Array.isArray(run.agents) ? run.agents : []).filter((a) => a && Object.prototype.hasOwnProperty.call(AGENT_NAMES, a.id)).slice(0, 4);
+  const lines = agents.map((a) => {
+    if (a.reported !== true) return '**' + AGENT_NAMES[a.id] + '** did not report';
+    const bits = ['reported'];
+    if (count(a.requests)) bits.push(plural(a.requests, 'request'));
+    if (count(a.refused)) bits.push(a.refused + ' refused');
+    if (count(a.notes)) bits.push(plural(a.notes, 'Desk note'));
+    const short = shortOf(a.short);
+    return '**' + AGENT_NAMES[a.id] + '** ' + bits.join(' · ') + (short ? '\n> ' + short : '');
+  });
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(run.day || '') ? run.day : '';
+  const where = run.by === 'server' ? ' · on the server' : run.by === 'device' ? ' · on a device' : '';
+  return { title: '🤖 Check finished' + (day ? ' · ' + day : '') + where,
+    color: agents.some((a) => a.reported !== true) ? COLORS.amber : COLORS.zulu,
+    description: clip(lines.join('\n') || 'No agent details.', 2000),
+    footer: count(run.waiting) ? { text: plural(run.waiting, 'request') + ' waiting on you' } : undefined };
+}
+function directoryEmbed(x) {
+  const d = x.d, label = {};
+  const rows = d.switches.filter((s) => s && typeof s.key === 'string');
+  rows.forEach((s) => { label[s.key] = safe(clip(s.label || s.key, 120)); });
+  const was = x.was.on || [];
+  const up = x.on.filter((k) => was.indexOf(k) < 0).map((k) => label[k]);
+  const down = was.filter((k) => x.on.indexOf(k) < 0).map((k) => label[k] || safe(clip(k, 40)));
+  const changes = [];
+  if (d.build !== x.was.build) changes.push('New build (was ' + safe(clip(x.was.build, 20)) + ').');
+  if (up.length) changes.push('Turned on: ' + up.join(', ') + '.');
+  if (down.length) changes.push('Turned off: ' + down.join(', ') + '.');
+  const fields = [];
+  const list = (a) => (Array.isArray(a) ? a.filter(Boolean) : []);
+  const add = (name, lines) => { if (lines.length) fields.push({ name, value: clip(lines.join('\n'), LIM.fieldValue) }); };
+  add('Coaches', list(d.agents).slice(0, 4).map((a) => '**' + safe(clip(a.name, 20)) + '** ' + safe(clip(a.role, 120))));
+  add('Analysts', list(d.analysts).slice(0, 8).map((a) => '**' + safe(clip(a.name, 20)) + '** ' + safe(clip(a.job, 80)) + ' (' + (AGENT_NAMES[a.lead] || '?') + ')'));
+  if (x.on.length) add('On now (' + x.on.length + ' of ' + rows.length + ')', [x.on.map((k) => label[k]).join(', ')]);
+  return { title: '🗂 System directory · build ' + d.build, color: COLORS.zulu, description: clip(changes.join('\n'), 1500), fields };
 }
 
 /* ---------- V5 stage 11: /ironhub standards, desk, plan, away ----------
