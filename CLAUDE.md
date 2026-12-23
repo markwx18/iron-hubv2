@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7357 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7377 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -1035,8 +1035,9 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **`agLog()` rows a condition is read from carry `code` and `key`** (`{code, key, facts}`), and every finished check has exactly one
   `check-done` row. A new way for a check to end needs one, or `opsRuns()` does not see it. A row without a code is never judged.
 - **The four ops sections name every field one by one** (behind the free switch `opsFeed`). **`detail` on a log row never reaches
-  `discordView()`.** The Trello job refuses a whole event for one field or kind the spec does not list: change the spec first. A kind with no
-  `send` stays in the app.
+  `discordView()`.** The Trello job refuses a whole event for one field or kind the spec does not list: change the spec first. Every kind has a
+  `send` but `auto-off`: his own switch is the flag `health.auto`, never an event. An event with no `since` is not sent;
+  `watch-broken` is dated the day the watch was made, and `unread` is the one date that moves (today's: nothing keeps when a read began to fail).
 - **`S.agents.autoRun` is the one switch for everything automatic**, the Monthly Review included: `spendPreflight()` declines every route in
   `SPEND_AUTO`, before the "send anyway" window. A new automatic route goes in that list. A run he tapped is marked in `_spendTap`
   for as long as it runs, released in `finally`.
