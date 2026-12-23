@@ -982,3 +982,14 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Recovery** has today's reading and the same call Today gives you, two weeks against your usual, your sleep, and what your hard days have in common.
 - Leaving a box empty when you log food keeps what the day already had. It never saves a zero.
 - It is still off until you pick it in Settings. If you stay on your current look, nothing changed.
+
+---
+
+## The new Hub (Dec 23), in the Performance look only
+
+- **Now** puts what needs an answer first, then flags, your Standards, and whether everything behind the app is running.
+- **Agents** is one lane per coach: what they last said, their analysts, their record, and the chat.
+- **Desk** has this week's plan, the watches you set and what the coaches posted.
+- **Lab** holds forecasts, how the predictions have held up, tests, lift fit and your letters.
+- "Ask again" on an old forecast now fills in the form as it should.
+- It is still off until you pick it in Settings. If you stay on your current look, nothing else changed.

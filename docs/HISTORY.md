@@ -5021,3 +5021,29 @@ A new check assumed today was a training day; the moved clocks (two Sundays) cau
 six of the others were real gaps in the tests and three were anchors that had not landed. Three moved clocks green. (The first clock
 run was stretched over two hours by the PC sleeping and showed three reds that did not come back in a clean run.) Measured at 393
 and 320 px, with the real fonts as well. The app's own nested parts keep their small type (the chart hint 11.5px, intake badges 9.5px, plate macros 11px).
+
+### V7 stage 5C, the Hub: Now, Agents, Desk and Lab drawn to the locked design (2026-12-23, `v7y`, tag `v7-stage-12d`)
+
+**Why.** The fourth of the six screens.
+
+**What was built.**
+- *Now*: what is waiting (requests and failures first, then four notes, the rest one tap away), open flags, the Standards in one row, the app's own health
+  and API spend, and Run cycle now. *Agents*: a lane a squad with its lead, its analysts, what they said last and their record, and the chat under it.
+  *Desk*: the Plan of Record, what the analysts put up, watches and offers, the coaches' board. *Lab*: forecasts with their ranges, the prediction record,
+  experiments, lift fit, letters and evidence.
+- *The prediction record moved from Progress to the Lab*, where the design has it.
+- *With Organization off the older Agents screen is kept whole*: the new lanes rest on the Inbox and the views Organization brings.
+
+**Decisions.**
+- *A run shows no price.* The app does not know what a check will cost before it runs, so the button says only what it does.
+- *Spend limits stay on Hub, Now*, in the API spend row, where they already are. Settings links to them.
+- *No "Start a test" button.* The design drew one; tests are proposed by the coaches and start by his tap on a request, and this stage adds no write path.
+- *A forecast is a range drawn as a bar*, never a percent chance: the app does not work one out.
+- *A watch in Lift fit is neutral*, as the Selector has it: it is not a caution.
+
+**Found on the way.** Tapping "Ask again" on a finished forecast filled a form that was then drawn empty: the form is opened first now (`fcPrefill()`).
+Two older checks described the shell before this build (the card count on Now, and a sentence that told him where Technique is). Now has no card
+count any more, because it is a drawn screen, and the sentence is a row that goes there; both checks say that.
+
+**Checked.** `v7x` against `v7y` with the look off: 264 screens, prompts and snapshots, 0 differ. 98 more checks (7651 to 7749). 80 mutants, all red.
+Three moved clocks green. Measured at 393 and 320 px, closed and opened, with the real fonts as well.
