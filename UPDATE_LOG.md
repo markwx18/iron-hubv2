@@ -1042,3 +1042,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Lifts fills the window on a PC.** On a wide window the lift's chart was squeezed into half the screen with an empty gap beside it. The chart and its card now take the full width, with Main lifts beside Other lifts and Records beside Tools. Overview, Load and Recovery had the same squeeze and are fixed too. Your phone looks the same as before.
 - **A goal opens its own chart.** Opening "Pace, chart and tips" on your squat goal showed the bench chart. Each goal now shows its own lift.
 - Only the new look changed. Your weights, sets and calls are the same as before.
+
+## Small fixes from the code review (Dec 23)
+
+- **Live: a lift you start over follows today's call.** If you cancelled a 1RM test, or deleted a lift's only set, after switching the call or "Switch the rest to recover", that lift stayed on the old plan. It now gets the plan the rest of the session is on.
+- **Fuel: adding protein no longer closes your day early.** If you had only tapped plates and then typed just your protein, the day was saved as if those plates were everything you ate. It stays an open day until you enter calories.
+- **Today: "I'll eat this" always answers.** If the plan had changed since the screen was drawn, the button did nothing and said nothing. Now it says nothing was logged and shows the plate it is now.
+- **Agents: a spending limit is called a limit.** Just under your daily limit, the nightly check could start, get stopped at its first request, and be marked as done with every agent "missing". It now waits and says it is paused, and runs the same night if you raise the limit. An agent stopped by a limit reads "Paused", not "Did not report".
+- **Reload the brief:** if the server cannot rewrite it because of a limit, the agents' feed now says so.
+- **Short lines for Discord** (still off): the check on their numbers is stricter.
+- Your weights, sets and calls are worked out the same way as before.

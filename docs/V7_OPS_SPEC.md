@@ -89,7 +89,7 @@ is `night`, `brief`, `letter` or `monthly`. `<pillar>` is `bulk`, `show`, `lifts
 | `spend-80` | API spend for *month* has passed 80% of the monthly cap. | At the cap, automatic runs pause. | Hub › API spend. |
 | `spend-cap` | API spend for *month* reached the monthly cap. | Automatic runs are paused until next month or a higher cap. | Raise the cap, or leave them paused. |
 | `fix-refused` | The app refused *n* proposed changes in one run on *day*. Nothing was applied. | An agent keeps proposing something the app will not accept. | Read the reasons in the agents' feed. |
-| `agent-missing` | *AGENT* did not finish its check on *day*. | Its area was not checked, which is not an all-clear. | Run the cycle from the Hub if you want it checked. |
+| `agent-missing` | *AGENT* did not finish its check on *day*. | Its area was not checked, which is not an all-clear. | Run the cycle from the Hub if you want it checked. Not sent for an agent a limit or his switch paused (`v7ze`): `spend-day` and `spend-cap` say that. |
 | `model-call` | The *route* call failed on *day* (HTTP *status*). | That run's output is missing. | If it repeats, check the API key. |
 | `standard-red` | The *pillar* standard is off. | It stays flagged until its exit condition is met. | Open the Standards card. |
 | `watch-fired` | A watch you set crossed its line. | You asked to be told. | Open the Desk. |

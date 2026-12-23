@@ -253,6 +253,8 @@ The repo is public, and so is every Actions log. The sync gist is unlisted, not 
 
 **Update, the final review (2026-12-23, `v7zc`):** four more were reproduced against the fake gist and fixed (S7 to S10 in `docs/V7_SYNC.md`): a restore undone by an old delete (`tombRestore()`, `tombPast()`, and the recovery script `scripts/gist_restore.js`, which now stamps the rows it brings back), a full storage then a reopen replacing the cloud copy (`syncMarksKept()`, `syncMarksBack()`), an import this device could not store (`importData()`), and a PR row that left with no tombstone (`logOffToggle()`). A rename and the two clock cases (S10b, S11) were reproduced and left: they need the item 6 rule.
 
+**Update, the review fixes (2026-12-23, `v7ze`):** ten more, each reproduced first: a lift emptied or a 1RM test cancelled after the call changed (`liveRedo()`), protein typed over a day of plates (`addNutrition()`), a plate button that said nothing (`pfPlateEat()`), the night gate and the request disagreeing at a limit (`spendStop('night')`), a pause filed as a missing agent (`spendHeld()`, `agMissing()`), a declined Reload with no line (`agRunBrief()`), and four ways a short could carry a wrong number or a refused change (`msgNums()`, `MSG_DATE_STRICT`, `msgOneIsNot()`, `dvRunShort()`). The story is in `docs/HISTORY.md`.
+
 Each needs a failing test before it is called a bug. Stage 1A tries the engine and LIVE ones, stage 2C the sync ones. The lines quoted for `delLog()`, `save()`, `removeLiveEx()`, `agFixAllowedFor()` and `deloadCheck()` were re-read on `v7g` on 2026-12-22 and are as described; whether each one causes a wrong result is still unproven.
 
 | Suspected | Where | Why it is suspected |

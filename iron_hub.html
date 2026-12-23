@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7zd">
+<meta name="ironhub-build" content="2026-12-23-v7ze">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9595,9 +9595,9 @@ function autoOffNote(){
   return autoNote('auto-off', 'Automatic runs are switched off, so nothing runs by itself: no check, brief, weekly letter or monthly review. Run cycle now, Write it now and chat still work. The switch is in the Hub, beside Run cycle now.');
 }
 /* What an automatic run writes when a limit stops it at the gate. It names the limit. */
-const SPEND_PAUSE = {night:'Tonight’s cycle is paused', brief:'This morning’s brief is paused', monthly:'The monthly review is paused'};
-function spendPauseNote(what, stop){
-  return autoNote('pause-' + what, SPEND_PAUSE[what] + ': ' + stop.why + '. Raise the ' + (stop.kind === 'day' ? 'limit' : 'cap') + ' in Hub › API spend to run it' +
+const SPEND_PAUSE = {night:'Tonight’s cycle is paused', brief:'This morning’s brief is paused', monthly:'The monthly review is paused', reload:'The brief you asked the server to rewrite is paused'};
+function spendPauseNote(what, stop, code){
+  return autoNote(code || 'pause-' + what, SPEND_PAUSE[what] + ': ' + stop.why + '. Raise the ' + (stop.kind === 'day' ? 'limit' : 'cap') + ' in Hub › API spend to run it' +
     (stop.kind === 'day' ? ' today.' : '.'));
 }
 let _spendOkUntil = 0;
@@ -10432,10 +10432,12 @@ function opsRuns(){
     const rows = by[id], done = rows.find(function(l){ return l.code === 'check-done'; });
     if(!done || !rows.some(function(l){ return l.n === 1; })) return null;
     const count = function(ag, code){ return rows.filter(function(l){ return l.agent === ag && l.code === code; }).length; };
-    return {id:id, day:done.d || opsDay(Date.parse(done.at)), at:Date.parse(done.at) || 0, by:done.by === 'server' ? 'server' : 'device', failed:!!done.f, waiting:+done.w || 0,
+    // Held: a limit or the switch stopped the whole check. Nobody was asked, so nobody failed.
+    const held = !!done.f && rows.some(function(l){ return l.code === 'agent-paused'; }) && !rows.some(function(l){ return l.code === 'agent-missing'; });
+    return {id:id, day:done.d || opsDay(Date.parse(done.at)), at:Date.parse(done.at) || 0, by:done.by === 'server' ? 'server' : 'device', failed:!!done.f, held:held, waiting:+done.w || 0,
       agents:OPS_AGENTS.map(function(ag){
-        const miss = rows.find(function(l){ return l.agent === ag && l.code === 'agent-missing'; });
-        return {id:ag, reported:!miss && (!done.f || count(ag, 'report') > 0),
+        const miss = rows.find(function(l){ return l.agent === ag && (l.code === 'agent-missing' || l.code === 'agent-paused'); });
+        return {id:ag, reported:!miss && (!done.f || count(ag, 'report') > 0), paused:held || !!miss && miss.code === 'agent-paused',
           requests:(Array.isArray(a.proposals) ? a.proposals : []).filter(function(p){ return p && p.run === id && p.agent === ag; }).length,
           refused:count(ag, 'fix-refused'), notes:count(ag, 'desk'), why:miss ? miss.detail || '' : '', st:miss ? +miss.st || 0 : 0};
       })};
@@ -10477,8 +10479,10 @@ const OPS_SOURCES = {
     if(autoOff()) out.push(opsRow('auto-off', 'agents', 'Automatic runs are switched off.'));
     return out;
   },
+  /* A pause is not a reading of an agent: it neither starts, adds to nor clears one of these, so `since` cannot move over it.
+     The limit that caused it is its own condition (spend). */
   agents:function(){
-    const runs = opsRuns(), last = runs[0], out = [];
+    const all = opsRuns(), runs = all.filter(function(r){ return !r.held; }), last = runs[0], out = [];
     if(!last) return out;
     const dev = last.by === 'server' ? 'server' : '';
     if(last.failed && last.agents.every(function(x){ return !x.reported; })){
@@ -10486,12 +10490,14 @@ const OPS_SOURCES = {
       const s = opsStreak(runs, function(r){ return r.failed && r.agents.every(function(x){ return !x.reported; }); });
       out.push(opsRow('model-call', 'night', 'The last check did not run: no agent got a reply.', {since:s.since, at:last.at, count:s.n, device:dev,
         status:(last.agents.find(function(x){ return x.st; }) || {}).st}));
-    } else last.agents.forEach(function(x, i){
-      if(x.reported) return;
-      const s = opsStreak(runs, function(r){ return !r.agents[i].reported; });
-      out.push(opsRow('agent-missing', x.id, AGENTS[x.id].name+' did not report on the last check, so its area was not looked at.', {since:s.since, at:last.at, count:s.n, status:x.st, device:dev}));
+    } else last.agents.forEach(function(y, i){
+      const asked = runs.filter(function(r){ return !r.agents[i].paused; }), was = asked[0];
+      // Paused tonight, and the check before it lost everyone: that was the check failing, not this agent going quiet.
+      if(!was || was.agents[i].reported || (y.paused && was.failed)) return;
+      const x = was.agents[i], s = opsStreak(asked, function(r){ return !r.agents[i].reported; });
+      out.push(opsRow('agent-missing', x.id, AGENTS[x.id].name+' did not report on the last check, so its area was not looked at.', {since:s.since, at:was.at, count:s.n, status:x.st, device:was.by === 'server' ? 'server' : ''}));
     });
-    const ref = last.agents.reduce(function(n, x){ return n + x.refused; }, 0);
+    const ref = all[0].agents.reduce(function(n, x){ return n + x.refused; }, 0);
     if(ref >= OPS_REFUSED_MIN) out.push(opsRow('fix-refused', 'night', 'The app refused '+ref+' proposed changes on the last check. Nothing was applied.', {since:last.day, at:last.at, count:ref, device:dev}));
     return out;
   },
@@ -10564,11 +10570,12 @@ function healthRows(){
     const run = opsRuns()[0];
     if(!run) add('Last check', 'off', 'None yet', 'No finished check on this build yet.');
     else {
-      const out = run.agents.filter(function(x){ return !x.reported; }), ref = has('fix-refused');
-      add('Last check', out.length ? 'bad' : ref ? 'warn' : 'good', out.length ? out.length+' did not report' : 'All reported',
+      const out = run.agents.filter(function(x){ return !x.reported; }), miss = out.filter(function(x){ return !x.paused; }).length, ref = has('fix-refused');
+      add('Last check', miss ? 'bad' : out.length || ref ? 'warn' : 'good', miss ? miss+' did not report' : out.length ? out.length+' paused' : 'All reported',
         fmtDate(run.day)+', on '+(run.by === 'server' ? 'the server' : 'a device')+'.'+(ref ? ' '+ref.text : ''));
       out.forEach(function(x){
         const who = AGENTS[x.id].name, ran = x.why && x.why !== 'unreadable reply';
+        if(x.paused) return add(who, 'warn', 'Paused', x.why ? sayText('agentNight', x.why, {who:who}) : 'The check was paused, so '+who+' was not asked. Nothing changed.', {detail:x.why});
         add(who, 'bad', 'Did not report', ran ? sayText('agentNight', x.why, {who:who}) : who+' could not finish the check. '+(x.why ? 'Its reply could not be read. ' : '')+'Nothing changed.', {detail:x.why});
       });
     }
@@ -10683,7 +10690,8 @@ function dvHealth(){
    tested again here against the report it came with. Never into `events`, which Trello reads. An agent that had a
    request refused in that check sends none: its words may announce a change that was never made. */
 function dvRunShort(r, x){
-  if(!msgShapeOn() || !x.reported || x.refused) return '';
+  // ZULU sums the others up, so a change refused from any of them can be in its words.
+  if(!msgShapeOn() || !x.reported || x.refused || (x.id === 'zulu' && r.agents.some(function(y){ return y.refused; }))) return '';
   const row = (S.agents.log || []).find(function(l){ return l && l.run === r.id && l.agent === x.id && l.code === 'report'; });
   return row ? dvClip(msgShort(row.short, row.text), MSG_SHORT_MAX) : '';
 }
@@ -12569,7 +12577,7 @@ function addWeight(){
 /* The one writer of S.nutrition. With no argument it reads the form and REPLACES that day's row, which is his total. With a
    plate ({cals, protein}, from "I'll eat this") it ADDS to today's row and marks it an estimate; a row made of plates alone is
    also marked part, because it is not the day's total yet (nutPart()). */
-function addNutrition(plate){
+function addNutrition(plate, part){   // part: the calories are still only the plates he tapped (pfNutSave())
   if(plate && plate.cals !== undefined){
     if(!(+plate.cals > 0)) return null;
     const t = todayKey(), was = S.nutrition.find(function(n){ return n && n.date === t; });
@@ -12593,6 +12601,7 @@ function addNutrition(plate){
   // Flags the stored number as a range midpoint rather than a measured total. Absent on every
   // row logged before the ladder existed, which is correct — those were typed exactly.
   if(!nutExact) rec.est = true;
+  if(part === true) rec.part = true;
   S.nutrition.push(stampRec(rec));
   nutPick = {cal:null, pro:null};
   if(d === todayKey()) fpEaten = {date:'', cal:null, pro:null};   // the log is newer than what he typed in the planner
@@ -13522,9 +13531,9 @@ function fpToggleOpt(k){
 /* "I'll eat this": the foods rank higher next time, and the plate is logged into today's intake as an estimate (V7). The slot is
    kept as eaten on this device, so the plan does not fill it again and a second tap cannot log it twice. */
 function fpAccept(i){
-  const c = fpShown[i]; if(!c || !c.items.length) return;
+  const c = fpShown[i]; if(!c || !c.items.length) return false;
   const day = fpDayEdits();
-  if(c.slot && day.ate[c.slot]) return;
+  if(c.slot && day.ate[c.slot]) return false;
   c.items.forEach(function(it){
     if(!fpFood(it.id)) return;
     const e = fpEntry(it.id);
@@ -13538,6 +13547,7 @@ function fpAccept(i){
   if(ty.pro != null) ty.pro += c.p;
   if(!addNutrition({cals:c.cal, protein:c.p})) save();
   fpRepaint();
+  return true;
 }
 function fpSkip(id){
   if(!fpFood(id)) return;
@@ -15527,24 +15537,41 @@ function todayAdjApply(ex){
    Three taps rebuild the lifts he has not started: the day's call off or on, "Switch the rest to recover", and a
    today-only change from chat. Each had its own copy of the loop, and two of the three forgot something he had already
    tapped. liveRebuild() is the one loop. What it keeps:
-   - a lift with a set logged, a finished one and a swapped-in one are never touched;
-   - a lift in 1RM test mode stays in the test. It is marked, so cancelling the test gives him the lift as the call in
-     force has it now, not as it was when the test was opened (cancel1RM());
+   - a lift with a set logged, a finished one, one in a 1RM test and a swapped-in one are never touched;
+   - all but the swapped-in one are marked (_redo). If its last set is then deleted, or the test cancelled, it is a lift he
+     has not started, and liveRedo() builds it under the call in force now, not the one from before the change;
    - a short-on-time trim stays, on the lifts it took sets from (liveTrimKeep()).
    The call it is handed is liveEffectiveCall(), which stays on recover while the rest is switched to it.
-   keepDeload: a deload lift is left alone, except by a today-only change, which may change a deload. */
+   keepDeload: a deload lift is left alone, except by a today-only change, which may change a deload.
+   only: that lift and nothing else, whatever it is marked. liveRedo() has checked it. */
 function liveShortQuick(){ return (live.quick || []).find(function(q){ return q.k === 'short'; }) || null; }
-function liveRebuild(call, keepDeload){
+function liveRebuild(call, keepDeload, only){
   const sets = liveSlotSets(live.day), short = liveShortQuick(), hit = [];
   live.exercises = live.exercises.map(function(ex){
-    if((ex.sets && ex.sets.length) || ex._swapped || ex.done || (keepDeload && ex._deload)) return ex;
-    if(ex._1rm){ ex._1rmRedo = true; return ex; }
+    if(only ? ex !== only : ex._swapped || (keepDeload && ex._deload)) return ex;
+    if(!only && ((ex.sets && ex.sets.length) || ex._1rm || ex.done)){ ex._redo = true; return ex; }
     hit.push(ex.name);
     return liveBuildAgain(ex, call, sets, short);
   });
   // The lifts a fit left out are off the list, but undoing it puts them back, so they follow the call too.
-  ((short && short.dropped) || []).forEach(function(d){ if(d && d.ex) d.ex = liveBuildAgain(d.ex, call, sets, short); });
+  if(!only) ((short && short.dropped) || []).forEach(function(d){ if(d && d.ex) d.ex = liveBuildAgain(d.ex, call, sets, short); });
   return hit;
+}
+/* A lift that sat a rebuild out and now has no set left: what the others got. True when it was built again. The switch to
+   recover keeps the names of the lifts on it (liveRecoverUndo()), so this lift joins that list or leaves it. */
+function liveRedo(i){
+  const ex = live.exercises[i];
+  if(!ex || !ex._redo || ex._1rm || ex._swapped || (ex.sets || []).length) return false;
+  liveRebuild(liveEffectiveCall(), false, ex);
+  const nb = live.exercises[i], q = (live.quick || []).find(function(x){ return x.k === 'off'; });
+  if(ex.done) nb.done = true;
+  if(ex._reopened) nb._reopened = true;
+  if(q){
+    q.lifts = (q.lifts || []).filter(function(nm){ return nm !== nb.name; });
+    if(!q.undone) q.lifts.push(nb.name);
+    else if(!q.lifts.length) live.quick.splice(live.quick.indexOf(q), 1);
+  }
+  return true;
 }
 function liveBuildAgain(ex, call, sets, short){
   const nb = buildOneLiveExercise(ex.name, ex._homeEquipList, {call:call, sets:sets[ex.name]});
@@ -17275,6 +17302,7 @@ function deleteLiveSet(i,j){
 /* The one way a logged set leaves a session: Delete, and the Performance look's Undo (V7 stage 5D). */
 function liveDropSet(i,j){
   live.exercises[i].sets.splice(j,1);
+  liveRedo(i);
   liveEditSet = null; saveLiveDraft(); renderLive();
 }
 function logLiveSet(i){
@@ -19829,14 +19857,13 @@ function activate1RM(i){
    lift's name used to drop them. They are not kept as ordinary sets: LIVE would then work out his next set from a ramp single. */
 function cancel1RM(i){
   if(event) event.stopPropagation();
-  const ex = live.exercises[i], redo = ex._1rmRedo, n = rm1Step(ex), was = ex.sets.length - n;
+  const ex = live.exercises[i], n = rm1Step(ex), was = ex.sets.length - n;
   if(n && !confirm('Cancel the 1RM test on '+ex.name+'? This clears the '+(n > 1 ? n+' ramp sets' : 'ramp set')+' you logged in it. '+
     (was ? 'The '+(was > 1 ? was+' sets' : 'set')+' from before the test '+(was > 1 ? 'stay' : 'stays')+'. ' : '')+
     'To keep the ramp, leave the test open and tap your next lift: it is saved with the session.')) return;
   ex.sets = ex.sets.slice(0, +ex._1rmFrom || 0);   // the lift as it was when he opened the test
-  ex._1rm = false; ex._1rmRamp = null; ex._1rmFrom = 0; ex._1rmRedo = false;
-  // The call or today's change moved while the test was open, and this lift sat it out: give it what the others got.
-  if(redo && !ex.sets.length) live.exercises[i] = liveBuildAgain(ex, liveEffectiveCall(), liveSlotSets(live.day), liveShortQuick());
+  ex._1rm = false; ex._1rmRamp = null; ex._1rmFrom = 0;
+  liveRedo(i);   // the call or today's change may have moved while the test was open
   saveLiveDraft();
   renderLive();
 }
@@ -30635,10 +30662,12 @@ function agLog(agent, text, opts){
   if(a.log.length > 120) a.log.length = 120; // bounded \u2014 this syncs to the gist
 }
 
-/* What a failed automatic call is filed under. A refusal by the switch or a limit is not a failed call: nothing was sent. */
-function agCallFail(route, err){
-  return /^(Paused|Not sent):/.test(sayDetail(err)) ? {} : {code:'call-fail', key:'model-call:'+route};
-}
+/* A refusal by the switch or a limit (spendPreflight()). Nothing was sent, so it is not a failed call and not a silent agent. */
+function spendHeld(err){ return /^(Paused|Not sent):/.test(sayDetail(err)); }
+/* What a failed automatic call is filed under. */
+function agCallFail(route, err){ return spendHeld(err) ? {} : {code:'call-fail', key:'model-call:'+route}; }
+/* And an agent with no report. 'agent-paused' is a word for the feed, not a kind ops may send: the limit is its own (OPS_KINDS). */
+function agMissing(id, err){ return spendHeld(err) ? {detail:err, code:'agent-paused'} : {detail:err, code:'agent-missing', key:'agent-missing:'+id}; }
 
 /* ---- expiry sweep: pending proposals die after 7 days ---- */
 function agSweepExpired(){
@@ -33271,7 +33300,7 @@ function msgShortSpec(long){
 }
 /* What a short may not hold whatever its numbers say: a link or a bare domain, a mention, markup, or a run of characters
    shaped like a key. */
-const MSG_BAD_RE = /:\/\/|www\.|[<>@`{}\[\]\\|*_#]|[a-z0-9-]\.[a-z]{2,}|\bsk-|[A-Za-z0-9+\/=-]{20,}|(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{10,}/i;
+const MSG_BAD_RE = /:\/\/|www\.|[<>@`{}\[\]\\|*_#~]|[a-z0-9-]\.[a-z]{2,}|\bsk-|[A-Za-z0-9+\/=-]{20,}|(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{10,}/i;
 /* Number words: u = 1 to 19, t = tens, m = a multiplier, x = stands alone. */
 const MSG_WORDS = (function(){
   const o = {};
@@ -33300,6 +33329,27 @@ const MSG_DATE_RES = (function(){
     /\b\d{1,2}\/\d{1,2}\/(?:20)?\d\d\b/g,
     /\b(?:Sun|Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?)(?:day)?\.?,?\s+\d{1,2}\/\d{1,2}\b/g];
 })();
+/* The short is read harder than its long form (v7ze). What only looks like a date is a number there: "Fri 45/90 lb", "Sun 12/8 reps",
+   "Dec 3 heavy sets". The long form keeps the patterns above: a number they leave standing there is one the short may use, so
+   reading it harder would let more through. */
+const MSG_DATE_STRICT = (function(){
+  const mon = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b\\.?';
+  const day = '(?:3[01]|[12]\\d|0?[1-9])', mm = '(?:1[0-2]|0?[1-9])', yr = '(?:20[2-4]\\d|[2-4]\\d)';
+  const unit = '(?:%|(?:percent|lbs?|pounds?|kgs?|kilos?|reps|sets|sessions|workouts|days|weeks|months|hours|minutes|nights|cals?|calories|kcal|g|grams|misses|missed|lifts|requests|points|times|meals)\\b)';
+  // "3 heavy sets", "3 of the sets", "3 to 5 sets". A word that starts a new thought ends the look: "Since Dec 14 you missed one".
+  const stop = 'you|your|he|his|we|it|its|i|the|a|an|no|not|for|was|were|is|are|had|has|have|with|after|before|since|on|in|at|and|but|so|from|this|that|all|each|every|both|when|where|which|who|as|by|if|than|then|while|ran|went';
+  const noUnit = '(?!(?:\\s*(?:to|or|and|x|\\u00d7|-|\\u2013)\\s*\\d+)?(?:\\s+of(?:\\s+(?:the|your|those|these|all))?)?(?:\\s+(?!(?:'+stop+')\\b)[A-Za-z][A-Za-z-]*){0,2}?\\s*'+unit+')';
+  return [new RegExp('\\b20\\d\\d-(?:1[0-2]|0[1-9])-(?:3[01]|[12]\\d|0[1-9])\\b'+noUnit, 'g'),
+    new RegExp('\\b'+mon+'\\s+'+day+'(?:st|nd|rd|th)?(?![\\d:.,/]*\\d)(?:\\s*[-\\u2013]\\s*'+day+'(?![\\d:.,/]*\\d))?(?:,\\s*20\\d\\d\\b)?'+noUnit, 'g'),
+    new RegExp('\\b'+day+'(?:st|nd|rd|th)\\s+(?:of\\s+)?'+mon, 'g'),
+    new RegExp('\\b'+mm+'/'+day+'/'+yr+'\\b'+noUnit, 'g'),
+    new RegExp('\\b(?:Sun|Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?)(?:day)?\\.?,?\\s+'+mm+'/'+day+'\\b(?!/)'+noUnit, 'g')];
+})();
+/* "One" that stands for a thing and counts nothing: "one thing", "this one", "the heavy one". Anything else is a 1, "only one" too. */
+function msgOneIsNot(before, after){
+  return /^\s+(?:more\s+|last\s+|big\s+)?thing\b/i.test(after) || /\b(?:this|that|each|every|any|another|no|which|either|neither)\s+$/i.test(before) ||
+    /\b(?:the|a|an|your|this|that)\s+(?!(?:only|just|single)\s)[a-z]+\s+$/i.test(before);
+}
 /* Names with a number in them: the app's own lift names and the split's day keys, never a name a model made up. */
 function msgNames(){
   let n = [];
@@ -33329,8 +33379,8 @@ function msgWordsToDigits(run){
   return out.join(' ');
 }
 /* Every number a text holds, as tokens: '155', '0.3', '50%', '-0.3', '9:30'. Dates and known names are taken out first, from the
-   long form too, or "Dec 23" there would vouch for "23 sets" here. `strict` is the short's side: "one" counts only before
-   something countable ("one thing" is not a number), and a numeral it cannot read is `bad`, which drops the short. */
+   long form too, or "Dec 23" there would vouch for "23 sets" here. `strict` is the short's side: only a sure date is one
+   (MSG_DATE_STRICT), "one" is a 1 unless it plainly stands for a thing, and a numeral it cannot read is `bad`, which drops the short. */
 function msgNums(text, strict, names){
   let t = String(text == null ? '' : text), bad = false;
   t = t.replace(/(\d?)([\u00bc-\u00be])/g, function(m, d, f){ const v = {'\u00bc':'.25', '\u00bd':'.5', '\u00be':'.75'}[f]; return d ? d+v : ' 0'+v; });
@@ -33341,11 +33391,15 @@ function msgNums(text, strict, names){
     t = t.replace(new RegExp('(^|[^A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')+'(?![A-Za-z0-9])', 'gi'), '$1#');
   });
   t = t.replace(/\be?1\s?RMs?\b|\bone[\s-]rep max(?:es)?\b/gi, '#');
-  MSG_DATE_RES.forEach(function(re){ t = t.replace(re, '#'); });
+  (strict ? MSG_DATE_STRICT : MSG_DATE_RES).forEach(function(re){ t = t.replace(re, '#'); });
   if(new RegExp(MSG_WORD_RE.source+'\\s+point\\s+', 'i').test(t)) bad = true;      // "three point five": not read, so not vouched for
   t = t.replace(/(\d)\s+(hundred|thousand|million)\b/gi, function(m, d, w){ return d+'\u0001'+MSG_WORDS[w.toLowerCase()][1]; });
   t = t.replace(MSG_WORD_RE, function(m, off, all){
-    if(strict && /^one$/i.test(m) && !MSG_ONE_RE.test(all.slice(off + m.length))) return '#';
+    if(strict && /^one$/i.test(m)){
+      const after = all.slice(off + m.length);
+      if(/^\s+and an? /i.test(after)) bad = true;      // "one and a half": not read as one number, so not vouched for
+      if(!MSG_ONE_RE.test(after) && msgOneIsNot(all.slice(0, off), after)) return '#';
+    }
     return msgWordsToDigits(m);
   });
   t = t.replace(/(\d+(?:\.\d+)?) and a (0\.25|0\.5)/g, function(m, a, b){ return String(+a + +b); });
@@ -35316,7 +35370,7 @@ async function agRunAll(manual){
        Silence has to arrive NAMED, or the lead invents a reason for it. */
     const down = [];
     const okIds = [], downIds = [];
-    let failures = 0;
+    let failures = 0, held = 0;   // held: of those, the ones a limit or the switch stopped
     // Tonight's roundtable, built as a plain value and written into the live S (re-resolved) at each step.
     const rt = {d:runDay, at:new Date().toISOString(), said:{}, lines:[]};
     results.forEach(function(r){
@@ -35325,7 +35379,8 @@ async function agRunAll(manual){
         const why = (r.ok ? 'unreadable reply' : (r.err && r.err.message) || 'error');
         downIds.push(r.id);
         const said = sayErr('agentNight', why).why;     // the digest below keeps the raw reason: it is a prompt
-        agLog(r.id, 'I could not complete tonight\u2019s check. '+(said ? said+' ' : '')+'Nothing changed.', {detail:why, code:'agent-missing', key:'agent-missing:'+r.id});
+        agLog(r.id, 'I could not complete tonight\u2019s check. '+(said ? said+' ' : '')+'Nothing changed.', agMissing(r.id, why));
+        if(spendHeld(why)) held++;
         down.push(AGENTS[r.id].name+': DID NOT REPORT \u2014 '+why+'. Nothing in this '+
           'agent\u2019s area was checked tonight. Do NOT read this as a clean bill, and do NOT '+
           'guess what it would have found.');
@@ -35415,7 +35470,7 @@ async function agRunAll(manual){
           if(!a3.roundtable || (a3.roundtable.at || '') <= rt.at) a3.roundtable = JSON.parse(JSON.stringify(rt));
         }catch(e){}
       }catch(e){
-        agLog('zulu','I could not write tonight\u2019s synthesis, but the specialists above still reported. '+sayErr('cycle', e).why, {detail:e, code:'agent-missing', key:'agent-missing:zulu'});
+        agLog('zulu','I could not write tonight\u2019s synthesis, but the specialists above still reported. '+sayErr('cycle', e).why, agMissing('zulu', e));
       }
       // Sunday only, and its own try: a failed letter must not cost him the cycle that
       // already succeeded above it.
@@ -35448,6 +35503,8 @@ async function agRunAll(manual){
         agLog('zulu','Cycle failed: couldn\u2019t reach the API at all \u2014 no request got '+
           'through, so nothing was checked. That looks like a dropped connection rather than a '+
           'real failure, so I\u2019ll try again on my own while the app is open.');
+      } else if(held === failures){
+        agLog('zulu','Cycle paused, so nothing was checked tonight. '+sayErr('agentNight', results[0].err).why+' Use Run cycle now if you want it anyway.', done(true));
       } else {
         agLog('zulu','Cycle failed: every agent errored or came back unreadable, so nothing was '+
           'checked tonight \u2014 no retry today. Use Run cycle now if you want another attempt.', done(true));
@@ -35465,13 +35522,13 @@ async function agRunAll(manual){
       // A night that raised something used to end with no closing line at all, so a check that finished and one cut off
       // halfway looked the same. If anyone did not report, it says so here too.
       agLog('zulu', (failures ? 'Cycle incomplete \u2014 ' : 'Cycle complete \u2014 ')+raised+' new request'+(raised === 1 ? '' : 's')+' tonight.'+
-        (failures ? ' '+agNameList(downIds)+' couldn\u2019t be reached, so '+(downIds.length>1?'those areas':'that area')+' went unchecked.' : ''), done());
+        (failures ? ' '+agNameList(downIds)+(held === failures ? (downIds.length>1?' were':' was')+' paused' : ' couldn\u2019t be reached')+', so '+(downIds.length>1?'those areas':'that area')+' went unchecked.' : ''), done());
     } else {
       /* Partial failure, nothing raised. The all-clear above would be a lie here: the agents
          that ran found nothing, but the ones that did not run found nothing because they never
          looked, and those two facts read identically in the log. Name both halves. */
       agLog('zulu','Cycle incomplete \u2014 '+agNameList(okIds)+' found nothing to flag, but '+
-        agNameList(downIds)+' couldn\u2019t be reached, so '+(downIds.length>1?'those areas':'that area')+
+        agNameList(downIds)+(held === failures ? (downIds.length>1?' were':' was')+' paused' : ' couldn\u2019t be reached')+', so '+(downIds.length>1?'those areas':'that area')+
         ' went unchecked tonight. Use Run cycle now if you want another attempt.', done());
     }
   }catch(e){
@@ -38134,7 +38191,7 @@ function pfTrack(frac, col){ const f = Math.max(0, Math.min(1, +frac || 0)); ret
 function pfTap(el){
   const k = el && el.getAttribute && el.getAttribute('data-k'), v = el && el.getAttribute('data-v');
   if(!k) return;
-  pfUi[k] = pfUi[k] === v ? null : v;
+  pfUi[k] = pfUi[k] === v ? null : v; pfUi.plateNo = null;
   // Opening a row redraws the screen, and a number he has typed and not saved is not in S: it is put back.
   const typed = [].slice.call(document.querySelectorAll('#reviewMode main > section.on input[id], #reviewMode main > section.on textarea[id]')).filter(function(i){ return !/checkbox|radio|file|hidden/.test(i.type) && i.value !== i.defaultValue; }).map(function(i){ return [i.id, i.type, i.value]; });
   pfRepaint();
@@ -38341,8 +38398,9 @@ function pfPlateEat(el){   // his tap: the plate he was shown, through the Fuel 
   const k = el && el.getAttribute('data-slot'), sig = el && el.getAttribute('data-sig');
   fpCombOutHTML();   // fills the list fpAccept() reads
   const i = fpShown.findIndex(function(p){ return p.slot === k && p.sig === sig; });
-  if(i >= 0) fpAccept(i);
-  pfUi.plate = null; pfRepaint();
+  const ok = i >= 0 && fpAccept(i) === true;
+  // The plan moved under the button. The plate it is now is left open under the words.
+  pfUi.plateNo = ok ? null : 1; pfUi.plate = ok ? null : 'open'; pfRepaint();
 }
 function pfFoodHTML(){
   fuelInit();
@@ -38351,6 +38409,7 @@ function pfFoodHTML(){
   const W = fpWorkoutToday();
   let h = '<div class="pf-fuel">'+ring(Math.round(e.cal), ct, '')+ring(Math.round(e.pro), pt, 'g')+'<p><b>'+(W ? W.done ? 'After training' : 'Before training' : 'Today')+'</b>'+
     (currentDayKey() === 'REST' ? 'Rest day, same target.' : next || (W ? 'Trained today.' : 'Set the time you train on Fuel and the meals are placed around it.'))+'</p></div>';
+  if(pfUi.plateNo) h += '<p class="pf-foot" role="status">The plan changed, so that plate is no longer on it. Nothing was logged. '+(P ? 'This is the plate it is now.' : 'There is no plate left to log.')+'</p>';
   if(P){
     const names = P.plate.items.map(function(i){ return i.n; }).join(', ');
     h += '<button type="button" class="pf-row" data-k="plate" data-v="open" aria-expanded="'+open+'" onclick="pfTap(this)"><span><b>'+esc(names)+'</b><small>'+esc(P.slot.title)+', about '+P.plate.cal.toLocaleString()+' cal, '+P.plate.p+' g protein. '+(P.n > 1 ? 'First of '+P.n+' planned plates.' : 'The last plate planned.')+'</small></span><span class="pf-v">Log</span>'+pfGo(open ? 'up' : 'plus')+'</button>';
@@ -38916,8 +38975,9 @@ function pfNutSave(){
   const got = cv || pv || nutPick.cal !== null || nutPick.pro !== null, had = function(k){ return got && r && +r[k] > 0 ? +r[k] : null; };   // a box left empty keeps what the day has, never a 0
   const cal = cv ? parseInt(cv) || null : nutPick.cal !== null ? nutPick.cal : had('cals'), pro = pv ? parseInt(pv) || null : nutPick.pro !== null ? nutPick.pro : had('protein');
   const est = (!cv && (nutPick.cal !== null || (cal && r.est))) || (!pv && (nutPick.pro !== null || (pro && r.est)));
+  const part = !cv && nutPick.cal === null && nutPart(r);   // protein over a day of plates: the calories are still only the plates
   nutExact = !est; if(est) nutPick = {cal:cal, pro:pro}; else { if(cal && !cv) c.value = cal; if(pro && !pv) p.value = pro; }
-  try{ pfUi.nutDay = null; addNutrition(); }finally{ nutExact = was; }
+  try{ pfUi.nutDay = null; addNutrition(null, part); }finally{ nutExact = was; }
   const m = document.getElementById('nMsg'); if(m && m.textContent) pfUi.nutDay = other;   // refused: the day he chose is still open
 }
 function pfTwoWeeksHTML(){
@@ -39963,6 +40023,8 @@ function liveUndoSet(i){
   const s = ex.sets[n];
   if(rest.running && rest.exIdx === i) stopRest();
   liveDockEff = effBucket(s) || ''; liveDockLever = s.ef === undefined || s.ef === null ? null : +s.ef;
+  // The call changed since that set, so the boxes show the call: his old numbers there would be the plan he left.
+  if(!n && ex._redo){ liveDockEff = ''; liveDockLever = null; return liveDropSet(i, n); }
   liveDropSet(i, n);
   const w = document.getElementById('dockW'), r = document.getElementById('dockR');
   if(w && r){ w.value = String(s.w); r.value = String(s.r); liveLogLabel(); }
@@ -42127,7 +42189,12 @@ async function agRunBrief(manual){
     if(manual) alert('Add your API key in Settings first \u2014 ZULU needs it to write the brief.');
     return;
   }
-  if(manual && !spendManualOk()) return;
+  if(manual && !spendManualOk()){
+    // On his device he was asked and said no. On the server (Reload) nobody was, so it leaves a line, one a day for each limit.
+    const stop = runnerHeadless() ? spendStop() : null;
+    if(stop) spendPauseNote('reload', stop, 'pause-reload-'+stop.kind);
+    return;
+  }
   // Same trap as agRunAll(): outside the try, a throwing repaint stranded _agBriefRunning at
   // true and every later agMaybeMorningBrief() returned at the first gate, writing nothing.
   _agBriefRunning = true;
@@ -42245,7 +42312,7 @@ function agMaybeMorningBrief(confirmed){
   if(_agBriefRunning || _agRunning) return;   // transient, and about to resolve itself
   if(!S.settings.apiKey) return briefNote('no API key is set in Settings');
   // The reason is printed in the public Actions log, so it names the limit and the amounts stay in the detail.
-  { const stop = spendStop();
+  { const stop = spendStop('brief');
     if(stop){
       if(briefDueNow()) spendPauseNote('brief', stop);
       const amt = /\(([^)]*)\)/.exec(stop.why);
@@ -42420,7 +42487,7 @@ async function runnerTick(mode){
     const lastRun = agState().lastRun;
     await agMaybeAutoRun();
     if(agState().lastRun === todayKey() && lastRun !== todayKey()){ did = 'night'; why = 'ran tonight’s cycle'; }
-    const stop = spendStop(), held = autoOff() || !!stop;
+    const stop = spendStop('night'), held = autoOff() || !!stop;
     if(!did) why = agState().lastRun === todayKey() ? 'tonight’s cycle had already run'
       : autoOff() ? 'automatic runs are switched off'
       : !agNightDue(todayKey(), agState().lastRun) ? 'not a check night (every other night)'
@@ -42648,7 +42715,9 @@ function agMaybeAutoRun(){
   if(runnerGraceLeft()) return;
   // At a limit the cycle pauses rather than starting and failing request by request. Not stamped
   // as run, so raising it tonight lets it go; logged once a day so the pause leaves evidence.
-  const stop = spendStop();
+  // Asked with the route, as spendPreflight() does: without it a night just under a limit started, was held at its first
+  // request, and was stamped as run with nothing checked.
+  const stop = spendStop('night');
   if(stop){ spendPauseNote('night', stop); return; }
   // Nothing to confirm the gate against on an unsynced device: there is no second instance that
   // could have run tonight, so local state IS the truth. Stays synchronous, and costs no request.
@@ -42709,7 +42778,7 @@ async function agConfirmGateThenRun(){
     // The pull may be what told this device the server exists.
     if(runnerGraceLeft()) return;
     // And what the other devices spent today, which is the only way this one can know it is at the daily limit.
-    const stop = spendStop();
+    const stop = spendStop('night');
     if(stop) return spendPauseNote('night', stop);
     runnerClockNote();
     // Returned so runnerTick() (and the suite) can await the cycle.

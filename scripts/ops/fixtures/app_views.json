@@ -1,13 +1,13 @@
 {
  "note": "Made by scripts/ops/make_fixtures.js from made-up state. Do not edit by hand.",
- "build": "2026-12-23-v7zd",
+ "build": "2026-12-23-v7ze",
  "views": {
   "quiet": {
    "view": {
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -71,7 +71,7 @@
     },
     "events": [],
     "directory": {
-     "build": "2026-12-23-v7zd",
+     "build": "2026-12-23-v7ze",
      "agents": [
       {
        "id": "zulu",
@@ -327,7 +327,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -396,7 +396,7 @@
       "key": "store-failing:computer",
       "since": "2026-12-22",
       "at": 1797958800000,
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -413,7 +413,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -482,7 +482,7 @@
       "key": "backup-recovered:computer",
       "since": "2026-12-21",
       "count": 4,
-      "build": "2026-12-23-v7zd",
+      "build": "2026-12-23-v7ze",
       "device": "computer"
      }
     ]
@@ -500,7 +500,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -569,7 +569,7 @@
       "key": "clock-missed:server",
       "since": "2026-12-20",
       "at": 1797904800000,
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -586,7 +586,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -655,7 +655,7 @@
       "key": "runner-error:agents",
       "since": "2026-12-22",
       "at": 1797940800000,
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -672,7 +672,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -740,7 +740,7 @@
       "subject": "server",
       "key": "clock-quiet:server",
       "since": "2026-12-20",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -757,7 +757,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -825,7 +825,7 @@
       "subject": "2026-12",
       "key": "spend-80:2026-12",
       "since": "2026-12-19",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -842,7 +842,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -910,7 +910,7 @@
       "subject": "2026-12",
       "key": "spend-cap:2026-12",
       "since": "2026-12-19",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -927,7 +927,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -995,7 +995,7 @@
       "subject": "2026-12-22",
       "key": "spend-day:2026-12-22",
       "since": "2026-12-22",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -1012,7 +1012,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1089,7 +1089,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1159,7 +1159,7 @@
       "since": "2026-12-22",
       "at": 1797958800000,
       "count": 3,
-      "build": "2026-12-23-v7zd",
+      "build": "2026-12-23-v7ze",
       "device": "server"
      }
     ]
@@ -1177,7 +1177,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1248,7 +1248,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-23-v7zd",
+      "build": "2026-12-23-v7ze",
       "device": "server"
      }
     ]
@@ -1266,7 +1266,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1337,7 +1337,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-23-v7zd",
+      "build": "2026-12-23-v7ze",
       "device": "server"
      }
     ]
@@ -1355,7 +1355,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1426,7 +1426,7 @@
       "at": 1797958800000,
       "count": 1,
       "status": 529,
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -1443,7 +1443,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1511,7 +1511,7 @@
       "subject": "bulk",
       "key": "standard-red:bulk",
       "since": "2026-12-19",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ],
     "standards": {
@@ -1543,7 +1543,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1611,7 +1611,7 @@
       "subject": "wamxyy8ww0j6eb",
       "key": "watch-fired:wamxyy8ww0j6eb",
       "since": "2026-12-21",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ],
     "desk": {
@@ -1640,7 +1640,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1708,7 +1708,7 @@
       "subject": "wamxyy8ww0j6eb",
       "key": "watch-broken:wamxyy8ww0j6eb",
       "since": "2026-12-17",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -1725,7 +1725,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {
@@ -1793,7 +1793,7 @@
       "subject": "calls",
       "key": "unread:calls",
       "since": "2026-12-22",
-      "build": "2026-12-23-v7zd"
+      "build": "2026-12-23-v7ze"
      }
     ]
    },
@@ -1810,7 +1810,7 @@
     "v": 1,
     "generatedAt": 1797958800000,
     "date": "2026-12-22",
-    "build": "2026-12-23-v7zd",
+    "build": "2026-12-23-v7ze",
     "health": {
      "writer": "device",
      "backup": {

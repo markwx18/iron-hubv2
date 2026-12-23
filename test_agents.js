@@ -12362,7 +12362,7 @@ setTimeout(async () => {
     const curlBefore = ev('JSON.stringify(live.exercises[0])');
     const normalW = ev('live.exercises[1].targetW');
     ev('liveRecoverRest();');
-    ok('feels off: a lift with sets logged is untouched', ev('JSON.stringify(live.exercises[0])') === curlBefore);
+    ok('feels off: a lift with sets logged is untouched, but for the mark liveRedo() reads', ev('JSON.stringify(live.exercises[0])').replace(',"_redo":true', '') === curlBefore && ev('live.exercises[0]._redo') === true);
     ok('feels off: a compound not started steps down, recorded as call-recover, so his trend leaves it out',
        ev('mesoIsCompound(\'Zz Quick Press\')') === true && +ev('live.exercises[1].targetW') < +normalW &&
        ev("live.exercises[1]._decision && live.exercises[1]._decision.code") === 'call-recover', ev('live.exercises[1].targetW') + ' vs ' + normalW);
@@ -24413,9 +24413,48 @@ setTimeout(async () => {
     ok('D6: nor does a today-only change to another lift', lift(N.bench)._1rm === true && lift(N.curl).planned === 2);
     ev('cancel1RM(0);');
     ok('D6: cancelled after the call changed, the lift is on the call in force, not the old one', !lift(N.bench)._1rm && lift(N.bench).targetW === 160 && lift(N.bench).planned === 3 && JSON.parse(benchRec).targetW === 155 && JSON.parse(benchRec).planned === 2, q([lift(N.bench).targetW, lift(N.bench).planned, JSON.parse(benchRec).targetW]));
+    // v7ze: a lift with sets sits a rebuild out. When its last set goes, it is a lift he has not started.
+    const z0 = () => q([lift(N.bench).targetW, lift(N.bench).planned, lift(N.bench).sets.length]), REC = '[155,2,0]', NORM = '[160,3,0]', offL = () => J("(live.quick || []).filter(function(x){ return x.k === 'off'; }).map(function(x){ return x.lifts; })")[0];
+    start('recover'); ev('activate1RM(0);'); put(0, 45, 8); ev('liveCallToggle(); cancel1RM(0);');
+    ok('v7ze-1: a test cancelled with a ramp set logged, after the call changed: the lift is on the call in force', z0() === NORM && !lift(N.bench)._1rm, z0());
+    start('normal'); ev('activate1RM(0);'); put(0, 45, 8); ev('liveRecoverRest(); cancel1RM(0);');
+    ok('v7ze-1: the same after "Switch the rest to recover", and the switch knows the lift is on it now', z0() === REC && offL().indexOf(N.bench) >= 0, z0() + ' ' + q(offL()));
+    ev('liveRecoverUndo();'); ok('v7ze-1: and undoing the switch takes it back', z0() === NORM, z0());
+    start('recover'); ev('activate1RM(0);'); put(0, 45, 8); ev('window.__zl = live.exercises[0]; cancel1RM(0);');
+    ok('v7ze-1: with no change of call, cancelling builds nothing again', ev('live.exercises[0] === window.__zl') && z0() === REC, z0());
+    start('recover'); put(0, 155, 5); ev('activate1RM(0);'); put(0, 45, 8); ev('liveCallToggle(); cancel1RM(0);');
+    ok('v7ze-1: a set from before the test stays, and so does the plan it was lifted under', z0() === '[155,2,1]', z0());
+    ev('deleteLiveSet(0, 0);'); ok('v7ze-2: that set deleted too, the lift is on the call in force', z0() === NORM, z0());
+    start('recover'); put(0, 155, 5); ev('liveCallToggle();'); const z1 = z0(); ev('deleteLiveSet(0, 0);');
+    ok('v7ze-2: the only set deleted after the call changed: the lift follows the call in force', z1 === '[155,2,1]' && z0() === NORM, z1 + ' ' + z0());
+    start('normal'); put(0, 160, 5); ev('liveRecoverRest(); liveUndoSet(0);');
+    ok('v7ze-2: Undo is the same path, and the boxes show the call, not the weight from before it', z0() === REC && w.document.getElementById('dockW').value === '155', z0() + ' ' + (w.document.getElementById('dockW') || {}).value);
+    ok('v7ze-2: a lift that joins the switch is listed with it, once', offL().filter(x => x === N.bench).length === 1, q(offL()));
+    start('normal'); put(0, 165, 4); ev('liveUndoSet(0);'); ok('v7ze-2: with no change of call Undo still puts his numbers back', w.document.getElementById('dockW').value === '165' && w.document.getElementById('dockR').value === '4');
+    start('recover'); ev('activate1RM(0);'); put(0, 45, 8); ev('liveCallToggle(); deleteLiveSet(0, 0);'); ok('v7ze-1: its one ramp set deleted, an open test stays open; cancelled then, the lift is on the call in force', lift(N.bench)._1rm === true && (ev('cancel1RM(0);'), z0() === NORM), z0());
+    start('recover'); put(0, 155, 5); put(0, 155, 4); ev('liveCallToggle(); deleteLiveSet(0, 1);');
+    ok('v7ze-2: a lift that still has a set keeps the plan it was lifted under', z0() === '[155,2,1]', z0());
+    start('recover'); put(0, 155, 5); ev('window.__zl = live.exercises[0]; deleteLiveSet(0, 0);'); ok('v7ze-2: with no change of call a delete builds nothing again', ev('live.exercises[0] === window.__zl') && z0() === REC, z0());
+    start('normal'); put(1, 60, 9); card([{exercise: N.press, sets: 2}]); const z2 = lift(N.press).planned; ev('deleteLiveSet(1, 0);');
+    ok('v7ze-2: a today-only change made meanwhile is what it gets', z2 === 3 && lift(N.press).planned === 2 && lift(N.press).sets.length === 0, z2 + ' ' + lift(N.press).planned);
+    start('normal'); ev('liveRecoverRest();'); put(0, 155, 5); ev('liveRecoverUndo();'); const z3 = q(offL()); ev('deleteLiveSet(0, 0);');
+    ok('v7ze-2: the one lift done under a switch he undid, deleted: it is back on the plan, and the session has no recover part left', z3 === q([N.bench]) && z0() === NORM && !offL(), z3 + ' ' + z0() + ' ' + q(offL()));
+    start('normal'); ev('liveShortOnTime();'); put(1, 60, 9); ev('liveRecoverRest(); deleteLiveSet(1, 0);');
+    ok('v7ze-2: a short-on-time trim still holds it', lift(N.press).planned === 2 && lift(N.press).targetW < 60, q([lift(N.press).planned, lift(N.press).targetW]));
+    start('normal'); ev("openLiveExEdit(3); document.getElementById('liveEditName').value = '" + N.row + "'; confirmSwapLiveEx(3);"); put(3, 80, 8); const z4 = lift(N.row).targetW; ev('liveRecoverRest(); deleteLiveSet(3, 0);');
+    ok('v7ze-2: a lift he swapped in is left as it is, as it always was', lift(N.row).targetW === z4 && lift(N.row)._swapped === true);
+    start('recover'); put(0, 155, 5); ev('live.exercises[0].done = true; liveCallToggle(); focusLiveEx(0); deleteLiveSet(0, 0);');
+    ok('v7ze-2: a finished lift he reopens and empties follows the call too', z0() === NORM && !lift(N.bench).done, z0());
+    start('recover'); put(0, 155, 5); ev('live.exercises[0].done = true; liveCallToggle(); deleteLiveSet(0, 0);');
+    ok('v7ze-2: one he finished and emptied without opening it stays finished, on the call in force', z0() === NORM && lift(N.bench).done === true, z0());
+    start('normal'); ev('liveFit(20);'); const z5 = J('live.quick[0].dropped').length, z6 = q(J('live.quick[0].dropped')); put(0, 160, 5); ev('liveRecoverRest();'); const z7 = q(J('live.quick[0].dropped')); ev('window.__zd = live.quick[0].dropped[0].ex; deleteLiveSet(0, 0);');
+    ok('v7ze-2: the lifts left out for time follow the switch, and one deleted set does not build them again', z5 > 0 && z7 !== z6 && ev('live.quick[0].dropped[0].ex === window.__zd') && z0().slice(0, 4) === '[155', z5 + ' ' + z0());
+    start('recover'); put(0, 155, 5); put(1, 55, 9); ev('liveCallToggle(); window.__zl = live.exercises[1]; deleteLiveSet(0, 0);');
+    ok('v7ze-2: the rebuild is of that lift only', z0() === NORM && ev('live.exercises[1] === window.__zl') && lift(N.press).sets.length === 1);
+    ok('v7ze-2: and the draft kept on the phone holds the new plan', (() => { ev('saveLiveDraft();'); const s = ev("localStorage.getItem(LIVE_KEY)"); return !s || (JSON.parse(s).live || JSON.parse(s)).exercises[0].targetW === 160; })()); ev('delete window.__zl; delete window.__zd;');
     start('normal'); put(1, 60, 9); ev('live.exercises[2].done = true;'); const kept = q([lift(N.press), lift(N.dip)]);
     ev('liveShortOnTime(); liveCallToggle(); liveRecoverRest(); liveCallToggle();'); card([{exercise: N.press, sets: 1}, {exercise: N.dip, sets: 1}]); ev('liveShortOnTime();');
-    ok('rebuild: a lift with a set logged, and a finished one, are never touched by any of it', q([lift(N.press), lift(N.dip)]) === kept, q(lift(N.press)));
+    ok('rebuild: a lift with a set logged, and a finished one, are never touched by any of it, but for the mark liveRedo() reads', q([lift(N.press), lift(N.dip)]).split(',"_redo":true').join('') === kept && lift(N.press)._redo === true && lift(N.dip)._redo === true, q(lift(N.press)));
     start('normal'); ev("openLiveExEdit(3); document.getElementById('liveEditName').value = '" + N.row + "'; confirmSwapLiveEx(3);"); const swapped = q(lift(N.row)); ev('liveCallToggle(); liveRecoverRest();'); card([{exercise: N.curl, sets: 2}]);
     ok('rebuild: nor is a lift he swapped in', q(lift(N.row)) === swapped);
     start('normal'); ev("live.exercises[4]._coachNote = 'slow on the way down'; liveCallToggle(); liveRecoverRest();"); card([{exercise: N.press, weight: 50}]);
@@ -24588,7 +24627,7 @@ setTimeout(async () => {
 
     // ================= WHAT HE HAS STARTED, AND WHAT HE HAD TAPPED =================
     start('normal'); hurt(); tap('liveRecoverRest'); put(1, 55, 9); const pressRec = q(lift(N.press)); ev('focusLiveEx(2);'); tap('liveRecoverUndo');
-    ok('D13: a lift with a set logged under recover is unchanged by the undo; the ones after it go back', q(lift(N.press)) === pressRec && lift(N.press).targetW === 55 && lift(N.curl).planned === 4 && lift(N.bench).planned === 3, w() + ' ' + sets());
+    ok('D13: a lift with a set logged under recover is unchanged by the undo, but for the mark liveRedo() reads; the ones after it go back', q(lift(N.press)).replace(',"_redo":true', '') === pressRec && lift(N.press)._redo === true && lift(N.press).targetW === 55 && lift(N.curl).planned === 4 && lift(N.bench).planned === 3, w() + ' ' + sets());
     ok('D13: what was lifted under it is still recorded, with the time it ended', (() => { const x = J('live.quick'); return x.length === 1 && x[0].k === 'off' && x[0].undone >= x[0].at && q(x[0].lifts) === q([N.press]); })(), q(J('live.quick')));
     ev('live.exercises.forEach(function(e, i){ if(i !== 1){ e.sets.push({w: +e.targetW || 1, r: 8, e: "solid", ef: 62, ts: 1800000100000}); e.done = true; } }); endLiveSession(); closeSummary();');
     ok('D13: the saved session says which lift ran on recover, and only that one', (() => { const l = J('S.logs[S.logs.length - 1]'), m = J('sessionMods(S.logs[S.logs.length - 1])'); return l.date === F.TODAY && q(m.callRecover) === q([N.press]) && l.call.off === false && !l.call.toggledAt && l.quick.length === 1 && l.quick[0].undone > 0 && q(l.quick[0].lifts) === q([N.press]) && l.plan[N.curl].n === 4; })(), q(J('S.logs[S.logs.length - 1].quick')));
@@ -25780,6 +25819,74 @@ setTimeout(async () => {
         ev("S.agents.log.forEach(function(l){ delete l.code; delete l.key; });");
         ok('runs: a check from an older build is not listed, rather than listed as silent agents', J('opsRuns()').length === 0 && !J('opsNow()').some(r => r.kind === 'agent-missing'));
       });
+      /* v7ze-5: the gate and the preflight give one answer. $1.95 of $2 is spent and a night's request costs $0.10 here. */
+      const near = (route) => { spent(1.95); for(let i = 0; i < 5; i++) spent(0.1, '2026-12-10', route); };
+      await T('v7ze, just under a limit', async () => {
+        fresh(DAY + 'T21:50:00'); near('night:delta'); stub('syncReady', 'function(){ return false; }');
+        const pre = await ask('night:delta'); await ev('agMaybeAutoRun()');
+        ok('v7ze-5: a night whose first request would be declined is not started, and not used up', /^Paused: the daily/.test(pre) && ev('S.agents.lastRun') === '2026-12-01' && paid.length === 0 && ev('_agRunning') === false, pre + ' ' + ev('S.agents.lastRun'));
+        ok('v7ze-5: one line says it is paused, and no agent is called missing', J('S.agents.log').length === 1 && /cycle is paused: the daily API limit/.test(J('S.agents.log')[0].text), q(J('S.agents.log').map(l => l.text)));
+        ev('S.settings.spendDay = 5;'); await ev('agMaybeAutoRun()'); ok('v7ze-5: the limit raised the same night, it runs', ev('S.agents.lastRun') === DAY && paid.length === 3, ev('S.agents.lastRun') + ' ' + paid.length);
+        fresh(DAY + 'T21:50:00'); near('night:delta'); stub('pushUnconfirmedChanges', 'async function(){}'); stub('fetchGistData', 'async function(){ return {exportedAt: 0, data: {}}; }');
+        await ev('agConfirmGateThenRun()'); ok('v7ze-5: the gate asked again after the pull gives the same answer', ev('S.agents.lastRun') === '2026-12-01' && paid.length === 0 && lines(/cycle is paused/).length === 1, q(J('S.agents.log').map(l => l.text)));
+        fresh(DAY + 'T21:00:00'); near('night:delta'); const r = await server(DAY + 'T21:00:00');
+        ok('v7ze-5: the server says it is paused, and its clock is still called healthy', r.did === 'off' && r.why === 'paused: the daily API limit is reached' && ev('S.agents.lastRun') === '2026-12-01', q(r));
+        fresh(DAY + 'T07:00:00'); near('brief'); stub('agBriefDayOn', 'function(){ return true; }'); await ev('agMaybeMorningBrief(true)');
+        ok('v7ze-5: the brief’s gate and its preflight agree too', paid.length === 0 && lines(/brief is paused/).length === 1 && lines(/couldn.t write/).length === 0 && /^paused: the daily/.test(J('briefTrail()').reason), q(J('S.agents.log').map(l => l.text)));
+        fresh(DAY + 'T21:50:00'); spent(1.8); for(let i = 0; i < 5; i++) spent(0.1, '2026-12-10', 'night:delta'); stub('syncReady', 'function(){ return false; }'); await ev('agMaybeAutoRun()');
+        ok('v7ze-5: control: with room for a request the night runs', ev('S.agents.lastRun') === DAY && paid.length === 3);
+      });
+      /* v7ze-6: a limit that stops a check already under way. The gate cannot see it coming, so the feed has to say what it was. */
+      const HOLD = 'Paused: the daily API limit is reached ($2.10 of $2 today, all devices). Raise the limit in Hub › API spend, or it resumes tomorrow.';
+      const halted = (l) => async (at) => { clock(at); ev('_agRunning = false;'); w.__zh = l; ev("window.__zwd = callClaudeWithData; callClaudeWithData = async function(m, s, x, o){ var k = o.route.replace('night:', ''); var v = window.__zh[k]; if(typeof v === 'string') throw new Error(v); return {text: JSON.stringify(v || {summary: k + ' looked.', proposals: []}), toolsUsed: 0}; };");
+        await ev('agRunAll(false)'); ev('callClaudeWithData = window.__zwd; delete window.__zwd; delete window.__zh;'); };
+      const opsK = () => J('opsNow()').map(r => r.key).filter(k => /^(agent-missing|model-call)/.test(k));
+      await T('v7ze, paused is not missing', async () => {
+        fresh(); await halted({zulu: HOLD})(DAY + 'T21:05:00'); let L = J('S.agents.log'), z = J('opsRuns()')[0].agents.find(a => a.id === 'zulu');
+        ok('v7ze-6: ZULU stopped by a limit is not filed as a missing agent', !L.some(l => l.code === 'agent-missing') && opsK().length === 0 && z.reported === false && z.paused === true, q([opsK(), z]));
+        ok('v7ze-6: the feed still says it did not write, and why', L.some(l => l.agent === 'zulu' && /synthesis/.test(l.text) && /daily API limit/.test(l.text) && l.code === 'agent-paused'), q(L.map(l => l.text)));
+        const zr = J('healthRows()').filter(r => r.t === 'ZULU')[0], lc = J('healthRows()').filter(r => r.t === 'Last check')[0];
+        ok('v7ze-6: Health says paused, as a caution and not a failure', !!zr && zr.word === 'Paused' && zr.tone === 'warn' && /daily API limit/.test(zr.line) && lc.tone === 'warn' && /1 paused/.test(lc.word), q([zr, lc]));
+        fresh(); await halted({charlie: HOLD, delta: HOLD, echo: HOLD})(DAY + 'T21:05:00'); L = J('S.agents.log');
+        ok('v7ze-6: a check where every request was held is not a failed model call', opsK().length === 0 && J('discordView()').events.every(e => e.kind !== 'model-call' && e.kind !== 'agent-missing') && L.some(l => l.code === 'check-done' && l.f === 1), q([opsK(), L.map(l => [l.code, l.text])]));
+        ok('v7ze-6: and its closing line says paused, not that the agents errored', /^Cycle paused/.test(L.find(l => l.code === 'check-done').text) && !L.some(l => /every agent errored/.test(l.text)), L.find(l => l.code === 'check-done').text);
+        fresh(); await halted({charlie: HOLD, delta: 'API 529: overloaded_error', echo: 'API 529: overloaded_error'})(DAY + 'T21:05:00');
+        ok('v7ze-6: held and really failed together is still a failure', q(opsK()) === q(['model-call:night']) && /^Cycle failed: every agent errored/.test(J('S.agents.log').find(l => l.code === 'check-done').text), q(opsK()));
+        fresh(); await halted({delta: 'API 529: overloaded_error', zulu: HOLD})(DAY + 'T21:05:00');
+        ok('v7ze-6: an agent that really did not answer is still named, and only that one', q(opsK()) === q(['agent-missing:delta']), q(opsK()));
+        ev("S.agents.autoRun = true;"); await halted({delta: HOLD})('2026-12-18T21:05:00');
+        const e1 = J('opsNow()').find(r => r.key === 'agent-missing:delta');
+        ok('v7ze-6: a paused night neither ends nor adds to a failure that was there before it', !!e1 && e1.since === DAY && !e1.count === false && e1.count === 1, q(e1));
+        await halted({delta: 'API 529: overloaded_error'})('2026-12-20T21:05:00'); const e2 = J('opsNow()').find(r => r.key === 'agent-missing:delta');
+        ok('v7ze-6: so the date it began does not move over one', !!e2 && e2.since === DAY && e2.count === 2, q(e2));
+        await halted({})('2026-12-22T21:05:00'); ok('v7ze-6: and the next good check clears it', opsK().length === 0, q(opsK()));
+        fresh(); await halted({charlie: HOLD, delta: HOLD, echo: HOLD})(DAY + 'T21:05:00'); await halted({charlie: 'API 500: x', delta: 'API 500: x', echo: 'API 500: x'})('2026-12-18T21:05:00');
+        ok('v7ze-6: a failed night after a paused one began on its own day', (() => { const e = J('opsNow()').find(r => r.key === 'model-call:night'); return !!e && e.since === '2026-12-18' && e.count === 1; })(), q(J('opsNow()')));
+        fresh(); await halted({charlie: 'API 500: x', delta: 'API 500: x', echo: 'API 500: x'})(DAY + 'T21:05:00'); await halted({delta: HOLD})('2026-12-18T21:05:00');
+        ok('v7ze-6: a check that lost everyone, then one with one agent paused: the pause does not turn it into a missing agent', opsK().length === 0, q(opsK()));
+        ok('v7ze-6: the closing line of a check with one paused says paused', /^Cycle incomplete/.test(J('S.agents.log').find(l => l.code === 'check-done').text) && /DELTA was paused, so that area went unchecked/.test(J('S.agents.log').find(l => l.code === 'check-done').text), J('S.agents.log').find(l => l.code === 'check-done').text);
+        fresh(); ev("agLog('zulu', 'x');"); await night(DAY + 'T21:05:00', {charlie: good, echo: {summary: 'E.', proposals: [badFix(1), badFix(2)]}}); const rf = J('opsNow()').some(r => r.kind === 'fix-refused'); await halted({charlie: HOLD, delta: HOLD, echo: HOLD})('2026-12-18T21:05:00');
+        ok('v7ze-6: refusals are about the newest check, so a paused one clears them as any other does', rf && !J('opsNow()').some(r => r.kind === 'fix-refused'));
+        ok('v7ze-6: Health after a check that was held whole: paused for all four, nobody did not report', (() => { const h = J('healthRows()'), l = h.find(r => r.t === 'Last check'); return /4 paused/.test(l.word) && l.tone === 'warn' && h.filter(r => r.word === 'Paused').length === 4 && !h.some(r => r.word === 'Did not report'); })(), q(J('healthRows()').slice(0, 9)));
+        fresh(); stub('agValidateFix', 'function(f){ return f && f.type === "zz" ? f : null; }'); stub('agFixKey', 'function(f){ return JSON.stringify(f); }'); stub('agFixTarget', 'function(f){ return JSON.stringify(f); }');
+        await halted({echo: HOLD, delta: {summary: 'D.', proposals: [{title: 'One', reasoning: 'r', fix: {type: 'zz', v: 1}}]}})(DAY + 'T21:05:00'); unstub(); const rl = J('S.agents.log').find(l => l.code === 'check-done').text;
+        ok('v7ze-6: and so does one that raised something', /1 new request tonight\. ECHO was paused, so that area went unchecked\.$/.test(rl), rl);
+        fresh(); await halted({delta: 'Paused: automatic runs are switched off. The switch is in the Hub, beside Run cycle now.'})(DAY + 'T21:05:00');
+        ok('v7ze-6: his own switch, turned off halfway, is not a missing agent either', opsK().length === 0, q(opsK()));
+        const kinds = J('Object.keys(OPS_KINDS)'); ok('v7ze-6: no kind was added to what ops may send', kinds.length === 17 && kinds.indexOf('agent-paused') < 0, String(kinds.length));
+      });
+      await T('v7ze, a reload the gate declines', async () => {
+        const reload = async (at) => { clock(at); ev('window.IRONHUB_HEADLESS = true;'); stub('autoPullOnLoad', 'async function(){ return true; }'); stub('schedulePush', 'function(){}'); w.confirm = () => false; ev('_spendOkUntil = 0;');
+          try { return await ev("runnerTick('reload')"); } finally { unstub(); ev('delete window.IRONHUB_HEADLESS;'); } };
+        fresh(DAY + 'T07:00:00'); other(2.3); const r = await reload(DAY + 'T07:00:00'); let L = J('S.agents.log');
+        ok('v7ze-7: a Reload declined on the server leaves a line that says which limit', paid.length === 0 && r.did === '' && L.length === 1 && /asked the server/.test(L[0].text) && /the daily API limit is reached/.test(L[0].text) && L[0].code === 'pause-reload-day', q(L));
+        ok('v7ze-7: the line is marked to be uploaded, and the public log carries no amount', ev('S.meta.changedAt') > 1000 && !/\$|\d/.test(r.why), r.why);
+        await reload(DAY + 'T07:20:00'); ok('v7ze-7: a second one that day adds none', J('S.agents.log').length === 1);
+        spent(30, '2026-12-05'); await reload(DAY + 'T07:40:00'); L = J('S.agents.log'); ok('v7ze-7: another reason the same day has its own', L.length === 2 && /monthly API cap/.test(L[0].text), q(L.map(l => l.text)));
+        await reload('2026-12-17T07:00:00'); ok('v7ze-7: and the next day says it again', J('S.agents.log').length === 3);
+        fresh(DAY + 'T07:00:00'); spent(2.4); w.confirm = () => false; await ev('agRunBrief(true)'); ok('v7ze-7: on his own device he was asked and said no, so there is no line', J('S.agents.log').length === 0);
+        fresh(DAY + 'T07:00:00'); await reload(DAY + 'T07:00:00'); ok('v7ze-7: control: under the limits a Reload goes out', paid.length === 1 && lines(/asked the server/).length === 0, q([paid.length, J('S.agents.log').map(l => l.text)]));
+      });
       await T('a check that raised something', async () => {
         fresh();
         const fix = {type: 'calTarget', value: 0};
@@ -26358,9 +26465,12 @@ setTimeout(async () => {
          'Key ghp_abcdefghij is here.', 'Key sk-ant is here.', 'Key abcdefghijklmnopqrstuvwx is here.', 'Key ab12cd34ef56 is here.', 'Bench is up\u202e now.', 'Bench is\u200b up.'].forEach(s =>
           ok('short: no link, mention, markup, key or hidden character: ' + q(s).slice(0, 44), gate(s, s + ' ' + LONG) === '', gate(s, s + ' ' + LONG)));
         ok('short: an ordinary sentence with a slash, a dash, a quote and an accent is not one of those', gate('Bench is up, and/or steady \u2014 it\u2019s your best \u201ctriple-day\u201d caf\u00e9 week.', LONG) !== '');
+        ok('v7ze-9: a tilde is markup to Discord, so it drops the short', gate('Bench is ~~not~~ up.', LONG) === '' && gate('You ate ~3,400.', LONG) === '' && gate('You ate 3,400.', LONG) !== '');
         ok('short: the prompt states the same limit the code holds', ev("msgShortSpec('summary')").indexOf('at most ' + max + ' characters') > 0);
       });
 
+      // The check as it stood in v7zd, for the comparison below: the three patterns v7ze changed and the reader that used them.
+      const OLD_MSG = "const MSG_BAD_RE = /:\\/\\/|www\\.|[<>@`{}\\[\\]\\\\|*_#]|[a-z0-9-]\\.[a-z]{2,}|\\bsk-|[A-Za-z0-9+\\/=-]{20,}|(?=[A-Za-z]*\\d)(?=\\d*[A-Za-z])[A-Za-z0-9]{10,}/i;\nconst MSG_UNIT = '(?:%|(?:percent|lbs?|pounds?|kgs?|kilos?|reps?|sets?|sessions?|workouts?|days?|weeks?|months?|hours?|minutes?|nights?|cal|cals|calories?|kcal|g|grams?|misses|miss|missed|weigh-?ins?|lifts?|plates?|requests?|points?|times?|jumps?|steps?|meals?)\\\\b)';\nconst MSG_ONE_RE = new RegExp('^[\\\\s-]+(?:[a-z]+[\\\\s-]+)?'+MSG_UNIT, 'i');\n\nconst MSG_DATE_RES = (function(){\n  const mon = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\\\b\\\\.?';\n  const day = '(?:3[01]|[12]\\\\d|0?[1-9])', noUnit = '(?!\\\\s*(?:%|(?:percent|lbs?|pounds?|kgs?|kilos?|reps|sets|sessions|workouts|days|weeks|months|hours|minutes|nights|cals?|calories|kcal|g|grams|misses|missed|lifts|requests|points|times|meals)\\\\b))';\n  return [/\\b20\\d\\d-\\d\\d-\\d\\d\\b/g,\n    new RegExp('\\\\b'+mon+'\\\\s+'+day+'(?:st|nd|rd|th)?(?![\\\\d:.,/]*\\\\d)(?:\\\\s*[-\\\\u2013]\\\\s*'+day+'(?![\\\\d:.,/]*\\\\d))?(?:,\\\\s*20\\\\d\\\\d\\\\b)?'+noUnit, 'g'),\n    new RegExp('\\\\b'+day+'(?:st|nd|rd|th)\\\\s+(?:of\\\\s+)?'+mon, 'g'),\n    /\\b\\d{1,2}\\/\\d{1,2}\\/(?:20)?\\d\\d\\b/g,\n    /\\b(?:Sun|Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?)(?:day)?\\.?,?\\s+\\d{1,2}\\/\\d{1,2}\\b/g];\n})();\nfunction msgNums(text, strict, names){\n  let t = String(text == null ? '' : text), bad = false;\n  t = t.replace(/(\\d?)([\\u00bc-\\u00be])/g, function(m, d, f){ const v = {'\\u00bc':'.25', '\\u00bd':'.5', '\\u00be':'.75'}[f]; return d ? d+v : ' 0'+v; });\n  if(/[\\p{No}\\p{Nl}]/u.test(t)) bad = true;\n  t = t.normalize('NFKC');\n  if(/\\p{Nd}/u.test(t.replace(/[0-9]/g, ''))) bad = true;\n  (names || msgNames()).forEach(function(n){\n    t = t.replace(new RegExp('(^|[^A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')+'(?![A-Za-z0-9])', 'gi'), '$1#');\n  });\n  t = t.replace(/\\be?1\\s?RMs?\\b|\\bone[\\s-]rep max(?:es)?\\b/gi, '#');\n  MSG_DATE_RES.forEach(function(re){ t = t.replace(re, '#'); });\n  if(new RegExp(MSG_WORD_RE.source+'\\\\s+point\\\\s+', 'i').test(t)) bad = true;      // \"three point five\": not read, so not vouched for\n  t = t.replace(/(\\d)\\s+(hundred|thousand|million)\\b/gi, function(m, d, w){ return d+'\\u0001'+MSG_WORDS[w.toLowerCase()][1]; });\n  t = t.replace(MSG_WORD_RE, function(m, off, all){\n    if(strict && /^one$/i.test(m) && !MSG_ONE_RE.test(all.slice(off + m.length))) return '#';\n    return msgWordsToDigits(m);\n  });\n  t = t.replace(/(\\d+(?:\\.\\d+)?) and a (0\\.25|0\\.5)/g, function(m, a, b){ return String(+a + +b); });\n  const out = [], re = /\\d{1,2}:\\d\\d(?!\\d)|(?:\\d{1,3}(?:,\\d{3})+(?!\\d)|\\d+)(?:\\.\\d+)?(?:\\u0001\\d+)?|\\.\\d+/g;\n  let m;\n  while((m = re.exec(t))){\n    const rest = t.slice(m.index + m[0].length), neg = /(?:^|[\\s(])[-\\u2212]$/.test(t.slice(0, m.index)) ? '-' : '';\n    if(m[0].indexOf(':') > 0){ out.push(/:00$/.test(m[0]) ? String(+m[0].split(':')[0]) : m[0]); continue; }\n    const p = m[0].replace(/,/g, '').split('\\u0001');\n    let v = +p[0] * (p[1] ? +p[1] : 1);\n    if(/^k\\b/i.test(rest)) v *= 1000;\n    const pct = /^\\s*(?:%|per ?cent\\b)/i.test(rest) || /^\\s*(?:-|\\u2013|to)\\s*[\\d.,]*\\d\\s*(?:%|per ?cent\\b)/i.test(rest);\n    out.push(neg+String(Math.round(v * 1000) / 1000)+(pct ? '%' : ''));\n  }\n  return {n:out, bad:bad};\n}\nfunction msgShort(raw, long){\n  try{\n    if(typeof raw !== 'string' || typeof long !== 'string') return '';\n    const s = raw.replace(/\\s+/g, ' ').trim();\n    if(!s || s.length > MSG_SHORT_MAX || !/[a-z]{2}/i.test(s) || /\\p{C}/u.test(s) || MSG_BAD_RE.test(s)) return '';\n    const names = msgNames(), want = msgNums(s, true, names), have = {};\n    if(want.bad) return '';\n    msgNums(long, false, names).n.forEach(function(x){\n      // \"50%\" in the long form covers a plain 50 and \"-0.3\" covers \"down 0.3\". Not the other way round.\n      const a = x.replace('-', '');\n      [x, a, x.replace('%', ''), a.replace('%', '')].forEach(function(k){ have[k] = 1; });\n    });\n    return want.n.every(function(x){ return have[x] === 1; }) ? s : '';\n  }catch(e){ return ''; }\n}";
       await T('the gate: numbers', async () => {
         // [short, long, kept]
         const rows = [
@@ -26384,6 +26494,17 @@ setTimeout(async () => {
           // a date is not a new number, and does not vouch for one
           ['Check it again Dec 23.', LONG, 1], ['Check it again on December 23rd, 2026.', LONG, 1], ['Next look 2026-12-23.', LONG, 1], ['Back on Tue 12/29.', LONG, 1], ['Back 12/29/2026.', LONG, 1], ['Back Dec 20-26.', LONG, 1],
           ['You logged 3/8.', LONG, 0], ['Do 14 sets.', LONG, 0], ['Do 23 sets.', 'Check it again Dec 23.', 0], ['Do 12 sets.', 'The log for 2026-12-12 is in.', 0], ['Since Dec 8 sessions were missed.', LONG, 0], ['You may 10 now.', LONG, 0], ['Dec 31.5 lb.', LONG, 0],
+          // v7ze: what only looks like a date. The long form carries the same words, so nothing but the reading decides.
+          ['Fri 45/90 lb went up.', 'Fri 45/90 lb went up.', 0], ['Fri 45/90 felt easy.', 'Bench went up.', 0], ['Sun 12/8 reps.', 'Sun 8/8 reps.', 0], ['Sun 12/8 reps.', 'Bench went up.', 0], ['Sat 3/4 of the sets.', 'Bench went up.', 0],
+          ['Dec 3 heavy sets.', 'Dec 5 heavy sets.', 0], ['Dec 3 heavy sets.', 'Bench went up.', 0], ['Since Dec 3 very heavy sets.', 'Bench went up.', 0], ['Dec 3-5 heavy sets.', 'Bench went up.', 0], ['Dec 3 to 5 sets.', 'Bench went up.', 0], ['Dec 3 x 5 reps.', 'Bench went up.', 0], ['In Dec 3 extra sessions ran.', 'Bench went up.', 0],
+          ['10/10/10 reps.', 'Bench went up.', 0], ['Bench went 12/10/08.', 'Bench went up.', 0], ['Back 13/29/2026.', 'Bench went up.', 0], ['2026-12-03 sets.', 'Bench went up.', 0], ['On 14th Dec sets were hard.', 'Bench went up.', 1],
+          ['Since Dec 3 of your sets were short.', 'Bench went up.', 0], ['Dec 3 to 5 sets.', 'Do 5 sets.', 0], ['One and a half hours.', '1.5 hours.', 0], ['Fri 12/45 went up.', 'Bench went up.', 0], ['Back 12/29/2026 sets.', 'Bench went up.', 0], ['2026-13-45 was long.', 'Bench went up.', 0], ['One more thing: sleep.', 'Sleep.', 1], ['A good one today.', 'Good.', 1],
+          ['No weigh-in since Dec 14, so step on the scale tomorrow.', LONG, 1], ['Since Dec 14 you missed a day.', LONG, 1], ['Since Dec 14 no sessions ran.', LONG, 1], ['The Dec 14 session ran long.', LONG, 1], ['Look again Sun 12/20.', LONG, 1], ['Sun 12/20 for the next look.', LONG, 1], ['Back 12/29/26.', LONG, 1],
+          // and a reading that got stricter on the short must not get looser on the long, where a number left standing is one it may use
+          ['Do 3 sets.', 'Dec 3 heavy sets.', 0], ['Do 12 reps.', 'Sun 12/8 reps.', 0], ['Do 45 lb.', 'Fri 45/90 lb.', 0], ['Only one.', 'The heavy one.', 1],
+          // v7ze: "one" is a count unless it plainly stands for a thing
+          ['Only one ran long.', 'Two ran long.', 0], ['Just one left.', 'Two left.', 0], ['Down to one.', 'Down to two.', 0], ['You missed one.', 'You missed two.', 0], ['The only one was hard.', 'Two were hard.', 0], ['Only one ran long.', '1 ran long.', 1],
+          ['This one was hard.', 'Bench was hard.', 1], ['The last one was hard.', 'Bench was hard.', 1], ['The heavy one was hard.', 'Bench was hard.', 1], ['No one thing did it.', 'Bench was hard.', 1], ['Each one was hard.', 'Bench was hard.', 1],
           // nor is a lift's name, or a day's
           ['Zz 45 Degree Row is up.', LONG, 1], ['zz 45 degree row is up.', LONG, 1], ['Add 45 there.', 'Zz 45 Degree Row is up.', 0], ['Zz 46 Degree Row is up.', LONG, 0], ['D5 is next.', LONG, 1], ['D9 is next.', LONG, 0], ['Do 5 more.', 'D5 is next.', 0],
           ['Your 1RM is up.', LONG, 1], ['Your e1RM is up.', LONG, 1], ['Your 3RM is up.', 'Your best is up.', 0], ['Do 1 set.', 'Your 1RM is up.', 0]
@@ -26392,6 +26513,11 @@ setTimeout(async () => {
         ev("S.split.D1.exercises.push({name: 'Zz 45 Degree Row', inc: 5});");
         rows.forEach(r => { const g = gate(r[0], r[1]); ok('number ' + (r[2] ? 'kept' : 'dropped') + ': ' + q(r[0]) + ' of ' + q(r[1]).slice(0, 40), (g !== '') === !!r[2], q(g) + ' ' + q(J('[msgNums(window.__a1, true), msgNums(window.__a2, false)]'))); });
         ok('number: an unknown lift with a number in its name does not get past', gate('Try the Hammer 900 Press.', LONG) === '');
+        /* v7ze-8: "only ever drops more", checked against the build before it, over sentences put together from the parts that decide. */
+        const A = ['Dec 3', 'Dec 14', 'Fri 45/90', 'Sun 12/8', '10/10/10', '12/29/2026', '2026-12-23', 'only one', 'the last one', 'one', '3', 'two', '3rd Dec', 'Dec 3-5'], B = ['', ' heavy', ' very heavy', ' no', ' of the', ',', ' to 5'], C = [' sets', ' lb', ' sessions', ' was hard', ''];
+        const all = []; A.forEach(a => B.forEach(b => C.forEach(c => all.push('Bench ' + a + b + c + '.')))); w.__za = all; w.__zo = w.eval('(function(){ ' + OLD_MSG + '; return msgShort; })()');
+        const cmp = J("(function(){ var looser = [], tighter = 0, kept = 0; window.__za.forEach(function(s, i){ [window.__za[(i * 7 + 3) % window.__za.length], window.__za[(i * 31 + 11) % window.__za.length], s, 'Bench went up.', 'Do 3 and 5 of 45.'].forEach(function(l){ var o = window.__zo(s, l), n = msgShort(s, l); if(n && !o) looser.push([s, l]); if(o && !n) tighter++; if(n) kept++; }); }); return {looser: looser, tighter: tighter, kept: kept}; })()");
+        ok('v7ze-8: nothing the old check dropped is let through now, and some that it let through is dropped', cmp.looser.length === 0 && cmp.tighter > 20 && cmp.kept > 100, q([cmp.looser.slice(0, 3), cmp.tighter, cmp.kept])); ev('delete window.__za; delete window.__zo;');
         stub('allKnownExerciseNames', "function(){ throw new Error('x'); }");
         ok('number: if the names cannot be read the check still stands', gate('Bench hit 160.', LONG) === 'Bench hit 160.' && gate('Bench hit 165.', LONG) === '');
         unstub(); stub('msgNums', "function(){ throw new Error('x'); }");
@@ -26429,6 +26555,13 @@ setTimeout(async () => {
         ok('view: an agent that did not report has none', inRun('echo').reported === false && !('short' in inRun('echo')));
         fresh(true); await night({zulu: {summary: 'All 3 agree: bench is up.', proposals: [], short: 'All three agree.'}});
         ok('view: ZULU’s own short is kept and sent like the others', report('zulu').short === 'All three agree.' && inRun('zulu').short === 'All three agree.', q(report('zulu')));
+        // v7ze-10: ZULU sums the others up, so a request refused from any of them can be in its words.
+        const zs = {summary: 'Bench goes to 165.', proposals: [], short: 'Bench goes to 165.'}, bad = {proposals: [{title: 'Nonsense', reasoning: 'x', fix: {type: 'nope'}}]};
+        fresh(true); await night({delta: Object.assign({}, S1, bad), charlie: {summary: 'All days trained.', proposals: [], short: 'All days trained.'}, zulu: zs});
+        ok('v7ze-10: any request refused in that check, and ZULU sends no short', inRun('delta').refused === 1 && inRun('zulu').refused === 0 && !('short' in inRun('zulu')) && report('zulu').short === zs.short, q(inRun('zulu')));
+        ok('v7ze-10: a coach with nothing refused still sends its own', inRun('charlie').short === 'All days trained.', q(inRun('charlie')));
+        fresh(true); await night({delta: Object.assign({}, S1, bad), zulu: zs}); ev('window.__shNow += 1728e5;'); await night({delta: S1, zulu: zs});
+        ok('v7ze-10: a refusal in another check does not count', (() => { const rs = J('dvActivity()').runs.map(r => 'short' in r.agents.find(a => a.id === 'zulu')); return q(rs) === q([true, false]); })()); ev('window.__shNow -= 1728e5;');
         // two checks: each line is that check's own
         fresh(true); await night({delta: S1}); ev('window.__shNow += 1728e5;'); await night({delta: {summary: 'Squat held at 325.', proposals: [], short: 'Squat held at 325.'}});
         const r = J('dvActivity()').runs.map(x => x.agents.find(a => a.id === 'delta').short);
@@ -26933,9 +27066,14 @@ setTimeout(async () => {
       const plate = J('pfNextPlate()'); q('#home [data-k="plate"]').click();
       ok('5C the next plate is named with its figures, and eating it is a second tap', !!plate && txt('food').indexOf(plate.plate.items[0].n) >= 0 && !!q('#home [data-sig]') && ev('S.nutrition.length') === 0);
       const eat = q('#home [data-sig]'); ev('window.__cEl = null;'); const stale = eat.cloneNode(true); stale.setAttribute('data-sig', 'other'); w.__cEl = stale; ev('pfPlateEat(__cEl);');
+      ok('v7ze-4: the plan moved under the button: it says nothing was logged, and shows the plate it is now', !!sec('food').querySelector('[role="status"]') && /Nothing was logged/.test(txt('food')) && !!q('#home [data-sig]'), txt('food').slice(-260));
+      ev("pfUi.plate = 'open';"); draw(); ok('v7ze-4: a repaint in the background does not take the words away', /Nothing was logged/.test(txt('food')));
+      q('#home [data-k="plate"]').click(); ok('v7ze-4: his next tap does', !/Nothing was logged/.test(txt('food'))); ev('pfPlateEat(__cEl);');
       const none = ev('S.nutrition.length'); w.__cEl = eat; ev('pfPlateEat(__cEl);');
       ok('5C it logs exactly the plate he was shown, once, and nothing when the plan has moved', none === 0 && ev('S.nutrition.length') === 1 && ev('+S.nutrition[0].cals') === plate.plate.cal && ev('+S.nutrition[0].protein') === plate.plate.p, none + ' ' + ev('JSON.stringify(S.nutrition)') + ' ' + JSON.stringify(plate.plate.cal));
       ok('5C the ring and the words follow', txt('food').indexOf((3000 - plate.plate.cal).toLocaleString() + ' cal to go') >= 0, txt('food'));
+      ok('v7ze-4: a plate that was logged leaves no such words', !/Nothing was logged/.test(txt('food')), txt('food').slice(-200));
+      ev("S.nutrition = [{date:todayKey(), cals:3200, protein:160}];"); ev('pfPlateEat(__cEl);'); draw(); ok('v7ze-4: it says so when there is no plate left to show, too', /Nothing was logged/.test(txt('food')) && /no plate left/.test(txt('food')), txt('food').slice(-200)); ev('pfUi.plateNo = null;');
       ev("S.nutrition = [{date:todayKey(), cals:3200, protein:160}]; localStorage.removeItem(FP_DAY_KEY);"); draw();
       ok('5C at the target it says so and offers no plate', /Target reached/.test(txt('food')) && !q('#home [data-k="plate"]'));
 
@@ -27222,6 +27360,14 @@ setTimeout(async () => {
       q('#nCals').value = '2210'; row('intake', /Log another day/).click();
       ok('5C opening a row keeps a number he has typed and not saved', q('#nCals').value === '2210' && q('#nDate').type === 'date' && q('#nDate').value === D(-1)); q('#nDate').value = D(-3); q('#nProt').value = '120'; sv();
       ok('5C another day: it writes to the day he chose, leaves today alone and closes', J('S.nutrition.find(function(n){ return n.date === "' + D(-3) + '"; })').cals === 2210 && today()[0].cals === 1200 && q('#nDate').type === 'hidden' && q('#nDate').value === ev('todayKey()'));
+      put('S.nutrition = JSON.parse(__cn);'); q('#nProt').value = '120'; sv(); const z3 = today()[0];
+      ok('v7ze-3: protein typed over a day of plates: the calories are still only the plates, and the row says so', z3.part === true && z3.cals === 1200 && z3.protein === 120 && z3.est === true && ev('nutPart(S.nutrition.find(function(n){ return n.date === todayKey(); }))') === true && /So far, from the plates/.test(txt('intake')), JSON.stringify(z3));
+      put('S.nutrition = JSON.parse(__cn);'); kc('pro').click(); sv(); ok('v7ze-3: the same with a protein range', today()[0].part === true && today()[0].cals === 1200, JSON.stringify(today()));
+      put('S.nutrition = JSON.parse(__cn);'); q('#nCals').value = '1200'; sv(); ok('v7ze-3: calories he typed are the day’s total, even the same number', !today()[0].part && today()[0].cals === 1200, JSON.stringify(today()));
+      put('S.nutrition = JSON.parse(__cn);'); kc('cal').click(); sv(); ok('v7ze-3: and so are calories he picked', !today()[0].part, JSON.stringify(today()));
+      put("S.nutrition = JSON.parse(__cn).concat([{date:'" + D(-3) + "', cals:700, protein:30, est:true, part:true}]);"); row('intake', /Log another day/).click(); q('#nDate').value = D(-3); q('#nProt').value = '55'; sv();
+      ok('v7ze-3: a past day of plates stays one too, so it is not read as a day way under', (() => { const r = J('S.nutrition.filter(function(n){ return n.date === "' + D(-3) + '"; })'); return r.length === 1 && r[0].part === true && r[0].protein === 55 && r[0].cals === 700; })(), JSON.stringify(J('S.nutrition')));
+      put("S.nutrition = [{date:todayKey(), cals:2900, protein:100}];"); q('#nCals').value = ''; q('#nProt').value = '140'; sv(); ok('v7ze-3: a full day does not become a part of one', !today()[0].part && today()[0].protein === 140 && today()[0].cals === 2900, JSON.stringify(today()));
       put('S.nutrition = JSON.parse(__cn); __cSaves = 0;'); sv(); ok('5C an empty save over a day of plates is refused too: they are not made a total', q('#nMsg').textContent === 'Enter calories.' && ev('__cSaves') === 0 && today()[0].part === true, JSON.stringify(today()));
       put('S.nutrition = []; __cSaves = 0;'); sv(); ok('5C nothing entered is refused in words, and nothing is saved', q('#nMsg').textContent === 'Enter calories.' && ev('__cSaves') === 0 && J('S.nutrition').length === 0 && /Not logged yet/.test(txt('intake')) && qa('[data-pf="intake"] .pf-ring .v').length === 0); put('S.nutrition = JSON.parse(__cn);');
       // ---- two weeks ----

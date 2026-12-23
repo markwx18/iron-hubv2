@@ -64,14 +64,17 @@ A short is kept whole or dropped. It is never trimmed or repaired. It is dropped
 
 - it is missing, empty, not text, or over 200 characters;
 - it holds a number its long version does not have. "Two", "twice" and "2" count as the same number, 50% and 50 lb do not, and a date, a
-  lift's own name ("45 Degree Row") or a day key ("D5") is not a number;
-- it holds a link, a mention, markup, hidden characters, or anything shaped like a key.
+  lift's own name ("45 Degree Row") or a day key ("D5") is not a number. What only looks like a date is one: "Fri 45/90 lb", "Dec 3 heavy
+  sets". So is "one", unless it plainly stands for a thing ("one thing", "this one");
+- it holds a link, a mention, markup (a `~` too), hidden characters, or anything shaped like a key.
 
-A coach whose request the app refused that night sends no short, because its words might announce a change that was never made. A
+A coach whose request the app refused that night sends no short, because its words might announce a change that was never made. ZULU
+sums the others up, so ZULU sends none when a request from any coach was refused in that check. A
 dropped short costs that line only: the summary, the requests and the brief are kept as they always were.
 
-**What the check cannot see.** A right number put next to the wrong lift passes. So does a sentence with no number in it that is simply
-wrong. The full text is always in the app.
+**What the check cannot see.** A right number put next to the wrong lift passes. A weekday with a possible date
+("Fri 5/5") is read as the date, whatever was meant. A sentence with no number in it that is simply
+wrong passes too. The full text is always in the app.
 
 ## Three examples
 

@@ -5249,3 +5249,63 @@ was one session short, and every later check that counts from `S.logs[2]` read a
 real clock on Thursday, Dec 24. The list is now kept and put back after the check that needs the day empty. (2) A Log row shows the year
 of a session from another year (`pfSesHTML()`), and the check compared against the date without one. Green afterwards on every weekday
 from Dec 24 to Dec 29 and on the three instants that were red.
+
+### V7, the confirmed bugs left from the code review (2026-12-23, `v7ze`, tag `v7-stage-16`)
+
+Ten items from the review of the finished V7 builds, each with a test that failed on `v7zd` before anything was changed. All ten
+reproduced. Every fix only refuses, says or keeps more. No prescription rule was touched.
+
+**1 and 2, a lift that sat a rebuild out.** `liveRebuild()` leaves a lift with a set, a finished one and one in a 1RM test alone. It
+marked only the last kind, and asked "has it a set?" first, so a test with one ramp set logged was never marked: cancelled, it came back
+on the call from before the change (155 for 2 sets where the session was on 160 for 3). A lift whose only set was deleted, or undone, had
+no mark at all. Now every lift it leaves alone, but a swapped one, is marked `_redo`, and `liveRedo(i)` builds it once it has no set
+left. It goes through `liveRebuild()` with a third argument, that lift only, so there is still one loop. With no change of call there is
+no mark, and the object is not even rebuilt. The "Switch the rest to recover" record lists the lifts on it, so the lift joins that list, or
+leaves it (and an undone switch with no lift left is dropped, as `liveRecoverUndo()` does). Undo puts the old numbers back in the boxes
+only when the plan did not change. A lift he swapped in is left as it is, as before.
+
+**3, protein over a day of plates.** `pfNutSave()` fills an empty calorie box from the day's row, and the row it wrote had no `part`, so
+1,200 calories of tapped plates became the day's total and the next morning read as "way under". It now asks before filling
+anything: no calories typed or picked, and the row is a part of a day, so the new row is one too. The older looks do not have the hole:
+their path refuses an empty calorie box ("Enter calories.").
+
+**4, the plate button.** `pfPlateEat()` looks the plate up by its signature and did nothing when the plan had moved. `fpAccept()` now
+says whether it logged, and the Food card says "Nothing was logged" with the new plate open under it. The words go at his next tap, not at
+a background repaint.
+
+**5, two answers about one limit.** `spendPreflight()` counts the request about to go; the gates asked `spendStop()` without it. At $1.95
+of $2 the night started, all requests were declined, `lastRun` was stamped, and raising the limit that evening did nothing. The two night
+gates, the server's reading of them and the brief's gate now ask with their route. The brief's gate was not in the review; it is the
+same line with the same result.
+
+**6, a pause filed as a silent agent.** `agRunAll()` wrote `agent-missing` for any error. A refusal by a limit or the switch
+(`spendHeld()`, the test `agCallFail()` already used) is now `agent-paused`: a word on the feed row, not a kind ops may send, because
+`spend-day` and `spend-cap` say it. `opsRuns()` marks the agent `paused`, and a check where everything was stopped `held`.
+`OPS_SOURCES.agents` reads neither: a pause does not start, lengthen or clear a missing agent, so `since` cannot move over one. One trap: a
+night that lost everyone, then one with DELTA paused, would have turned "the check failed" into "DELTA is missing"; it says nothing
+instead. Health says "Paused" as a caution. The prompt line that tells ZULU an agent did not report is unchanged. The Discord Worker
+still prints "did not report" for any agent that did not (`discord/src/core.js`); it is not told why.
+
+**7, a declined Reload.** On his device `spendManualOk()` asks. On the server nobody is there to answer, it returned false, and
+`agRunBrief(true)` left. It now writes one line a day for each limit (`pause-reload-day`, `pause-reload-month`).
+
+**8, 9 and 10, the short line.** `msgNums()` takes dates out before it compares numbers. "Fri 45/90 lb", "Sun 12/8 reps" and "Dec 3 heavy
+sets" went out as dates, so their numbers were never checked. **The short is read harder and the long form is not**
+(`MSG_DATE_STRICT` beside `MSG_DATE_RES`): a number left standing in the long form is one the short may use, so reading that side harder
+would let more through. A test builds 490 sentences from the parts that decide and compares the new check with `v7zd`'s own code over five long forms
+each: nothing the old one dropped is kept. "One" was a number only before a unit; it is now one unless it stands for a thing
+(`msgOneIsNot()`). "One and a half" cannot be read as one number, so it drops the short. A `~` counts as markup. ZULU sums the others
+up, so its short is not sent when a request from anyone was refused in that check. Known limit: a weekday with a possible date ("Fri 5/5") still
+reads as the date.
+
+**Checked.** 117 more checks. 69 mutants, each landing once and red. The engine replay between `v7g` and this build: 0 differences. Three older
+checks compared a started lift byte for byte across a rebuild; they now allow the `_redo` mark and ask for it, and nothing else.
+
+**A test that fails on a busy computer.** With eight suites at once, `sz-22` ("after the reload it replaces the cloud copy") went red in 5 of 8. The
+reopen in `scripts/sync_lab.js` waits for quiet by the clock (180 ms, 4 seconds at most), and a starved page has not uploaded by
+then. `v7zd` with its own suite does the same: 14 of 14 red with fourteen at once, green alone. The app is not at fault. Run the
+moved clocks three at a time, as the script does by itself.
+
+**Left alone, on purpose.** Run cycle now and Rewrite ask `spendManualOk()` without the route, so just under a limit he can be let in and
+asked again at the first request. A lift he skipped (done, no set) and reopens after the call changed stays on the old call. "Once" and
+"single" are not read as numbers.
