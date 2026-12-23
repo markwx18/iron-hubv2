@@ -19918,7 +19918,7 @@ setTimeout(async () => {
        ev("document.querySelector('meta[name=\"theme-color\"]').getAttribute('content')") === '#16110E');
     // Settings: the card, and the way back
     ev("setMode('review'); showMainTab('settings');");
-    ok('settings: the Look card offers the old look and the new, the old one marked', n('#lookCard [data-l]') === 2 && ev("document.querySelector('#lookCard [data-l=\"\"]').getAttribute('aria-checked')") === 'true' &&
+    ok('settings: the Look card offers the old look and the two newer ones, the old one marked', n('#lookCard [data-l]') === 3 && ev("document.querySelector('#lookCard [data-l=\"\"]').getAttribute('aria-checked')") === 'true' &&
        ev("document.querySelector('#lookCard [data-l=\"gunmetal\"]').getAttribute('aria-checked')") === 'false');
     ev("lookTap(document.querySelector('#lookCard [data-l=\"gunmetal\"]'));");
     ok('settings: a tap turns it on and the card redraws marked', ev('lookOn()') === true && ev("document.querySelector('#lookCard [data-l=\"gunmetal\"]').getAttribute('aria-checked')") === 'true');
@@ -26687,6 +26687,141 @@ setTimeout(async () => {
     }
     ev('S = JSON.parse(' + JSON.stringify(before) + ');');
   }
+  console.log('\n=== V7 STAGE 5B: THE PERFORMANCE LOOK: FIVE TABS AND THE SHELL (2026-12-22) ===');
+  /* The bars and the tabs, under the look only. Every test of where a section lives runs with the look off AND on, with
+     Organization off AND on. jsdom has no layout: overflow, clipping and tap sizes are measured in a real browser. */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)];
+    const at = () => ev("activeMainTab + '/' + activeReviewTab"), on = () => qa('#reviewMode main > section.on').sort((a, b) => a.style.order - b.style.order).map(x => x.id).join();
+    const nav = () => qa('#botnav .ni').map(b => (b.querySelector('b') && !b.querySelector('b svg') ? b.querySelector('b').textContent : 'icon') + ' ' + b.querySelector('span:last-child').textContent).join(' | ');
+    ev("window.__5S = JSON.stringify(S); window.__5UI = localStorage.getItem(UI_PREF_KEY); window.__5Live = live; live = null; window.__5Nav = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory});" +
+       "window.__5k = {}; ['orgOn','stdState','currentDayKey','notifCount','healthRows','save','invActiveFlags'].forEach(function(k){ __5k[k] = window[k]; });" +
+       "window.__5std = [{pillar:'bulk', label:'Bulk pace', lvl:'red', kind:'loss', rate:-0.4, why:'Lost weight two weeks running.', clearsWhen:'Two weeks in a row in the band.', motion:'', since:'2026-12-01'}," +
+       "  {pillar:'show', label:'Showing up', lvl:'ok', planned:10, unexplained:0, why:'', clearsWhen:'', motion:'', misses:[], excused:[]}," +
+       "  {pillar:'lifts', label:'Lifts', lvl:'amber', main:6, lifts:[{lift:'JM Press', word:'slowing'}], why:'JM Press is slowing.', clearsWhen:'', motion:'', since:'2026-12-05'}," +
+       "  {pillar:'intake', label:'Intake', lvl:'ok', under:1, logged:7, why:'', clearsWhen:'', motion:''}, {pillar:'recovery', label:'Recovery', lvl:'nodata', why:'Too few readings.', clearsWhen:'', motion:''}];" +
+       "stdState = function(){ return JSON.parse(JSON.stringify(__5std)); }; currentDayKey = function(){ return 'D4'; }; notifCount = function(){ return 3; }; healthRows = function(){ return [{t:'Backup', tone:'good', word:'Backed up', line:'x'}]; };" +
+       "window.__5look = function(l){ lookSet(l); }; orgOn = function(){ return true; };" +
+       "S.weights = [{date:'2026-12-14', lbs:171.4}, {date:'2026-12-10', lbs:169}, {date:'2026-12-15', lbs:0}]; uiPrefSet('depth', 'basic'); uiPrefSet('look', ''); lookApply(); setMode('review'); showMainTab('home');");
+    try {
+      // ---- the tabs: each section in exactly one, and every route to it still lands ----
+      const EXTRA = ['strength', 'coach', 'outlook'];
+      for (const l of ['', 'gunmetal', 'performance']) for (const org of [true, false]) {
+        ev('orgOn = function(){ return ' + org + '; }; __5look(' + JSON.stringify(l) + ');');
+        const tag = (l || 'the old look') + (org ? '' : ', Organization off');
+        const dom = qa('#reviewMode main > section').map(x => x.id).filter(x => ['today', 'coach'].indexOf(x) < 0);
+        const shown = J("NAV_MODEL.reduce(function(a, n){ return a.concat(n.subs.reduce(function(b, s){ return b.concat(s.show || [s.id]); }, [])); }, [])");
+        const off = dom.filter(x => shown.filter(y => y === x).length !== 1);
+        ok('5B nav, ' + tag + ': every section is in exactly one tab', dom.length > 20 && off.join() === (org ? '' : 'hub_now,hub_out,hub_lib') && shown.every(x => dom.indexOf(x) >= 0), off.join());
+        const lost = shown.filter(id => { ev("showReviewTab('" + id + "');"); return !q('#' + id).classList.contains('on') || J('NAV_LEGACY[' + JSON.stringify(id) + ']').join('/') !== at(); })
+          .concat(shown.filter(id => { ev("showMainTab('nowhere', '" + id + "');"); return !q('#' + id).classList.contains('on'); }));
+        ok('5B nav, ' + tag + ': naming any section, from anywhere, opens the view that shows it', lost.length === 0, lost.join());
+        const old = [['home'], ['ops'], ['settings'], ['progress'], ['train'], ['body'], ['train', 'meso'], ['plan'], ['bulk'], ['invest'], ['analytics', 'an_fatigue'], ['progress', 'strength'], ['progress', 'an_overload'], ['ops', 'forecasts'], ['settings', 'settings']]
+          .filter(c => { ev('showMainTab("body", "fuel"); navMemory = {}; showMainTab(' + c.map(x => JSON.stringify(x)).join() + ');'); return !on() || at() === 'body/fuel'; });
+        ok('5B nav, ' + tag + ': every call written for the older tabs still lands on a screen', old.length === 0, JSON.stringify(old));
+      }
+      ev("orgOn = function(){ return true; }; __5look('performance');");
+      const views = J("NAV_MODEL.map(function(m){ return m.label + ': ' + m.subs.map(function(s){ return s.label; }).join(); })");
+      ok('5B the five tabs and their views are the locked ones', views.join(' | ') === 'Today: Today,Plan,Log,Library | Progress: Overview,Lifts,Load | Body: Weight,Fuel,Recovery | Hub: Now,Agents,Desk,Lab,Settings', views.join(' | '));
+      ok('5B merged views read in the locked order', (() => { const o = []; [['progress', 'strength'], ['body', 'bulk'], ['ops', 'hub_now'], ['ops', 'outlook']].forEach(v => { ev("showMainTab('" + v[0] + "','" + v[1] + "');"); o.push(on()); }); return o.join(' | '); })() === 'an_pred,an_overload,an_strength,road | bulk,an_dev | hub_now,invest | forecasts,hub_out,hub_lib');
+      ev("window.__5To = []; window.__5Scroll = window.scrollTo; window.scrollTo = function(o){ __5To.push(1); }; showReviewTab('an_overload');");
+      const deep = ev('__5To.length'); ev("__5To = []; showReviewTab('an_pred');");
+      ok('5B a part further down a view is scrolled to; the first part opens at the top', deep === 2 && ev('__5To.length') === 1, deep + ' ' + ev('__5To.length'));
+      ev('window.scrollTo = __5Scroll; delete window.__5Scroll; delete window.__5To;');
+      ev("showMainTab('home','log'); showMainTab('body'); showMainTab('home');");
+      ok('5B a tap on a tab opens its first view, not the one read last', at() === 'home/home', at());
+      ev("showMainTab('home','log'); setMode('live'); setMode('review');");
+      ok('5B but coming back from LIVE keeps the view he left', at() === 'home/log', at());
+      ev("__5look(''); showMainTab('train','log'); showMainTab('body'); showMainTab('train');");
+      ok('5B with the old look a group still remembers its last view', at() === 'train/log', at());
+      ev("S.logs = S.logs.concat([{id:55501, date:'2026-12-01', day:'D1', entries:[{exercise:'Barbell Bench Press', sets:[{w:135, r:5}]}]}]); __5look('performance'); logGo(55501);");
+      ok('5B logGo() still opens a session, now inside Today', at() === 'home/log' && !!q('#log [data-log="55501"]'), at());
+
+      // ---- changing the look moves him to the same screen ----
+      const moved = [['log', 'home/log', 'train/log'], ['an_overload', 'progress/strength', 'progress/an_overload'], ['settings', 'ops/settings', 'settings/settings'], ['hub_lib', 'ops/outlook', 'ops/hub_lib']].filter(m => {
+        ev("__5look('gunmetal'); showReviewTab('" + m[0] + "'); __5look('performance');"); const a = at(), a1 = q('#' + m[0]).classList.contains('on');
+        ev("showMainTab('nowhere', '" + m[0] + "'); __5look('');"); return a !== m[1] || !a1 || !(m[0] === 'log' || m[0] === 'settings' ? at() === m[2] : ev('!!navMain(activeMainTab)'));
+      });
+      ok('5B switching the look keeps him on the screen he was on, in its new place', moved.length === 0, JSON.stringify(moved) + at());
+      ev("showMainTab('train','log'); __5look('gunmetal');");
+      ok('5B between the two older looks nothing moves', at() === 'train/log' && ev('navMemory.train') === 'log');
+
+      // ---- the chrome exists only under the look ----
+      const mine = () => ['pfTitle', 'pfSys', 'pfSetRow'].filter(id => q('#' + id)).length;
+      ev("__5look('performance'); showMainTab('home');");
+      ok('5B the title, the status and the Settings row are made with the look', mine() === 3 && w.document.documentElement.hasAttribute('data-pf-inbox'));
+      ev("__5look('gunmetal');"); const gone = mine(); ev("__5look('');");
+      ok('5B and leave nothing behind when it goes off', gone === 0 && mine() === 0 && !w.document.documentElement.hasAttribute('data-pf-inbox') && !q('#botnav b') && qa('#botnav .ni').length === 5 && /Train/.test(q('#botnav').textContent));
+      ev("__5look('performance'); showMainTab('home');");
+      ok('5B the bar on the bottom: the day, the lifts, Live, his weight, what waits', nav() === 'D4 Today | 5 of 6 Progress | icon Live | 171.4 Body | 3 Hub', nav());
+      ok('5B each number is read aloud with what it is', qa('#botnav .ni').map(b => b.getAttribute('aria-label')).join(' | ').replace(/^Today, [^|]+ \|/, 'Today, x |') === 'Today, x | Progress, 5 of 6 main lifts not flagged | Live session | Body, last weigh-in 171.4 pounds | Hub, 3 in the Inbox', qa('#botnav .ni').map(b => b.getAttribute('aria-label')).join(' | '));
+      ok('5B one tab is marked, and it is said as well as drawn', qa('#botnav .on').length === 1 && q('#botnav .on').getAttribute('aria-current') === 'page' && /Today/.test(q('#botnav .on').textContent));
+      ev("currentDayKey = function(){ return 'REST'; }; S.weights = []; __5std[2].lvl = 'nodata'; notifCount = function(){ throw new Error('no'); }; lookChromeTick();");
+      ok('5B a number that cannot be read is an icon, never a 0; a rest day says Rest', nav() === 'Rest Today | icon Progress | icon Live | icon Body | icon Hub', nav());
+      ev("currentDayKey = function(){ return 'D4'; }; __5std[2].lvl = 'amber'; notifCount = function(){ return 120; }; S.weights = [{date:'2026-12-14', lbs:171.4}]; lookChromeTick();");
+      ok('5B a long count is capped', /99\+ Hub$/.test(nav()));
+      ev('notifCount = function(){ return 3; }; lookChromeTick();');
+      const same = q('#botnav .ni'); ev('lookChromeTick(); renderNotif(); buildBotNav();');
+      ok('5B a tick that changes nothing leaves the buttons alone, so focus is never taken', q('#botnav .ni') === same);
+      ev('notifCount = function(){ return 4; }; renderNotif();');
+      ok('5B an answered or new request moves the number at the bell’s own repaint', /4 Hub$/.test(nav()));
+
+      // ---- the title, the status ----
+      const title = (g, s) => { ev("showMainTab('" + g + "','" + s + "');"); return q('#pfTitle').textContent; };
+      ok('5B the title says where he is', [title('home', 'meso'), title('home', 'log'), title('home', 'library'), title('progress', 'strength'), title('body', 'fuel'), title('ops', 'desk'), title('ops', 'settings')].join() === 'Plan,Log,Library,Progress,Body,Hub,Settings' && /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/.test(title('home', 'home')));
+      ev("setMode('live');");
+      ok('5B on LIVE it is the day', q('#pfTitle').textContent === ev("dayName('D4') || 'D4'") && q('#botnav .ni-live').classList.contains('on') && q('#pfSetRow').hidden);
+      ev("setMode('review');");
+      const sys = (rows) => { ev('healthRows = function(){ return ' + rows + '; }; lookChromeTick();'); const e = q('#pfSys'); return e.textContent + ' ' + ['good', 'warn', 'bad'].filter(k => e.querySelector('.is-' + k)); };
+      ok('5B the status is the Health card in a few words, a shape with each', sys("[{t:'Backup', tone:'good', word:'Backed up'}]") === 'All running good' && sys("[{t:'Backup', tone:'warn', word:'Waiting'}]") === 'Backup: waiting warn' &&
+         sys("[{t:'Spend today', tone:'warn', word:'Near'}, {t:'Backup', tone:'bad', word:'Failing'}]") === 'Backup: failing bad' && sys("[{t:'A', tone:'bad', word:'X'}, {t:'B', tone:'bad', word:'Y'}]") === '2 to look at bad');
+      ok('5B and one that cannot be read says so, never All running', sys("(function(){ throw new Error('x'); })()") === 'Health could not be read bad' && /could not be read/.test(q('#pfSys').getAttribute('aria-label')));
+      ev("healthRows = __5k.healthRows; showMainTab('home');"); const pre = ev('localStorage.getItem(UI_PREF_KEY)'); ev("document.getElementById('pfSys').onclick();");
+      ok('5B a tap on it opens the Health card, unfolded, and remembers nothing', at() === 'ops/settings' && !!q('#settings .hl-card, #settings .hl-fold.open') && ev('localStorage.getItem(UI_PREF_KEY)') === pre);
+
+      // ---- Settings inside the Hub ----
+      ok('5B Settings opens with a way back and no tab of its own', /^Hub$/.test(q('#subnav .pf-back').textContent) && !q('#subnav .seg-track') && q('#pfSetRow').hidden);
+      ev("document.querySelector('#subnav .pf-back').onclick();");
+      ok('5B back is Now, where the Settings row is; four views in the control', at() === 'ops/hub_now' && !q('#pfSetRow').hidden && qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Now,Agents,Desk,Lab');
+      ev("document.querySelector('#pfSetRow button').onclick();"); const inSet = at(); ev("showMainTab('ops','desk');");
+      ok('5B the row opens it, and is on no other view', inSet === 'ops/settings' && q('#pfSetRow').hidden);
+      ev("orgOn = function(){ return false; }; showMainTab('ops');");
+      ok('5B with Organization off there is no Now, so Settings is a tab and the bell stays', qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Agents,Desk,Forecasts,Flags,Settings' && !w.document.documentElement.hasAttribute('data-pf-inbox'));
+      ev("orgOn = function(){ return true; }; showMainTab('home');");
+
+      // ---- the Standards, the band, the flags, the budget ----
+      ok('5B the Standards are the five rings on Today, with no level named', qa('#stdCard .std-ring').length === 5 && !/\b(red|amber|off standard|slipping)\b/i.test(q('#stdCard').textContent), q('#stdCard').textContent.slice(0, 160));
+      ok('5B a Standard that is off still puts the band on the screens it is about, and not on the others', !q('#alertBand').hidden && (ev("showMainTab('body','fuel');"), q('#alertBand').hidden) && (ev("showMainTab('body','bulk');"), !q('#alertBand').hidden) && (ev("setMode('live');"), q('#alertBand').hidden));
+      ev("setMode('review'); showMainTab('home');");
+      ok('5B Gunmetal’s own lights, date and detail bar are not drawn; Today keeps its layout until 5C', q('#stdLights').hidden && q('#topDate').hidden && q('#depthBar').hidden && !q('#home .lk-today') && !q('#home .lk-gauges') && !!q('#home .cc-hero'));
+      const banner = (sev, l) => { ev("invActiveFlags = function(){ return [{id:'f', status:'active', severity:'" + sev + "', cat:'split', title:'T'}]; }; __5look('" + l + "');"); return ev('invBannerHTML()') !== ''; };
+      ok('5B a WARNING flag still follows him around; a lesser one is counted on the Hub and listed on Now', banner('red', 'performance') && !banner('orange', 'performance') && banner('orange', '') && banner('orange', 'gunmetal'));
+      ev("invActiveFlags = __5k.invActiveFlags; __5look('performance');");
+      ok('5B the depth tags and the budget work under it: nine cards fold to five, and a failure is not one of the folded', ev("(function(){ showMainTab('ops','hub_now'); var e = document.getElementById('hub_now'); e.innerHTML = new Array(9).join('<div class=\"card\">y</div>') + '<div class=\"card\" data-fail=\"1\">z</div>'; cbApply(e); var r = e.querySelectorAll('[data-cb-more]').length + ' ' + e.querySelectorAll('[data-cb-more] [data-fail]').length; return r; })()") === '1 0');
+      ev("showMainTab('ops','hub_now'); renderHubLib(); showMainTab('nowhere','hub_lib');");
+      ok('5B a line that says where Technique is names the tab he has', /in Today, under Library/.test(q('#hub_lib').textContent) && (ev("__5look(''); renderHubLib();"), /in Train, under Library/.test(q('#hub_lib').textContent)));
+
+      // ---- the pref, the first paint, and nothing in S ----
+      const boot = (html.match(/<script>([\s\S]*?)<\/script>/) || [])[1];
+      const first = (l) => { const m = {}; new Function('localStorage', 'document', html.match(/try\{ if\(JSON\.parse\(localStorage\.getItem\('ironhub:ui'\)[\s\S]*?catch\(e\)\{\}/)[0])({getItem: () => JSON.stringify({look: l})}, {documentElement: {setAttribute: (k, v) => { m[k] = v; }}}); return m['data-look'] || ''; };
+      ok('5B the look is on the page before anything is drawn, and an unknown one is the old look', !!boot && first('performance') === 'performance' && first('gunmetal') === 'gunmetal' && first('neon') === '' && first(undefined) === '');
+      ev("window.__5Saves = 0; save = function(){ __5Saves++; }; __5look(''); renderHome();");
+      const s0 = ev('JSON.stringify(S)'), out = () => ev("[agBaseContext(), chatContext('delta'), chatContext('zulu'), chatContext('echo'), chatContext('charlie'), JSON.stringify(discordView()).replace(/\"generatedAt\":[^,]+/g, '')].join('|')").replace(/\d\d?:\d\d(:\d\d)?(\.\d+)?/g, '');
+      const p0 = out(); ev("__5look('performance'); showMainTab('home'); showMainTab('ops','settings'); lookChromeTick();");
+      ok('5B the look is on this device only: nothing in S, no save, and every prompt and the Discord file word for word the same', ev('JSON.stringify(S)') === s0 && ev('__5Saves') === 0 && out() === p0 && p0.length > 2000);
+      ok('5B the browser bar takes the look’s ground', q('meta[name="theme-color"]').getAttribute('content') === '#16110E');
+      const css = html.replace(/\r\n/g, '\n').split('/* PERF-CSS-BEGIN */')[1].split('/* PERF-CSS-END */')[0];
+      ok('5B css: motion is off for whoever asks for less', /@media \(prefers-reduced-motion: reduce\)\{[^}]*\.botnav \.ni:active[^}]*transform:none/.test(css));
+      ok('5B css: the bell is hidden only while the Inbox has its place on the Hub tab', (css.match(/[^\n]*\.notif-btn[^\n]*/g) || []).every(l => /\[data-pf-inbox\] \.notif-btn/.test(l)) && /\.notif-btn/.test(css));
+    } catch (e) {
+      ok('5B section', false, e.stack);
+    } finally {
+      ev("Object.keys(__5k).forEach(function(k){ window[k] = __5k[k]; }); if(__5UI === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __5UI);" +
+         "S = JSON.parse(__5S); live = __5Live; lookApply(); lookChromeTick(); logFilter = 'all'; logPin = null; (function(){ var n = JSON.parse(__5Nav); navMemory = n.mem; try{ setMode(n.mode); showMainTab(n.main); renderNotif(); }catch(e){} })();" +
+         "['__5S','__5UI','__5Live','__5Nav','__5k','__5std','__5look','__5Saves'].forEach(function(k){ delete window[k]; });");
+    }
+  }
+
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

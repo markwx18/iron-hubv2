@@ -4905,3 +4905,36 @@ look behind the per-device pref, off until he turns it on. This part is only wha
 - *The parts carry the old hooks* (`card`, `cc-head`, `data-fail`), so the card budget and the rule that a failure is never folded work without a change.
 
 **Checked.** `v7s` against `v7t`: 264 screens, prompts and snapshots, 0 differ. 22 new checks (7406 to 7428), 24 mutants, all red.
+
+### V7 stage 5B: the Performance look's shell and its five tabs (2026-12-22, `v7u`, tag `v7-stage-11b`)
+
+**Why.** The locked design has five tabs (Today, Progress, Live, Body, Hub), a one-line top bar and a bottom bar that carries numbers. This part
+puts that frame around the screens as they are. The look is now the third choice on the Look card, off until he picks it. 5C redraws the screens.
+
+**What was built.**
+- *The tabs.* `NAV_MODEL` is now a getter on `window`: `NAV_GROUPS_PF` under the look, else `NAV_GROUPS`. A getter on each group, as the Hub's
+  views have, could not do it, because Train and Settings stop being groups. The routes that moved are getters on `NAV_LEGACY`. No section changed its id.
+- *Where things went.* Plan, Log and Library are in Today; Overload is in Lifts; Quality is in Weight; Outlook and the Hub's Library are the Lab;
+  Settings is a row at the foot of the Hub's Now (`row:true` on its view: no tab, and a way back). With Organization off there is no Now, so it is a tab.
+- *The bars.* `pfChromeTick()` makes the title, the status and the Settings row, and removes them when the look goes off. `pfNavTick()` draws the
+  five readouts: the day, main lifts not flagged, Live, his last weigh-in, what waits. A number that cannot be read is an icon.
+- *The status* is the Health card's rows in a few words (`pfSysRead()`). A tap opens that card.
+
+**Decisions.**
+- *A tab opens at its first view.* With the Log inside Today, "open Today" from a notification would otherwise open the Log. Coming back from LIVE keeps the view.
+- *The last weigh-in, not the trend,* on the Body tab: the trend weight is read by the Bodyweight screen only.
+- *The bell gives way to the Hub tab's count* while Organization is on; off, it stays. The status strip goes: all four of its cells have a place
+  (Today, the Log, the first tab, the Hub tab). The countdown stays on Today's Winter Arc card.
+- *The flag banner stays for a WARNING only.* The prototype has no banner. Lesser flags are Inbox items, counted on the Hub tab and listed on Now;
+  a serious one ranks as routine there, so losing the banner could bury it.
+- *The five lights, the date and the detail bar are Gunmetal's* (`lookIs('gunmetal')`). `lookOn()` still means "a newer look": reasons and not level
+  names, the band, the rings, the depth tags.
+- *Changing the look finds the screen he was on* in the other set (`navRehome()`), because a remembered view need not exist there.
+
+**A hole the mutants found.** The check that every old call still lands compared only against one view, so a call that did nothing looked as if it
+had landed on the view before it. Two mutants (the aliases removed) passed. Each call now starts from a known other screen.
+
+**Checked.** `v7t` against `v7u` with the look off: 264 screens, prompts and snapshots, 0 differ (the third choice on the Look card set aside). 56 new
+checks (7428 to 7484), 54 mutants, all red. In headless Chrome at 393 and 320 px, 16 screens and four special cases: no sideways scroll, no clipped
+text in the bars, every tap target 44 px; the measuring script was given four faults first and reported all four. The web fonts were blocked, so the
+pictures use the fallback fonts. No status colour changed, so no colour-blind check was due.

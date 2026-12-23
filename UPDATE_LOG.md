@@ -940,3 +940,14 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 
 - **The pieces for the design you locked are in the app, switched off.** One set of spaces, text sizes, cards and buttons that every new screen will share.
 - Your current look is unchanged. Every screen was compared with the version before, and all of them match exactly.
+
+---
+
+## The new design's frame is in (Dec 22), off until you pick it
+
+- **Settings has a third look, Performance.** It is the design you locked: Today, Progress, Live, Body and Hub along the bottom. It applies to this device only, and one tap takes you back.
+- **The bottom bar shows numbers:** today's day, how many main lifts are on track, your last weigh-in and how many things are waiting on you.
+- **Plan, Log and Library are inside Today. Settings is at the bottom of the Hub.** Nothing was removed.
+- **The top bar says whether everything is running.** Tap it to see why when something is not.
+- The screens inside the frame still look the way they do now. They get redrawn next.
+- If you stay on your current look, nothing changed.

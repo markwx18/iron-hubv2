@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7t">
+<meta name="ironhub-build" content="2026-12-22-v7u">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2869,6 +2869,76 @@
   html[data-look="performance"] .pf-chip:active, html[data-look="performance"] .pf-row:active{transform:translateY(1px);}
   html[data-look="performance"] .pf-chip:focus-visible, html[data-look="performance"] .pf-row:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
   @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .pf-chip:active, html[data-look="performance"] .pf-row:active{transform:none;} }
+
+  /* ---- 5B: the shell. The bar on top: where he is, and whether everything is running ---- */
+  html[data-look="performance"], html[data-look="performance"] body{background:var(--base);}
+  html[data-look="performance"] .topbar{min-height:calc(env(safe-area-inset-top) + 46px); gap:var(--pf-s4); padding:env(safe-area-inset-top) 6px 0 14px; border-bottom:none; background:var(--base); backdrop-filter:none; -webkit-backdrop-filter:none;}
+  html[data-look="performance"] .logo-mark{width:16px; height:16px;}
+  html[data-look="performance"] .logo-mark::after{inset:3px;}
+  html[data-look="performance"] .brand-txt, html[data-look="performance"] .wa-slot, html[data-look="performance"] .std-mark, html[data-look="performance"] .topbar .top-btn{display:none;}   /* the countdown, the Standards and the Hub each have their own place under this look */
+  html[data-look="performance"][data-pf-inbox] .notif-btn, html[data-look="performance"][data-pf-inbox] .notif-panel{display:none;}   /* one Inbox: its count is on the Hub tab */
+  html[data-look="performance"] #statusStrip{display:none;}   /* recovery is on Today, the streak on the Log, the day and what waits on the bottom bar */
+  html[data-look="performance"] #globalInvBanner:not(:empty){padding:0 var(--pf-s3) var(--pf-s2);}
+  html[data-look="performance"] #globalInvBanner .inv-banner{margin:0; min-height:var(--pf-row);}
+  html[data-look="performance"] .pf-title{flex:1; min-width:0; margin:0; font:700 18px/1.1 var(--disp); letter-spacing:.01em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text);}
+  html[data-look="performance"] .pf-sys{flex:none; display:flex; align-items:center; justify-content:center; gap:5px; min-width:var(--pf-tap); min-height:var(--pf-tap); max-width:58%; padding:0 var(--pf-s4); border:none; border-radius:var(--r-ctl); background:none;
+    font:400 var(--pf-t-note)/1.2 var(--body); color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-sys > span{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  /* the views of a tab */
+  html[data-look="performance"] .subnav.has{top:calc(env(safe-area-inset-top) + 46px); padding:2px 0 var(--pf-s2); background:var(--base);}
+  html[data-look="performance"] .seg-track{gap:0; padding:3px; border-radius:14px; background:var(--panel); box-shadow:none;}
+  html[data-look="performance"] .subnav.seg .seg-track button{height:auto; min-height:var(--pf-tap); padding:0 2px; border-radius:11px; font:600 var(--pf-t-lab)/1 var(--disp); letter-spacing:.03em; text-transform:uppercase; color:var(--muted);}
+  html[data-look="performance"] .subnav.seg .seg-track button.on{background:var(--panel2); color:var(--text); box-shadow:inset 0 -2px 0 var(--amber);}
+  html[data-look="performance"] .subnav .pf-back{display:flex; align-items:center; gap:4px; min-height:var(--pf-tap); padding:0 var(--pf-s5) 0 var(--pf-s1); border:none; background:none; font:400 var(--pf-t-body)/1 var(--body); letter-spacing:0; text-transform:none; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-setrow{order:90; margin-top:var(--pf-s5);}
+  html[data-look="performance"] #hub_now > .hub-head{display:none;}   /* the bar and the tab already say Hub, Now */
+  html[data-look="performance"] .rnav, html[data-look="performance"] .sessionbar{top:calc(env(safe-area-inset-top) + 46px);}
+  /* the bottom bar: five readouts, Live in the middle */
+  html[data-look="performance"] .botnav{left:0; right:0; bottom:0; grid-template-columns:1fr 1fr 76px 1fr 1fr; align-items:stretch; height:auto; padding:0 0 env(safe-area-inset-bottom); border:none; border-radius:0;
+    background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;}
+  html[data-look="performance"] .botnav .ni{min-width:0; min-height:64px; justify-content:center; gap:4px; padding:0 2px; border-top:3px solid transparent; font:400 var(--pf-t-tiny)/1 var(--body); letter-spacing:0; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .botnav .ni b{display:flex; align-items:center; justify-content:center; min-height:20px; font:700 var(--pf-t-num)/1 var(--disp); font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--muted);}
+  html[data-look="performance"] .botnav .ni.on{border-top-color:var(--amber); color:var(--text);}
+  html[data-look="performance"] .botnav .ni.on b, html[data-look="performance"] .botnav .ni.on svg{color:var(--text);}
+  html[data-look="performance"] .botnav .ni-live{width:auto; height:auto; margin:0; border:none; border-radius:0; background:var(--amber); font-weight:600; color:var(--on-accent); box-shadow:none;}
+  html[data-look="performance"] .botnav .ni-live b, html[data-look="performance"] .botnav .ni-live svg, html[data-look="performance"] .botnav .ni-live.on b, html[data-look="performance"] .botnav .ni-live.on svg{color:var(--on-accent);}
+  html[data-look="performance"] .botnav .ni-live.on{color:var(--on-accent); box-shadow:inset 0 4px 0 var(--text);}
+  html[data-look="performance"] .botnav .ni:focus-visible, html[data-look="performance"] .pf-sys:focus-visible, html[data-look="performance"] .subnav button:focus-visible{outline:2px solid var(--text); outline-offset:-3px;}
+  @media (max-width:899px){   /* a phone: the rail takes over above this width, and the bar is not drawn there */
+    html[data-look="performance"] .botnav{display:grid;}
+    html[data-look="performance"] .review-body{padding:0 var(--pf-s3);}
+    html[data-look="performance"] .app-shell{padding-bottom:calc(env(safe-area-inset-bottom) + 84px);}
+  }
+  @media (max-width:350px){
+    html[data-look="performance"] .botnav{grid-template-columns:1fr 1fr 64px 1fr 1fr;}
+    html[data-look="performance"] .botnav .ni b{font-size:var(--pf-t-lab);}
+    html[data-look="performance"] .pf-sys > span{display:none;}
+    html[data-look="performance"] .subnav.seg .seg-track button{font-size:var(--pf-t-read); letter-spacing:.01em;}
+  }
+  /* the band while a Standard is off: its words, a shape and the reason, on the screens it is about */
+  html[data-look="performance"] .ab{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px var(--pf-s4); align-items:center; width:calc(100% - 16px); min-height:var(--pf-row); margin:0 var(--pf-s3) var(--pf-s2); padding:var(--pf-s3) var(--pf-s5); border:none; border-radius:14px;
+    background:color-mix(in srgb, var(--bad) 20%, var(--base)); box-shadow:inset 0 0 0 1px var(--bad); font-family:var(--body); text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .ab-ic{display:grid; place-items:center; width:24px; height:24px; border-radius:6px; background:var(--bad); font:700 13px/1 var(--body); color:var(--pf-ink2);}
+  html[data-look="performance"] .ab-b{display:grid; gap:3px; min-width:0;}
+  html[data-look="performance"] .ab-t{font-size:var(--pf-t-body); line-height:1.3; overflow-wrap:anywhere;}
+  html[data-look="performance"] .ab-t b{font-weight:600;}
+  html[data-look="performance"] .ab-p{font-size:var(--pf-t-note); line-height:1.35; color:var(--muted); overflow-wrap:anywhere;}
+  html[data-look="performance"] .ab-go{font-size:var(--pf-t-num); line-height:1; color:var(--muted);}
+  /* the five Standards as rings, on Today */
+  html[data-look="performance"] .std-cells{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:100%; margin-top:var(--pf-s3); padding:var(--pf-s4) 0; border:none; border-radius:var(--r-card); background:var(--panel); font:inherit; color:inherit; cursor:pointer;}
+  html[data-look="performance"] .std-cell{display:grid; gap:var(--pf-s2); justify-items:center; align-content:start; min-width:0; padding:0 2px; text-align:center;}
+  html[data-look="performance"] .std-ring{position:relative; display:grid; place-items:center; width:100%; max-width:64px; aspect-ratio:1;}
+  html[data-look="performance"] .std-ring svg{position:absolute; inset:0; width:100%; height:100%;}
+  html[data-look="performance"] .std-ring svg *{fill:none; stroke-width:5; stroke:var(--panel2);}
+  html[data-look="performance"] .std-ring .rv{stroke:currentColor; stroke-linecap:round;}
+  html[data-look="performance"] .std-ring .rn{stroke:var(--dim); stroke-dasharray:2 5;}
+  html[data-look="performance"] .std-ring .rb{stroke:var(--zone);}
+  html[data-look="performance"] .std-ring .rm{fill:currentColor; stroke:var(--panel); stroke-width:2;}
+  html[data-look="performance"] .std-ring > span{position:relative; display:grid; gap:1px; justify-items:center; width:74%;}
+  html[data-look="performance"] .std-cell b{font:700 var(--pf-t-tiny)/1 var(--body);}
+  html[data-look="performance"] .std-cell-v{font:600 var(--pf-t-tiny)/1 var(--disp); color:var(--text);}
+  html[data-look="performance"] .std-cell-n{font-size:var(--pf-t-tiny); line-height:1.15; color:var(--muted); overflow-wrap:anywhere;}
+  @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .botnav .ni:active, html[data-look="performance"] .subnav button:active{transform:none;} }
   /* PERF-CSS-END */
 </style>
 
@@ -3034,7 +3104,8 @@
 'use strict';
 /* V5 stage 10: the look is a per-device pref, put on <html> before anything is drawn so the old look never flashes.
    The key is UI_PREF_KEY's own value (declared in the second block); lookApply() is the real setter. */
-try{ if(JSON.parse(localStorage.getItem('ironhub:ui') || '{}').look === 'gunmetal') document.documentElement.setAttribute('data-look', 'gunmetal'); }catch(e){}
+try{ if(JSON.parse(localStorage.getItem('ironhub:ui') || '{}').look === 'gunmetal') document.documentElement.setAttribute('data-look', 'gunmetal');
+     else if(JSON.parse(localStorage.getItem('ironhub:ui') || '{}').look === 'performance') document.documentElement.setAttribute('data-look', 'performance'); }catch(e){}
 /* ================= STATE ================= */
 const LS_KEY = 'ironhub:v1';
 const DEFAULT_SPLIT = {
@@ -13893,7 +13964,36 @@ const NAV_HUB_V5 = [
   {id:'desk',        label:'Desk'},
   {id:'outlook',     label:'Outlook', show:['forecasts','hub_out']},
   {id:'hub_lib',     label:'Library'}];
-const NAV_MODEL = [
+/* V7 stage 5B: the five tabs he locked on 2026-12-22, only under the Performance look. Train went into Today, the four
+   Body views are three, and Outlook and the Hub's Library are the Lab. No section changed its id, and each is still in
+   exactly one group. `row`: a view reached by a row on the screen before it, not by a tab, so it opens with a way back. */
+const NAV_HUB_PF = [
+  {id:'hub_now',     label:'Now',     show:['hub_now','invest']},
+  {id:'ops',         label:'Agents'},
+  {id:'desk',        label:'Desk'},
+  {id:'outlook',     label:'Lab',     show:['forecasts','hub_out','hub_lib']},
+  {id:'settings',    label:'Settings', row:true}];
+// With Organization off there is no Now to hold the Settings row, so Settings is a tab beside the four older views.
+const NAV_HUB_PF4 = NAV_HUB_V4.concat([{id:'settings', label:'Settings'}]);
+const NAV_GROUPS_PF = [
+  {id:'home',     label:'Today',    ic:'today', subs:[
+    {id:'home',        label:'Today'},
+    {id:'meso',        label:'Plan'},
+    {id:'log',         label:'Log'},
+    {id:'library',     label:'Library'}]},
+  {id:'progress', label:'Progress', ic:'progress', subs:[
+    {id:'progress',    label:'Overview', show:['progress','an_over','pg_more']},
+    {id:'strength',    label:'Lifts',    show:['an_pred','an_overload','an_strength','road']},
+    {id:'an_fatigue',  label:'Load'}]},
+  {id:'body',     label:'Body',     ic:'body', subs:[
+    {id:'bulk',        label:'Weight',   show:['bulk','an_dev']},
+    {id:'fuel',        label:'Fuel'},
+    {id:'an_recovery', label:'Recovery'}]},
+  {id:'ops',      label:'Hub',      ic:'coach', top:true, get subs(){ return orgOn() ? NAV_HUB_PF : NAV_HUB_PF4; }}
+];
+/* The groups in force. A getter, as the Hub's views are: every reader of NAV_MODEL sees the ones he is looking at. */
+Object.defineProperty(window, 'NAV_MODEL', {configurable:true, get:function(){ return pfOn() ? NAV_GROUPS_PF : NAV_GROUPS; }});
+const NAV_GROUPS = [
   {id:'home',     label:'Today',    ic:'today', subs:[
     {id:'home',        label:'Today'}]},
   {id:'train',    label:'Train',    ic:'train', subs:[
@@ -13931,26 +14031,33 @@ const NAV_BOTTOM = ['home','train','live','progress','body'];
    which for a merged view is not the section's own id. */
 const NAV_LEGACY = {
   home:['home','home'],
-  meso:['train','meso'], log:['train','log'], library:['train','library'],
+  // Under the five tabs Train is part of Today (V7 stage 5B), so these three move with the look; so do the ones marked 5B below.
+  get meso(){ return pfOn() ? ['home','meso'] : ['train','meso']; },
+  get log(){ return pfOn() ? ['home','log'] : ['train','log']; },
+  get library(){ return pfOn() ? ['home','library'] : ['train','library']; },
   progress:['progress','progress'], an_over:['progress','progress'], pg_more:['progress','progress'],
   strength:['progress','strength'], an_strength:['progress','strength'], an_pred:['progress','strength'],
-  road:['progress','strength'], an_overload:['progress','an_overload'],
+  road:['progress','strength'],
+  get an_overload(){ return pfOn() ? ['progress','strength'] : ['progress','an_overload']; },   // 5B
   an_fatigue:['progress','an_fatigue'],
-  bulk:['body','bulk'], fuel:['body','fuel'], an_dev:['body','an_dev'], an_recovery:['body','an_recovery'],
+  bulk:['body','bulk'], fuel:['body','fuel'], an_recovery:['body','an_recovery'],
+  get an_dev(){ return pfOn() ? ['body','bulk'] : ['body','an_dev']; },   // 5B
   desk:['ops','desk'],
   // These move with the Organization switch (V5 stage 8). Off, the three new sections fall back to the Agents view.
   get invest(){ return orgOn() ? ['ops','hub_now'] : ['ops','invest']; },
   get forecasts(){ return orgOn() ? ['ops','outlook'] : ['ops','forecasts']; },
   get hub_now(){ return orgOn() ? ['ops','hub_now'] : ['ops','ops']; },
   get hub_out(){ return orgOn() ? ['ops','outlook'] : ['ops','ops']; },
-  get hub_lib(){ return orgOn() ? ['ops','hub_lib'] : ['ops','ops']; },
+  get hub_lib(){ return !orgOn() ? ['ops','ops'] : pfOn() ? ['ops','outlook'] : ['ops','hub_lib']; },   // 5B
   // Coach was folded into ZULU inside OPERATIONS -- keep the old id routing so any existing
   // showReviewTab('coach') call still lands somewhere real instead of Progress.
   coach:['ops','ops'], ops:['ops','ops'],
-  settings:['settings','settings']
+  get settings(){ return pfOn() ? ['ops','settings'] : ['settings','settings']; }   // 5B
 };
 /* Group ids that no longer exist, and where they went: [group, default section]. */
-const NAV_MAIN_ALIAS = {analytics:['progress','an_over'], plan:['train','meso'], bulk:['body','bulk'], invest:['ops','invest']};
+const NAV_MAIN_ALIAS = {analytics:['progress','an_over'], get plan(){ return pfOn() ? ['home','meso'] : ['train','meso']; }, bulk:['body','bulk'], invest:['ops','invest'],
+  // Groups the five tabs do not have. With any other look both still exist, and a group that exists is never looked up here.
+  train:['home','meso'], settings:['ops','settings']};
 /* The app lands on the dashboard rather than on whatever was last open. Note this does
    NOT demote LIVE: setMode('live') is still one tap from the strip, the dashboard, and the
    bottom bar, and LIVE keeps its own idle screen exactly as it was. */
@@ -13997,7 +14104,9 @@ function showMainTab(mainId, subId){
   activeMainTab = mainId;
   // a remembered view only counts if it still belongs to this group
   const mem = navMemory[mainId];
-  const sub = (subId && m.subs.some(x=>x.id===subId)) ? subId : (m.subs.some(x=>x.id===mem) ? mem : m.subs[0].id);
+  // Under the five tabs a tab opens at its first view (V7 stage 5B): Plan, the Log and Settings now sit inside Today and
+  // the Hub, and "open Today" from anywhere must be Today, not the Log he read last.
+  const sub = (subId && m.subs.some(x=>x.id===subId)) ? subId : (!pfOn() && m.subs.some(x=>x.id===mem) ? mem : m.subs[0].id);
   navMemory[mainId] = sub;
   activeReviewTab = sub;   // keep the legacy pointer accurate for boot re-renders
   try{ renderStatusStrip(); }catch(e){}
@@ -14096,16 +14205,18 @@ function renderSubnav(){
   const m = navMain(activeMainTab);
   if(!m || m.subs.length<2){ el.innerHTML=''; el.classList.remove('has'); return; }
   el.classList.add('has');
+  const view = navSubObj(m.id, navMemory[m.id]), tabs = m.subs.filter(function(s){ return !s.row; });
+  if(view && view.row){ el.classList.remove('seg'); el.innerHTML = pfBackHTML(m); return; }
   // Four views or fewer (every group now) fit one row on a 320px phone, so they read as a
   // segmented control. More than that falls back to the scrolling strip.
   // Five fit too: the Hub's five views (V5 stage 8) are short words, checked at 320px.
-  const seg = m.subs.length <= 5;
+  const seg = tabs.length <= 5;
   el.classList.toggle('seg', seg);
-  const btns = m.subs.map(s=>{
+  const btns = tabs.map(s=>{
     const on = navMemory[m.id]===s.id;
     return '<button class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+' onclick="showMainTab(\''+m.id+'\',\''+s.id+'\')">'+s.label+'</button>';
   }).join('');
-  el.innerHTML = seg ? '<div class="seg-track" role="tablist" style="grid-template-columns:repeat('+m.subs.length+',minmax(0,1fr))">'+btns+'</div>' : btns;
+  el.innerHTML = seg ? '<div class="seg-track" role="tablist" style="grid-template-columns:repeat('+tabs.length+',minmax(0,1fr))">'+btns+'</div>' : btns;
   // Progress has seven sections, so on a phone the selected one can sit past the right edge
   // of the strip. Centre it by scrolling the strip itself -- scrollIntoView would also move the
   // page, which is exactly what a tab switch must not do.
@@ -14117,6 +14228,7 @@ function renderSubnav(){
    393px, about 43px each, with labels cut to nine characters; five fit without trimming. */
 function buildBotNav(){
   const nav = document.getElementById('botnav'); if(!nav) return;
+  if(pfOn()){ pfNavTick(); renderTopNav(); return; }
   nav.innerHTML = NAV_BOTTOM.map(id=>{
     if(id==='live') return '<button class="ni ni-live'+(MODE==='live'?' on':'')+'" onclick="setMode(\x27live\x27)" aria-label="Live session"'+
       (MODE==='live'?' aria-current="page"':'')+'>'+navIcon('live',20)+'<span>Live</span></button>';
@@ -14139,7 +14251,8 @@ function renderTopNav(){
 function showReviewTab(t){
   const map = NAV_LEGACY[t];
   // Flags sits under the Inbox on Now (V5 stage 8): name the section, so the view opens on it rather than at its top.
-  if(map && t === 'invest' && map[1] !== t){ showMainTab(map[0], t); return; }
+  // Under the five tabs Overload, Quality and the Hub's Library are parts of a view too, so every part is named (V7 stage 5B).
+  if(map && (t === 'invest' || pfOn()) && map[1] !== t){ showMainTab(map[0], t); return; }
   if(map){ showMainTab(map[0], map[1]); return; }
   showMainTab('progress');
 }
@@ -20111,6 +20224,8 @@ function invBannerHTML(){
   if(!flags.length) return '';
   const worst = flags.reduce((a,f)=>INV_SEV_RANK[f.severity]>INV_SEV_RANK[a.severity]?f:a, flags[0]);
   if(worst.severity==='yellow') return ''; // yellow lives in the tab only
+  // The five tabs count every flag on the Hub and list it on Now, so only a WARNING still follows him around (V7 stage 5B).
+  if(worst.severity==='orange' && pfOn()) return '';
   const col = INV_SEV_COLOR[worst.severity];
   // Tag reflects ONLY the flag whose title is shown \u2014 never merge other flags' categories in here,
   // that produced misleading combos like "STRENGTH \u00b7 BULK \u2014 Chest Fly Machine trending down" where
@@ -35904,7 +36019,7 @@ function renderHome(){
 
   /* -- the hero: the day, the wheel, why -- */
   const shape = todayPlanShape(t.dayKey);
-  const lk = lookOn();
+  const lk = lookIs('gunmetal');   // the Performance look keeps this layout until its own Today is built
   let h = '<div class="cc-hero">'+
     '<span class="cc-eyebrow">'+esc(homeEyebrow(t))+'</span>'+
     '<h2 class="cc-title">'+esc(t.rest ? 'Rest day' : t.name)+'</h2>'+
@@ -36236,6 +36351,7 @@ function renderNotifDraw(){
   if(!btn || !panel) return;
   try{ stdMarkTick(); }catch(e){}
   try{ topDateTick(); }catch(e){}
+  try{ if(pfOn()) pfChromeTick(_stdPass); }catch(e){}
   const n = notifCount();
   if(badge){
     badge.textContent = n > 9 ? '9+' : String(n);
@@ -36521,7 +36637,7 @@ function renderHubLib(){
         '<button class="btn ghost sm" style="margin-top:8px" onclick="setMode(\'review\');showMainTab(\'settings\')">Open Settings</button></div>';
     }
   }catch(e){ console.warn('evidence shelf failed', e); }
-  h += '<h2>Technique</h2><div class="card"><p class="small">Cues, set-up and common mistakes for every lift are in Train, under Library.</p>'+
+  h += '<h2>Technique</h2><div class="card"><p class="small">Cues, set-up and common mistakes for every lift are in '+(pfOn() ? 'Today' : 'Train')+', under Library.</p>'+
     '<button class="btn ghost sm" style="margin-top:8px" onclick="showReviewTab(\'library\')">Open technique cards</button></div>';
   el.innerHTML = h;
 }
@@ -36759,7 +36875,7 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
      after a section is drawn and only while the look is on. A tag only ever folds a card into "More on this
      screen": nothing is removed, a failure is never folded, and LIVE is never filtered (DEPTH_ON_LIVE).
    ============================================================ */
-const LOOKS = {gunmetal:{label:'Command Deck · Gunmetal', theme:'#11151A'}};
+const LOOKS = {gunmetal:{label:'Command Deck · Gunmetal', theme:'#11151A'}, performance:{label:'Performance', theme:'#16110E'}};
 const LOOK_THEME_OLD = '#16110E';
 const LOOK_TODAY_LIFTS = 4;     // lifts in Today's session panel under the look (the old look shows 2)
 const ALERT_ON_LIVE = false;    // the band never shows on LIVE
@@ -36772,18 +36888,31 @@ function uiLook(){
   return (typeof l === 'string' && Object.prototype.hasOwnProperty.call(LOOKS, l)) ? l : '';
 }
 function lookOn(){ return uiLook() !== ''; }
+function lookIs(l){ return uiLook() === l; }   // lookOn() is what every newer look shares; this is one look's own layout
+function pfOn(){ return lookIs('performance'); }
 function lookApply(){
   const l = uiLook(), de = document.documentElement;
   if(l) de.setAttribute('data-look', l); else de.removeAttribute('data-look');
   try{ const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', l ? LOOKS[l].theme : LOOK_THEME_OLD); }catch(e){}
 }
 function lookSet(l){
+  const five = pfOn(), here = navShows(activeMainTab, navMemory[activeMainTab] || activeReviewTab)[0];
   uiPrefSet('look', Object.prototype.hasOwnProperty.call(LOOKS, l) ? l : '');   // this device only, never in S
   lookApply();
+  if(pfOn() !== five) navRehome(here);
   try{ renderSettings(); }catch(e){}
   try{ buildBotNav(); }catch(e){}
   try{ rerenderActive(true); }catch(e){}
   try{ lookChromeTick(); }catch(e){}
+}
+/* The tabs changed under him, so the section he was on is found again in the new set and shown where he had scrolled to.
+   What each group remembered is dropped: a view of one set need not exist in the other. */
+function navRehome(sec){
+  const r = NAV_LEGACY[sec] || ['home', 'home'], y = window.scrollY || 0;
+  navMemory = {}; navMemory[r[0]] = r[1]; activeMainTab = r[0]; activeReviewTab = r[1]; notifOpen = false;
+  if(MODE !== 'review') return;
+  showMainTab(r[0], r[1]);
+  window.scrollTo({top:y, behavior:'instant'});
 }
 function lookTap(el){ lookSet((el && el.getAttribute && el.getAttribute('data-l')) || ''); }
 function lookCardHTML(){
@@ -36791,6 +36920,7 @@ function lookCardHTML(){
   const opts = [['', 'Forge × Ember']].concat(Object.keys(LOOKS).map(function(k){ return [k, LOOKS[k].label]; }));
   return '<div class="card" id="lookCard"><p class="small"><b>The look of the app.</b> Command Deck in Gunmetal is the V5 look you picked: the same screens, ids and buttons in a new skin, '+
     'statuses as a colour, an icon and a short reason, a red band on the screens a red Standard is about, and Basic, Intermediate and Advanced on every screen. '+
+    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Its frame is in; the screens inside it are still being redrawn. '+
     'This device only. Nothing in your data changes, and the old look is one tap back.</p>'+
     '<div class="depth-seg look-seg" role="radiogroup" aria-label="Look">'+opts.map(function(o){
       return '<button role="radio" aria-checked="'+(o[0] === cur ? 'true' : 'false')+'" class="'+(o[0] === cur ? 'on' : '')+'" data-l="'+o[0]+'" onclick="lookTap(this)">'+esc(o[1])+'</button>';
@@ -36807,7 +36937,7 @@ const STD_LETTER = {bulk:'B', show:'S', lifts:'L', intake:'I', recovery:'R'};
 function stdLightsTick(rows){
   const el = document.getElementById('stdLights');
   if(!el) return;
-  if(!lookOn() || !stdOn() || !rows || !rows.length){ if(!el.hidden){ el.hidden = true; el.innerHTML = ''; } return; }
+  if(!lookIs('gunmetal') || !stdOn() || !rows || !rows.length){ if(!el.hidden){ el.hidden = true; el.innerHTML = ''; } return; }
   const h = rows.map(function(r){ return '<b class="'+r.lvl+'" aria-hidden="true">'+(STD_LETTER[r.pillar] || '')+'</b>'; }).join('');
   if(el.innerHTML !== h) el.innerHTML = h;
   el.setAttribute('aria-label', 'Standards. '+rows.map(function(r){ return r.label+': '+stdWordFor(r); }).join('. ')+'. Open Today.');
@@ -36906,18 +37036,20 @@ function sqLaneOrder(pass){
   return ANL_LANES.filter(red).concat(ANL_LANES.filter(function(id){ return !red(id); }));
 }
 /* ---- the top bar's date, the depth bar, and the one tick that keeps the look's chrome current ---- */
+function topDateText(){ const d = new Date(); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+HOME_MONTHS[d.getMonth()]; }
 function topDateTick(){
   const el = document.getElementById('topDate');
   if(!el) return;
-  if(!lookOn()){ if(!el.hidden) el.hidden = true; return; }
-  const d = new Date(), t = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+HOME_MONTHS[d.getMonth()];
+  if(!lookIs('gunmetal')){ if(!el.hidden) el.hidden = true; return; }
+  const t = topDateText();
   if(el.textContent !== t) el.textContent = t;
   el.hidden = false;
 }
 function depthBarTick(){
   const el = document.getElementById('depthBar');
   if(!el) return;
-  const show = lookOn() && orgOn() && MODE === 'review' && activeMainTab !== 'settings';
+  // Under the Performance look the detail control is on Today (its last fold) and in Settings, not on every screen.
+  const show = lookIs('gunmetal') && orgOn() && MODE === 'review' && activeMainTab !== 'settings';
   const cur = uiDepth();
   const h = !show ? '' : '<div class="depth-seg dp-seg" role="radiogroup" aria-label="Detail on this screen">'+DEPTH_LEVELS.map(function(d){
     return '<button role="radio" aria-checked="'+(d === cur ? 'true' : 'false')+'" class="'+(d === cur ? 'on' : '')+'" data-d="'+d+'" onclick="depthTap(this)">'+DEPTH_LABEL[d]+'</button>';
@@ -36934,6 +37066,94 @@ function lookChromeTick(given){
   try{ if(lookOn() && stdOn()) rows = given || _stdPass || stdState(); }catch(e){ rows = null; }
   try{ stdLightsTick(rows); }catch(e){}
   try{ alertBandTick(rows); }catch(e){}
+  try{ pfChromeTick(rows); }catch(e){}
+}
+/* ---- the Performance look's own chrome (V7 stage 5B) ----
+   Three elements that exist only while the look is on (the title, the system status, the row to Settings) and the bottom
+   bar's five numbers. They are made here and taken away here, so with any other look the page is the page it was. It only
+   reads: each number is the app's own (the schedule, the Standards' Lifts row, his last weigh-in, the Inbox count, the
+   Health card's rows). It writes no judgement of its own, and a number that cannot be read is an icon, never a 0. */
+const PF_TABS = ['home', 'progress', 'live', 'body', 'ops'];
+let _pfStd = null;   // the Standards as last read for the chrome: only what the bar shows until the next read replaces it
+function pfTitleText(){
+  if(MODE === 'live'){ const dk = live ? live.day : currentDayKey(); return !dk || dk === 'REST' ? 'Rest day' : dayName(dk) || dk; }
+  const m = navMain(activeMainTab), v = navSubObj(activeMainTab, navMemory[activeMainTab]);
+  if(!m || (v && v.id === 'home')) return topDateText();
+  return v && (m.id === 'home' || v.id === 'settings') ? v.label : m.label;   // Plan, Log and Library name themselves
+}
+/* What the Health card says, in three words. The card is where the reasons are, and a tap opens it. */
+function pfSysRead(){
+  let rows;
+  try{ rows = healthRows(); }catch(e){ return {tone:'bad', words:'Health could not be read'}; }
+  const bad = rows.filter(function(r){ return r.tone === 'bad'; }), warn = rows.filter(function(r){ return r.tone === 'warn'; }), one = bad[0] || warn[0];
+  if(!one) return {tone:'good', words:'All running'};
+  if(bad.length > 1) return {tone:'bad', words:bad.length+' to look at'};
+  return {tone:bad.length ? 'bad' : 'warn', words:one.t+': '+one.word.charAt(0).toLowerCase()+one.word.slice(1)};
+}
+function pfHealthGo(){
+  setMode('review'); showReviewTab('settings');
+  const el = document.querySelector('#settings .hl-card, #settings .hl-fold');
+  if(!el) return;
+  const hd = el.classList.contains('sub') && !el.classList.contains('open') ? el.querySelector('.sub-head') : null;
+  if(hd){ el.classList.add('open'); hd.setAttribute('aria-expanded', 'true'); }   // opened for this look at it, not remembered
+  smoothScroll(el, 'start');
+}
+/* The number on each tab, and how it is read aloud. null: nothing to show, so the tab keeps its icon. */
+function pfNavReads(rows){
+  const get = function(f){ try{ return f(); }catch(e){ return null; } };
+  return {
+    home:get(function(){ const dk = currentDayKey(); return !dk ? null : dk === 'REST' ? ['Rest', 'rest day'] : [dk, dayName(dk) || dk]; }),
+    progress:get(function(){ const r = (rows || []).find(function(x){ return x.pillar === 'lifts'; }), f = r && stdRingFrac(r); return f ? [f.n+' of '+f.of, f.txt] : null; }),
+    body:get(function(){
+      const w = (S.weights || []).reduce(function(a, x){ return x && x.date && +x.lbs > 0 && (!a || x.date >= a.date) ? x : a; }, null);
+      return w ? [(+w.lbs).toFixed(1), 'last weigh-in '+(+w.lbs).toFixed(1)+' pounds'] : null;
+    }),
+    ops:get(function(){ const n = notifCount(); return [n > 99 ? '99+' : String(n), n+(orgOn() ? ' in the Inbox' : ' waiting')]; })
+  };
+}
+function pfNavTick(rows){
+  const nav = document.getElementById('botnav'); if(!nav) return;
+  if(rows) _pfStd = rows;
+  const reads = pfNavReads(rows || _pfStd);
+  const h = PF_TABS.map(function(id){
+    if(id === 'live') return '<button class="ni ni-live'+(MODE === 'live' ? ' on' : '')+'" onclick="setMode(\'live\')"'+(MODE === 'live' ? ' aria-current="page"' : '')+' aria-label="Live session"><b>'+navIcon('live', 22)+'</b><span>Live</span></button>';
+    const m = navMain(id), on = MODE === 'review' && activeMainTab === id, r = reads[id];
+    return '<button class="ni'+(on ? ' on' : '')+'" onclick="setMode(\'review\');showMainTab(\''+id+'\')"'+(on ? ' aria-current="page"' : '')+' aria-label="'+esc(m.label+(r ? ', '+r[1] : ''))+'"><b>'+
+      (r ? esc(r[0]) : navIcon(m.ic, 20))+'</b><span>'+m.label+'</span></button>';
+  }).join('');
+  if(nav._pf !== h || !nav.querySelector('.ni-live b')){ nav.innerHTML = h; nav._pf = h; }   // only when something on it moved, so a tick never takes the focus
+}
+function pfBackHTML(m){
+  return '<button class="pf-back" onclick="showMainTab(\''+m.id+'\')"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>'+m.label+'</button>';
+}
+function pfMade(id, make, parent, before){   // an element of the look's own: found, or made once
+  let el = document.getElementById(id);
+  if(!el){ el = make(); el.id = id; parent.insertBefore(el, before || null); }
+  return el;
+}
+function pfChromeTick(rows){
+  const root = document.documentElement;
+  if(!pfOn()){
+    ['pfTitle', 'pfSys', 'pfSetRow'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });
+    root.removeAttribute('data-pf-inbox');
+    return;
+  }
+  const bar = document.querySelector('.topbar'), main = document.querySelector('#reviewMode main');
+  // With Organization on there is one Inbox, on Now, and the Hub tab carries its count, so the bell gives way. Off, it stays.
+  if(orgOn()) root.setAttribute('data-pf-inbox', ''); else root.removeAttribute('data-pf-inbox');
+  if(bar){
+    const t = pfMade('pfTitle', function(){ const e = document.createElement('h1'); e.className = 'pf-title'; return e; }, bar, bar.querySelector('.brand-txt')), txt = pfTitleText();
+    if(t.textContent !== txt) t.textContent = txt;
+    const s = pfMade('pfSys', function(){ const e = document.createElement('button'); e.type = 'button'; e.className = 'pf-sys'; e.setAttribute('onclick', 'pfHealthGo()'); return e; }, bar, document.getElementById('notifBtn'));
+    const r = pfSysRead(), h = pfShape(r.tone, 15)+'<span>'+esc(r.words)+'</span>';
+    if(s._pf !== h){ s.innerHTML = h; s._pf = h; s.setAttribute('aria-label', 'App health. '+r.words+'. Open.'); }
+  }
+  if(main){
+    const on = MODE === 'review' && navMemory[activeMainTab] === 'hub_now' && activeMainTab === 'ops';
+    const row = pfMade('pfSetRow', function(){ const e = document.createElement('div'); e.className = 'pf-card pf-setrow'; e.innerHTML = pfRow('Settings', {sub:'Connections, training, LIVE, agents, your data', tap:"showMainTab('ops','settings')"}); return e; }, main);
+    if(row.hidden === on) row.hidden = !on;
+  }
+  pfNavTick(rows);
 }
 /* ---- Today under the look ---- */
 /* Today's call beside the day's name (the wheel that carried it is hidden under the look). Words only, no level. */
