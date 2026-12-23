@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7181 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7357 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -197,7 +197,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Holds | `holdBlocks()`, `holdOn()`, `holdAdd()` / `holdCancel()`, `stdHeldBy()`, `holdContextLine()`, `holdCardHTML()`, `awayRun()`, `awayClean()` |
 | Standards | `stdState()` (one row per pillar), `stdWalk()`, `stdHeldBy()`, `dayExcuse()`, `svJudgeable()`, `stdMotion()`, `stdCardHTML()`, `stdContextLine()` |
 | Forecasts and records | `anFanProject()` / `anFanAt()`, `predTick()` / `predResolve()`, `fcRun()` / `fcResolve()` |
-| Agents, nightly | `agRunAll()`, `agBaseContext()`, `intelSummary()`, `svSheet()`, `agIngest()`, `agLog()` |
+| Agents, nightly | `agRunAll()`, `agBaseContext()`, `intelSummary()`, `svSheet()`, `agIngest()`, `agLog()`; the message shape and its short (V7) `msgShapeRules()`, `msgShortSpec()`, `msgShort()`, `msgNums()`, `dvRunShort()`, `dvBrief()` |
 | Agents, the queue | `agValidateFix()` = `agValidateFixShape()` then `agConflict()`, `agApprove()`, `agApplyFix()` |
 | Agents, chat | `chatContext()`, `coachToolDefs()`, `coachValidateAction()`, `coachApplyProposal()`, `chatActionRules()`, `chatActionHandler()`, `chatSchedPreview()`, `chatCardKey()`, `chatSupersede()`, `chatApplyAllOk()`, `chatHistoryMsgs()`, `agChatHTML()`; marks and the meter `rmAdd()`, `rmActive()`, `rmCoverage()`, `rmContextLine()`; the web `webOn()`, `webToolDef()`, `webSources()` |
 | Selector and swap trials | `selState()` (one row per lift), `selScore()`, `selCandidates()`, `swapTrialOn()`, `swtView()`, `baseSplitObj()`, `swtCheck()`, `swtStartMine()`, `swtTrials()`, `swtDecide()`, `agSwapNeeds()`, `selContextLine()` |
@@ -1047,6 +1047,20 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **The Health card** is in Settings under Connections at a glance (`healthCardHTML()`): one fold while nothing failed, an open card with
   `data-fail` while something has. It only reads. Nothing of it is on Today.
 - **The suite reads `docs/V7_INVENTORY.md`**: a function named there with its brackets must exist, and section 3 must list every `OV` key.
+
+**One message shape, and a short line for Discord** (`ovOn('msgShape')`, paid, off; read it through `msgShapeOn()`; built 2026-12-22, `v7q`; the sheet he reads first is `docs/V7_MSG_SHAPE.md`)
+- **The shape is words laid under the voices** (`msgShapeRules()`, inside `agSharedBrief(shape)`), and only the three specialists, ZULU's
+  synthesis and the brief pass the argument. `AG_VOICE`, chat, LIVE, the letter, the reviews and forecasts are untouched. Off, every prompt,
+  reply spec and `discord_view.json` are as in `v7p`. The suite holds the sheet to the exact words: change both together.
+- **`short` is a model's words on their way out of the app, so `msgShort(raw, long)` is its one gate**: kept whole or dropped, never clipped
+  or repaired. Over `MSG_SHORT_MAX`, a link, markup, a key's shape, or a number its long form does not have drops it. A dropped short costs
+  that line only. It is kept only when the call asked for it (`_shape`, read before the await).
+- **`msgNums()` reads digits and number words as one number.** Dates, the app's own lift names and the split's day keys are taken out of BOTH
+  sides first, or a date in the long form would vouch for a count. A numeral it cannot read drops the short. Loosen nothing here to keep a
+  line; it cannot see a right number beside the wrong lift, and the sheet says so.
+- **It lives on the report's own feed row and on the brief** (`short`), nowhere else, and is checked again when read (`dvRunShort()`,
+  `dvBrief()`). It reaches `activity.runs[].agents[].short` and a top-level `brief:{date, short}`, never `events`: Trello reads those. An
+  agent with a request refused in that check sends none. Over `DV_OPS_MAX` the shorts go first.
 
 ## V6 (started 2026-12-13)
 

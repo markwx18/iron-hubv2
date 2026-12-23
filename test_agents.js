@@ -26166,6 +26166,286 @@ setTimeout(async () => {
     }
     ok('stage 9: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _opsBefore);
   }
+
+  // ============ V7 STAGE 10 (plan stage 3B): ONE MESSAGE SHAPE, AND A SHORT LINE FOR DISCORD ============
+  console.log('\n=== V7 STAGE 10: MESSAGE SHAPE ===');
+  /* The shape is words in a prompt, so what is tested is where it goes and where it does not. The short is a model's words on
+     their way to Discord, so its gate is tested in both directions: what must pass and what must be dropped. No network: every
+     reply is written here. */
+  {
+    const _shBefore = ev('JSON.stringify(S)');
+    const q = (x) => JSON.stringify(x);
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')') || 'null');
+    const real = {fetch: w.fetch, alert: w.alert, confirm: w.confirm, call: ev('callClaudeWithData')};
+    const lsKeys = [ev('AI_USAGE_KEY'), ev('SPEND_DEVICE_KEY'), 'ironhub:brieftrail', 'ironhub:syncnote', 'ironhub:syncbase', 'ironhub:syncrepl', 'ironhub:ui'];
+    const lsWas = lsKeys.map(k => [k, w.localStorage.getItem(k)]);
+    const saved = [];
+    const stub = (name, src) => { ev('window.__sh_' + name + ' = ' + name + '; ' + name + ' = ' + src + ';'); saved.push(name); };
+    const unstub = () => { while(saved.length){ const n = saved.pop(); ev(n + ' = window.__sh_' + n + '; delete window.__sh_' + n + ';'); } };
+    // Its own clock, on the fixture's evening: nothing here depends on the day or the hour of the run (see stage 9).
+    ev("window.__shRealDate = Date; window.__shNow = new Date('2026-12-16T21:05:00').getTime(); Date = class extends window.__shRealDate { constructor(){ if(arguments.length) super(...arguments); else super(window.__shNow); } static now(){ return window.__shNow; } };");
+    ev("(function(P){ window.__shHM = [P.getHours, P.getMinutes]; P.getHours = function(){ return +this.toTimeString().slice(0, 2); }; P.getMinutes = function(){ return +this.toTimeString().slice(3, 5); }; })(window.__shRealDate.prototype);");
+    const sw = (on) => ev('S.overhaul = ' + (on ? '{msgShape: true}' : '{}') + ';');
+    const fresh = (on) => {
+      V7FX.seed({spend: []});
+      ev('todayKey = window.__v7fx.tk; S.agents = {autoRun: true, proposals: [], log: [], status: {}, lastRun: "2026-12-01"}; S.settings.apiKey = "k"; S.settings.ghToken = ""; S.settings.gistId = "";' +
+         'S.meta = {changedAt: 1000, pushedAt: 1000, lastSync: 0}; S.watches = []; _agRunning = false; _agBriefRunning = false; _agLogRun = null; _briefShort = "";');
+      sw(on);
+    };
+    /* Replies per agent, and what each call was sent. `brief` answers the morning call. */
+    const sent = {};
+    const replies = (by) => {
+      Object.keys(sent).forEach(k => delete sent[k]);
+      w.__shReply = async (msgs, sys, max, opts) => {
+        const who = opts && opts.route === 'brief' ? 'brief' : opts && opts.route === 'letter' ? 'letter' : String((opts && opts.route) || '').replace('night:', '');
+        sent[who] = sys;
+        const v = by[who];
+        if(v === '__THROW__') throw new Error('API 529: overloaded_error');
+        return {text: typeof v === 'string' ? v : JSON.stringify(v || (who === 'brief' ? {brief: 'Train as planned.'} : {summary: who + ' had nothing.', proposals: []})), toolsUsed: 0};
+      };
+      ev('callClaudeWithData = window.__shReply;');
+    };
+    const night = async (by) => { replies(by || {}); ev('_agRunning = false;'); await ev('agRunAll(true)'); };
+    const brief = async (r) => { replies({brief: r}); ev('_agBriefRunning = false;'); await ev('agRunBrief(true)'); };
+    const report = (id) => J('S.agents.log').find(l => l.agent === id && l.code === 'report') || {};
+    const inRun = (id) => { const v = J('dvActivity()'); return ((v && v.runs[0] && v.runs[0].agents) || []).find(a => a.id === id) || {}; };
+    const gate = (s, long) => { w.__a1 = s; w.__a2 = long; return ev('msgShort(window.__a1, window.__a2)'); };
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 10: ' + name, false, e.stack); } finally { unstub(); } };
+    try {
+      w.alert = () => {}; w.confirm = () => true;
+      V7FX.open();
+
+      // ================= THE SWITCH =================
+      await T('the switch', async () => {
+        fresh(false);
+        ok('shape: the switch is registered as paid, so it is off', ev('OV.msgShape.paid') === true && ev("ovOn('msgShape')") === false && ev('msgShapeOn()') === false);
+        ok('shape: its note says it reaches Discord with his numbers, and what it costs', /numbers/.test(ev('OV.msgShape.note')) && /cents a month/.test(ev('OV.msgShape.note')));
+        let asked = ''; w.confirm = (m) => { asked = m; return false; };
+        ev("S.overhaul = {evidencePrompts: true, at: {evidencePrompts: '2026-12-14'}};");
+        const box = w.document.createElement('input'); box.type = 'checkbox'; box.checked = true; box.setAttribute('data-ov', 'msgShape'); w.__shBox = box;
+        ev('ovToggle(window.__shBox)');
+        ok('shape: turning it on asks first and names the week-apart rule when it is early', /one paid piece a week/.test(asked) && /Turn on One message shape/.test(asked) && ev('msgShapeOn()') === false && box.checked === false, asked);
+        w.confirm = () => true;
+      });
+
+      // ================= WHERE THE WORDS GO =================
+      const RULE = 'MESSAGE SHAPE', KEY = 'top-level "short" key';
+      await T('the prompts', async () => {
+        const all = {};
+        for(const on of [false, true]){
+          fresh(on); await night({}); const n = Object.assign({}, sent);
+          fresh(on); await brief({brief: 'Train as planned.'}); n.brief = sent.brief;
+          fresh(on); replies({letter: 'A letter.'}); await ev("agWriteLetter(['CHARLIE: x'])"); n.letter = sent.letter;
+          all[on ? 'on' : 'off'] = n;
+        }
+        const off = all.off, on = all.on, calls = ['charlie', 'delta', 'echo', 'zulu', 'brief'];
+        ok('shape off: no call carries a word of it', calls.every(k => off[k] && off[k].indexOf(RULE) < 0 && off[k].indexOf('"short"') < 0), q(Object.keys(off)));
+        const rules = ev('msgShapeRules()');
+        calls.forEach(k => {
+          const spec = ev("msgShortSpec('" + (k === 'brief' ? 'brief' : 'summary') + "')");
+          const less = on[k].split(rules).join('').split(spec).join('');
+          ok('shape on, ' + k + ': the rules once, the key once, and nothing else differs', on[k].split(rules).length === 2 && on[k].split(spec).length === 2 && less === off[k], k);
+        });
+        ok('shape on: the rules stand before HOW SURE TO SOUND, which still governs', calls.every(k => on[k].indexOf(RULE) < on[k].indexOf('HOW SURE TO SOUND:') && on[k].indexOf('HOW SURE TO SOUND:') > 0));
+        ok('shape on: the letter is untouched', !!on.letter && on.letter === off.letter);
+        ok('shape on: each agent keeps its own voice, whole', ['charlie', 'delta', 'echo', 'zulu'].every(k => on[k].indexOf(ev('AG_VOICE.' + k)) > 0) && on.brief.indexOf(ev('AG_VOICE.zulu')) > 0);
+        ok('shape: the added words are small, and never name an agent as the reader', rules.length + ev("msgShortSpec('summary')").length < 800 && !/You are (CHARLIE|DELTA|ECHO|ZULU)/.test(rules + ev("msgShortSpec('summary')")), rules.length + ' + ' + ev("msgShortSpec('summary')").length);
+        // A real message to each coach from the Hub: the same prompt on and off.
+        const chat = {};
+        for(const o of [false, true]){
+          fresh(o); chat[o] = [];
+          w.__shReply = async (m, s) => { chat[o].push(s); return {text: 'ok', toolsUsed: 0}; };
+          ev('callClaudeWithData = window.__shReply;'); stub('renderOps', 'function(){}'); stub('callClaudeWithTools', 'async function(m, s){ window.__shReply(m, s); return {text: "ok", toolsUsed: 0}; }');
+          for(const id of ['charlie', 'delta', 'echo', 'zulu']){
+            const old = w.document.getElementById('agChatIn'); if(old) old.remove();
+            const inp = w.document.createElement('input'); inp.id = 'agChatIn'; inp.value = 'How am I doing?'; w.document.body.appendChild(inp);
+            await ev(id === 'zulu' ? 'sendChat()' : "agSendChat('" + id + "')"); inp.remove();
+          }
+          unstub();
+        }
+        ok('shape on: a chat message is sent the prompt it always was', chat[true].length === 4 && q(chat[true]) === q(chat[false]) && chat[true].every(x => x.indexOf('HOW SURE TO SOUND') > 0) && chat[true].join('').indexOf(RULE) < 0, q(chat[true].map(x => x.length)));
+        const src = html.split('\r\n').join('\n');
+        ok('shape: three callers ask for it, and every other asks the plain brief', (src.match(/agSharedBrief\(shape\)\+/g) || []).length === 3 && (src.match(/agSharedBrief\(\)/g) || []).length >= 8, q([(src.match(/agSharedBrief\(shape\)\+/g) || []).length, (src.match(/agSharedBrief\(\)/g) || []).length]));
+      });
+
+      // ================= THE GATE =================
+      const LONG = 'Bench is up: 160 for 5, 5 and 4 on Dec 14, against 155 last week. Two sessions ran 95 minutes, recovery is 50%, and your weight moved -0.3 lb to 166.9. You ate about 3,400 calories on three days.';
+      await T('the gate: shape', async () => {
+        ok('short: a good one is kept whole', gate('Bench moved to 160 for 5. Hold there next time.', LONG) === 'Bench moved to 160 for 5. Hold there next time.');
+        ok('short: spaces and line breaks are tidied, nothing else', gate('  Bench moved\n to 160. ', LONG) === 'Bench moved to 160.');
+        const bad = {nothing: undefined, 'null': null, 'an empty string': '', 'only spaces': '   ', 'a number': 160, 'an object': {t: 'x'}, 'a list': ['Bench is up.'], 'only marks': '...'};
+        Object.keys(bad).forEach(k => ok('short: ' + k + ' is dropped', gate(bad[k], LONG) === ''));
+        const max = ev('MSG_SHORT_MAX'), at = ('Bench is up and holding. '.repeat(20)).slice(0, max - 1) + 'k';
+        ok('short: at the limit it is kept, one over it is dropped and not clipped', at.length === max && gate(at, LONG) === at && gate(at + 'k', LONG) === '');
+        ok('short: with no long form there is nothing to check it against', gate('Bench is up.', undefined) === '' && gate('Bench is up.', null) === '');
+        ['See https://evil.example/x for the plan.', 'See www.evil for it.', 'It is on evil.com now.', 'Hello @everyone, bench is up.', 'Bench is <b>up</b>.', 'Read [this](x) now.', 'Bench is `up`.', 'Bench is **up**.',
+         'Key ghp_abcdefghij is here.', 'Key sk-ant is here.', 'Key abcdefghijklmnopqrstuvwx is here.', 'Key ab12cd34ef56 is here.', 'Bench is up\u202e now.', 'Bench is\u200b up.'].forEach(s =>
+          ok('short: no link, mention, markup, key or hidden character: ' + q(s).slice(0, 44), gate(s, s + ' ' + LONG) === '', gate(s, s + ' ' + LONG)));
+        ok('short: an ordinary sentence with a slash, a dash, a quote and an accent is not one of those', gate('Bench is up, and/or steady \u2014 it\u2019s your best \u201ctriple-day\u201d caf\u00e9 week.', LONG) !== '');
+        ok('short: the prompt states the same limit the code holds', ev("msgShortSpec('summary')").indexOf('at most ' + max + ' characters') > 0);
+      });
+
+      await T('the gate: numbers', async () => {
+        // [short, long, kept]
+        const rows = [
+          ['Bench hit 160.', LONG, 1], ['Bench hit 165.', LONG, 0], ['Weight is 166.9.', LONG, 1], ['Weight is 167.', LONG, 0], ['Weight is 166.', LONG, 0],
+          ['You averaged 3400.', LONG, 1], ['You averaged 3.4k.', LONG, 1], ['You averaged 3,400.', LONG, 1], ['You averaged 3,500.', LONG, 0], ['You averaged 34.', LONG, 0],
+          ['Recovery is 50%.', LONG, 1], ['Recovery is 50 percent.', LONG, 1], ['Recovery is fifty percent.', LONG, 1], ['Recovery sits at 50.', LONG, 1], ['Sessions were 95% done.', LONG, 0],
+          ['Weight is down 0.3 lb.', LONG, 1], ['Weight moved -0.3 lb.', LONG, 1], ['Weight moved \u22120.3 lb.', LONG, 1], ['Weight moved -0.3 lb.', 'Weight rose 0.3 lb.', 0], ['Weight moved .3 lb.', LONG, 1],
+          // words and digits are the same number
+          ['Two sessions ran long.', LONG, 1], ['2 sessions ran long.', LONG, 1], ['Four sessions ran long.', 'Two sessions ran long.', 0], ['Three days on target.', LONG, 1], ['It happened twice.', 'It happened 2 times.', 1],
+          ['It happened twice.', 'It happened 3 times.', 0], ['The third miss running.', 'That is 3 misses.', 1], ['The third miss running.', 'That is a miss.', 0], ['Half your sets were hard.', 'Your sets were hard.', 0],
+          ['A dozen sets.', 'You did 12 sets.', 1], ['A dozen sets.', 'You did 11 sets.', 0], ['Bench is at one hundred fifty-five.', LONG, 1], ['Bench is at one hundred and sixty.', LONG, 1], ['Bench is at one hundred seventy.', LONG, 0],
+          ['Twenty-one sets.', '21 sets.', 1], ['Twenty-one sets.', '20 sets and 1 more.', 0], ['Three thousand four hundred calories.', LONG, 1], ['3 hundred calories short.', '3 days, 100 short.', 0],
+          ['Two and three.', 'Sets of 2 and 3.', 1], ['Two and three.', 'Sets of 5.', 0], ['Three point five weeks.', '3 or 5 weeks.', 0], ['Up 2\u00bd lb.', 'Up 2.5 lb.', 1], ['Up 2\u00bd lb.', 'Up 2 lb.', 0],
+          ['Two and a half weeks.', '2.5 weeks.', 1], ['Two and a half weeks.', '2 weeks.', 0],
+          ['Bench \uff11\uff16\uff10.', LONG, 1], ['Bench \uff11\uff17\uff10.', LONG, 0], ['Volume rose\u00b2.', LONG, 0], ['Bench \u0661\u0666\u0660.', LONG, 0], ['Bench 160x5.', LONG, 1], ['Bench 160x6.', LONG, 0],
+          ['Gain 0.5\u20131.0.', 'The band is 0.5 to 1 lb.', 1], ['Gain 0.5\u20131.5.', 'The band is 0.5 to 1 lb.', 0], ['Between 50-60%.', 'Between 50\u201360%.', 1], ['Between 40-60%.', 'Between 50\u201360%.', 0], ['At least 50%.', 'Between 50\u201360%.', 1],
+          ['Two three splits.', '5 splits.', 0], ['Twenty and five.', '25.', 0],
+          ['Lift at 9:30.', 'Lift at 9:30 tonight.', 1], ['Lift at 9:45.', 'Lift at 9, 45 minutes.', 0], ['Lift at 9 PM.', 'Lift at 9:00 PM.', 1],
+          // "one" is a word before it is a number
+          ['One thing matters: sleep.', 'Sleep matters.', 1], ['One missed session.', 'Two missed sessions.', 0], ['One session missed.', 'You missed 1 session.', 1], ['One more session here.', LONG, 0],
+          // a date is not a new number, and does not vouch for one
+          ['Check it again Dec 23.', LONG, 1], ['Check it again on December 23rd, 2026.', LONG, 1], ['Next look 2026-12-23.', LONG, 1], ['Back on Tue 12/29.', LONG, 1], ['Back 12/29/2026.', LONG, 1], ['Back Dec 20-26.', LONG, 1],
+          ['You logged 3/8.', LONG, 0], ['Do 14 sets.', LONG, 0], ['Do 23 sets.', 'Check it again Dec 23.', 0], ['Do 12 sets.', 'The log for 2026-12-12 is in.', 0], ['Since Dec 8 sessions were missed.', LONG, 0], ['You may 10 now.', LONG, 0], ['Dec 31.5 lb.', LONG, 0],
+          // nor is a lift's name, or a day's
+          ['Zz 45 Degree Row is up.', LONG, 1], ['zz 45 degree row is up.', LONG, 1], ['Add 45 there.', 'Zz 45 Degree Row is up.', 0], ['Zz 46 Degree Row is up.', LONG, 0], ['D5 is next.', LONG, 1], ['D9 is next.', LONG, 0], ['Do 5 more.', 'D5 is next.', 0],
+          ['Your 1RM is up.', LONG, 1], ['Your e1RM is up.', LONG, 1], ['Your 3RM is up.', 'Your best is up.', 0], ['Do 1 set.', 'Your 1RM is up.', 0]
+        ];
+        fresh(true);
+        ev("S.split.D1.exercises.push({name: 'Zz 45 Degree Row', inc: 5});");
+        rows.forEach(r => { const g = gate(r[0], r[1]); ok('number ' + (r[2] ? 'kept' : 'dropped') + ': ' + q(r[0]) + ' of ' + q(r[1]).slice(0, 40), (g !== '') === !!r[2], q(g) + ' ' + q(J('[msgNums(window.__a1, true), msgNums(window.__a2, false)]'))); });
+        ok('number: an unknown lift with a number in its name does not get past', gate('Try the Hammer 900 Press.', LONG) === '');
+        stub('allKnownExerciseNames', "function(){ throw new Error('x'); }");
+        ok('number: if the names cannot be read the check still stands', gate('Bench hit 160.', LONG) === 'Bench hit 160.' && gate('Bench hit 165.', LONG) === '');
+        unstub(); stub('msgNums', "function(){ throw new Error('x'); }");
+        ok('number: a check that throws keeps nothing', gate('Bench hit 160.', LONG) === '');
+      });
+
+      // ================= THE NIGHT =================
+      const S1 = {summary: 'Bench went to 160 for 5, 5, 4. That is a first. Hold it on D5.', proposals: [], short: 'Bench went to 160 for 5. Hold it on D5.'};
+      await T('a night with the switch on', async () => {
+        fresh(true);
+        await night({charlie: {summary: 'You missed 2 sessions.', proposals: [], short: 'You missed 3 sessions.'}, delta: S1, echo: {summary: 'Weight is steady.', proposals: [], short: 'Weight is steady. '.repeat(20)}, zulu: {summary: 'A quiet night.', proposals: []}});
+        ok('night: a good short is kept on the report’s own feed row, beside the whole summary', report('delta').short === S1.short && report('delta').text === S1.summary, q(report('delta')));
+        ok('night: one with an invented number, one too long and one that is missing leave no key at all', ['charlie', 'echo', 'zulu'].every(k => report(k).text && !('short' in report(k))), q(['charlie', 'echo', 'zulu'].map(report)));
+        ok('night: and cost nothing else: every summary is whole and everyone reported', J('S.agents.status').charlie.summary === 'You missed 2 sessions.' && J('S.agents.status').echo.summary === 'Weight is steady.' && J('opsRuns()')[0].agents.every(a => a.reported));
+        ok('night: the short is nowhere but the feed row: not in the memory, the roundtable, the status or a request', q(J('[S.agents.recent, S.agents.roundtable, S.agents.status, S.agents.proposals]')).indexOf(S1.short) < 0);
+        ok('view: the activity line carries the short that passed', inRun('delta').short === S1.short, q(inRun('delta')));
+        ok('view: an agent without one has the line it always had', q(Object.keys(inRun('charlie'))) === q(['id', 'reported', 'requests', 'refused', 'notes']));
+        const v = J('discordView()');
+        ok('view: the events, which Trello reads, and the other sections carry none', q([v.events, v.health, v.directory, v.standards, v.desk, v.plan, v.away]).indexOf('Hold it on D5') < 0 && q(v.activity).indexOf('Hold it on D5') > 0);
+        ok('view: a summary and a technical detail still never reach it', q(v).indexOf('That is a first') < 0);
+        // What was stored is tested again on its way out.
+        ev("S.agents.log.find(function(l){ return l.agent === 'delta' && l.code === 'report'; }).short = 'Bench went to 170.';");
+        ok('view: a stored short is checked again when it is read', !('short' in inRun('delta')), q(inRun('delta')));
+        ev("S.agents.log.find(function(l){ return l.agent === 'delta' && l.code === 'report'; }).short = " + q(S1.short) + ";");
+        ok('view: put back, it is there', inRun('delta').short === S1.short);
+        sw(false);
+        ok('view: the switch off, a short already stored stays home', !('short' in inRun('delta')) && q(J('discordView()')).indexOf('Hold it on D5') < 0);
+        ev('S.overhaul = {msgShape: true, opsFeed: false};');
+        ok('view: with the health report off there is no activity at all', J('discordView()').activity === null);
+      });
+      await T('refused, missing', async () => {
+        fresh(true);
+        await night({delta: Object.assign({}, S1, {proposals: [{title: 'Nonsense', reasoning: 'x', fix: {type: 'nope'}}]}), echo: '__THROW__'});
+        ok('view: an agent whose request was refused in that check sends no short', report('delta').short === S1.short && inRun('delta').refused === 1 && !('short' in inRun('delta')), q(inRun('delta')));
+        ok('view: an agent that did not report has none', inRun('echo').reported === false && !('short' in inRun('echo')));
+        fresh(true); await night({zulu: {summary: 'All 3 agree: bench is up.', proposals: [], short: 'All three agree.'}});
+        ok('view: ZULU’s own short is kept and sent like the others', report('zulu').short === 'All three agree.' && inRun('zulu').short === 'All three agree.', q(report('zulu')));
+        // two checks: each line is that check's own
+        fresh(true); await night({delta: S1}); ev('window.__shNow += 1728e5;'); await night({delta: {summary: 'Squat held at 325.', proposals: [], short: 'Squat held at 325.'}});
+        const r = J('dvActivity()').runs.map(x => x.agents.find(a => a.id === 'delta').short);
+        ok('view: each check carries its own short, newest first', q(r) === q(['Squat held at 325.', S1.short]), q(r));
+        ev('window.__shNow -= 1728e5;');
+      });
+      await T('the ceiling', async () => {
+        fresh(true); await night({delta: S1, charlie: {summary: 'All days trained.', proposals: [], short: 'All days trained.'}});
+        // Just over the four sections' own ceiling because of the shorts, and only because of them.
+        const r = J("(function(){ var mk = function(s){ return {health: null, events: [], directory: {pad: ''}, activity: {runs: [1, 2, 3].map(function(i){ return {id: 'r' + i, agents: [s ? {id: 'delta', short: 'Bench is up and it is holding.'} : {id: 'delta'}]}; })}}; };" +
+          "var size = function(v){ return ['health', 'activity', 'events', 'directory'].reduce(function(n, k){ return n + (v[k] ? JSON.stringify(v[k]).length : 0); }, 0); };" +
+          "var v = mk(true); v.directory.pad = new Array(DV_OPS_MAX - size(v) + 11).join('x'); var was = size(v); dvOpsFit(v); return {was: was, max: DV_OPS_MAX, runs: v.activity.runs.length, dir: !!v.directory, short: JSON.stringify(v).indexOf('short') >= 0}; })()");
+        ok('view: over the ceiling the shorts go first, before a check or the directory', r.was > r.max && r.runs === 3 && r.dir && !r.short, q(r));
+        const small = J("(function(){ var v = {activity: {runs: [{agents: [{id: 'delta', short: 'Up.'}]}]}}; dvOpsFit(v); return v; })()");
+        ok('view: under it they stay', small.activity.runs[0].agents[0].short === 'Up.');
+      });
+      await T('a night with the switch off', async () => {
+        const run = async (by) => { fresh(false); ev("agUid = (function(){ var n = 0; return function(){ return 'u' + (++n); }; })();"); await night(by); return ev('JSON.stringify(S.agents)'); };
+        ev('window.__shUid = agUid;');
+        const plain = await run({delta: {summary: S1.summary, proposals: []}}), vol = await run({delta: S1});
+        ev('agUid = window.__shUid; delete window.__shUid;');
+        ok('off: a reply that volunteers a short is stored exactly as one without', plain === vol && plain.indexOf('"short"') < 0);
+        fresh(false); await night({delta: Object.assign({_shape: true}, S1)});
+        ok('off: and it cannot ask for itself to be kept', !('short' in report('delta')) && report('delta').text === S1.summary);
+        // The switch moves while the reply is on its way: what was asked for decides.
+        fresh(false); replies({}); w.__shInner = w.__shReply;
+        w.__shReply = async (m, s, x, o) => { ev('S.overhaul = {msgShape: true};'); return /delta/.test(o.route) ? {text: JSON.stringify(S1), toolsUsed: 0} : w.__shInner(m, s, x, o); };
+        ev('callClaudeWithData = window.__shReply; _agRunning = false;'); await ev('agRunSpecialist("delta", true).then(function(v){ window.__shV = v; })');
+        ok('off when it was asked, on when it landed: no short is kept', ev('window.__shV._shape') === false);
+      });
+      await T('older replies', async () => {
+        fresh(true);
+        await night({charlie: 'not json at all', delta: {summary: 'Old shape.', proposals: []}, zulu: {summary: 'Old shape too.'}});
+        ok('older: a reply with no short still ingests, whole', report('delta').text === 'Old shape.' && report('zulu').text === 'Old shape too.' && J('S.agents.status').delta.summary === 'Old shape.');
+        ok('older: and a reply that cannot be read is still an agent that did not report', J('opsRuns()')[0].agents.find(a => a.id === 'charlie').reported === false);
+        const run = J('S.agents.log')[0].run; ev("S.agents.log.forEach(function(l){ delete l.short; });");
+        ok('older: feed rows from a build before this one read as they did', !!run && J('dvActivity()').runs[0].agents.every(a => !('short' in a)));
+      });
+
+      // ================= THE BRIEF =================
+      const B1 = {brief: 'Recovery is 62% this morning. Push day as planned, bench at 160.', short: 'Recovery is 62%. Push day as planned.'};
+      await T('the brief', async () => {
+        fresh(true); await brief(B1);
+        const b = J('S.agents.brief');
+        ok('brief: a good short is kept beside the whole brief', b.text === B1.brief && b.short === B1.short, q(b));
+        ok('brief: Discord’s file gets it with its date', q(J('discordView()').brief) === q({date: '2026-12-16', short: B1.short}), q(J('discordView()').brief));
+        for(const [name, s] of [['an invented number', 'Recovery is 72%. Push day.'], ['too long', 'Push day as planned. '.repeat(20)], ['a link', 'Push day: evil.com'], ['none', undefined]]){
+          await brief({brief: B1.brief, short: s});
+          const c = J('S.agents.brief');
+          ok('brief: ' + name + ' leaves the brief whole, no short, and none of the last one’s', c.text === B1.brief && !('short' in c) && !('brief' in J('discordView()')), q(c));
+        }
+        await brief(B1); sw(false);
+        ok('brief: with the switch off the file has no brief key, stored short or not', J('S.agents.brief').short === B1.short && !('brief' in J('discordView()')));
+        await brief(B1);
+        ok('brief: off, a volunteered short is not kept', J('S.agents.brief').text === B1.brief && !('short' in J('S.agents.brief')));
+        sw(true); await brief(B1); ev("S.agents.brief.short = 'Recovery is 90%.';");
+        ok('brief: a stored short is checked again when it is read', !('brief' in J('discordView()')));
+        // A brief written another way never picks up a short left over from an earlier one.
+        ev("_briefShort = 'Push day as planned.';"); stub('agWriteBrief', "async function(){ return 'Push day as planned, all good.'; }");
+        ev('_agBriefRunning = false;'); await ev('agRunBrief(true)');
+        ok('brief: a leftover short is never put on another brief', J('S.agents.brief').text === 'Push day as planned, all good.' && !('short' in J('S.agents.brief')));
+        unstub();
+      });
+      await T('the state swapped mid-reply', async () => {
+        fresh(true); replies({brief: B1}); w.__shInner = w.__shReply;
+        w.__shReply = async (...a) => { const r = await w.__shInner(...a); ev('S = JSON.parse(JSON.stringify(S));'); return r; };
+        ev('callClaudeWithData = window.__shReply; _agBriefRunning = false;'); await ev('agRunBrief(true)');
+        ok('await: a sync landing mid-reply does not lose the brief’s short', J('S.agents.brief').short === B1.short);
+        fresh(true); replies({delta: S1}); const inner = w.__shReply;
+        w.__shReply = async (...a) => { const r = await inner(...a); ev('S = JSON.parse(JSON.stringify(S));'); return r; };
+        ev('callClaudeWithData = window.__shReply; _agRunning = false;'); await ev('agRunAll(true)');
+        ok('await: nor a report’s', report('delta').short === S1.short);
+      });
+      await T('the sheet', async () => {
+        const doc = fs.readFileSync(path.join(__dirname, 'docs', 'V7_MSG_SHAPE.md'), 'utf8').split('\r\n').join('\n');
+        ['msgShapeRules()', "msgShortSpec('summary')", "msgShortSpec('brief')"].forEach(f => ok('sheet: it shows the exact words of ' + f, doc.indexOf(ev(f).trim()) >= 0));
+        // The examples are written by hand, and each short in them would pass the real check.
+        const ex = [...doc.matchAll(/\*\*Long\.\*\* (.+)\n\n\*\*Short\.\*\* (.+)/g)];
+        ok('sheet: three examples or more, each short of which passes the check', ex.length >= 3 && ex.every(m => gate(m[2], m[1]) === m[2]), q(ex.map(m => gate(m[2], m[1]))));
+      });
+    } catch (e) {
+      ok('V7 stage 10: the section', false, e.stack);
+    } finally {
+      unstub();
+      try { V7FX.close(); } catch (e) {}
+      w.__shCall = real.call; ev('callClaudeWithData = window.__shCall;');
+      ev('Date = window.__shRealDate; Date.prototype.getHours = window.__shHM[0]; Date.prototype.getMinutes = window.__shHM[1]; delete window.__shHM; delete window.__shRealDate; delete window.__shNow;');
+      lsWas.forEach(x => { if(x[1] === null) w.localStorage.removeItem(x[0]); else w.localStorage.setItem(x[0], x[1]); });
+      w.fetch = real.fetch; w.alert = real.alert; w.confirm = real.confirm;
+      ev('S = JSON.parse(' + q(_shBefore) + '); try{ renderSettings(); }catch(e){}');
+    }
+    ok('stage 10: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _shBefore);
+  }
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 }, 1200);

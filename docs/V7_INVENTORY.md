@@ -82,12 +82,13 @@ Read a switch with `ovOn()` 3087, never `S.overhaul`. `ovDefault()` 3086 is `!pa
 | `deloadMains` | free, held | OFF | added `v7h` | Deload check reads your strength lifts |
 | `maintEst` | free, held | OFF | added `v7l` | Maintenance estimate |
 | `opsFeed` | free | ON | added `v7p` | Health report for Discord and Trello |
+| `msgShape` | paid | OFF | added `v7q` | One message shape for the agents |
 
-29 rows. These are the code's defaults. **Which ones he has changed is UNKNOWN** until his state is read (CLAUDE.md says `engine2` is on in his state).
+30 rows. These are the code's defaults. **Which ones he has changed is UNKNOWN** until his state is read (CLAUDE.md says `engine2` is on in his state).
 
 Per-device switches, never in `S`: `uiPref()` 15798 and `lfbOn()` 13896. `lfbOn` keys, all default on: `ghost`, `pace` (needs ghost), `e1rm`, `plan`, `score`, `rest`, `plates`. `uiPref` keys read: `look` (off), `depth` (basic), `nav.collapsed`, `live.wake`, `fuel.quick`, `fuel.liked`, `cal.days` (90), `app.lastExport`.
 
-Planned V7 switches (PROPOSED): `msgShape` (paid row, so off is byte-identical). Not built as of `v7p`.
+`msgShape` (`v7q`): `msgShapeOn()`. Its words are `msgShapeRules()` and `msgShortSpec()`, the gate on what comes back is `msgShort()`, and the sheet is `docs/V7_MSG_SHAPE.md`.
 
 ## 4. The engine and what can override it
 
@@ -221,7 +222,7 @@ What any LIVE change must keep: `LIVE_KEEP_INPUTS` 13691 (dockW, dockR, esW, esR
 |---|---|---|
 | Discord Worker (`discord/`) | Slash commands read the gist's `ironhub_data.json` and `discord_view.json`. A `*/5` cron (`runAlerts()`, `diffAlerts()`) posts new PRs, flags and requests, the brief and the letter to `WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`, `WEBHOOK_LETTER`, deduped in KV. It never writes to GitHub or app state. A Standard turning red and a watch firing were left unbuilt | VERIFIED EXISTING. **Deployed** (his check, 2026-12-22): `/ironhub status` answers and posts arrive in `alerts`, `prs`, `daily-brief`, `weekly-letter`. The stage 11 commands (`standards`, `desk`, `plan`, `away`) do **not** exist for him: the commands were never re-registered, and the deployed Worker may be older than the repo |
 | `discord-release.yml` | On a push to `main` that changes the build marker, posts one embed to `DISCORD_RELEASES_WEBHOOK_URL` if that secret is set | VERIFIED EXISTING; a `releases` channel and webhook exist in his server |
-| `discordView()` 8682 | Builds the view from the app's readers (`dvStandards()` 8632, `dvDesk()` 8639, `dvPlan()` 8668, `dvAway()` 8676), capped by `DISCORD_VIEW_MAX` 8625. **Since `v7p`** also `dvHealth()`, `dvActivity()`, `dvEvents()` and `dvDirectory()`, to the contract in the ops branch's `docs/V7_OPS_SPEC.md`, behind `opsFeed` | VERIFIED EXISTING |
+| `discordView()` 8682 | Builds the view from the app's readers (`dvStandards()` 8632, `dvDesk()` 8639, `dvPlan()` 8668, `dvAway()` 8676), capped by `DISCORD_VIEW_MAX` 8625. **Since `v7p`** also `dvHealth()`, `dvActivity()`, `dvEvents()` and `dvDirectory()`, to the contract in the ops branch's `docs/V7_OPS_SPEC.md`, behind `opsFeed`. **Since `v7q`**, only with `msgShape` on: `dvRunShort()` adds `short` to an agent in `activity`, and `dvBrief()` a `brief` key | VERIFIED EXISTING |
 | Clock Worker (`clock/`) | One cron every 30 minutes. Dispatches `agents.yml` at 21:00, 21:30, 22:00 and every half hour 06:00 to 10:30 Eastern. One secret, `GH_TOKEN`. Tested as making one request | VERIFIED EXISTING; running state UNKNOWN |
 | `agents.yml`, `scripts/agents/run.js` | Section 5. Commits nothing. The public log gets clipped warnings and a mode line | VERIFIED EXISTING |
 | `whoop-sync.yml` | Best-effort cron, writes `whoop_data.json` to the gist | VERIFIED EXISTING |

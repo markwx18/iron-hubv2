@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7p">
+<meta name="ironhub-build" content="2026-12-22-v7q">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9466,7 +9466,7 @@ function dvAway(t){
   })};
 }
 /* V7 stage 3A: the four ops sections, to the contract in docs/V7_OPS_SPEC.md (ops branch). Each is null while the switch
-   is off. Codes, counts, days and the app's own fixed words only: every field is named here one by one, so what a feed row
+   is off. Codes, counts, days and the app's own fixed words only (dvRunShort() below is the one exception): every field is named here one by one, so what a feed row
    holds beside them (its sentence, its technical detail) has no way in. The readers refuse a whole event with one field
    too many, so do not add one here first. */
 const DV_OPS_MAX = 10000, DV_EVENTS = 20, DV_RUNS = 3, DV_SWITCHES = 80, DV_LINE = 120;
@@ -9481,11 +9481,29 @@ function dvHealth(){
     clock:{state:c ? c.state : (_runnerClock && _runnerClock.state === 'ok') ? 'ok' : 'off', autoAt:+r.autoAt || 0},
     spend:{month:todayKey().slice(0, 7), usd:Math.round(spendMonth() * 100) / 100, cap:spendCap()}};
 }
+/* V7 stage 3B: the one place a model's words get into these sections, and only with ovOn('msgShape'): what an agent said in one check,
+   tested again here against the report it came with. Never into `events`, which Trello reads. An agent that had a
+   request refused in that check sends none: its words may announce a change that was never made. */
+function dvRunShort(r, x){
+  if(!msgShapeOn() || !x.reported || x.refused) return '';
+  const row = (S.agents.log || []).find(function(l){ return l && l.run === r.id && l.agent === x.id && l.code === 'report'; });
+  return row ? dvClip(msgShort(row.short, row.text), MSG_SHORT_MAX) : '';
+}
+/* The newest brief's short, dated, or null. The brief itself travels in the data file as it always did. */
+function dvBrief(){
+  if(!msgShapeOn()) return null;
+  const b = agBrief(), s = b ? msgShort(b.short, b.text) : '';
+  return s ? {date:b.date, short:dvClip(s, MSG_SHORT_MAX)} : null;
+}
 function dvActivity(){
   if(!dvOpsOn()) return null;
   return {runs:opsRuns().slice(0, DV_RUNS).map(function(r){
     return {id:r.id, day:r.day, at:r.at, by:r.by, waiting:r.waiting,
-      agents:r.agents.map(function(x){ return {id:x.id, reported:x.reported, requests:x.requests, refused:x.refused, notes:x.notes}; })};
+      agents:r.agents.map(function(x){
+        const o = {id:x.id, reported:x.reported, requests:x.requests, refused:x.refused, notes:x.notes}, s = dvRunShort(r, x);
+        if(s) o.short = s;
+        return o;
+      })};
   })};
 }
 function dvEvents(rows){
@@ -9512,10 +9530,12 @@ function dvDirectory(){
     analysts:anlOn() ? ANL_ORDER.slice(0, 8).map(function(id){ const A = ANALYSTS[id]; return {name:A.name, lead:A.lead, job:dvClip(A.job, DV_LINE)}; }) : [],
     switches:Object.keys(OV).filter(ovHas).slice(0, DV_SWITCHES).map(function(k){ return {key:k, label:dvClip(OV[k].label || k, DV_LINE), paid:!!OV[k].paid, on:ovOn(k)}; })};
 }
-/* The four together stay under DV_OPS_MAX: the older checks go first, then the directory (a list that reads the same
+/* The four together stay under DV_OPS_MAX: any shorts go first, then the older checks, then the directory (a list that reads the same
    tomorrow), and only then the mildest events. What is wrong is the last thing to be left out. */
 function dvOpsFit(v){
   const size = function(){ return ['health', 'activity', 'events', 'directory'].reduce(function(n, k){ return n + (v[k] ? JSON.stringify(v[k]).length : 0); }, 0); };
+  // The shorts before any of it: commentary goes before content.
+  if(size() > DV_OPS_MAX && v.activity) v.activity.runs.forEach(function(r){ r.agents.forEach(function(x){ delete x.short; }); });
   while(size() > DV_OPS_MAX && v.activity && v.activity.runs.length > 1) v.activity.runs.pop();
   if(size() > DV_OPS_MAX) v.directory = null;
   while(size() > DV_OPS_MAX && v.events && v.events.length) v.events.pop();
@@ -9554,6 +9574,8 @@ function discordView(){
   try{ v.events = dvEvents(std); }catch(e){ v.events = null; }
   try{ v.directory = dvDirectory(); }catch(e){ v.directory = null; }
   try{ dvOpsFit(v); }catch(e){ v.health = v.activity = v.events = v.directory = null; }
+  // V7 stage 3B: absent, not null, without a short, so the file is the one it was.
+  try{ const b = dvBrief(); if(b) v.brief = b; }catch(e){}
   try{
     // Best e1RM per Monday-week, newest lifts first, last 26 weeks. The same e1rmSeries() the
     // Analytics tab plots, so a Discord chart and the in-app chart are the same line.
@@ -31821,7 +31843,139 @@ function stdMarkTick(given){
   el.setAttribute('aria-label', 'Off standard: '+rows.map(function(r){ return r.label; }).join(', ')+'. Open Today.');
   el.hidden = false;
 }
-function agSharedBrief(){
+/* ---- V7 stage 3B: one message shape for the agents, and a short line for Discord (2026-12-22) ----
+   His call: every voice (AG_VOICE) stays as it is, and a shared SHAPE is laid under it. Paid and off, because it adds words to
+   calls that already run. It goes to the nightly check (three specialists and ZULU) and the morning brief, and to nothing
+   else: chat, LIVE, the letter, the reviews and the forecasts ask agSharedBrief() with no argument and are unchanged.
+   `short` is a model's words on their way out of the app, so it is checked here and never repaired (msgShort()): kept whole,
+   or dropped, and then Discord reads as it did before. */
+OV.msgShape = {label:'One message shape for the agents', paid:true, note:'The nightly check and the morning brief open with what changed, then why it matters, then a next step only if there is one. Voices stay as they are. Each also writes a one or two sentence version for the file Discord reads, which can carry your training and body numbers. No extra call: an estimated 7 to 18 cents a month. Read the before and after sheet first.'};
+function msgShapeOn(){ return ovOn('msgShape'); }
+const MSG_SHORT_MAX = 200;   // characters. Over it the short is dropped, never clipped: half a sentence can say the opposite.
+function msgShapeRules(){
+  return 'MESSAGE SHAPE (your summary, or the brief; this order replaces "lead with what to do" above): open with what changed, then why it '+
+    'matters to him, then a next step only if there is a useful one. If nothing changed, say so in one sentence. No filler, and do not '+
+    'read his data back to him. Keep your own voice, and say how sure you are by the rules below.\n';
+}
+/* The reply spec's extra key. `long` is the key it shortens: "summary", or "brief". */
+function msgShortSpec(long){
+  return 'ALSO a top-level "short" key, for Discord: the same point as '+long+' in one or two sentences, at most '+MSG_SHORT_MAX+
+    ' characters, plain text, no links. Copy any number exactly as '+long+' has it; a number '+long+' does not have gets it dropped.\n';
+}
+/* What a short may not hold whatever its numbers say: a link or a bare domain, a mention, markup, or a run of characters
+   shaped like a key. */
+const MSG_BAD_RE = /:\/\/|www\.|[<>@`{}\[\]\\|*_#]|[a-z0-9-]\.[a-z]{2,}|\bsk-|[A-Za-z0-9+\/=-]{20,}|(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{10,}/i;
+/* Number words: u = 1 to 19, t = tens, m = a multiplier, x = stands alone. */
+const MSG_WORDS = (function(){
+  const o = {};
+  'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').forEach(function(w, i){ o[w] = ['u', i + 1]; });
+  'second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split(' ').forEach(function(w, i){ o[w] = ['u', i + 2]; });
+  'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').forEach(function(w, i){ o[w] = ['t', (i + 2) * 10]; });
+  o.dozen = o.dozens = ['m', 12]; o.hundred = o.hundreds = ['m', 100]; o.thousand = o.thousands = ['m', 1000]; o.million = o.millions = ['m', 1e6];
+  o.zero = ['x', 0]; o.half = o.halved = ['x', 0.5]; o.quarter = ['x', 0.25];
+  o.twice = o.double = o.doubled = o.twofold = o.couple = o.pair = ['x', 2]; o.triple = o.tripled = o.thrice = o.threefold = ['x', 3]; o.tenfold = ['x', 10];
+  return o;
+})();
+const MSG_WORD_RE = (function(){
+  const w = '(?:'+Object.keys(MSG_WORDS).sort(function(a, b){ return b.length - a.length; }).join('|')+')';
+  return new RegExp('\\b'+w+'(?:(?:[\\s-]+|\\s+and\\s+)'+w+')*\\b', 'gi');
+})();
+const MSG_UNIT = '(?:%|(?:percent|lbs?|pounds?|kgs?|kilos?|reps?|sets?|sessions?|workouts?|days?|weeks?|months?|hours?|minutes?|nights?|cal|cals|calories?|kcal|g|grams?|misses|miss|missed|weigh-?ins?|lifts?|plates?|requests?|points?|times?|jumps?|steps?|meals?)\\b)';
+const MSG_ONE_RE = new RegExp('^[\\s-]+(?:[a-z]+[\\s-]+)?'+MSG_UNIT, 'i');
+/* A date is not a number: a month (capitalised, so "you may 10" is not one) with a day, an ISO date, a slash date that a weekday
+   or a year proves is one. Never when a unit follows: in "Since Dec 3 sessions were missed" the 3 is a count. */
+const MSG_DATE_RES = (function(){
+  const mon = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b\\.?';
+  const day = '(?:3[01]|[12]\\d|0?[1-9])', noUnit = '(?!\\s*(?:%|(?:percent|lbs?|pounds?|kgs?|kilos?|reps|sets|sessions|workouts|days|weeks|months|hours|minutes|nights|cals?|calories|kcal|g|grams|misses|missed|lifts|requests|points|times|meals)\\b))';
+  return [/\b20\d\d-\d\d-\d\d\b/g,
+    new RegExp('\\b'+mon+'\\s+'+day+'(?:st|nd|rd|th)?(?![\\d:.,/]*\\d)(?:\\s*[-\\u2013]\\s*'+day+'(?![\\d:.,/]*\\d))?(?:,\\s*20\\d\\d\\b)?'+noUnit, 'g'),
+    new RegExp('\\b'+day+'(?:st|nd|rd|th)\\s+(?:of\\s+)?'+mon, 'g'),
+    /\b\d{1,2}\/\d{1,2}\/(?:20)?\d\d\b/g,
+    /\b(?:Sun|Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?)(?:day)?\.?,?\s+\d{1,2}\/\d{1,2}\b/g];
+})();
+/* Names with a number in them: the app's own lift names and the split's day keys, never a name a model made up. */
+function msgNames(){
+  let n = [];
+  try{ n = allKnownExerciseNames().filter(function(x){ return !EX_NOTE_RE.test(x) && /[a-z]{3}/i.test(x) && (/\d/.test(x) || x.search(MSG_WORD_RE) >= 0); }); }catch(e){ n = []; }
+  try{ n = n.concat(Object.keys(activeSplitObj()).filter(function(k){ return /^[A-Z]\d$/.test(k); })); }catch(e){}
+  return n.sort(function(a, b){ return b.length - a.length; });
+}
+/* One run of number words as digits: "one hundred fifty-five" is 155. Words that do
+   not combine ("three five", "two and three") come out apart, so nothing is added up that was not said as one number. */
+function msgWordsToDigits(run){
+  const out = [];
+  let tot = 0, cur = 0, last = '';
+  const flush = function(){ if(last) out.push(tot + cur); tot = 0; cur = 0; last = ''; };
+  run.toLowerCase().split(/[\s-]+/).forEach(function(w){
+    const d = MSG_WORDS[w];
+    if(!d){ if(last !== 'm') flush(); return; }       // "and" joins only after hundred or thousand
+    if(d[0] === 'x'){ flush(); out.push(d[1]); return; }
+    if(d[0] === 'm'){
+      if(d[1] >= 1000){ tot += (cur || 1) * d[1]; cur = 0; } else cur = (cur || 1) * d[1];
+      last = 'm'; return;
+    }
+    const fits = !last || last === 'm' || (last === 't' && d[0] === 'u' && d[1] < 10);
+    if(!fits) flush();
+    cur += d[1]; last = d[0];
+  });
+  flush();
+  return out.join(' ');
+}
+/* Every number a text holds, as tokens: '155', '0.3', '50%', '-0.3', '9:30'. Dates and known names are taken out first, from the
+   long form too, or "Dec 23" there would vouch for "23 sets" here. `strict` is the short's side: "one" counts only before
+   something countable ("one thing" is not a number), and a numeral it cannot read is `bad`, which drops the short. */
+function msgNums(text, strict, names){
+  let t = String(text == null ? '' : text), bad = false;
+  t = t.replace(/(\d?)([\u00bc-\u00be])/g, function(m, d, f){ const v = {'\u00bc':'.25', '\u00bd':'.5', '\u00be':'.75'}[f]; return d ? d+v : ' 0'+v; });
+  if(/[\p{No}\p{Nl}]/u.test(t)) bad = true;
+  t = t.normalize('NFKC');
+  if(/\p{Nd}/u.test(t.replace(/[0-9]/g, ''))) bad = true;
+  (names || msgNames()).forEach(function(n){
+    t = t.replace(new RegExp('(^|[^A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')+'(?![A-Za-z0-9])', 'gi'), '$1#');
+  });
+  t = t.replace(/\be?1\s?RMs?\b|\bone[\s-]rep max(?:es)?\b/gi, '#');
+  MSG_DATE_RES.forEach(function(re){ t = t.replace(re, '#'); });
+  if(new RegExp(MSG_WORD_RE.source+'\\s+point\\s+', 'i').test(t)) bad = true;      // "three point five": not read, so not vouched for
+  t = t.replace(/(\d)\s+(hundred|thousand|million)\b/gi, function(m, d, w){ return d+'\u0001'+MSG_WORDS[w.toLowerCase()][1]; });
+  t = t.replace(MSG_WORD_RE, function(m, off, all){
+    if(strict && /^one$/i.test(m) && !MSG_ONE_RE.test(all.slice(off + m.length))) return '#';
+    return msgWordsToDigits(m);
+  });
+  t = t.replace(/(\d+(?:\.\d+)?) and a (0\.25|0\.5)/g, function(m, a, b){ return String(+a + +b); });
+  const out = [], re = /\d{1,2}:\d\d(?!\d)|(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?(?:\u0001\d+)?|\.\d+/g;
+  let m;
+  while((m = re.exec(t))){
+    const rest = t.slice(m.index + m[0].length), neg = /(?:^|[\s(])[-\u2212]$/.test(t.slice(0, m.index)) ? '-' : '';
+    if(m[0].indexOf(':') > 0){ out.push(/:00$/.test(m[0]) ? String(+m[0].split(':')[0]) : m[0]); continue; }
+    const p = m[0].replace(/,/g, '').split('\u0001');
+    let v = +p[0] * (p[1] ? +p[1] : 1);
+    if(/^k\b/i.test(rest)) v *= 1000;
+    const pct = /^\s*(?:%|per ?cent\b)/i.test(rest) || /^\s*(?:-|\u2013|to)\s*[\d.,]*\d\s*(?:%|per ?cent\b)/i.test(rest);
+    out.push(neg+String(Math.round(v * 1000) / 1000)+(pct ? '%' : ''));
+  }
+  return {n:out, bad:bad};
+}
+/* The one gate: the short as it may be kept, or ''. `long` is the text it came with. Never repaired and never clipped. It cannot
+   tell that a number was put beside the wrong thing, only that the long form does not have it. */
+function msgShort(raw, long){
+  try{
+    if(typeof raw !== 'string' || typeof long !== 'string') return '';
+    const s = raw.replace(/\s+/g, ' ').trim();
+    if(!s || s.length > MSG_SHORT_MAX || !/[a-z]{2}/i.test(s) || /\p{C}/u.test(s) || MSG_BAD_RE.test(s)) return '';
+    const names = msgNames(), want = msgNums(s, true, names), have = {};
+    if(want.bad) return '';
+    msgNums(long, false, names).n.forEach(function(x){
+      // "50%" in the long form covers a plain 50 and "-0.3" covers "down 0.3". Not the other way round.
+      const a = x.replace('-', '');
+      [x, a, x.replace('%', ''), a.replace('%', '')].forEach(function(k){ have[k] = 1; });
+    });
+    return want.n.every(function(x){ return have[x] === 1; }) ? s : '';
+  }catch(e){ return ''; }
+}
+/* The short the brief call came back with, handed from agWriteBrief() to agRunBrief() without a reference into S. */
+let _briefShort = '';
+/* `shape`: true for the nightly check and the brief while ovOn('msgShape'); every other caller passes nothing. */
+function agSharedBrief(shape){
   return 'You are the agent team inside Iron Hub, a training app built by and for Mark (18, lean bulking, '+
     'trains 5\u20136x/week, interested in a federal law-enforcement career). Four agents:\n'+
     '- CHARLIE: the supervisor — consistency and overall recovery, the training SCHEDULE and logistics (gym days, trips and holds), time in the gym, keeping the logs, and what is waiting on him.\n'+
@@ -31833,6 +31987,7 @@ function agSharedBrief(){
     'Never invent data you were not given. If an agent has nothing worth saying this cycle, it says so plainly '+
     'and proposes nothing \u2014 silence is better than filler. Do not propose anything he has already rejected. '+
     'If two agents would pull in opposite directions, say so inside the proposal and give him the options.\n'+
+    (shape ? msgShapeRules() : '')+
     agEvidenceRules();
 }
 /* How sure to sound (2026-10-14). ZULU was asked when he would bench 205 and 225. It turned the
@@ -31964,6 +32119,7 @@ function agJsonSpec(id){
     '"nothing has changed since yesterday" is a complete summary. Observations, things worth '+
     'watching, and "no action needed but here is why" all belong here -- but only if they are NEW. '+
     'Never repeat an observation he has already read just to fill the space.'+'\n'+
+    (msgShapeOn() ? msgShortSpec('summary') : '')+
     'proposals = ONLY things with a concrete fix attached. If you have nothing worth applying, return an '+
     'empty array. Do not add a proposal just to have said something -- say it in summary instead. A '+
     'proposal with fix:null is a contradiction: if there is nothing to apply, it is not a proposal.'+'\n'+
@@ -33561,7 +33717,8 @@ function agFuelToolNote(){
 const AG_NIGHT_EFFORT = {charlie:'high', delta:'medium', echo:'high'};
 /* Run ONE specialist. Returns {summary, proposals} or null if it failed. */
 async function agRunSpecialist(id, manual){
-  const sys = agSharedBrief()+'\n'+AG_ROLE_BRIEF[id]+'\n'+AG_VOICE[id]+stdStrictLine()+'\n'+agToolNote()+(id==='echo' ? agFuelToolNote() : '')+agJsonSpec(id)+agBaseContext(id);
+  const shape = msgShapeOn();   // before the await, like everything below: a short is kept only when it was asked for
+  const sys = agSharedBrief(shape)+'\n'+AG_ROLE_BRIEF[id]+'\n'+AG_VOICE[id]+stdStrictLine()+'\n'+agToolNote()+(id==='echo' ? agFuelToolNote() : '')+agJsonSpec(id)+agBaseContext(id);
   // Which agents it may answer tonight, taken before the await like the debrief's session.
   const rtPeers = agPeersOffered(id);
   // Which session the debrief (if asked for) is about -- an id, taken before the await, so a sync
@@ -33586,7 +33743,7 @@ async function agRunSpecialist(id, manual){
   if(aiTruncated(res)) throw new Error('reply hit the '+AG_MAXTOK+'-token ceiling before it finished');
   const parsed = parseLooseJSON(res.text);
   if(parsed){ parsed._consulted = consulted; if(dbFor) parsed._debriefFor = dbFor; if(pdFor && pdFor.length) parsed._pdFor = pdFor; if(dosFor && dosFor.length) parsed._dosFor = dosFor; if(qaAsk) parsed._qaAsk = true;
-    if(rtPeers.length) parsed._rtPeers = rtPeers; parsed._deskIds = deskIds; }
+    if(rtPeers.length) parsed._rtPeers = rtPeers; parsed._deskIds = deskIds; parsed._shape = shape; }
   return parsed;
 }
 
@@ -33612,7 +33769,9 @@ function agIngest(a2, id, blk){
     if(!Array.isArray(a2.recent[id])) a2.recent[id] = [];
     a2.recent[id].unshift({d:todayKey(), s:String(blk.summary).slice(0,400)});
     a2.recent[id] = a2.recent[id].slice(0, 6);
-    agLog(id, String(blk.summary), {code:'report'});
+    // The short for Discord rides on the report's own feed row (V7 stage 3B), only when it was asked for and it passed.
+    const short = blk._shape === true ? msgShort(blk.short, String(blk.summary)) : '';
+    agLog(id, String(blk.summary), short ? {code:'report', facts:{short:short}} : {code:'report'});
   }
   (blk.proposals||[]).slice(0,2).forEach(function(pr){
     if(!pr || !pr.title) return;
@@ -33938,7 +34097,8 @@ async function agRunLead(digest, manual, okIds, newReqs){
   const pend = agPending().map(function(p){ return AGENTS[p.agent].name+': '+p.title+(p.reasoning ? ' ('+rtClip(String(p.reasoning), 160)+')' : ''); });
   const reported = (okIds || AG_ORDER).filter(function(k){ return AGENTS[k]; });
   const sc = currentDayKey();
-  const sys = agSharedBrief()+
+  const shape = msgShapeOn();   // before the await
+  const sys = agSharedBrief(shape)+
     '\n'+'You are ZULU, the lead. CHARLIE, DELTA and ECHO were each asked to report tonight, '+
     'and what each of them actually said is below. Your job is '+
     'synthesis and conflict-spotting, not repeating them. You rarely propose a fix of your own; '+
@@ -33948,6 +34108,7 @@ async function agRunLead(digest, manual, okIds, newReqs){
     '\n'+'Respond with ONLY valid JSON:'+'\n'+
     '{"summary":"...","proposals":[]}'+'\n'+
     'summary = 1-3 sentences to Mark: what the reports below add up to, and any conflict between them.'+'\n'+
+    (shape ? msgShortSpec('summary') : '')+
     'An agent marked DID NOT REPORT did not run at all. Say plainly that its area went unchecked '+
     'tonight. Never describe a missing report as nothing-to-flag, and never infer what it would '+
     'have found from the other agents or from the data.'+'\n'+
@@ -33978,7 +34139,7 @@ async function agRunLead(digest, manual, okIds, newReqs){
   if(aiTruncated(res)) throw new Error('reply hit the '+AG_MAXTOK+'-token ceiling before it finished');
   const out = parseLooseJSON(res.text);
   if(out && qaAsk) out._qaAsk = true;
-  if(out) out._deskIds = deskIds;
+  if(out){ out._deskIds = deskIds; out._shape = shape; }
   return out;
 }
 
@@ -34584,9 +34745,10 @@ const AG_BRIEF_LATEST = 18;
    score that has actually landed. That is a fifth call a day; it runs at effort 'medium'
    rather than the cycle's 'high' because it is summarising findings the specialists already
    did the thinking for, not deriving them. */
-function agSetBrief(text, hadWhoop, snap, std){
+function agSetBrief(text, hadWhoop, snap, std, short){
   const a = agState();
   a.brief = {text:text, at:new Date().toISOString(), date:todayKey(), hadWhoop:!!hadWhoop};
+  if(short) a.brief.short = short;   // checked already (msgShort()); absent when there is none
   // The Standards that were red when it was written, and the ones it led with (stdBriefRows() asks these next time).
   if(std && Array.isArray(std.red)){ a.brief.std = std.red.slice(); if(std.led && std.led.length) a.brief.stdLed = std.led.slice(); }
   // The numbers it was written WITH, so a later rescore can be recognised (briefWhoopDrift).
@@ -38292,7 +38454,9 @@ async function agWriteBrief(manual){
   const digest = agBriefDigest();
   const pend = agPending().map(function(p){ return AGENTS[p.agent].name+': '+p.title; });
   const wc = whoopContext();
-  const sys = agSharedBrief()+
+  const shape = msgShapeOn();   // before the await
+  _briefShort = '';
+  const sys = agSharedBrief(shape)+
     '\n'+'You are ZULU, writing Mark\u2019s Daily Brief for this morning. He is reading this '+
     'now, with the day in front of him.'+
     '\n'+AG_VOICE.zulu+stdStrictLine()+
@@ -38304,6 +38468,7 @@ async function agWriteBrief(manual){
     'session specifically, quoting the figure below in support if there is one. If nothing needs him, say so plainly and '+
     'confidently rather than inventing something to fill the space \u2014 "nothing needs you today, '+
     'train as planned" is a complete and good brief.'+'\n'+
+    (shape ? msgShortSpec('brief') : '')+
     'Do not describe anything as already changed. Nothing takes effect until he taps Approve.'+'\n'+
     (wc ? '\n'+'These are TODAY\u2019s measured numbers, taken this morning \u2014 quote them, do not hedge '+
           'them as stale.'+'\n'
@@ -38321,6 +38486,7 @@ async function agWriteBrief(manual){
     [{role:'user', content:'Write this morning\u2019s brief.'}], sys, AG_MAXTOK, {effort:'medium', noTools:true, route:'brief'});
   if(aiTruncated(res)) throw new Error('reply hit the '+AG_MAXTOK+'-token ceiling before it finished');
   const parsed = parseLooseJSON(res.text);
+  if(shape && parsed && parsed.brief) _briefShort = msgShort(parsed.short, String(parsed.brief));
   return parsed && parsed.brief ? String(parsed.brief) : null;
 }
 
@@ -38364,6 +38530,7 @@ async function agRunBrief(manual){
     } : null;
     // And the Standards it is written with, for the same reason: taken before the await, stored after it.
     const stdSnap = stdBriefSnap();
+    _briefShort = '';
     const text = await agWriteBrief(manual);
     // Re-resolve AFTER the await. applyPulled() may have replaced S while the request was in
     // flight, and agSetBrief() resolves through agState() internally, so this is safe -- but
@@ -38375,7 +38542,7 @@ async function agRunBrief(manual){
     if(text && !manual && landed){
       agLog('zulu','Another device had already written this morning\u2019s brief by the time mine was ready \u2014 I kept theirs.');
     }
-    else if(text){ agSetBrief(text, hadWhoop, snap, stdSnap); agLog('zulu','Wrote this morning\u2019s brief.', {code:'call-ok', key:'model-call:brief'}); }
+    else if(text){ agSetBrief(text, hadWhoop, snap, stdSnap, _briefShort); agLog('zulu','Wrote this morning\u2019s brief.', {code:'call-ok', key:'model-call:brief'}); }
     else agLog('zulu','I couldn\u2019t write this morning\u2019s brief (unreadable reply). Nothing else changed.', manual ? undefined : agCallFail('brief', 'unreadable reply'));
   }catch(e){
     const bw = sayErr('brief', e).why;

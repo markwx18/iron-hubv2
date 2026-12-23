@@ -4795,3 +4795,39 @@ and every older section of the view the same but the build marker. The events we
 393 and 320 px on made-up state, every outside request blocked. Nothing was pushed.
 
 **Left.** An earlier section of the suite leaves `getHours()` stubbed at 21. This section carries its own clock; the leak is still there.
+
+### V7 stage 3B: one message shape, and a short line for Discord (2026-12-22, `v7q`, tag `v7-stage-10`)
+
+**Why.** His decision: the agents' voices stay exactly as they are, and a shared shape goes on top: what changed, why it matters, a next
+step only when there is one, and a short version for Discord. It adds words to calls that already run, so it is a paid switch and off.
+
+**What was built.** 353 characters of rules and a 231-character reply key (225 for the brief), about 150 tokens a call; `msgShort()`, the
+gate every short passes; and two places `discordView()` carries one. `docs/V7_MSG_SHAPE.md` is the before and after sheet.
+
+**Decisions.**
+- *The argument, not the function.* `agSharedBrief()` also opens chat, LIVE, the letter, the Sunday plan, the trip plan, the forecasts and
+  the monthly review. Adding the rules to it outright would have changed all of them, and the brief said chat and the letter stay as they
+  are. So it takes `shape`, and three callers pass it.
+- *It says which order wins.* The shared brief already says "lead with what to do and why". Two orders in one prompt would leave the model to
+  choose, so the rule names the one it replaces.
+- *Dropped, not clipped.* Half a sentence can say the opposite of the whole one.
+- *Dates and names are taken out of both sides.* Taken out of the short alone, "Dec 23" in the summary would have vouched for "23 sets", and
+  "D5" for "5 more".
+- *"One" is a word before it is a number.* "One thing matters" is not a count and "one missed session" is, so it counts only in front of
+  something countable.
+- *A coach whose request was refused sends no short.* Its summary can announce a change the validator then refused; the app's feed says so on
+  the next line, and Discord would not have had that line.
+- *Trello never sees one.* `events` names its fields one by one and got none.
+- *No lookbehind in the patterns.* An older iPhone refuses the whole script over one.
+
+**The contract.** `docs/V7_OPS_SPEC.md` (ops branch) says "no model text, anywhere in these four". `activity.runs[].agents[].short` is an
+exception to that, asked for by the orchestrating session, and only with the switch on. The spec and the Worker do not know the two fields
+yet: the Worker on that branch ignores them (`runEmbed()` names what it reads), so nothing breaks and nothing shows until it is taught.
+
+**Checked.** 176 new checks (7181 to 7357) and 67 mutants, all red, run against the section alone; four were green at first (a percent
+range, two number-word rules, and ZULU's own short) and got their tests. Every request the app would send for a Wednesday night, a Sunday
+night with its letter, two briefs and a chat with each coach, with what was stored and Discord's file after each, was built by `v7p` and
+`v7q` from the shared fixture at fixed instants, with every agent reporting and with one failing, with the default switches and with every
+other switch on: 96 texts, 56 of them whole requests, 0 differ. Two things are set aside in that: the build marker, and the new switch's own
+row in `directory`, which every new switch adds. No call was made to the API, so what the shape does to a real reply is not known. Nothing
+was pushed.

@@ -907,3 +907,11 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **A daily spending limit, $2 to start.** A normal check night costs about $0.65, so you shouldn't notice it. If something goes wrong and spends too much, automatic runs stop until tomorrow, and anything you tap asks first. Change it in Hub › API spend, beside the monthly cap.
 - **The agents' feed now says when a check finished**, with how many requests it made and who didn't report.
 - **Discord can show app health later.** The app now writes what's wrong and the last three checks to the file Discord reads: codes and counts, no weights or body numbers. Nothing posts until that side is switched on.
+
+---
+
+## One shape for what the agents write (Dec 22), off until you turn it on
+
+- **The nightly summaries and the morning brief can open the same way**: what changed, why it matters to you, then a next step only if there is one. Each coach keeps its own voice. Chat and the weekly letter don't change.
+- **Each one can also write a one or two sentence version for Discord.** The app drops it if it has a number the full version doesn't, a link, or runs too long.
+- **It costs about 7 to 18 cents a month, so it's off.** Read `docs/V7_MSG_SHAPE.md` first: it has the exact words, the cost and three examples. With it on, the file Discord reads can hold your weights and body numbers. Discord won't show the short lines until its side is updated.
