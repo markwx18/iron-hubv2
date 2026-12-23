@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7406 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7484 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -476,7 +476,7 @@ below): the same token names with other values, scoped under `html[data-look="gu
   only from real events (`ckEventMarks()`), never from a model.
 - **Navigation is four groups plus Live.** Sections keep their ids. `NAV_LEGACY` maps every
   section to its group and view, a view can merge sections through `show[]`, and every repaint
-  goes through `navRenderSub()`. The suite checks each section is reachable from exactly one group.
+  goes through `navRenderSub()`. The suite checks each section is reachable from exactly one group. Under the Performance look it is five tabs (V7, below), and the same checks run on both sets.
 - Motion happens on navigation only, and respects `prefers-reduced-motion`.
 - **Today only reads.** Rendering it leaves `S` byte-identical (`todayKeyLifts()`).
 - Raw data goes last, in a fold (`rawFold()`).
@@ -1066,6 +1066,16 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **It lives on the report's own feed row and on the brief** (`short`), nowhere else, and is checked again when read (`dvRunShort()`,
   `dvBrief()`). It reaches `activity.runs[].agents[].short` and a top-level `brief:{date, short}`, never `events`: Trello reads those. An
   agent with a request refused in that check sends none. Over `DV_OPS_MAX` the shorts go first.
+
+**The Performance look: parts, five tabs, the shell** (`uiPref('look')` = `performance`, per device, off; read it through `pfOn()`; built 2026-12-22, `v7t` and `v7u`; the design is locked, the screens are still to be redrawn)
+- **Every rule is scoped under `html[data-look="performance"]`, between the `PERF-CSS` markers.** It adds `--pf-` tokens and redefines none of the old ones. No colour is written as a number outside the token rule. A screen is built from the `pf*()` parts; `pfStatus()` with no words reads "No data", never a tick.
+- **`lookOn()` means a newer look (reasons, rings, the band, depth tags); a layout of one look asks `lookIs()` or `pfOn()`.** Gunmetal's Today, lights, date and detail bar are `lookIs('gunmetal')`.
+- **`NAV_MODEL` is a getter**: `NAV_GROUPS_PF` under the look, `NAV_GROUPS` otherwise. A section that moves gets a getter on `NAV_LEGACY`. Every section stays in exactly one tab in both sets, with Organization on and off. Section ids never change. `row:true` is a view with no tab, and it opens with a way back.
+- **Under the five tabs a tab opens at its first view**, and `showReviewTab()` lands on the part it names. Coming back from LIVE keeps the view. A change of look goes through `navRehome()`.
+- **The look's own elements are made and removed by `pfChromeTick()`** (`#pfTitle`, `#pfSys`, `#pfSetRow`); with another look they do not exist. It only reads. A number on the bottom bar that cannot be read is an icon, never a 0. Body shows the last weigh-in, never `bwTrend()`.
+- **The status in the top bar is `healthRows()` in a few words**, never a judgement of its own; a read that throws says so.
+- **The bell is hidden only while Organization is on** (`data-pf-inbox`), because the Hub tab carries its count. The flag banner shows for a WARNING only.
+- **The proof for every part: `node scripts/look_same.js --a <older build>`** (`--allow lookCard` only when the Look card changed). 0 may differ with the look off.
 
 ## V6 (started 2026-12-13)
 
