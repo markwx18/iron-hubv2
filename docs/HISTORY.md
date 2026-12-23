@@ -5205,3 +5205,37 @@ first refused write after that takes the mark back to nothing, which is the safe
 of the marks makes one stored change first.
 
 **Checked.** 52 more checks (8010 to 8062), all against the fake gist, with the app closed and opened as a new page over the same storage. Full suite 0 failed; three moved clocks green. 30 mutants, each landing exactly once, all red. `scripts/v7_sync_same.js --a <v7zb copy>`: 27 of 27 uploads and stored states byte for byte the same with no delete, no restore and working storage. `scripts/v7_sync_repro.js`: on `v7zb` S7a, S7b, S8a, S8b, S9, S10a, S10b and S11a to S11c confirmed; on `v7zc` S7a, S7c, S8a, S8b, S9 and S10a not reproduced, S10b and S11 still confirmed (not built), S7b confirmed by design (it runs the script's old method). No prescription path was touched, so no engine replay. Nothing talked to GitHub.
+
+### V7, the Performance look on a wide window, and the goal road's chart (2026-12-23, `v7zd`, tag `v7-stage-15`)
+
+His report the day the look went live, from his PC: "Lifts area is a bit small/phone biased on PC" and "When I open the card for my
+weight on goal roads for squat, it opens the bench graph instead of squat graph." Both were the new look only.
+
+**The chart.** `injectRoadCharts()` matched goals to `.goal-card` elements by their place: card 0 gets `S.road[0]`'s chart. The older
+looks draw every goal's card, so place and goal agree. The Performance look draws only the card of the goal he opened
+(`pfOpenRow('goal', …, {of: id})`), so the one card on the page is card 0 whichever goal it is, and it always got the first goal's
+chart. Under `pfOn()` the injector now takes only the goal whose id is `pfUi.goal`. The older looks' path is the same list and the same
+loop as before. Reproduced in headless Chrome on a made-up state with a bench goal and a squat goal: before, the open squat road's
+chart axis read 155, 170, 185 (bench); after, 225, 255, 285.
+
+**The wide window.** A rule from the first desktop pass (`@media(min-width:1240px)`) flows six sections (`#an_over`, `#an_strength`,
+`#an_dev`, `#an_recovery`, `#an_pred`, `#an_overload`) into two text columns and makes their cards `inline-block`. That suits a list of
+cards. A screen of this look is one `.pf-scr` flex column, and a text-column split cuts it wherever the halfway point falls: on Lifts the
+lift's heading sat alone in the left column with a tall gap under it and the chart was drawn at half width in the right one; Main lifts
+had its heading at the foot of one column and its rows in the other. Measured at 1280 px: the lift's card 503 px wide in a 1016 px section.
+
+The fix is CSS only, inside the `PERF-CSS` block, at the same breakpoint: for those six sections, when they hold a `.pf-scr`, the column
+split is off, the cards are blocks again, and `.pf-scr` is a two-column grid of whole sections. A lone section, an odd last one and
+anything that is not a `.pf-sec` (the fold, the photos) take the full width. So Lifts reads: the lift at 1016 px; Main lifts beside Other
+lifts; Strength by muscle full width; the goal road as it was; Records beside Tools. Recovery, Overview and Load had the same cut and
+take the same rule. Under 1240 px, and on a phone, nothing changed (measured at 393 px: every screen still a flex column, no sideways scroll).
+The older looks still get their two columns (measured: `column-count: 2` on `#an_pred` with the look off).
+
+**A trap.** The first version wrote the six sections as `:is(#an_over, #an_strength, …)`. The suite's scope check for the block splits a
+selector list on commas and wants every part to start with `html[data-look="performance"]`, so the commas inside `:is()` read as loose
+rules. The selectors are written out per section instead. Do not use a comma inside a selector in that block.
+
+**Checked.** 9 more checks. The chart: the second goal opened shows its own lift's axis, the first its own, none open no chart, and the
+older look still draws both in order. The rule: present, scoped, the six sections named (jsdom has no layout, so the widths are from the
+browser). Three mutants, each landing once, each red: the injector back to place order, the columns back on, the last odd section no longer
+full width. Full suite 0 failed. No engine, prompt, sync or state code was touched.

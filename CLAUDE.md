@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8062 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8070 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -1115,6 +1115,11 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **One sheet at a time** (`pfLvOpen()`): the pain form, DELTA and the fit chooser keep their own flags, the rest are `pfLvSheet`. A new sheet goes in `pfLvSheetHTML()`.
 - The pace is "ahead", "on pace" or "longer", never "behind". The warm-up has no clock.
 - A LIVE action must not gain a tap: the counts are in HISTORY.md, "V7 stage 5D".
+- **A screen of the look on a wide window is a grid of whole sections, never text columns** (`v7zd`): at 1240 px the older looks split six
+  sections into two columns, and the look turns that off for a section holding a `.pf-scr`. A new drawn section in that list needs nothing;
+  a new rule there never uses a comma inside a selector (`:is(a, b)`): the suite's scope check splits on commas.
+- **Under the look only the open goal's card is on the page**, so anything that finds a goal's card by its place is wrong there
+  (`injectRoadCharts()` asks `pfUi.goal`).
 
 ## V6 (started 2026-12-13)
 

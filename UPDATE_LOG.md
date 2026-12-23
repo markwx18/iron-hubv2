@@ -1036,3 +1036,9 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **An import that does not fit says so.** Before, the page reloaded with your old data and no message. Now it tells you, keeps what you had and does not reload.
 - **A session marked "doesn't count" keeps its PR out.** Marking one while your other device had synced could bring its PR back. It stays out now, and returns when you take the mark off.
 - Your weights, sets and calls are the same as before.
+
+## The new look on a PC, and the right chart on a goal (Dec 23)
+
+- **Lifts fills the window on a PC.** On a wide window the lift's chart was squeezed into half the screen with an empty gap beside it. The chart and its card now take the full width, with Main lifts beside Other lifts and Records beside Tools. Overview, Load and Recovery had the same squeeze and are fixed too. Your phone looks the same as before.
+- **A goal opens its own chart.** Opening "Pace, chart and tips" on your squat goal showed the bench chart. Each goal now shows its own lift.
+- Only the new look changed. Your weights, sets and calls are the same as before.

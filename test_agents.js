@@ -27077,6 +27077,31 @@ setTimeout(async () => {
       q('#gTgt').value = '225'; ev("window.__cN = S.road.length; $('#gEx').value = 'Barbell Bench Press';"); ev('addGoal();');
       ok('5C and the form adds a goal as it always did', ev('S.road.length') === ev('__cN') + 1 && qa('#road .pf-goal').length === 2 && ev('__cSaves') > 0); ev('S.road = []; __cSaves = 0; pfUi = {};');
 
+      // ---- v7zd: the chart inside an open goal is that goal's own (his report, 2026-12-23: the squat road showed the bench chart).
+      // Under this look only the goal he opened is on the page, so the first card is not the first goal. A chart's markup carries a
+      // fresh id each time it is drawn, so the charts are told apart by the numbers on their axis. ----
+      {
+        const axis = (h) => (String(h).match(/>(\d{2,3})(?:\.\d)?</g) || []).join(' '), of = (nm) => axis(ev("lineChart(prSeries('" + nm + "'), '#F28A3A')")), gch = () => qa('#road .goal-chart').map(c => axis(c.innerHTML));
+        const bench = of('Barbell Bench Press'), row = of('Cable Row');
+        put("S.road = [{id:5, exercise:'Barbell Bench Press', target:205, start:155, deadline:null}, {id:6, exercise:'Cable Row', target:200, start:150, deadline:null}]; pfUi = {goal:'6'};");
+        const c6 = gch();
+        ok('v7zd the fixture can tell the two charts apart', bench.length > 0 && row.length > 0 && bench !== row, bench + ' | ' + row);
+        ok('v7zd the second goal, opened, shows its own lift\u2019s chart and not the first goal\u2019s', qa('#road .goal-card').length === 1 && c6.length === 1 && c6[0] === row, JSON.stringify(c6));
+        put("pfUi = {goal:'5'};"); const c5 = gch();
+        ok('v7zd and the first goal, opened, shows its own', c5.length === 1 && c5[0] === bench, JSON.stringify(c5));
+        put('pfUi = {};'); ok('v7zd with no goal open there is no chart', gch().length === 0);
+        ev("lookSet(''); renderRoad(); injectRoadCharts();"); const cOld = gch(); ev("lookSet('performance');");
+        ok('v7zd the older look still draws every goal\u2019s chart, each in its own card', cOld.length === 2 && cOld[0] === bench && cOld[1] === row, JSON.stringify(cOld));
+        put('S.road = []; pfUi = {};');
+        // The wide-window rule. jsdom has no layout, so this only checks the rule is there and scoped: the widths were measured in a
+        // real browser at 1280, 1680 and 393 px (the lift's chart at the section's full width, Main lifts beside Other lifts).
+        const pcss = html.replace(/\r\n/g, '\n').split('/* PERF-CSS-BEGIN */')[1].split('/* PERF-CSS-END */')[0], wide = (pcss.split('@media (min-width:1240px){')[1] || '').split('\n  }')[0];
+        const six = ['#an_over', '#an_strength', '#an_dev', '#an_recovery', '#an_pred', '#an_overload'];
+        ok('v7zd a wide window: the older looks\u2019 two text columns are off for a screen of this look, in all six sections', /\.on:has\(> \.pf-scr\)\{column-count:auto;\}/.test(wide) && six.every(s => wide.split('\n')[1].indexOf(s) >= 0), wide.slice(0, 200));
+        ok('v7zd and its cards are blocks again, whole sections two across, a lone or odd last one full width', /\.pf-scr \.card:not\(\.pf-chips\)\{display:block; width:auto; margin:0; break-inside:auto;\}/.test(wide) && /> \.pf-scr\{display:grid; grid-template-columns:repeat\(2, minmax\(0, 1fr\)\)/.test(wide) && /> \.pf-sec:only-child,/.test(wide) && /:nth-child\(odd\):not\(:has\(~ \.pf-sec\)\)\{grid-column:1 \/ -1;\}/.test(wide));
+        ok('v7zd every rule of it is scoped to this look', wide.split('\n').filter(l => /\{/.test(l) && !/^\s*@media/.test(l)).every(l => /^\s*html\[data-look="performance"\]/.test(l)) && wide.split('\n').filter(l => /^\s*html\[/.test(l)).length === 5);
+      }
+
       // ---- records, tools, the fold ----
       go('strength'); const pr = () => qa('[data-pf="Records"] .pf-pr');
       ok('5C records: the newest five, newest first', pr().length === 5 && pr()[0].textContent === 'Nov 7Barbell Bench Press+7 lb, was 199156 \u00d7 8', pr()[0].textContent);

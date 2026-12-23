@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7zc">
+<meta name="ironhub-build" content="2026-12-23-v7zd">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3831,6 +3831,18 @@
     html[data-look="performance"] .summary .pf-stats b{font-size:26px;} html[data-look="performance"] .summary .pf-stats > div{padding-left:9px;}
   }
   @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .pf-lv .go:active, html[data-look="performance"] .pf-lv .alt:active, html[data-look="performance"] .pf-lv .line:active{transform:none;} }
+  /* ---- A wide window (a PC). At this width the older looks flow six Progress and Body sections into two text columns.
+     A screen of this look is one flex column, and a text-column split cuts it wherever it falls: a heading in one column
+     and its card in the other, and a chart drawn for the full width shown at half of it (his report, 2026-12-23). So
+     the split is off here, the cards lose the inline-block that went with it, and a screen with several sections sets
+     them two across as whole sections. A lone section, a last odd one and every fold take the full width. ---- */
+  @media (min-width:1240px){
+    html[data-look="performance"] #an_over.on:has(> .pf-scr), html[data-look="performance"] #an_strength.on:has(> .pf-scr), html[data-look="performance"] #an_dev.on:has(> .pf-scr), html[data-look="performance"] #an_recovery.on:has(> .pf-scr), html[data-look="performance"] #an_pred.on:has(> .pf-scr), html[data-look="performance"] #an_overload.on:has(> .pf-scr){column-count:auto;}
+    html[data-look="performance"] #an_over .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_strength .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_dev .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_recovery .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_pred .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_overload .pf-scr .card:not(.pf-chips){display:block; width:auto; margin:0; break-inside:auto;}
+    html[data-look="performance"] #an_over .pf-scr .card.pf-chips, html[data-look="performance"] #an_strength .pf-scr .card.pf-chips, html[data-look="performance"] #an_dev .pf-scr .card.pf-chips, html[data-look="performance"] #an_recovery .pf-scr .card.pf-chips, html[data-look="performance"] #an_pred .pf-scr .card.pf-chips, html[data-look="performance"] #an_overload .pf-scr .card.pf-chips{display:flex; width:auto; margin:0; break-inside:auto;}
+    html[data-look="performance"] #an_over > .pf-scr, html[data-look="performance"] #an_strength > .pf-scr, html[data-look="performance"] #an_dev > .pf-scr, html[data-look="performance"] #an_recovery > .pf-scr, html[data-look="performance"] #an_pred > .pf-scr, html[data-look="performance"] #an_overload > .pf-scr{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; gap:var(--pf-s5) var(--pf-s4);}
+    html[data-look="performance"] #an_over > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_strength > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_dev > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_recovery > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_pred > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_overload > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_over > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_over > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)){grid-column:1 / -1;}
+  }
   /* PERF-CSS-END */
 </style>
 
@@ -18460,7 +18472,10 @@ function weekKeyOf(dateStr){
 function injectRoadCharts(){
   const sec=document.getElementById('road'); if(!sec) return;
   const cards=sec.querySelectorAll('.goal-card');
-  S.road.forEach((g,gi)=>{
+  // Under the Performance look only the goal he opened is drawn, so the first card on the page is not the first goal:
+  // the squat road showed the bench chart (his report, 2026-12-23). There the one card gets its own goal's chart.
+  const list = pfOn() ? (S.road||[]).filter(function(g){ return g && String(g.id) === String(pfUi.goal); }) : S.road;
+  list.forEach((g,gi)=>{
     const c=cards[gi]; if(!c || c.querySelector('.goal-chart')) return;
     const pts=prSeries(g.exercise); if(pts.length<1) return;
     const div=document.createElement('div'); div.className='goal-chart'; div.style.marginTop='12px';
