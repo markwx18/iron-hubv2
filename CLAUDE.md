@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8010 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8062 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -169,7 +169,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 |---|---|
 | State and sync | `S`, `load()`, `save()`, `DEFAULT_STATE`, `SYNC_HISTORY`, `applyPulled()`, `syncPush()`, `REMOVED_STATE_KEYS` |
 | Plain words for a failure (V7) | `sayErr()` (the one formatter), `SAY_KINDS`, `sayCause()`, `sayText()`, `sayHTML()`, `sayFold()`, `saySync()`, `sayStored()`; `docs/V7_STYLE.md` |
-| Sync hardening (V7) | deletes `tombAdd()`, `tombRowOk()`, `tombIndex()`, `tombHit()`, `tombSweep()`, `TOMB_KEEP`; one upload `syncPush()` (the gate), `syncPushOnce()`, `_pushFlight`; storage `storeWrite()`, `storeFailing()`, `syncStoreText()`; replaced changes `SYNC_PARTS`, `SYNC_EDIT_ROWS`, `syncBaseNow()`, `syncBaseSeed()`, `syncReplFind()`, `syncReplNotes()`; `scripts/sync_lab.js` |
+| Sync hardening (V7) | deletes `tombAdd()`, `tombRowOk()`, `tombIndex()`, `tombHit()`, `tombSweep()`, `TOMB_KEEP`; a restore `tombRestore()`, `tombPast()`; one upload `syncPush()` (the gate), `syncPushOnce()`, `_pushFlight`; storage `storeWrite()`, `storeFailing()`, `syncStoreText()`; the marks `syncSeenSet()`, `syncBaseSet()`, `syncMarksKept()`, `syncMarksBack()`; replaced changes `SYNC_PARTS`, `SYNC_EDIT_ROWS`, `syncBaseNow()`, `syncBaseSeed()`, `syncReplFind()`, `syncReplNotes()`; `scripts/sync_lab.js` |
 | V5 switches | `OV`, `ovOn()`, `ovDefault()`, `ovSet()`, `ovPaidWait()`, `ovCardHTML()` |
 | Evidence | `EVIDENCE`, `evEntryOk()`, `evBuild()`, `evidenceFor()`, `evTagsFor()`, `agEvidenceBlock()`, `evCiteClean()`, `evCiteHTML()`, `evCheckHTML()` |
 | Schedule | `currentDayKey()`, `scheduledDayFor()`, `schedPlainDayFor()`, `scheduleMode()`, `activeSplitObj()`, `mesoRotationDayFor()`; one-week changes `tsDayOn()`, `tsCheck()`, `tsAdd()`, `tsCancel()`, `tsUpcoming()` |
@@ -1000,7 +1000,7 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   screen, or "not enough logging"; no suggestion, fix, Standard or prompt may read it. Its energy figure is sourced (Forbes 1986, in the
   comment): never change it from memory. Before it goes on: `node scripts/maint_replay.js --state <file>`, in front of him.
 
-**Sync hardening** (built 2026-12-22, `v7n`; no switch; what was reproduced, and what is not fixed, is `docs/V7_SYNC.md`)
+**Sync hardening** (built 2026-12-22, `v7n`; the final review 2026-12-23, `v7zc`; no switch; what was reproduced, and what is not fixed, is `docs/V7_SYNC.md`)
 - **A delete of a history row writes a tombstone first** (`tombAdd(coll, row)`, then the filter, then `save()`): `S.tombs`, key `d|`,
   immutable `{id, at, coll, key, t}`. A new delete of a `SYNC_HISTORY` row that skips it comes back from the other device. A row that
   fails `tombRowOk()` is ignored, never repaired.
@@ -1017,8 +1017,24 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   history is `SYNC_PARTS`; a new such thing goes there. The signature and the notes are per device (`ironhub:syncbase`,
   `ironhub:syncrepl`), never in `S`. A part with no signature claims nothing.
 - **An Undo that puts an old copy of a history collection back writes a tombstone for each row it takes out** (`coachUndoProposal()`, `v7s`).
-- The checks: `node scripts/v7_sync_repro.js` (the defects, on any build) and `node scripts/v7_sync_same.js --a <older build>` (byte for
-  byte with no delete, and what an older build does with `S.tombs`).
+- **A restore is a write of every row it holds, made now** (`tombRestore()`, called by `importApply()`, `v7zc`): each history row it brings
+  back is stamped now, so a delete made before the restore covers nothing in it and a delete made after still does. The merge and the
+  tombstone rule are untouched, and no tombstone is dropped: the device's own are kept beside the file's. A new way to restore state calls
+  it. `scripts/gist_restore.js` does the same (`restorePayload()`), and its `HISTORY` list is `SYNC_HISTORY` less `tombs` (the suite checks).
+- **A row put back after a delete of its key is stamped past that delete** (`tombPast()`, which only ever raises a stamp): the restore's
+  rows, and the PR rows `logOffToggle()` re-adds.
+- **The two per-device marks follow the stored state** (`ironhub:syncseen`, `ironhub:syncbase`): while the last state write was refused
+  `syncSeenSet()` and `syncBaseSet()` keep the value in memory only; a state write that fails takes back a mark stored since the last good
+  one (`syncMarksBack()`), and the next that works stores both (`syncMarksKept()`). Never store a mark ahead of the state it describes: a
+  reopened app would upload an older copy over the cloud without reading it.
+- **An import writes the backup to storage before anything else moves** (`importData()`): refused, `S` is put back, nothing reloads, no
+  mark moves, and he is told (`sayErr()`, kind `backup`). `importApply(p, true)` holds the seen mark; the mark moves only after the write.
+- **`logOffToggle()` writes a tombstone for each PR row that goes for good**, none for a row that stays. A rename's PR rows
+  (`exRenameEverywhere()`, `dataFixRename()`) still have none: that waits on the rule for one row changed on two devices, which he said to leave.
+- A test of the marks makes one stored change first: `makePair()` sets the seen mark with a raw write after it, as connecting a gist does.
+- The checks: `node scripts/v7_sync_repro.js` (the defects, on any build; S7 to S11 are the final review's, and S7b, S10b and S11 still
+  confirm on purpose) and `node scripts/v7_sync_same.js --a <older build>` (byte for byte with no delete, no restore and working storage,
+  and what an older build does with `S.tombs`).
 
 **Plain words for a failure** (built 2026-12-22, `v7o`; no switch, no call, no prompt changed; the rules and the table are `docs/V7_STYLE.md`)
 - **A failure he reads goes through `sayErr()`**: what happened, what is safe, what to do. **The first line has no status code, engine
