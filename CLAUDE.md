@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 7055 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 7181 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -182,6 +182,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | The cadence (V6) | `agRunNightOn()`, `agNightDue()`, `agNextCheck()`, `agNightOffNote()`, `agBriefDayOn()` |
 | Rest nudge, hold check (V6) | `restOver()`, `restNudgeOn()`, `REST_OVER_*`; `holdGymDays()`, `holdNotifItems()`, `holdGo()` |
 | Backup status (V6) | `syncHealth()` (the one reader), `syncNote()`, `syncNoteSet()`, `SYNC_FAIL_N` / `SYNC_FAIL_MS`, `syncNotifItems()` |
+| Ops: health, limits (V7) | `opsNow()` (the one read of what is wrong), `OPS_KINDS`, `OPS_SOURCES`, `opsRuns()`; `healthCardHTML()`, `healthRows()`; `dvHealth()`, `dvActivity()`, `dvEvents()`, `dvDirectory()`, `dvOpsFit()`; the switch `autoOff()`, `autoNote()`, `_spendTap`; limits `spendStop()`, `spendDayCap()`, `spendDay()`, `spendDaySet()` |
 | Why this weight, the calls over time (V6) | `whyRows()`, `whyOpen()`, `whyOpenLive()`, `rxLog()`, `rxLogHTML()` |
 | Short on time, the fit (V6) | `fitPlan()` (pure), `liveFit()`, `liveFitHTML()`, `liveReindex()`, `FIT_MINS`, `FIT_MIN_LIFTS` |
 | Around a trip (V6) | `holdSpread()` (pure), `holdSpreadUse()`, `holdSpreadLine()`, `SPREAD_*` |
@@ -322,8 +323,8 @@ connection at 60 s), and retries only a `fetch()` that rejects before any respon
 
 - **Every reply's token usage is kept.** Pass a `route` in `opts` on any new call, or it lands
   under "Other".
-- **There is a monthly cap, and it sees both devices** (`spendPreflight()`). Automatic routes pause
-  at the cap; anything he started asks first (`spendManualOk()`).
+- **There is a monthly cap and a daily limit, and both see every device** (`spendStop()`, asked by `spendPreflight()`).
+  Automatic routes pause at either; anything he started asks first (`spendManualOk()`).
 - **Paid pieces go on one at a time, a week apart on the spend ledger** (his rule, 2026-10-04).
   Check the usage card before the next.
 - **A paid call's pre-pull pushes first** (`agConfirmGateThenRun()`), and anything both a device
@@ -1025,6 +1026,27 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **The app's own refusals stay as they are**: a thrown plain `Error` on a card or request is already words; only an engine's
   error is translated (`p.thrown`). A forecast's "Not stored: …" is shown as written.
 - The sync-hardening strings (`syncStoreText()`, `sync:store:`, `sync:repl:`) are not routed: they were already words.
+
+**Ops: what is wrong right now, and the limits** (built 2026-12-22, `v7p`; no model call, no prompt changed; the contract with Discord and Trello is `docs/V7_OPS_SPEC.md` on the ops branch)
+- **`opsNow()` is the one read of what is wrong**: pure, worked out when read, never stored, each source in its own `try`; a source that throws
+  is an `unread` row. The Health card and the events in `discord_view.json` both read it. A new condition is a row in `OPS_KINDS` and a source.
+- **A key is `kind:subject` and `since` is the day THIS incident began.** Neither may move while it lasts: Discord and Trello decide "already
+  said" from them. Never put a time, a count or a wording in a key. `text` holds no weight, bodyweight, intake or health value.
+- **`agLog()` rows a condition is read from carry `code` and `key`** (`{code, key, facts}`), and every finished check has exactly one
+  `check-done` row. A new way for a check to end needs one, or `opsRuns()` does not see it. A row without a code is never judged.
+- **The four ops sections name every field one by one** (behind the free switch `opsFeed`). **`detail` on a log row never reaches
+  `discordView()`.** The Trello job refuses a whole event for one field or kind the spec does not list: change the spec first. A kind with no
+  `send` stays in the app.
+- **`S.agents.autoRun` is the one switch for everything automatic**, the Monthly Review included: `spendPreflight()` declines every route in
+  `SPEND_AUTO`, before the "send anyway" window. A new automatic route goes in that list. A run he tapped is marked in `_spendTap`
+  for as long as it runs, released in `finally`.
+- **A gate that holds a run writes one line a day per reason** (`autoNote()`), judged from the feed and never from a module flag: each
+  server run is a new page. The server `save()`s it, a device does not. What `runnerTick()` returns is printed in public: no amounts.
+- **The daily limit is `spendDayCap()`** ($2, `S.settings.spendDay`, his tap in Hub › API spend, $1 to $50). It is for the automatic routes;
+  a run he tapped is asked once at the start and not cut off halfway by it (the monthly cap still stops it).
+- **The Health card** is in Settings under Connections at a glance (`healthCardHTML()`): one fold while nothing failed, an open card with
+  `data-fail` while something has. It only reads. Nothing of it is on Today.
+- **The suite reads `docs/V7_INVENTORY.md`**: a function named there with its brackets must exist, and section 3 must list every `OV` key.
 
 ## V6 (started 2026-12-13)
 

@@ -11224,7 +11224,8 @@ setTimeout(async () => {
   try {
     w.__spSaved = ev('JSON.stringify(S)');
     ev("window.__spUsage = localStorage.getItem(AI_USAGE_KEY); window.__spConfirm = window.confirm; window.__spFetch = window.fetch;");
-    ev("localStorage.removeItem(AI_USAGE_KEY); S.spend = []; delete S.settings.spendCap; _spendOkUntil = 0; _spendPauseLogged = '';");
+    ev("localStorage.removeItem(AI_USAGE_KEY); S.spend = []; delete S.settings.spendCap; _spendOkUntil = 0;");
+    ev("S.settings.spendDay = 50;");   // this section is about the month; the daily limit has its own (V7 stage 9)
     // $1 = 100,000 output tokens at $10 per million. Fixed offsets, never random.
     const seed = (entries) => ev("localStorage.setItem(AI_USAGE_KEY, JSON.stringify([" + entries.join(',') + "]));");
     const dev = ev('spendDeviceId()');
@@ -11326,7 +11327,7 @@ setTimeout(async () => {
   } catch (e) {
     ok('V4 stage 2 spend section', false, e.stack);
   } finally {
-    ev("window.confirm = window.__spConfirm; window.fetch = window.__spFetch; _spendOkUntil = 0; _spendPauseLogged = '';");
+    ev("window.confirm = window.__spConfirm; window.fetch = window.__spFetch; _spendOkUntil = 0;");
     ev("if(window.__spUsage === null) localStorage.removeItem(AI_USAGE_KEY); else localStorage.setItem(AI_USAGE_KEY, window.__spUsage);");
     ev('if(window.__spSaved){ S = JSON.parse(window.__spSaved); delete window.__spSaved; }');
   }
@@ -18981,7 +18982,7 @@ setTimeout(async () => {
     const J = s => JSON.parse(ev('JSON.stringify(' + s + ')'));
     ev("window.__7S = JSON.stringify(S); window.__7LS = localStorage.getItem(LS_KEY); window.__7Today = todayKey; window.__7PW = plateauWatch; window.__7PL = predLifts; window.__7Std = stdState;" +
        "window.__7Save = save; window.__7Confirm = window.confirm; window.__7Alert = window.alert; window.__7Data = callClaudeWithData; window.__7Call = callClaude; window.__7BR = bulkRate; window.__7STO = swapTrialOn;" +
-       "window.__7LD = agLetterDue; window.__7Sync = syncReady; window.__7Pull = autoPullOnLoad; window.__7Auto = agMaybeAutoRun; window.__7Spend = spendBlock; window.__7InC = window._inClaude; window._inClaude = false;" +
+       "window.__7LD = agLetterDue; window.__7Sync = syncReady; window.__7Pull = autoPullOnLoad; window.__7Auto = agMaybeAutoRun; window.__7Spend = spendStop; window.__7InC = window._inClaude; window._inClaude = false;" +
        "window.__7Nav = JSON.stringify({mode:MODE, main:activeMainTab});");
     /* The fixture. A NAMED Wednesday; the plan's week is Mon Dec 14 to Sun Dec 20. Every day is a training day. */
     ev(`window.__7day = '2026-12-16';
@@ -18999,7 +19000,7 @@ setTimeout(async () => {
         S.split = {D1:{name:'Upper', exercises:[{name:'Barbell Bench Press', inc:5}, 'Cable Row']}};
         S.overhaul = Object.assign({selector:false}, ov || {}); S.logs = []; S.watches = []; S.planRecord = []; S.holds = []; S.dayReasons = []; S.weights = []; S.nutrition = []; S.readiness = [];
         agState().proposals = []; agState().desk = []; agState().questions = []; agState().log = []; delete agState().orders; delete agState().letter;
-        window.__7day = '2026-12-16'; window.__7std = null; _stdSince = {}; _anlStrip = {key:null, days:[]}; deskFilter = {agent:'all', tier:'all'}; _wrLast = null; _ordPauseLogged = '';
+        window.__7day = '2026-12-16'; window.__7std = null; _stdSince = {}; _anlStrip = {key:null, days:[]}; deskFilter = {agent:'all', tier:'all'}; _wrLast = null;
         // a month of history so the lift is one the app knows
         ['2026-11-20', '2026-11-24', '2026-11-28', '2026-12-02', '2026-12-06', '2026-12-08', '2026-12-10', '2026-12-12'].forEach(function(d){ window.__7log(d); });
       };
@@ -19283,9 +19284,9 @@ setTimeout(async () => {
     ok('a new month is due again', ev('ordDue()') === true);
     setDay('2026-12-16');
     ok('monthly is an automatic route: it pauses at the cap', ev("spendIsAuto('monthly')") === true && ev("AI_ROUTE_LABEL.monthly") === 'Monthly review');
-    ev("delete agState().orders; agState().log = []; spendBlock = function(){ return 'the monthly API cap is reached'; };");
-    ok('at the cap it declines, makes no call, and leaves a line in the feed once', (await ev('monthlyMaybe()')) === false && ev('window.__7calls.length') === 1 && /monthly review is paused/.test(ev('agState().log[0].text')) && (await ev('monthlyMaybe()'), ev('agState().log.length')) === 1);
-    ev("spendBlock = window.__7Spend; window.__7mthrow = true; agState().log = [];");
+    ev("delete agState().orders; agState().log = []; spendStop = function(){ return {kind:'month', name:'the monthly API cap', why:'the monthly API cap is reached'}; };");
+    ok('at the cap it declines, makes no call, and leaves a line in the feed once', (await ev('monthlyMaybe()')) === false && ev('window.__7calls.length') === 1 && /monthly review is paused/.test(ev('agState().log[0].text')) && (ev("agState().log[0].at = new Date('2026-12-16T21:05:00').toISOString();"), true) && (await ev('monthlyMaybe()'), ev('agState().log.length')) === 1);
+    ev("spendStop = window.__7Spend; window.__7mthrow = true; agState().log = [];");
     ok('a call that never got through closes nothing: it is tried again', (await ev('monthlyMaybe()')) === false && ev('agState().orders') === undefined && ev('ordDue()') === true && /could not write the monthly review/.test(ev('agState().log[0].text')) && ev('_ordRunning') === false);
     ev("window.__7mthrow = false; window.__7mreply = 'not json';");
     ok('a reply that fails the check closes the month (it was paid for) and shows nothing', (await ev('monthlyMaybe()')) === true && ev('ordDue()') === false && ev('ordNow()') === null && /nothing that passed the check/.test(ev('agState().log[0].text')));
@@ -19338,8 +19339,8 @@ setTimeout(async () => {
   } finally {
     try { unstubAgents(); } catch (e) {}
     ev("todayKey = window.__7Today; plateauWatch = window.__7PW; predLifts = window.__7PL; stdState = window.__7Std; save = window.__7Save; window.confirm = window.__7Confirm; window.alert = window.__7Alert;" +
-       "callClaudeWithData = window.__7Data; callClaude = window.__7Call; bulkRate = window.__7BR; swapTrialOn = window.__7STO; agLetterDue = window.__7LD; syncReady = window.__7Sync; autoPullOnLoad = window.__7Pull; agMaybeAutoRun = window.__7Auto; spendBlock = window.__7Spend;" +
-       "if(window.__7MB) agMaybeMorningBrief = window.__7MB; if(window.__7SJ) svJudgeable = window.__7SJ; window._inClaude = window.__7InC; _stdSince = {}; _anlStrip = {key:null, days:[]}; deskFilter = {agent:'all', tier:'all'}; _wrLast = null; _ordPauseLogged = ''; _ordRunning = false; S = JSON.parse(window.__7S);" +
+       "callClaudeWithData = window.__7Data; callClaude = window.__7Call; bulkRate = window.__7BR; swapTrialOn = window.__7STO; agLetterDue = window.__7LD; syncReady = window.__7Sync; autoPullOnLoad = window.__7Pull; agMaybeAutoRun = window.__7Auto; spendStop = window.__7Spend;" +
+       "if(window.__7MB) agMaybeMorningBrief = window.__7MB; if(window.__7SJ) svJudgeable = window.__7SJ; window._inClaude = window.__7InC; _stdSince = {}; _anlStrip = {key:null, days:[]}; deskFilter = {agent:'all', tier:'all'}; _wrLast = null; _ordRunning = false; S = JSON.parse(window.__7S);" +
        "if(window.__7LS === null) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, window.__7LS);" +
        "(function(){ var n = JSON.parse(window.__7Nav); try{ setMode(n.mode); showMainTab(n.main); }catch(e){} })();" +
        "['__7S','__7LS','__7Today','__7PW','__7PL','__7Std','__7Save','__7Confirm','__7Alert','__7Data','__7Call','__7BR','__7STO','__7LD','__7Sync','__7Pull','__7Auto','__7Spend','__7InC','__7Nav','__7day','__7n','__7log','__7b','__7plan','__7v','__7sv','__7std','__7sys','__7reply','__7mid','__7old','__7calls','__7mreply','__7mthrow','__7snap','__7cf','__7MB','__7SJ'].forEach(function(k){ try{ delete window[k]; }catch(e){} });");
@@ -24974,7 +24975,7 @@ setTimeout(async () => {
     ok('bf-18: on, it is a fold on Bodyweight with the range, and the raw data is still last', /Maintenance estimate/.test(bulk()) && bulk().indexOf('Maintenance estimate') < bulk().indexOf('Projection chart') && bulk().indexOf('Projection chart') < bulk().indexOf('Weigh-ins</span>', bulk().indexOf('Projection chart')) && /2,900.*3,400/.test(mh), mh.slice(0, 200));
     ok('bf-18: with its assumptions on screen, the figure called the app’s and its source linked', /What it assumes/.test(mh) && /3,040 to 3,650 cal\. That is the app’s assumption/.test(mh) && /Forbes and others, 1986/.test(mh) && /typical of the days you did not/.test(mh) && /Water and what is in your gut/.test(mh) && /Nothing in the app uses it/.test(mh) && ev('maintFoldHTML()').indexOf('https://doi.org/10.1079/bjn19860080') > 0);
     ok('bf-18: too little logging says so in the closed fold too', (() => { ev('S.nutrition = S.nutrition.slice(-9)'); return /sub-sum">not enough logging</.test(ev('maintFoldHTML()')); })());
-    ok('bf-19: it sizes nothing: on or off, every suggestion, Standard, prompt line and the Discord snapshot are the same', (() => { seed({weights: FLAT, nutrition: same}); const reads = "JSON.stringify([investigateBulk(), calRaiseBlock(), stdState(), intelSummary(), anlState(), agBaseContext('echo'), agBaseContext('zulu'), agBaseContext('delta'), agBaseContext('charlie'), chatContext('echo'), planSuggest(), inboxItems().map(function(x){ return x.id; }), Object.assign(discordView(), {generatedAt:0})])";
+    ok('bf-19: it sizes nothing: on or off, every suggestion, Standard, prompt line and the Discord snapshot are the same', (() => { seed({weights: FLAT, nutrition: same}); const reads = "JSON.stringify([investigateBulk(), calRaiseBlock(), stdState(), intelSummary(), anlState(), agBaseContext('echo'), agBaseContext('zulu'), agBaseContext('delta'), agBaseContext('charlie'), chatContext('echo'), planSuggest(), inboxItems().map(function(x){ return x.id; }), (function(){ var v = Object.assign(discordView(), {generatedAt:0}); v.directory.switches.forEach(function(s){ if(s.key === 'maintEst') s.on = false; }); return v; })()])";   // the list of switches says it is on: that is its job
       ev(reads);
       on6(false); const a = ev(reads); on6(true); const b = ev(reads); on6(false); return a === b && a.length > 5000; })());
     ok('bf-19: nothing outside its own fold calls it', (() => { const src = html.replace(/\/\*[\s\S]*?\*\//g, ''); return (src.match(/\bmaintEst\(/g) || []).length === 2 && (src.match(/\bmaintFoldHTML\(/g) || []).length === 2; })());
@@ -25315,7 +25316,7 @@ setTimeout(async () => {
         ok('sy-37: on the shared fixture, uploads and pulls with no delete write no new key anywhere', g.revs.length === 3 && !raws.some(r => /"tombs"|syncbase|syncrepl/.test(r)) && keys.indexOf('tombs') < 0 && !A.ev("'tombs' in S") && !B.ev("'tombs' in S") &&
           !/"tombs"/.test(A.w.localStorage.getItem('ironhub:v1')) && !/"tombs"/.test(B.w.localStorage.getItem('ironhub:v1')), q([g.revs.length, keys.length]));
         ok('sy-37: and what a device holds after the pull is what was uploaded', q(A.J('S.logs')) === q(g.data().logs) && q(A.J('S.split')) === q(g.data().split) && q(A.J('S.nutrition')) === q(g.data().nutrition) && q(B.J('S.weights')) === q(g.data().weights) && notes(A).length === 0 && notes(B).length === 0);
-        ok('sy-37: the only new things on a device are its own two keys, which never leave it', A.w.localStorage.getItem('ironhub:syncbase') !== null && A.w.localStorage.getItem('ironhub:syncrepl') === null && q(A.J('Object.keys(syncBaseGet())')) === q(['split', 'schedule', 'targets', 'settings', 'switches']));
+        ok('sy-37: the only new things on a device are its own two keys, which never leave it', A.w.localStorage.getItem('ironhub:syncbase') !== null && A.w.localStorage.getItem('ironhub:syncrepl') === null && q(A.J('Object.keys(syncBaseGet())')) === q(['split', 'schedule', 'targets', 'settings', 'switches', 'autorun']));
       });
     } finally {
       opened.forEach(d => d.close());
@@ -25673,6 +25674,497 @@ setTimeout(async () => {
       ev("localStorage.removeItem('ironhub:syncnote');");
     }
     ok('stage 8: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _sayBefore);
+  }
+  // ============ V7 STAGE 9 (plan stage 3A): OPS SURFACE, HEALTH, LIMITS ============
+  console.log('\n=== V7 STAGE 9: OPS SURFACE, HEALTH, LIMITS ===');
+  /* What is wrong right now (opsNow()), the four sections Discord and Trello read, the Health card, the one switch for
+     everything automatic, and the daily limit. The section has its own clock: Date is replaced, so nothing here depends on
+     the day or the hour the suite is run. Nothing talks to a network; a paid request is counted where it would have left. */
+  {
+    const _opsBefore = ev('JSON.stringify(S)');
+    const q = (x) => JSON.stringify(x);
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')') || 'null');
+    const saved = [];
+    const stub = (name, src) => { ev('window.__op_' + name + ' = ' + name + '; ' + name + ' = ' + src + ';'); saved.push(name); };
+    const unstub = () => { while(saved.length){ const n = saved.pop(); ev(n + ' = window.__op_' + n + '; delete window.__op_' + n + ';'); } };
+    const LS = ['ironhub:syncnote', 'ironhub:brieftrail', ev('AI_USAGE_KEY'), ev('SPEND_DEVICE_KEY'), 'ironhub:syncbase', 'ironhub:syncrepl', 'ironhub:ui'];
+    const lsWas = LS.map(k => [k, w.localStorage.getItem(k)]);
+    const real = {fetch: w.fetch, alert: w.alert, confirm: w.confirm, warn: w.console.warn};
+    /* The clock. Every `new Date()` and Date.now() in the app reads it; a date given in full is left alone. */
+    ev("window.__opRealDate = Date; window.__opNow = 0; Date = class extends window.__opRealDate { constructor(){ if(arguments.length) super(...arguments); else super(window.__opNow); } static now(){ return window.__opNow; } };");
+    // An earlier section can leave getHours() stubbed on the prototype, so this clock reads its own hands. On the prototype and not
+    // on the class above: under scripts/clock_run.js a Date is made by its shim, and a method of the class would never be reached.
+    ev("(function(P){ window.__opHM = [P.getHours, P.getMinutes]; P.getHours = function(){ return +this.toTimeString().slice(0, 2); }; P.getMinutes = function(){ return +this.toTimeString().slice(3, 5); }; })(window.__opRealDate.prototype);");
+    const clock = (s) => { w.__opNow = new Date(s).getTime(); };
+    const paid = [];                 // one entry per request that would have been billed
+    const net = () => { paid.length = 0; w.fetch = async (u) => { if(/api\.anthropic\.com/.test(String(u))) paid.push(String(u)); return {ok: false, status: 500, text: async () => 'api_error', json: async () => ({}), headers: {get: () => null}}; }; };
+    const DAY = '2026-12-16';
+    /* A known state: the shared fixture, the agents ready to run, sync connected, nothing spent. */
+    const fresh = (at, more) => {
+      unstub(); clock(at || DAY + 'T21:05:00'); net();
+      V7FX.seed({spend: []});
+      ev('todayKey = window.__v7fx.tk; S.agents = {autoRun: true, proposals: [], log: [], status: {}, lastRun: "2026-12-01"}; S.settings.apiKey = "k"; S.settings.ghToken = "t"; S.settings.gistId = "g1234567890"; S.settings.autoSync = true;' +
+         'delete S.settings.spendCap; delete S.settings.spendDay; S.settings.nightly = undefined; delete S.settings.nightly; S.meta = {changedAt: 1000, pushedAt: 1000, lastSync: 0}; S.overhaul = {}; S.watches = []; S.notifCleared = [];' +
+         '_runnerClock = null; _spendOkUntil = 0; _agRunning = false; _agBriefRunning = false; _agLogRun = null; _spendTap.night = false; _spendTap.brief = false; _pushFlight = null; _ordRunning = false; sayOpen = {}; subOpen = {};');
+      LS.forEach(k => w.localStorage.removeItem(k));
+      ev(more || '');
+      w.confirm = () => true; w.alert = () => {};
+    };
+    const spent = (usd, day, route) => ev("(function(){ var a = JSON.parse(localStorage.getItem(AI_USAGE_KEY) || '[]'); a.push({at: new Date('" + (day || DAY) + "T10:00:00').getTime(), r: '" + (route || 'other') + "', i: 0, o: " + Math.round(usd * 100000) + ", cw: 0, cr: 0}); localStorage.setItem(AI_USAGE_KEY, JSON.stringify(a)); })()");
+    const other = (usd, day) => ev("S.spend.push({id: 'dPHONE|" + (day || DAY) + "', dev: 'dPHONE', day: '" + (day || DAY) + "', usd: " + usd + ", n: 3, t: 5});");
+    const lines = (re) => J('S.agents.log').filter(l => re.test(l.text));
+    /* A server run: the pull and the gist check are the network's, so they are stubbed as "read, nothing newer". */
+    const server = async (at) => {
+      if(at) clock(at);
+      ev('window.IRONHUB_HEADLESS = true;');
+      stub('autoPullOnLoad', 'async function(){ return true; }');
+      stub('pushUnconfirmedChanges', 'async function(){}');
+      stub('fetchGistData', 'async function(){ return {exportedAt: 0, data: {}}; }');
+      stub('schedulePush', 'function(){}');
+      // every server run starts a new page: nothing module-scoped survives from the last one
+      ev('_spendOkUntil = 0; _agRunning = false; _agBriefRunning = false; localStorage.removeItem("ironhub:brieftrail");');
+      try { return await ev("runnerTick('auto')"); } finally { unstub(); ev('delete window.IRONHUB_HEADLESS;'); }
+    };
+    const tried = async (src) => { try { await ev(src); return ''; } catch (e) { return String(e.message || e); } };
+    const ask = (route) => tried("callClaude([{role:'user', content:'x'}], 'sys', 4000, {route:'" + route + "'})");
+    const T = async (name, fn) => { try { await fn(); } catch (e) { ok('V7 stage 9: ' + name, false, e.stack); } finally { unstub(); unstubAgents(); } };
+    try {
+      w.console.warn = () => {};
+      V7FX.open();
+
+      // ================= A CHECK, AND WHAT THE FEED SAYS ABOUT IT =================
+      const good = {summary: 'Charlie looked. ', proposals: []};
+      const badFix = (n) => ({title: 'Nonsense ' + n, reasoning: 'x', fix: {type: 'nope' + n}});
+      const night = async (at, by) => { clock(at); ev('_agRunning = false;'); stubAgents(by); await ev('agRunAll(false)'); unstubAgents(); };
+      await T('one check', async () => {
+        fresh();
+        await night(DAY + 'T21:05:00', {charlie: good, delta: '__THROW__', echo: {summary: 'Echo looked.', proposals: [badFix(1), badFix(2)], desk: null}});
+        const log = J('S.agents.log'), by = (c) => log.filter(l => l.code === c);
+        ok('codes: a report, a missing agent, a refusal and the closing row each say what they are', by('report').length === 3 && by('agent-missing').length === 1 && by('fix-refused').length === 2 && by('check-done').length === 1, q(log.map(l => [l.agent, l.code, l.key])));
+        ok('codes: the key is the condition, not the row', by('agent-missing')[0].key === 'agent-missing:delta' && by('fix-refused').every(l => l.key === 'fix-refused:night'));
+        ok('codes: a failed call keeps its HTTP status as a number', by('agent-missing')[0].st === 429, q(by('agent-missing')[0]));
+        const run = J('opsRuns()')[0], who = (id) => run.agents.find(a => a.id === id);
+        ok('runs: the finished check is read back: where, when, and who did not report', run.by === 'device' && run.day === DAY && who('charlie').reported && !who('delta').reported && who('echo').reported && who('zulu').reported, q(run));
+        ok('runs: refusals are counted per agent', who('echo').refused === 2 && who('charlie').refused === 0);
+        const now = J('opsNow()'), k = now.map(r => r.key);
+        ok('now: a missing agent and two refusals are conditions, each once', k.filter(x => x === 'agent-missing:delta').length === 1 && k.filter(x => x === 'fix-refused:night').length === 1, q(k));
+        ok('now: the refusals carry their count and the day of the check', now.find(r => r.kind === 'fix-refused').count === 2 && now.find(r => r.kind === 'fix-refused').since === DAY);
+        // one refusal is the check doing its job
+        ev("window.__opLog = JSON.stringify(S.agents.log); var one = S.agents.log.findIndex(function(l){ return l.code === 'fix-refused'; }); S.agents.log.splice(one, 1);");
+        ok('now: one refusal alone is not worth a word', !J('opsNow()').some(r => r.kind === 'fix-refused'));
+        ev('S.agents.log = JSON.parse(window.__opLog); delete window.__opLog;');
+        // a row with no code is an older build's, and is read as before
+        ev("agLog('zulu', 'plain');");
+        const p = J('S.agents.log')[0];
+        ok('codes: a row nobody reads a condition from carries neither field', !('code' in p) && !('key' in p) && !('st' in p), q(p));
+        ev("S.agents.log.forEach(function(l){ delete l.code; delete l.key; });");
+        ok('runs: a check from an older build is not listed, rather than listed as silent agents', J('opsRuns()').length === 0 && !J('opsNow()').some(r => r.kind === 'agent-missing'));
+      });
+      await T('a check that raised something', async () => {
+        fresh();
+        const fix = {type: 'calTarget', value: 0};
+        stub('agValidateFix', 'function(f){ return f && f.type === "zz" ? f : null; }'); stub('agFixKey', 'function(f){ return JSON.stringify(f); }'); stub('agFixTarget', 'function(f){ return JSON.stringify(f); }');
+        await night(DAY + 'T21:05:00', {delta: {summary: 'D.', proposals: [{title: 'One', reasoning: 'r', fix: {type: 'zz', v: 1}}]}, echo: '__THROW__'});
+        const l = J('S.agents.log').find(x => x.code === 'check-done') || {};
+        ok('runs: a check that raised a request closes with a line too, and names who did not report', /^Cycle incomplete — 1 new request tonight\. ECHO couldn.t be reached/.test(l.text || '') && l.w === 1, q(l));
+        const r = J('opsRuns()')[0];
+        ok('runs: the request is counted under its agent', !!r && r.agents.find(a => a.id === 'delta').requests === 1 && r.waiting === 1, q(r));
+        // the feed is capped: a check whose first row has gone is not judged
+        ev("S.agents.log = S.agents.log.filter(function(x){ return x.n !== 1; });");
+        ok('runs: half a check left in the feed is not read as agents that went quiet', J('opsRuns()').length === 0);
+      });
+
+      // ================= THE KEYS STAND STILL =================
+      await T('stable keys', async () => {
+        fresh();
+        await night('2026-12-14T21:05:00', {echo: '__THROW__'});
+        await night('2026-12-16T21:05:00', {echo: '__THROW__'});
+        const pick = () => J('opsNow()').filter(r => r.kind === 'agent-missing').map(r => [r.key, r.since, r.count]);
+        const a = pick();
+        ok('keys: an agent missing two checks running is one condition, dated from the first, counted twice', q(a) === q([['agent-missing:echo', '2026-12-14', 2]]), q(a));
+        clock('2026-12-17T09:30:00');
+        ok('keys: hours later it is the same key and the same day', q(pick()) === q(a), q(pick()));
+        await night('2026-12-18T21:05:00', {});
+        ok('keys: a check it reports on ends it', pick().length === 0);
+        // the clock: the look-back slides on, the incident does not
+        fresh('2026-12-16T12:00:00');
+        ev("S.agents.runner = {at: new Date('2026-12-15T21:01:00').getTime(), autoAt: new Date('2026-12-15T21:01:00').getTime(), did: 'night'}; _runnerClock = {state: 'missed', since: new Date('2026-12-16T06:00:00').getTime(), slots: [new Date('2026-12-16T06:00:00').getTime(), new Date('2026-12-16T06:30:00').getTime()], last: 0};");
+        const c1 = J('opsNow()').find(r => r.kind === 'clock-missed');
+        clock('2026-12-17T20:00:00');
+        ev("_runnerClock = {state: 'missed', since: new Date('2026-12-17T06:00:00').getTime(), slots: [new Date('2026-12-17T06:00:00').getTime(), new Date('2026-12-17T06:30:00').getTime()], last: 0};");
+        const c2 = J('opsNow()').find(r => r.kind === 'clock-missed');
+        ok('keys: a clock outage is dated from the last run the clock did start', c1.key === 'clock-missed:server' && c1.since === '2026-12-15' && c2.since === '2026-12-15', q([c1, c2]));
+        // spend: the day it crossed, not today
+        fresh('2026-12-16T12:00:00');
+        spent(9, '2026-12-03'); spent(8, '2026-12-09'); spent(0.5, '2026-12-16');
+        const s1 = J('opsNow()').filter(r => /^spend/.test(r.kind));
+        ok('keys: 80% of the cap is dated the day it was passed', s1.length === 1 && s1[0].key === 'spend-80:2026-12' && s1[0].since === '2026-12-09', q(s1));
+        other(4, '2026-12-11');
+        const s2 = J('opsNow()').filter(r => /^spend/.test(r.kind));
+        ok('keys: at the cap it is one condition, not both, and the other device counts', s2.length === 1 && s2[0].key === 'spend-cap:2026-12' && s2[0].since === '2026-12-11', q(s2));
+      });
+      await T('the other sources', async () => {
+        fresh();
+        await night(DAY + 'T21:05:00', {charlie: '__THROW__', delta: '__THROW__', echo: '__THROW__'});
+        const r = J('opsNow()');
+        ok('now: a check nobody got through is one failed call with its status, not three silent agents', r.filter(x => x.kind === 'model-call' && x.subject === 'night' && x.status === 429).length === 1 && !r.some(x => x.kind === 'agent-missing'), q(r));
+        fresh('2026-12-16T07:10:00');
+        stub('agWriteBrief', "async function(){ throw new Error('API 529: overloaded_error'); }");
+        await ev('agRunBrief(false)'); clock('2026-12-16T07:40:00'); await ev('agRunBrief(false)');
+        const b = J('opsNow()').find(x => x.key === 'model-call:brief');
+        ok('now: a brief that would not write is current, with its tries', !!b && b.count === 2 && b.status === 529 && b.since === DAY, q(b));
+        ev("agWriteBrief = async function(){ return 'A brief.'; };"); clock('2026-12-16T08:10:00'); await ev('agRunBrief(false)');
+        ok('now: and over once one is written', !J('opsNow()').some(x => x.key === 'model-call:brief'));
+        ev("agWriteBrief = async function(){ throw new Error('API 529: overloaded_error'); };"); ev('S.agents.log = [];'); await ev('agRunBrief(true)');
+        ok('now: a brief he tapped that failed is not an automatic failure', !J('opsNow()').some(x => x.key === 'model-call:brief') && lines(/morning.s brief/).length === 1);
+        unstub();
+        // standards and watches
+        stub('stdState', "function(){ return [{pillar:'bulk', label:'Bulk pace', lvl:'red', since:'2026-12-08', why:'Down 1.2 lb at 187.4 lb'}, {pillar:'show', label:'Showing up', lvl:'amber', since:'2026-12-10', why:''}, {pillar:'lifts', label:'Lifts', lvl:'held', since:null, why:''}]; }");
+        stub('watchList', "function(){ return [{id:'waabc123', state:'fired', text:'Bench e1RM below 185 lb', ev:{firedOn:'2026-12-12'}}, {id:'waabc124', state:'broken'}, {id:'waabc125', state:'open'}]; }");
+        const o = J('opsNow()'), kinds = o.map(x => x.key).sort();
+        ok('now: a red Standard, a fired watch and a watch that cannot be read; not an amber, a held one or an open watch', q(kinds) === q(['standard-red:bulk', 'watch-broken:waabc124', 'watch-fired:waabc123']), q(kinds));
+        ok('now: no weight or lift from his data is in any wording', !o.some(x => /\d/.test(x.text)), q(o.map(x => x.text)));
+        ev("S.overhaul = {standards: false, deskPlus: false};");
+        ok('now: a Standard and a watch follow their own switches', J('opsNow()').length === 0);
+        ev("S.overhaul = {}; stdState = function(){ throw new Error('boom'); };");
+        const u = J('opsNow()');
+        ok('now: a source that throws is said, and the others still stand', u.some(x => x.key === 'unread:standards') && u.some(x => x.key === 'watch-fired:waabc123'), q(u));
+        // pure, even where the agents have never run
+        fresh(); ev('delete S.agents;');
+        const was = ev('JSON.stringify(S)'); ev('opsNow(); opsRuns(); healthCardHTML(); discordView = discordView;');
+        ok('now: reading it changes nothing, not even to fill in what is missing', ev('JSON.stringify(S)') === was);
+      });
+
+      // ================= THE BACKUP =================
+      await T('the backup', async () => {
+        fresh('2026-12-16T12:00:00');
+        ev("S.meta.changedAt = Date.now(); syncNoteSet(false, 'Push failed (502)');"); clock('2026-12-16T12:50:00'); ev("syncNoteSet(false, 'Push failed (502)');");
+        const f = J('opsNow()').find(x => /^backup/.test(x.kind));
+        ok('backup: failing is a condition of this device', f.key === 'backup-failing:' + ev('opsDevice()') && f.count === 2 && f.since === DAY && f.level === 'high', q(f));
+        const v = J('discordView()');
+        ok('backup: a view being uploaded says it recovered, because it can only be read if it was', v.health.backup.state === 'ok' && v.events.some(e => e.kind === 'backup-recovered' && e.count === 2 && e.since === DAY && !('at' in e)) && !v.events.some(e => e.kind === 'backup-failing'), q([v.health, v.events]));
+        ev('syncNoteSet(true); S.meta.pushedAt = S.meta.changedAt;');
+        clock('2026-12-17T12:50:00');
+        const g = J('opsNow()').filter(x => /^backup/.test(x.kind));
+        ok('backup: the recovery is still said a day later, with the same key and day', g.length === 1 && g[0].kind === 'backup-recovered' && g[0].since === DAY && g[0].count === 2, q(g));
+        ev("S.agents.runner = {at: Date.now() - 3600000, autoAt: Date.now() - 3600000, did: 'night'}; _runnerClock = {state: 'failed', since: Date.now() - 3600000, slots: [], last: 1, url: ''};");
+        const ord = J('opsNow()').map(x => x.level);
+        ok('now: worst first, whichever source it came from', ord[0] === 'high' && ord.indexOf('info') === ord.length - 1 && ord.indexOf('warn') > 0, q(ord));
+        ev('_runnerClock = null; delete S.agents.runner;');
+        clock('2026-12-18T13:00:00');
+        ok('backup: and not after two days', !J('opsNow()').some(x => /^backup/.test(x.kind)));
+        fresh('2026-12-16T12:00:00');
+        ev("S.meta.changedAt = Date.now(); syncNoteSet(false, 'Failed to fetch');"); clock('2026-12-16T12:05:00'); ev('syncNoteSet(true);');
+        ok('backup: one bad minute at the gym is neither a failure nor a recovery', !J('opsNow()').some(x => /^backup/.test(x.kind)) && !('was' in J('syncNote()')));
+      });
+
+      // ================= WHAT DISCORD AND TRELLO READ =================
+      /* The contract, written out again on purpose (docs/V7_OPS_SPEC.md, sections 1 and 3): if the app's own table moved, a
+         test that read the table would move with it. */
+      const SUBJECTS = {'backup-failing': /^(phone|computer|server)$/, 'backup-recovered': /^(phone|computer|server)$/, 'clock-missed': /^server$/, 'runner-error': /^agents$/, 'spend-80': /^\d{4}-\d{2}$/, 'spend-cap': /^\d{4}-\d{2}$/,
+        'fix-refused': /^night$/, 'agent-missing': /^(zulu|charlie|delta|echo)$/, 'model-call': /^(night|brief|letter|monthly)$/, 'standard-red': /^(bulk|show|lifts|intake|recovery)$/, 'watch-fired': /^[A-Za-z0-9]{4,32}$/};
+      const FIELD = {kind: v => v in SUBJECTS, subject: v => typeof v === 'string', key: v => typeof v === 'string', since: v => /^\d{4}-\d{2}-\d{2}$/.test(v), at: v => Number.isInteger(v) && v > 1.6e12, count: v => Number.isInteger(v) && v >= 1 && v <= 999,
+        status: v => Number.isInteger(v) && v >= 100 && v <= 599, build: v => /^\d{4}-\d{2}-\d{2}-v\d{1,3}[a-z]{0,2}$/.test(v), device: v => ['phone', 'computer', 'server'].indexOf(v) >= 0};
+      const eventOk = (e) => Object.keys(e).every(k => FIELD[k] && FIELD[k](e[k])) && ['kind', 'subject', 'key', 'since'].every(k => k in e) && SUBJECTS[e.kind].test(e.subject) && e.key === e.kind + ':' + e.subject;
+      const FOUR = ['health', 'activity', 'events', 'directory'];
+      const loud = () => {
+        // everything wrong at once, and app-only conditions beside the ones that are sent
+        spent(9, '2026-12-03'); spent(13, '2026-12-09'); spent(2.5, DAY);
+        ev("_runnerClock = {state: 'failed', since: new Date('2026-12-16T21:00:00').getTime(), slots: [], last: 1, url: 'https://github.com/x/y/actions/runs/1'}; S.agents.runner = {at: Date.now() - 3600000, autoAt: Date.now() - 3600000, did: 'night'};");
+        stub('stdState', "function(){ return ['bulk','show','lifts','intake','recovery'].map(function(p){ return {pillar:p, label:p, lvl:'red', since:'2026-12-08', why:'187.4 lb', clearsWhen:'', motion:''}; }); }");
+        stub('watchList', "function(){ return [{id:'waabc123', state:'fired', text:'Bench', ev:{firedOn:'2026-12-12'}, row:{within:1}}]; }"); stub('watchProgress', "function(){ return 'Fired.'; }");
+        ev("storeFailing = storeFailing;");
+      };
+      await T('the view', async () => {
+        fresh();
+        await night(DAY + 'T21:05:00', {delta: '__THROW__', echo: {summary: 'My summary says 187.4 lb.', proposals: [badFix(1), badFix(2)]}});
+        loud();
+        const v = J('discordView()');
+        ok('view: every event is one the readers take, field by field', v.events.length >= 9 && v.events.every(eventOk), q(v.events.filter(e => !eventOk(e))));
+        ok('view: a condition that is the app’s own business is not sent', !v.events.some(e => /spend-day|auto-off|store-failing|clock-quiet|watch-broken|unread/.test(e.kind)) && J('opsNow()').some(r => r.kind === 'spend-day'));
+        ok('view: worst first', v.events[0].kind === 'runner-error' && v.events[v.events.length - 1].kind === 'watch-fired', q(v.events.map(e => e.kind)));
+        ok('view: health says who wrote it, the clock and the month', v.health.writer === 'device' && v.health.clock.state === 'failed' && v.health.spend.month === '2026-12' && v.health.spend.usd === 24.5 && v.health.spend.cap === 20 && v.health.backup.state === 'ok', q(v.health));
+        const run = v.activity.runs[0];
+        ok('view: a clock is called ok only when it was asked and answered', (() => { const st = (x) => { ev('_runnerClock = ' + x + ';'); return J('dvHealth()').clock.state; }; const was = ev('JSON.stringify(_runnerClock)'), r = [st('{state:"ok", since:0, slots:[], last:1}'), st('null')]; ev('window.__opRunner = S.agents.runner; delete S.agents.runner;'); r.push(st('{state:"missed", since:1, slots:[1], last:0}')); ev('S.agents.runner = window.__opRunner; delete window.__opRunner; _runnerClock = ' + was + ';'); return q(r) === q(['ok', 'off', 'off']); })());
+        ok('view: the last check, with counts and nothing else', v.activity.runs.length === 1 && q(Object.keys(run).sort()) === q(['agents', 'at', 'by', 'day', 'id', 'waiting']) && run.agents.every(a => q(Object.keys(a).sort()) === q(['id', 'notes', 'refused', 'reported', 'requests'])) && /^[A-Za-z0-9]{1,24}$/.test(run.id), q(run));
+        ok('view: no model text and no number of his in the four sections', !/187\.4|summary says|Nonsense|429: rate/.test(q(FOUR.map(k => v[k]))));
+        const d = v.directory;
+        ok('view: the directory is the app’s own registries', d.build === ev('appBuild()') && q(d.agents.map(a => a.id)) === q(J('Object.keys(AGENTS)')) && d.analysts.length === 8 && q(d.switches.map(s => s.key)) === q(J('Object.keys(OV)')) && d.switches.every(s => s.on === ev('ovOn(' + q(s.key) + ')') && typeof s.paid === 'boolean'), q(d).slice(0, 400));
+        ev('S.overhaul = {analysts: false};');
+        ok('view: with the analysts off their list is empty, not missing', q(J('discordView()').directory.analysts) === '[]');
+      });
+      await T('nothing technical leaves', async () => {
+        fresh();
+        const SECRET = 'API 400: set 231.5 lb at https://api.example.com/v1/x?k=1 sk-ant-api03-AbCdEf0123456789 ghp_abcdefABCDEF0123456789abcdefABCDEF01';
+        w.__opSecret = SECRET;
+        ev("_agLogRun = {id:'nleak1', n:0}; agLog('delta', 'I could not complete tonight’s check.', {detail: window.__opSecret, code:'agent-missing', key:'agent-missing:delta'}); agLog('zulu', 'Cycle incomplete', {code:'check-done', detail: window.__opSecret, facts:{d:todayKey(), by:'server', w:0}}); _agLogRun = null;" +
+           "agLog('zulu', 'I could not write the letter.', {detail: window.__opSecret, code:'call-fail', key:'model-call:letter'}); localStorage.setItem('ironhub:syncnote', JSON.stringify({okAt:1, fails:5, since:Date.now() - 7200000, failAt:Date.now(), msg: window.__opSecret}));");
+        ok('leak: the rows do hold it (the test means something)', J('S.agents.log').filter(l => /231\.5/.test(l.detail || '')).length === 3);
+        const file = ev('discordViewFile().content');
+        ok('leak: the conditions those rows describe are in the file', /agent-missing:delta/.test(file) && /model-call:letter/.test(file) && /backup-recovered/.test(file), file.slice(0, 200));
+        ok('leak: none of a row’s technical detail is: no weight, no address, no token', !/231\.5|example\.com|https?:|sk-ant|ghp_/.test(file), (file.match(/.{60}(231\.5|example\.com|https?:|sk-ant|ghp_).{60}/) || [''])[0]);
+      });
+      await T('switched off, and capped', async () => {
+        fresh();
+        await night(DAY + 'T21:05:00', {delta: '__THROW__'});
+        const on = J('discordView()');
+        ev('S.overhaul = {opsFeed: false};');
+        const off = J('discordView()');
+        ok('view: with its switch off the four sections are null', FOUR.every(k => k in off && off[k] === null), q(FOUR.map(k => off[k])));
+        const rest = (x) => { const c = Object.assign({}, x); FOUR.forEach(k => delete c[k]); return q(c); };
+        ok('view: and every older section is the same either way', rest(on) === rest(off));
+        ok('health: the card in Settings does not need it', /Did not report/.test(ev('healthCardHTML()')));
+        ev('S.overhaul = {};');
+        // a fault in one section costs that section
+        stub('opsRuns', "function(){ throw new Error('boom'); }");
+        const b = J('discordView()');
+        ok('view: a section that throws is null and the push goes on', b.activity === null && b.health !== null && b.directory !== null && Array.isArray(b.events));
+        unstub();
+        // 40 fired watches and a long directory
+        stub('watchList', "function(){ var o = []; for(var i = 0; i < 40; i++) o.push({id:'waabc' + (100 + i), state:'fired', text:'x', ev:{firedOn:'2026-12-12'}, row:{within:1}}); return o; }"); stub('watchProgress', "function(){ return ''; }");
+        const c = J('discordView()');
+        ok('view: at most 20 events, and a missing agent outranks a fired watch', c.events.length === 20 && c.events[0].kind === 'agent-missing', q(c.events.map(e => e.key)));
+        ev("window.__ovZz = []; for(var i = 0; i < 60; i++){ OV['zz' + i] = {label: 'A switch with a long label that goes on and on for the sake of the size of this file, number ' + i, paid:false, note:''}; window.__ovZz.push('zz' + i); }");
+        const big = J('discordView()'), sz = FOUR.reduce((n, k) => n + (big[k] ? q(big[k]).length : 0), 0);
+        ev("window.__ovZz.forEach(function(k){ delete OV[k]; }); delete window.__ovZz;");
+        ok('view: the four together stay under 10,000 characters, and the list of switches goes before anything that is wrong', sz <= 10000 && sz > 2000 && big.directory === null && big.events.length === 20 && big.activity.runs.length === 1 && big.health !== null, String(sz));
+        unstub();
+        // the whole file: charts go, sections stay
+        stub('e1rmSeries', "function(ex){ var o = []; for(var i = 0; i < 26; i++) o.push({date: mesoAddDays(todayKey(), -7 * i), v: 100 + i + 0.123456789}); return o; }");
+        ev("window.__logsWas = S.logs; S.logs = S.logs.slice(); for(var i = 0; i < 160; i++) S.logs.push({id: 9e12 + i, date: mesoAddDays(todayKey(), -(i % 60) - 1), day:'D1', entries:[{exercise:'Zz Lift With A Long Name ' + i, sets:[{w:100, r:5}]}]});");
+        const huge = J('discordView()'); const n = q(huge).length;
+        ok('view: over the size of the file, charts are shed and the ops sections are not', n <= ev('DISCORD_VIEW_MAX') && Object.keys(huge.charts).length > 0 && Object.keys(huge.charts).length < 160 && FOUR.every(k => huge[k] !== null), n + ' / ' + Object.keys(huge.charts).length);
+      });
+
+      // ================= THE HEALTH CARD =================
+      const card = () => { const d = w.document.createElement('div'); d.innerHTML = ev('healthCardHTML()'); return d; };
+      const words = (el) => { const c = el.cloneNode(true); c.querySelectorAll('details').forEach(d => d.remove()); return c.textContent; };
+      await T('the health card', async () => {
+        fresh('2026-12-16T12:00:00', "S.agents.runner = {at: Date.now() - 3600000, autoAt: Date.now() - 3600000, did: 'night'}; localStorage.setItem('ironhub:syncnote', JSON.stringify({okAt: Date.now() - 600000}));");
+        spent(0.42);
+        const a = card();
+        ok('health: with nothing wrong it is one closed fold that says so, with today’s spend', a.children.length === 1 && a.querySelector('.sub.hl-fold') && !a.querySelector('.sub.open') && !a.querySelector('[data-fail]') && /Nothing wrong · \$0\.42 today/.test(a.querySelector('.sub-sum').textContent), a.innerHTML.slice(0, 500));
+        const heads = [...a.querySelectorAll('.hl-h b')].map(x => x.textContent);
+        ok('health: backup, server clock, both spends and the last check are on it', q(heads) === q(['Backup', 'Server clock', 'Spend today', 'Spend this month', 'Last check']), q(heads));
+        ok('health: every state is a word, not only a dot', [...a.querySelectorAll('.hl-row')].every(r => r.querySelector('.hl-w').textContent.length > 2));
+        ok('health: today and the month stand against their own limits', /\$0\.42 of \$2\./.test(words(a)) && /\$0\.42 of \$20\./.test(words(a)), words(a));
+        const was = ev('JSON.stringify(S)');
+        ev('S.settings = S.settings; renderSettings();');
+        ok('health: it only reads, and has nothing to tap', ev('JSON.stringify(S)') === was && !a.querySelector('button, input, a'));
+        const set = w.document.getElementById('settings');
+        ok('health: it stands right under Connections at a glance, above the groups', !!set.querySelector('.set-glance + .hl-fold') && set.querySelectorAll(':scope > .sub.grp').length === 4);
+        ev("window.__opTok = S.settings.ghToken; S.settings.ghToken = '';"); const nc = card(); ev('S.settings.ghToken = window.__opTok; delete window.__opTok;');
+        ok('health: a device that was never connected is a caution named in the folded line, not a failure', !nc.querySelector('[data-fail]') && /Backup: not connected/.test(nc.querySelector('.sub-sum').textContent), nc.innerHTML.slice(0, 300));
+        ev('renderHome();');
+        ok('health: nothing new on Today', !/hl-row|hl-card|>Health</.test(w.document.getElementById('home').innerHTML));
+
+        clock(DAY + 'T21:05:00');
+        await night(DAY + 'T21:05:00', {delta: '__THROW__'});
+        const b = card(), sec = b.querySelector('section.hl-card');
+        ok('health: a failure is an open card marked as one, in no fold at all', !!sec && sec.getAttribute('data-fail') === '1' && b.children.length === 1 && !sec.closest('.sub'), b.innerHTML.slice(0, 300));
+        const row = [...sec.querySelectorAll('.hl-row')].find(r => r.querySelector('b').textContent === 'DELTA');
+        ok('health: what did not report is named in words, with the detail in its fold', /DELTA could not finish tonight’s check\. The AI service is limiting how often it can be asked\./.test(words(row)) && !/429/.test(words(row)) && /API 429/.test(row.querySelector('details').textContent), row.textContent);
+        ev('renderSettings();'); ev("uiPrefSet('depth', 'basic'); cbApply(document.getElementById('settings'));");
+        const s2 = w.document.querySelector('#settings .hl-card');
+        ok('health: the card budget cannot put a failure away', !!s2 && !s2.closest('.sub') && s2.parentElement.id === 'settings');
+        ev("S.meta.changedAt = Date.now(); S.meta.pushedAt = 1; localStorage.setItem('ironhub:syncnote', JSON.stringify({okAt:0, fails:4, since:Date.now() - 3600000, failAt:Date.now(), msg:'Push failed (502)'}));");
+        const c = card(), bk = [...c.querySelectorAll('.hl-row')].find(r => r.querySelector('b').textContent === 'Backup');
+        ok('health: a failing backup says why in words', /Failing/.test(bk.textContent) && /GitHub is having trouble on its side\./.test(words(bk)) && !/502/.test(words(bk)) && /502/.test(bk.querySelector('details').textContent), bk.textContent);
+        ev("S.agents.log.find(function(l){ return l.code === 'agent-missing'; }).detail = '<img src=x onerror=1>';");
+        ok('health: what a failure said is text, never markup', !card().querySelector('img'));
+        stub('opsRuns', "function(){ throw new Error('boom'); }");
+        const d = card();
+        ok('health: a part it cannot read is said, never shown as fine', !!d.querySelector('[data-fail]') && /could not check this just now/.test(words(d)) && !/All reported/.test(words(d)), words(d));
+        unstub();
+        stub('healthRows', "function(){ throw new Error('boom'); }");
+        ok('health: and if the whole card cannot be worked out it is a failure too', !!card().querySelector('[data-fail]'));
+      });
+
+      // ================= ONE SWITCH FOR EVERYTHING AUTOMATIC =================
+      const AUTO = J('SPEND_AUTO');
+      await T('the switch', async () => {
+        fresh();
+        ok('switch: the monthly review is one of the automatic routes', AUTO.indexOf('monthly') >= 0 && AUTO.indexOf('night') >= 0 && AUTO.indexOf('brief') >= 0 && AUTO.indexOf('letter') >= 0);
+        const errOn = [];
+        for(const r of AUTO) errOn.push(await ask(r === 'night' ? 'night:delta' : r));
+        ok('switch: on, every automatic request goes out', paid.length === AUTO.length && errOn.every(e => /^API 500/.test(e)), q([paid.length, errOn]));
+        ev('S.agents.autoRun = false; S.agents.log = [];'); paid.length = 0;
+        const errOff = [];
+        for(const r of AUTO) errOff.push(await ask(r === 'night' ? 'night:delta' : r));
+        ok('switch: off, every automatic route declines before it is sent', paid.length === 0 && errOff.every(e => /^Paused: automatic runs are switched off/.test(e)), q([paid.length, errOff]));
+        const l = lines(/^Automatic runs are switched off/);
+        ok('switch: and all of them together leave one line, not one each', l.length === 1 && l[0].code === 'auto-off', q(l));
+        clock('2026-12-17T21:05:00'); await ask('brief');
+        ok('switch: the next day has its own line', lines(/^Automatic runs are switched off/).length === 2);
+        ev('_spendOkUntil = Date.now() + 600000;');
+        ok('switch: his "send anyway" is about money, not about the switch', /switched off/.test(await ask('monthly')) && paid.length === 0);
+        ev('_spendOkUntil = 0;');
+        // his own taps
+        await ask('chat:delta'); await ask('forecast:zulu'); await ask('weekplan');
+        ok('switch: chat, a forecast and the week plan still go out', paid.length === 3, String(paid.length));
+        ok('switch: a refusal by the switch is not counted as a failed call', q(J("agCallFail('brief', new Error('Paused: automatic runs are switched off.'))")) === '{}' && J("agCallFail('brief', new Error('API 500: x'))").code === 'call-fail');
+        ok('switch: it says so in words', /^ZULU could not finish tonight’s check\. Automatic runs are switched off\./.test(ev("sayErr('agentNight', 'Paused: automatic runs are switched off. The switch is in the Hub.', {who:'ZULU'}).first")));
+      });
+      await T('his taps while it is off', async () => {
+        fresh(DAY + 'T15:00:00', 'S.agents.autoRun = false;');
+        // Real calls, down to the request: the taps must pass the same preflight the automatic run is stopped by.
+        const by = []; w.fetch = async (u, o) => { by.push(String(JSON.parse(o.body).system || '').slice(0, 4000)); return {ok: false, status: 500, text: async () => 'api_error', json: async () => ({}), headers: {get: () => null}}; };
+        await ev('agRunAll(true)');
+        ok('tap: Run cycle now runs the check with the switch off', by.length === 3 && !lines(/switched off/).length, q([by.length, J('S.agents.log').map(l => l.text)]));
+        by.length = 0; await ev('agRunBrief(true)');
+        ok('tap: and Write it now writes the brief', by.length === 1);
+        by.length = 0; await ask('night:delta'); await ask('brief');
+        ok('tap: once they are over, an automatic request is stopped again', by.length === 0);
+        // a brief finishing does not take the cycle's own tap away
+        ev('_spendTap.night = true;'); await ev('agRunBrief(true)'); by.length = 0; await ask('letter');
+        ok('tap: a brief ending while a cycle he tapped is running does not cut the cycle off', by.length === 1 && ev('_spendTap.brief') === false);
+        ev('_spendTap.night = false;');
+        w.fetch = real.fetch; net();
+        ev('renderOps();');
+        const ops = w.document.getElementById('ops'), box = [...ops.querySelectorAll('input[type=checkbox]')].filter(x => /autoRun/.test(x.getAttribute('onchange') || ''));
+        ok('switch: one box, and it says what it covers', box.length === 1 && /check, brief, letter, monthly review/.test(box[0].parentElement.textContent) && /Automatic runs are off: nothing runs or spends by itself/.test(ops.textContent), q(box.map(b => b.parentElement.textContent)));
+      });
+      await T('the gates', async () => {
+        fresh(DAY + 'T21:50:00', 'S.agents.autoRun = false;');
+        await ev('agMaybeAutoRun()'); clock(DAY + 'T22:05:00'); await ev('agMaybeAutoRun()');
+        ok('gate: a device leaves one line for the night it did not run', lines(/^Automatic runs are switched off/).length === 1 && paid.length === 0 && ev('S.agents.lastRun') === '2026-12-01');
+        ok('gate: a line written on a timer does not mark the state as changed', ev('S.meta.changedAt') === 1000);
+        fresh(DAY + 'T15:00:00', 'S.agents.autoRun = false;'); await ev('agMaybeAutoRun()'); await ev('agMaybeMorningBrief()');
+        // 3 PM is inside the brief's window, so it would have been written: that is the one line. The check at 3 PM is not one.
+        ok('gate: a brief that would have been written says why it was not', lines(/^Automatic runs/).length === 1);
+        fresh(DAY + 'T19:00:00', 'S.agents.autoRun = false;'); await ev('agMaybeMorningBrief()');
+        ok('gate: outside the brief’s hours nothing was going to run, so there is no line', lines(/./).length === 0 && /switched off/.test(J('briefTrail()').reason));
+        fresh(DAY + 'T10:00:00', "S.agents.autoRun = false; S.agents.brief = {date: todayKey(), text: 'x', at: new Date().toISOString()};"); await ev('agMaybeMorningBrief()');
+        ok('gate: nor once the day has its brief', lines(/./).length === 0);
+        // the monthly review
+        fresh(DAY + 'T21:05:00', 'S.overhaul = {monthlyReview: true}; S.agents.autoRun = false;');
+        stub('ordDue', 'function(){ return true; }');
+        const r = await ev('monthlyMaybe()');
+        ok('switch: the monthly review stops too, which it never used to', r === false && paid.length === 0 && lines(/^Automatic runs/).length === 1 && J('S.agents.log').length === 1, q(J('S.agents.log').map(l => l.text)));
+        ev('S.agents.autoRun = true;'); await ev('monthlyMaybe()');
+        ok('switch: control: with it on, that call goes out', paid.length === 1);
+        ok('switch: and one that failed is filed under its route', J('S.agents.log')[0].key === 'model-call:monthly' && J('S.agents.log')[0].code === 'call-fail');
+      });
+
+      // ================= THE DAILY LIMIT =================
+      await T('the daily limit', async () => {
+        fresh();
+        ok('daily: $2 on an install that never set one', ev('spendDayCap()') === 2);
+        // An ordinary check night: about $0.65 in some twenty requests, on the dearest day there has been.
+        spent(0.22); for(let i = 0; i < 20; i++) spent(0.0325, DAY, 'night:delta');
+        ok('daily: the dearest day so far, with a request still to go, is nowhere near it', ev("spendBlock('night:delta')") === '' && Math.abs(ev('spendDay()') - 0.87) < 1e-6, String(ev('spendDay()')));
+        other(1.2);
+        const e1 = await ask('night:delta');
+        ok('daily: every device counts, and the line says which limit it is', paid.length === 0 && /^Paused: the daily API limit is reached \(\$2\.07 of \$2 today, all devices\)\. Raise the limit in Hub › API spend, or it resumes tomorrow\.$/.test(e1), e1);
+        ok('daily: in words too', /The daily API limit is reached\./.test(ev("sayErr('agentNight', " + q(e1) + ").first")));
+        clock('2026-12-17T07:00:00'); await ask('brief');
+        ok('daily: it resumes the next day by itself', paid.length === 1);
+        // the request about to go is counted
+        fresh(); spent(1.9); for(let i = 0; i < 3; i++) spent(0.03, '2026-12-10', 'night:delta'); spent(0.2, '2026-12-10', 'letter');
+        ok('daily: a request that would cross it is held, and a small one is not', /daily/.test(ev("spendBlock('letter')")) && ev("spendBlock('night:delta')") === '' && ev('spendBlock()') === '');
+        // the month first
+        spent(30, '2026-12-05'); spent(3);
+        ok('daily: when both are reached the month is the one named', /^the monthly API cap/.test(ev("spendBlock('night:delta')")));
+        // his taps ask
+        fresh(); spent(2.4);
+        let asked = []; w.confirm = (m) => { asked.push(m); return false; };
+        const no = await ask('chat:delta');
+        ok('daily: a chat asks first, and a "no" sends nothing', asked.length === 1 && /daily API limit/.test(asked[0]) && /^Not sent/.test(no) && paid.length === 0, q([asked, no]));
+        await ev('agRunAll(true)');
+        ok('daily: Run cycle now asks first', asked.length === 2 && paid.length === 0 && !J('S.agents.log').length);
+        w.confirm = () => true; await ask('chat:delta');
+        ok('daily: a "yes" sends it', paid.length === 1);
+        // a run he tapped is asked about at the start, not cut off halfway
+        fresh(); ev('_spendTap.night = true;'); spent(2.4); await ask('night:zulu');
+        ok('daily: a cycle he tapped is not cut off when it passes the limit itself', paid.length === 1);
+        spent(30, '2026-12-05'); const m = await ask('night:zulu');
+        ok('daily: the monthly cap still stops it, as it always did', paid.length === 1 && /^Paused: the monthly/.test(m));
+        ev('_spendTap.night = false;');
+      });
+      await T('setting it', async () => {
+        fresh(); let al = 0; w.alert = () => { al++; };
+        ev('spendDaySet("3.50");');
+        ok('daily: his number is stored, as his change', ev('S.settings.spendDay') === 3.5 && ev('spendDayCap()') === 3.5 && ev('S.meta.changedAt') === w.__opNow);
+        ev('spendDaySet(0.5); spendDaySet("x"); spendDaySet(900);');
+        ok('daily: under $1 (where an ordinary night would stop halfway), nonsense or over $50 is refused', al === 3 && ev('S.settings.spendDay') === 3.5);
+        spent(3.6);
+        const h = ev('aiUsageCardHTML()'), d = w.document.createElement('div'); d.innerHTML = h;
+        ok('daily: it stands beside the monthly cap, and a reached one is in the folded line', d.querySelector('#spendCapIn') && d.querySelector('#spendDayIn').value === '3.5' && /Daily limit reached/.test(d.querySelector('.sub-sum').textContent) && /\$3\.60 of \$3\.50/.test(d.textContent), d.textContent.slice(0, 400));
+        ev("S.agents.autoRun = false;"); const p0 = ev('syncSig(SYNC_PARTS.find(function(p){ return p[0] === "autorun"; })[2](S))'); ev('S.agents.autoRun = true;');
+        const p1 = ev('syncSig(SYNC_PARTS.find(function(p){ return p[0] === "autorun"; })[2](S))'); ev('delete S.agents.autoRun;');
+        ok('switch: a pull that turns it back on is said: it is one of the things he sets by hand', p0 !== p1 && p1 === ev('syncSig(SYNC_PARTS.find(function(p){ return p[0] === "autorun"; })[2](S))'));
+      });
+
+      // ================= ON THE SERVER =================
+      await T('the server', async () => {
+        fresh('2026-12-16T21:00:00');
+        const c = await server();
+        ok('server: control: with the switch on and nothing spent, the 9 PM run calls the agents', paid.length === 3 && c.did === 'night', q([paid.length, c]));
+        fresh('2026-12-16T21:00:00', 'S.agents.autoRun = false;');
+        const a = await server('2026-12-16T21:00:00'), b = await server('2026-12-16T21:30:00');
+        ok('server: switched off, the evening makes no automatic call', paid.length === 0 && ev('S.agents.lastRun') === '2026-12-01');
+        ok('server: and leaves one line, though each run is a new page', lines(/^Automatic runs are switched off/).length === 1, q(J('S.agents.log').map(l => l.text)));
+        ok('server: the line is marked to be uploaded', ev('S.meta.changedAt') > 1000);
+        ok('server: the run is stamped once, so a healthy clock is not called dead', a.did === 'off' && b.did === '' && ev('S.agents.runner.autoAt') === new Date('2026-12-16T21:00:00').getTime(), q([a, b, J('S.agents.runner')]));
+        ok('server: the public log says why, with nothing of his in it', a.why === 'automatic runs are switched off' && !/\$|\d/.test(a.why));
+        fresh('2026-12-16T07:00:00', 'S.agents.autoRun = false;');
+        const m1 = await server('2026-12-16T07:00:00'); await server('2026-12-16T07:30:00');
+        ok('server: the morning is the same: no brief, one line', paid.length === 0 && lines(/^Automatic runs/).length === 1 && m1.did === '' && ev('S.meta.changedAt') > 1000, q(m1));
+
+        fresh('2026-12-16T21:00:00'); other(2.3);
+        const d = await server('2026-12-16T21:00:00'), d2 = await server('2026-12-16T21:30:00');
+        ok('server: at the daily limit the evening makes no automatic call', paid.length === 0 && ev('S.agents.lastRun') === '2026-12-01');
+        const pl = lines(/^Tonight’s cycle is paused: the daily API limit is reached/);
+        ok('server: and leaves one line that names the limit', pl.length === 1 && pl[0].code === 'pause-night' && ev('S.meta.changedAt') > 1000, q(J('S.agents.log').map(l => l.text)));
+        ok('server: the clock is stamped, and the public log holds no amount', d.did === 'off' && d2.did === '' && d.why === 'paused: the daily API limit is reached', q([d, d2]));
+        ev('S.settings.spendDay = 5;'); const e = await server('2026-12-16T22:00:00');
+        ok('server: raise it the same night and the next run goes', e.did === 'night' && paid.length === 3, q([e, paid.length]));
+        fresh('2026-12-16T07:00:00'); other(2.3);
+        const f = await server('2026-12-16T07:00:00'); await server('2026-12-16T07:30:00');
+        ok('server: the brief at the daily limit: no call, one line, no amount in the public log', paid.length === 0 && lines(/^This morning’s brief is paused: the daily API limit/).length === 1 && !/\$/.test(f.why) && /daily API limit/.test(f.why), q([f, J('S.agents.log').map(l => l.text)]));
+        fresh('2026-12-16T21:00:00', "S.overhaul = {monthlyReview: true}; S.agents.lastRun = '2026-12-16';"); other(2.3); stub('ordDue', 'function(){ return true; }');
+        const keep = saved.splice(0); await server(); await server('2026-12-16T21:30:00'); saved.push(...keep);
+        ok('server: the monthly review at the daily limit: no call, one line', paid.length === 0 && lines(/^The monthly review is paused: the daily API limit/).length === 1);
+        unstub();
+        // the other device spent it, and this one only learns that from the pull
+        fresh(DAY + 'T21:50:00'); stub('pushUnconfirmedChanges', 'async function(){}');
+        stub('fetchGistData', "async function(){ S.spend.push({id:'dPHONE|2026-12-16', dev:'dPHONE', day:'2026-12-16', usd:2.3, n:9, t:5}); return {exportedAt: 0, data: {}}; }");
+        await ev('agMaybeAutoRun()');
+        ok('gate: what the pull brings about today’s spend is asked again before a paid call', paid.length === 0 && lines(/cycle is paused: the daily/).length === 1);
+        unstub();
+        clock('2026-12-17T10:00:00'); ev("S.agents.lastRun = '2026-12-14'; S.agents.log[0].at = new Date('2026-12-16T21:05:00').toISOString();");
+        const n = J('pwNotifItems()').find(x => /^skip:/.test(x.id));
+        ok('notify: the next morning names the limit it was', !!n && /paused at the daily API limit/.test(n.body), q(n));
+      });
+
+      // ================= THE INVENTORY =================
+      await T('the inventory', async () => {
+        const doc = fs.readFileSync(process.env.IRONHUB_INVENTORY || path.join(__dirname, 'docs', 'V7_INVENTORY.md'), 'utf8');
+        const src = html.split('\r\n').join('\n');
+        // Named in the document and not in this file, each for a reason. A name that starts to exist, or that the document
+        // stops using, has to leave this list.
+        const NOT_HERE = {alert: 'the browser’s own', runAlerts: 'discord/src', diffAlerts: 'discord/src'};
+        const names = [...new Set([...doc.matchAll(/`([A-Za-z_$][\w$]*)\([^`]*\)`/g)].map(m => m[1]))];
+        const has = (n) => new RegExp('function\\s+' + n.replace(/\$/g, '\\$') + '\\s*\\(|\\b(?:const|let|var)\\s+' + n.replace(/\$/g, '\\$') + '\\s*=\\s*(?:async\\s*)?(?:function|\\()').test(src);
+        const gone = names.filter(n => !NOT_HERE[n] && !has(n));
+        ok('inventory: every function it names still exists', names.length > 150 && gone.length === 0, names.length + ' names; gone: ' + gone.join(', '));
+        ok('inventory: the exceptions are real: named there, and not in the app', Object.keys(NOT_HERE).every(n => names.indexOf(n) >= 0 && !has(n)), q(Object.keys(NOT_HERE).filter(n => names.indexOf(n) < 0 || has(n))));
+        const keys = J('Object.keys(OV)'), part = doc.slice(doc.indexOf('\n## 3'), doc.indexOf('\n## 4'));
+        const inDoc = [...new Set([...part.matchAll(/^\|\s*`([A-Za-z0-9]+)`/gm)].map(m => m[1]))];
+        ok('inventory: every switch in the app is in its table', keys.length > 25 && keys.every(k => inDoc.indexOf(k) >= 0), 'missing: ' + keys.filter(k => inDoc.indexOf(k) < 0).join(', '));
+        ok('inventory: and every switch in its table is in the app', inDoc.every(k => keys.indexOf(k) >= 0), 'gone: ' + inDoc.filter(k => keys.indexOf(k) < 0).join(', '));
+      });
+    } catch (e) {
+      ok('V7 stage 9: the section', false, e.stack);
+    } finally {
+      unstub(); unstubAgents();
+      try { V7FX.close(); } catch (e) {}
+      ev('Date = window.__opRealDate; Date.prototype.getHours = window.__opHM[0]; Date.prototype.getMinutes = window.__opHM[1]; delete window.__opHM; delete window.__opRealDate; delete window.__opNow; delete window.__opSecret; delete window.IRONHUB_HEADLESS; _runnerClock = null; _spendOkUntil = 0; _agLogRun = null; sayOpen = {}; subOpen = {}; _agRunning = false; _agBriefRunning = false; _spendTap.night = false; _spendTap.brief = false;');
+      lsWas.forEach(x => { if(x[1] === null) w.localStorage.removeItem(x[0]); else w.localStorage.setItem(x[0], x[1]); });
+      w.fetch = real.fetch; w.alert = real.alert; w.confirm = real.confirm; w.console.warn = real.warn;
+      ev('S = JSON.parse(' + q(_opsBefore) + '); try{ renderSettings(); }catch(e){}');
+    }
+    ok('stage 9: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _opsBefore);
   }
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

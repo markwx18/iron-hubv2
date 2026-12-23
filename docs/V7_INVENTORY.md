@@ -8,6 +8,7 @@ Written 2026-12-22 on build `2026-12-22-v7g` (commit `0610a88`). This is the reg
 - **VERIFIED EXISTING**: the code was located and read. **DISABLED**: built, and off by default. **PROPOSED**: not built, planned for V7. **UNKNOWN**: could not be told from the repo.
 - "Verified" here means **read, not run**. The descriptions come from eight read-only readers working on `v7e`, three commits earlier; `v7f` and `v7g` changed the bodyweight rate, the Approve repaint, fold CSS and heatmap words, and those are noted where they matter. Anything marked *suspected* has not been reproduced.
 - Do not read this file instead of the code. Use it to find the code.
+- **The names are checked by the suite** (section "V7 STAGE 9", since `v7p`): a function written here with its brackets that the app no longer has, or a switch missing from section 3 or left there after it is gone, fails it. The line numbers are not checked.
 
 ## 1. Baseline
 
@@ -33,12 +34,12 @@ Written 2026-12-22 on build `2026-12-22-v7g` (commit `0610a88`). This is the reg
 | Deload and sync quality | Built | Built, with suspected gaps: see section 11 | VERIFIED EXISTING, gaps suspected |
 | Background runtime | Built | Clock Worker, `agents.yml`, `runnerTick()` 37328, `agForegroundCheck()` 37650 | VERIFIED EXISTING |
 | Agent coordination | "Agents do not chat" | Mostly right. They do read each other's clipped, parsed text (roundtable, Desk), as keys on existing calls. No free messaging, no raw replies passed | VERIFIED EXISTING |
-| Shared event ledger | Does not exist | Correct. No event, finding or correlation id anywhere; only a run tag on log rows and proposals | PROPOSED, reduced to stable keys (stage 3A) |
+| Shared event ledger | Does not exist | Correct. No event, finding or correlation id anywhere; only a run tag on log rows and proposals. **Since `v7p`** the conditions true now have stable keys, worked out when read (`opsNow()`) | VERIFIED EXISTING, reduced to stable keys (stage 3A) |
 | Intelligence memory | Partly built | Notes, track records, marks, orders, questions, experiments. No store of hypotheses with evidence and outcome | Left out of V7, his to ask for |
 | Daily and weekly cycles | Built, "nightly" out of date | Correct: every other night, brief on training mornings, weekly letter, monthly review (paid, off). The debrief has no call of its own | VERIFIED EXISTING |
 | Natural speech | No single renderer | Correct. Speech exists only in the video letter. There is no shared error formatter and no toast helper | PROPOSED (stages 2D, 3B) |
-| Permission boundaries | Kill switch and rate limits to confirm | **No true kill switch**: the auto-run toggle does not stop the Monthly Review. **No daily or hourly limit**, only the monthly cap | PROPOSED (stage 3A) |
-| System registry | Partly built | HISTORY's map: 2 columns, 62 rows, no status, trigger or tests | This file, then a suite check (stage 3A) |
+| Permission boundaries | Kill switch and rate limits to confirm | At `v7g` the auto-run toggle did not stop the Monthly Review and there was only the monthly cap. **Since `v7p`** the one toggle stops every automatic route (`autoOff()`), and a daily limit stands beside the cap (`spendDayCap()`, $2). No hourly limit | VERIFIED EXISTING (stage 3A) |
+| System registry | Partly built | HISTORY's map: 2 columns, 62 rows, no status, trigger or tests | This file, checked by the suite since `v7p` |
 | Discord command center | Read-only, "CLAUDE.md keeps Discord read-only" | **The Worker already posts** to four webhooks on a 5-minute cron, and a workflow posts release notes. Read-only is true of Iron Hub's data, not of Discord | VERIFIED EXISTING; deployed state UNKNOWN |
 | Trello queue | Not built | Correct. No mention of Trello anywhere in the repo | PROPOSED (stage 1D) |
 | Security | Confirm no secrets in HTML | No literal secret found. `ghp_`, `github_pat_`, `sk-ant` appear only as input placeholders; no webhook or Trello URL | VERIFIED EXISTING |
@@ -77,12 +78,16 @@ Read a switch with `ovOn()` 3087, never `S.overhaul`. `ovDefault()` 3086 is `!pa
 | `dossiers` | paid | OFF | 35612 | Lift dossiers from DELTA |
 | `selector` | free | ON | 35740 | Selector and swap trials |
 | `swapKey` | paid | OFF | 35741 | Swap trials from DELTA |
+| `ruleOrder` | free, held | OFF | added `v7k` | Engine: your answers on which rule wins |
+| `deloadMains` | free, held | OFF | added `v7h` | Deload check reads your strength lifts |
+| `maintEst` | free, held | OFF | added `v7l` | Maintenance estimate |
+| `opsFeed` | free | ON | added `v7p` | Health report for Discord and Trello |
 
-25 rows. These are the code's defaults. **Which ones he has changed is UNKNOWN** until his state is read (CLAUDE.md says `engine2` is on in his state).
+29 rows. These are the code's defaults. **Which ones he has changed is UNKNOWN** until his state is read (CLAUDE.md says `engine2` is on in his state).
 
 Per-device switches, never in `S`: `uiPref()` 15798 and `lfbOn()` 13896. `lfbOn` keys, all default on: `ghost`, `pace` (needs ghost), `e1rm`, `plan`, `score`, `rest`, `plates`. `uiPref` keys read: `look` (off), `depth` (basic), `nav.collapsed`, `live.wake`, `fuel.quick`, `fuel.liked`, `cal.days` (90), `app.lastExport`.
 
-Planned V7 switches (PROPOSED): `maintEst` (free, held), `msgShape` (paid row, so off is byte-identical), a held switch for deriving `deloadCheck()`'s lifts. None of these names exists in `v7g` (checked).
+Planned V7 switches (PROPOSED): `msgShape` (paid row, so off is byte-identical). Not built as of `v7p`.
 
 ## 4. The engine and what can override it
 
@@ -139,11 +144,11 @@ Runner: `agRunAll()` 32441, ingest `agIngest()` 32344, gate `agConfirmGateThenRu
 
 **What flows between agents**: the specialists run in parallel and cannot see each other that night. ZULU gets each one's parsed summary, or "DID NOT REPORT". The roundtable (`agRoundtable()` 30920) carries last night's summaries clipped to 300 characters and one peer line of 200. The Desk (`agDeskItems()` 30992) carries up to 2 posts an agent a night. All of it rides existing calls.
 
-**What is recorded about a run**: `agLog()` 27967 rows (capped at 120, synced in `S.agents`), a run tag on rows and proposals, `S.agents` fields, the usage log (`ironhub:usage`, per device, no run id), the synced spend rows (`S.spend`, 70 days), the brief trail (`briefNote()` 37141, per device). **No event ledger and no correlation id.**
+**What is recorded about a run**: `agLog()` 27967 rows (capped at 120, synced in `S.agents`), a run tag on rows and proposals, `S.agents` fields, the usage log (`ironhub:usage`, per device, no run id), the synced spend rows (`S.spend`, 70 days), the brief trail (`briefNote()` 37141, per device). **No event ledger and no correlation id.** Since `v7p` the rows a condition is read from carry a `code` and a `key`; `opsRuns()` reads the finished checks back out of them.
 
 **Dedup**: in code, an identical waiting fix is dropped, a same-target fix supersedes, a fix rejected within `AG_REJECT_QUIET_DAYS` 32343 (14) is not re-queued, diagnoses and dossiers have quiet periods. Free-text findings have only a prompt instruction, no code dedup.
 
-**Spend**: one transport `aiSend()` 8162, body `aiBody()` 7901, gate `spendPreflight()` 8036 and `spendManualOk()` 8045, pricing `aiUsageCost()` 8060. Cap $20 a month by default across devices, warning at 80 percent. At the cap the automatic routes throw and tapped ones ask. Tool loops are bounded by `AI_TOOL_ROUNDS` 19910. `max_tokens` by route: check and letter and brief 16000, monthly and forecast 8000, chats 4000. **No daily or hourly limit. The only off switch is `S.agents.autoRun`, which the Monthly Review does not check.** A current measured cost per night is UNKNOWN from the repo.
+**Spend**: one transport `aiSend()` 8162, body `aiBody()` 7901, gate `spendPreflight()` 8036 and `spendManualOk()` 8045, pricing `aiUsageCost()` 8060. Cap $20 a month by default across devices, warning at 80 percent. At the cap the automatic routes throw and tapped ones ask. Tool loops are bounded by `AI_TOOL_ROUNDS` 19910. `max_tokens` by route: check and letter and brief 16000, monthly and forecast 8000, chats 4000. **Since `v7p`:** a daily limit for the automatic routes (`spendDayCap()`, $2 by default, all devices), and `S.agents.autoRun` is the one switch for every automatic route, the Monthly Review included, declined inside `spendPreflight()`. No hourly limit. A current measured cost per night is UNKNOWN from the repo.
 
 **Memory**: coach notes (40, by his tap), proposals (expire in 7 days), track records worked out when read (`agOutcome()` 28630), standing orders (35 days), questions, the Desk (14 days shown), and synced rows for predictions, forecasts, marks, watches, the plan record and letters. Experiments are the only stored hypotheses.
 
@@ -216,7 +221,7 @@ What any LIVE change must keep: `LIVE_KEEP_INPUTS` 13691 (dockW, dockR, esW, esR
 |---|---|---|
 | Discord Worker (`discord/`) | Slash commands read the gist's `ironhub_data.json` and `discord_view.json`. A `*/5` cron (`runAlerts()`, `diffAlerts()`) posts new PRs, flags and requests, the brief and the letter to `WEBHOOK_PRS`, `WEBHOOK_ALERTS`, `WEBHOOK_BRIEF`, `WEBHOOK_LETTER`, deduped in KV. It never writes to GitHub or app state. A Standard turning red and a watch firing were left unbuilt | VERIFIED EXISTING. **Deployed** (his check, 2026-12-22): `/ironhub status` answers and posts arrive in `alerts`, `prs`, `daily-brief`, `weekly-letter`. The stage 11 commands (`standards`, `desk`, `plan`, `away`) do **not** exist for him: the commands were never re-registered, and the deployed Worker may be older than the repo |
 | `discord-release.yml` | On a push to `main` that changes the build marker, posts one embed to `DISCORD_RELEASES_WEBHOOK_URL` if that secret is set | VERIFIED EXISTING; a `releases` channel and webhook exist in his server |
-| `discordView()` 8682 | Builds the view from the app's readers (`dvStandards()` 8632, `dvDesk()` 8639, `dvPlan()` 8668, `dvAway()` 8676), capped by `DISCORD_VIEW_MAX` 8625 | VERIFIED EXISTING |
+| `discordView()` 8682 | Builds the view from the app's readers (`dvStandards()` 8632, `dvDesk()` 8639, `dvPlan()` 8668, `dvAway()` 8676), capped by `DISCORD_VIEW_MAX` 8625. **Since `v7p`** also `dvHealth()`, `dvActivity()`, `dvEvents()` and `dvDirectory()`, to the contract in the ops branch's `docs/V7_OPS_SPEC.md`, behind `opsFeed` | VERIFIED EXISTING |
 | Clock Worker (`clock/`) | One cron every 30 minutes. Dispatches `agents.yml` at 21:00, 21:30, 22:00 and every half hour 06:00 to 10:30 Eastern. One secret, `GH_TOKEN`. Tested as making one request | VERIFIED EXISTING; running state UNKNOWN |
 | `agents.yml`, `scripts/agents/run.js` | Section 5. Commits nothing. The public log gets clipped warnings and a mode line | VERIFIED EXISTING |
 | `whoop-sync.yml` | Best-effort cron, writes `whoop_data.json` to the gist | VERIFIED EXISTING |

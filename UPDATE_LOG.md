@@ -897,3 +897,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 
 - **When something fails, it says what happened, what's safe and what to do.** No more "Push failed (502)" or "Failed to fetch" on their own. The technical text is one tap away under **Technical detail**.
 - **A blocked school network reads as the network**, not as a bad API key or a bug.
+
+---
+
+## A health check, one off switch and a daily limit (Dec 22)
+
+- **Settings has a Health card.** Backup, the server clock, what the agents spent today and this month, and whether everyone reported on the last check. When nothing's wrong it's one folded line. When something fails it opens and stays open until it's fixed.
+- **One switch stops everything automatic**: the check, the brief, the weekly letter and the monthly review. It used to miss the monthly review. Run cycle now, Write it now and chat still work.
+- **A daily spending limit, $2 to start.** A normal check night costs about $0.65, so you shouldn't notice it. If something goes wrong and spends too much, automatic runs stop until tomorrow, and anything you tap asks first. Change it in Hub › API spend, beside the monthly cap.
+- **The agents' feed now says when a check finished**, with how many requests it made and who didn't report.
+- **Discord can show app health later.** The app now writes what's wrong and the last three checks to the file Discord reads: codes and counts, no weights or body numbers. Nothing posts until that side is switched on.

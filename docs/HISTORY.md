@@ -4751,3 +4751,47 @@ sideways scroll, including a detail with no spaces in it. Nothing was pushed.
 
 **Left.** A network failure during Replace token leaves the new token in memory, unsaved, where the other failures put the old one
 back. It was so before this stage.
+
+### V7 stage 3A: what is wrong right now, and the limits (2026-12-22, `v7p`, tag `v7-stage-9`)
+
+**Why.** The plan's read found that nothing in the app could say "what is wrong right now" in one place, that the auto-run toggle did
+not stop the Monthly Review, and that only a monthly cap stood between a loop and $20. The ops branch had already built the Discord and
+Trello side against a written contract (`docs/V7_OPS_SPEC.md` there) and needed the app to fill it.
+
+**What was built.** `opsNow()` and its table; four sections of `discord_view.json` (`health`, `activity`, `events`, `directory`) behind the
+free switch `opsFeed`; the Health card in Settings; one switch and a $2 daily limit for everything automatic; and a suite check that reads
+the inventory.
+
+**Decisions.**
+- *Keys and days.* `runnerClockFault().since` is the first missed slot in a window that slides, so it moves as the window does. A clock
+  outage is dated from the last run the clock did start instead. A missing agent is dated from the first check of the run of misses, a
+  spend condition from the day the total passed the line.
+- *A check needs an end.* A night that raised a request used to end with no closing line, so a finished check and one cut off halfway
+  looked the same in the feed. It now says "Cycle complete" with the number of requests. Checks from an older build have no codes and
+  are not listed, rather than listed as agents that went quiet.
+- *A dead night is one condition*, not one per agent.
+- *"Failing" cannot be uploaded.* A view that is being pushed is proof the push works, so its backup reads `ok` with a `backup-recovered`
+  event. The note now remembers a real outage for 48 hours so the event survives the next push.
+- *One line a day comes from the feed, not a flag.* The old module flags (`_spendPauseLogged`, `_ordPauseLogged`) are gone: each server run
+  is a new page, so at 9:00, 9:30 and 10:00 each would have written the line again.
+- *An evening the switch or a limit held is stamped `did:'off'`*, like an off night: the clock did its part, and without the stamp the
+  30-hour reading would have called it dead.
+- *The daily limit counts everything spent that day*, tapped things included, because the spend rows carry no route. Its floor is $1:
+  under that an ordinary check (about $0.65) could stop halfway.
+- *Over 10,000 characters* the older checks go first, then the directory, then the mildest events. The first version dropped events
+  before the directory; a test with 60 extra switches showed it.
+- *Not connected is a caution on the Health card, not a failure.* The first browser run showed a red card on a device with nothing wrong.
+
+**Known gaps in the contract** (reported, neither side bent). These stay in the app because the spec has no kind for them: this device's
+storage refusing a write, the daily limit, the switch being off, a watch that cannot be read, the slower 30-hour clock reading, and a
+source that threw. `health.spend` has the month and the cap only.
+
+**Checked.** 126 new checks (7055 to 7181) and 56 mutants, all red, run against the section alone; one was green at first (the
+worst-first order) and got its test. Some old checks were edited: they spent $5 in one day, stubbed the old gate, or compared things
+that now include the switch. Every request of three nights, a brief, a monthly review and a chat, with every coach's context and tools,
+was built by `v7o` and `v7p` from the shared fixture at fixed instants, on a quiet run and with one agent failing: 29 texts, 0 differ,
+and every older section of the view the same but the build marker. The events went through the ops branch's own `readEvent()`,
+`diffOps()` and `sanitizeEvent()`: all taken, and the same view a second time posts nothing. The card was looked at in a real browser at
+393 and 320 px on made-up state, every outside request blocked. Nothing was pushed.
+
+**Left.** An earlier section of the suite leaves `getHours()` stubbed at 21. This section carries its own clock; the leak is still there.

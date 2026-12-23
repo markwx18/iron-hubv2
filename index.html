@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7o">
+<meta name="ironhub-build" content="2026-12-22-v7p">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1966,6 +1966,19 @@
   .set-row .set-b span{font-size:13px; color:var(--muted); line-height:1.35;}
   .set-row .chev{color:var(--dim); flex:none;}
   #settings > .sub.grp > .sub-head{min-height:64px;}
+  /* the Health card (V7 stage 3A): the same rows as Connections at a glance, but nothing to tap */
+  .hl-card{border-left:3px solid var(--bad); padding-top:10px;}
+  .hl-t{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:4px 0 8px;}
+  .hl-t h3{font-family:var(--disp); font-size:19px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; margin:0;}
+  .hl-t span{font-size:13px; color:var(--bad);}
+  .hl-row{display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--panel2);}
+  .hl-list > .hl-row:first-child{border-top:none;}
+  .hl-row > i{width:10px; height:10px; border-radius:5px; flex:none; margin-top:6px;}
+  .hl-b{flex:1; min-width:0;}
+  .hl-h{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 10px;}
+  .hl-h b{font-family:var(--disp); font-size:17px; font-weight:700; text-transform:uppercase; letter-spacing:.03em;}
+  .hl-w{font-size:13px; color:var(--text);}
+  .hl-b p{font-size:13px; color:var(--muted); line-height:1.4; margin:2px 0 0; overflow-wrap:anywhere;}
   .set-gear{font-size:13.5px; color:var(--muted); line-height:1.5;}
   .set-foot{display:flex; gap:8px; flex-wrap:wrap; margin-top:18px;}
   .set-foot .btn{flex:1; min-width:140px;}
@@ -8323,6 +8336,9 @@ function aiUsageNote(route, u, cut){
    he started himself (a chat, Run cycle now, Rewrite, the Sunday plan) asks first. */
 const SPEND_DEVICE_KEY = 'ironhub:device', SPEND_CAP_DEFAULT = 20, SPEND_KEEP_DAYS = 70, SPEND_REC_MAX = 200;
 const SPEND_AUTO = ['night', 'brief', 'letter', 'lift', 'monthly'];
+/* The daily limit (V7 stage 3A). An ordinary check night costs about $0.65 and the dearest day so far was $0.87, so $2
+   never touches one. It is the brake for a day that is not ordinary: a loop, or two devices both paying. */
+const SPEND_DAY_DEFAULT = 2, SPEND_DAY_MIN = 1, SPEND_DAY_MAX = 50;
 const SPEND_WARN_FRAC = 0.8;   // the 80% warning: the notification, the spend card's bar and the Hub ring
 const SPEND_OK_MS = 10 * 60000;   // a "send anyway" covers the rest of that conversation or cycle
 function spendDeviceId(){
@@ -8338,6 +8354,11 @@ function spendCap(){
   const c = +(S.settings && S.settings.spendCap);
   return (c > 0) ? c : SPEND_CAP_DEFAULT;
 }
+function spendDayCap(){
+  const c = +(S.settings && S.settings.spendDay);
+  return (c > 0) ? c : SPEND_DAY_DEFAULT;
+}
+function spendUsd(n){ return '$' + (n % 1 ? n.toFixed(2) : n); }
 function spendUsageLog(){
   try{ const a = JSON.parse(localStorage.getItem(AI_USAGE_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
 }
@@ -8370,16 +8391,24 @@ function spendLedgerSync(){
   }
   return false;
 }
-/* This month across devices: this device straight from its own log (always current), every other
-   device from its synced records. A pure read. */
-function spendMonth(month){
-  const m = month || todayKey().slice(0, 7), dev = spendDeviceId();
+/* Spend across devices, for a month ('2026-12') or a day ('2026-12-22'): this device straight from its own log (always
+   current), every other device from its synced records. A pure read. `each` is handed every amount with its day. */
+function spendOver(prefix, each){
+  const n = prefix.length, dev = spendDeviceId();
   let total = 0;
-  spendUsageLog().forEach(function(x){ if(x && x.at && dateKeyOf(new Date(x.at)).slice(0, 7) === m) total += aiUsageCost(x); });
-  (Array.isArray(S.spend) ? S.spend : []).forEach(function(z){
-    if(z && z.dev !== dev && String(z.day).slice(0, 7) === m) total += (+z.usd || 0);
-  });
+  const add = function(day, usd){ if(day.slice(0, n) !== prefix) return; total += usd; if(each) each(day, usd); };
+  spendUsageLog().forEach(function(x){ if(x && x.at) add(dateKeyOf(new Date(x.at)), aiUsageCost(x)); });
+  (Array.isArray(S.spend) ? S.spend : []).forEach(function(z){ if(z && z.dev !== dev) add(String(z.day), +z.usd || 0); });
   return total;
+}
+function spendMonth(month){ return spendOver(month || todayKey().slice(0, 7)); }
+function spendDay(day){ return spendOver(day || todayKey()); }
+/* The day this month's spend first reached `usd`; null while it has not. */
+function spendReachedOn(usd){
+  const by = {};
+  spendOver(todayKey().slice(0, 7), function(day, x){ by[day] = (by[day] || 0) + x; });
+  let sum = 0;
+  return Object.keys(by).sort().find(function(d){ sum += by[d]; return sum >= usd; }) || null;
 }
 /* What one more request on this route is likely to cost: the median of its recent requests here. */
 function spendEstimate(route){
@@ -8389,22 +8418,67 @@ function spendEstimate(route){
   return c.length ? c[Math.floor(c.length / 2)] : 0.05;
 }
 function spendIsAuto(route){ return SPEND_AUTO.indexOf(String(route || 'other').split(':')[0]) >= 0; }
-/* '' when spending may go ahead; otherwise the reason, in his words. With a route, the request
-   about to go out is counted too, so the cap is not overshot by one big call. */
-function spendBlock(route){
-  const cap = spendCap(), spent = spendMonth();
-  if(spent + (route ? spendEstimate(route) : 0) <= cap) return '';
-  return 'the monthly API cap is reached ($' + spent.toFixed(2) + ' of $' + cap + ' this month, both devices)';
+/* null when spending may go ahead; otherwise which limit stops it, {kind:'month'|'day', name, why}. The month is asked
+   first: it is the harder stop. With a route, the request about to go out is counted too, so a limit is not overshot by
+   one big call. */
+function spendStop(route, monthOnly){
+  const est = route ? spendEstimate(route) : 0, cap = spendCap(), spent = spendMonth();
+  if(spent + est > cap) return {kind:'month', name:'the monthly API cap is reached',
+    why:'the monthly API cap is reached ($' + spent.toFixed(2) + ' of $' + cap + ' this month, both devices)'};
+  if(monthOnly) return null;
+  const lim = spendDayCap(), today = spendDay();
+  if(today + est > lim) return {kind:'day', name:'the daily API limit is reached',
+    why:'the daily API limit is reached ($' + today.toFixed(2) + ' of ' + spendUsd(lim) + ' today, all devices)'};
+  return null;
 }
-let _spendOkUntil = 0, _spendPauseLogged = '';
+/* '' when spending may go ahead; otherwise the reason, in his words. */
+function spendBlock(route){ const s = spendStop(route); return s ? s.why : ''; }
+/* ---- the one switch for everything that runs by itself (V7 stage 3A) ----
+   S.agents.autoRun used to stop the night and the brief and nothing else: the Monthly Review never asked it. It now
+   covers every route in SPEND_AUTO, and spendPreflight() is the backstop, so an automatic route added later cannot run
+   with the switch off even if its own gate forgets to ask. A run he tapped is not automatic: agRunAll(true) and
+   agRunBrief(true) mark their route in _spendTap for exactly as long as they run. */
+function autoOff(){ return !!(S.agents && S.agents.autoRun === false); }
+const _spendTap = {night:false, brief:false};   // a run he tapped, while it is under way. Two flags: he can tap Run cycle now while a brief is being written. Released in a finally.
+function spendTapped(route){
+  const k = String(route || '').split(':')[0];
+  return k === 'brief' ? _spendTap.brief : (k === 'night' || k === 'letter') ? _spendTap.night : false;
+}
+/* One line a day per reason. Judged by what the feed already holds, not by a module flag: every server run starts with
+   fresh ones, so a flag would write the line again at 9:00, 9:30 and 10. The server save()s so the line is uploaded; a
+   device does not, as with any line written on a timer. */
+function autoNote(code, text){
+  const t = todayKey();
+  if((agState().log || []).some(function(l){ return l && l.code === code && l.at && dateKeyOf(new Date(l.at)) === t; })) return false;
+  agLog('zulu', text, {code:code});
+  save(runnerHeadless());
+  return true;
+}
+function autoOffNote(){
+  return autoNote('auto-off', 'Automatic runs are switched off, so nothing runs by itself: no check, brief, weekly letter or monthly review. Run cycle now, Write it now and chat still work. The switch is in the Hub, beside Run cycle now.');
+}
+/* What an automatic run writes when a limit stops it at the gate. It names the limit. */
+const SPEND_PAUSE = {night:'Tonight’s cycle is paused', brief:'This morning’s brief is paused', monthly:'The monthly review is paused'};
+function spendPauseNote(what, stop){
+  return autoNote('pause-' + what, SPEND_PAUSE[what] + ': ' + stop.why + '. Raise the ' + (stop.kind === 'day' ? 'limit' : 'cap') + ' in Hub › API spend to run it' +
+    (stop.kind === 'day' ? ' today.' : '.'));
+}
+let _spendOkUntil = 0;
 /* Called by aiSend() before every request. Throws to stop it. */
 function spendPreflight(route){
+  const auto = spendIsAuto(route), tapped = auto && spendTapped(route);
+  // Before the "send anyway" window: that is his answer about money, for something he started.
+  if(auto && !tapped && autoOff()){
+    autoOffNote();
+    throw new Error('Paused: automatic runs are switched off. The switch is in the Hub, beside Run cycle now.');
+  }
   if(Date.now() < _spendOkUntil) return;
-  const why = spendBlock(route);
-  if(!why) return;
-  if(spendIsAuto(route)) throw new Error('Paused: ' + why + '. Raise the cap in Hub › API spend, or it resumes next month.');
-  if(typeof confirm === 'function' && confirm('Heads up: ' + why + '. Send anyway?')){ _spendOkUntil = Date.now() + SPEND_OK_MS; return; }
-  throw new Error('Not sent: ' + why + '.');
+  // A run he tapped was asked about the daily limit before it started (spendManualOk()), so it is not cut off halfway.
+  const stop = spendStop(route, tapped);
+  if(!stop) return;
+  if(auto) throw new Error('Paused: ' + stop.why + (stop.kind === 'day' ? '. Raise the limit in Hub › API spend, or it resumes tomorrow.' : '. Raise the cap in Hub › API spend, or it resumes next month.'));
+  if(typeof confirm === 'function' && confirm('Heads up: ' + stop.why + '. Send anyway?')){ _spendOkUntil = Date.now() + SPEND_OK_MS; return; }
+  throw new Error('Not sent: ' + stop.why + '.');
 }
 /* For Run cycle now and Rewrite: he tapped it, so ask once rather than letting each request fail. */
 function spendManualOk(){
@@ -8421,6 +8495,14 @@ function spendCapSet(v){
   save();
   try{ renderOps(); }catch(e){}
   try{ renderNotif(); }catch(e){}
+}
+/* The daily limit's own writer. $1 is the floor: under it an ordinary check night would stop halfway. */
+function spendDaySet(v){
+  const n = Math.round(+v * 100) / 100;
+  if(!(n >= SPEND_DAY_MIN && n <= SPEND_DAY_MAX)){ alert('Pick a daily limit between $'+SPEND_DAY_MIN+' and $'+SPEND_DAY_MAX+'.'); try{ renderOps(); }catch(e){} return; }
+  S.settings.spendDay = n;
+  save();
+  try{ renderOps(); }catch(e){}
 }
 function aiUsageCost(x){
   return ((x.i||0)*AI_PRICE.input + (x.o||0)*AI_PRICE.output + (x.cw||0)*AI_PRICE.cacheWrite + (x.cr||0)*AI_PRICE.cacheRead) / 1e6 +
@@ -8466,14 +8548,18 @@ function aiUsageCardHTML(){
   // The month across both devices and the cap, above the per-device detail. A cap that is reached
   // is named in the folded summary too: a fold must never hide a failure.
   const cap = spendCap(), mo = spendMonth(), blocked = mo >= cap;
+  const lim = spendDayCap(), day = spendDay(), dayOut = day >= lim;
   const capRow = '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)">'+
     '<div style="display:flex;justify-content:space-between;gap:10px"><span>This month, both devices</span><b>$'+mo.toFixed(2)+' of $'+cap+'</b></div>'+
     '<div style="height:6px;border-radius:3px;background:var(--panel2)"><div style="height:6px;border-radius:3px;width:'+Math.min(100, Math.round(mo / cap * 100))+'%;background:'+(blocked?'var(--bad)':mo >= SPEND_WARN_FRAC*cap?'var(--warn)':'var(--amber)')+'"></div></div>'+
     (blocked ? '<p class="small" style="color:var(--bad);margin:0">Cap reached: the nightly cycle, brief and letter are paused. Chats and buttons you tap ask first.</p>' : '')+
     '<label class="small" style="display:flex;align-items:center;gap:8px">Monthly cap $<input id="spendCapIn" type="number" min="1" max="500" step="1" inputmode="numeric" value="'+cap+'" onchange="spendCapSet(this.value)" style="width:84px"></label>'+
+    '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px"><span>Today, all devices</span><b>$'+day.toFixed(2)+' of '+spendUsd(lim)+'</b></div>'+
+    (dayOut ? '<p class="small" style="color:var(--bad);margin:0">Daily limit reached: the nightly cycle, brief, letter and monthly review are paused until tomorrow. Chats and buttons you tap ask first.</p>' : '')+
+    '<label class="small" style="display:flex;align-items:center;gap:8px">Daily limit $<input id="spendDayIn" type="number" min="'+SPEND_DAY_MIN+'" max="'+SPEND_DAY_MAX+'" step="0.5" inputmode="decimal" value="'+lim+'" onchange="spendDaySet(this.value)" style="width:84px"></label>'+
     '</div>';
   return subSection('API spend', capRow + body, false,
-    {pref:'coach.spend', summary: (blocked ? 'Cap reached \u00b7 ' : '') + '$'+mo.toFixed(2)+' of $'+cap+' this month' +
+    {pref:'coach.spend', summary: (blocked ? 'Cap reached \u00b7 ' : '') + (dayOut ? 'Daily limit reached \u00b7 ' : '') + '$'+mo.toFixed(2)+' of $'+cap+' this month' +
       (u.calls ? ' \u00b7 $'+u.total.toFixed(2)+' in the last 30 days here' : '')});
 }
 /* ---- one transport for every API call ----
@@ -8991,7 +9077,9 @@ const SYNC_PARTS = [
   ['schedule', 'the schedule', function(s){ const cyc = s.scheduleMode === 'cycle'; return [cyc ? 'cycle' : 'dow', s.schedule, cyc ? s.cycleSchedule : null]; }],
   ['targets', 'a calorie or protein target', function(s){ const f = s.fuel || {}; return [f.calTarget, f.proTarget]; }],
   ['settings', 'a setting', function(s){ const o = Object.assign({}, s.settings || {}); SYNC_DEVICE_SETTINGS.concat(RETIRED_SETTINGS).forEach(function(k){ delete o[k]; }); return o; }],
-  ['switches', 'a switch in Settings', function(s){ return s.overhaul; }]
+  ['switches', 'a switch in Settings', function(s){ return s.overhaul; }],
+  // V7: it is the switch for everything that spends by itself, so a pull that turned it back on is said. Absent reads as on.
+  ['autorun', 'the automatic runs switch', function(s){ return !(s.agents && s.agents.autoRun === false); }]
 ];
 const SYNC_EDIT_ROWS = {weights:'a weigh-in', nutrition:'a day\u2019s intake', readiness:'a check-in', sessionMeta:'a session\u2019s feel, note or \u201cdoesn\u2019t count\u201d mark'};
 /* Key order must not matter: the same part comes back from another device, and from an older build. */
@@ -9093,6 +9181,224 @@ function syncPayload(){
   _lastPushExportedAt = Date.now();
   return JSON.stringify({app:'ironhub', v:1, exportedAt:_lastPushExportedAt, data:d});
 }
+/* ===================== OPS: WHAT IS TRUE RIGHT NOW (V7 stage 3A) =====================
+   One table of the conditions worth telling him about, and one reader of them. Settings' Health card and the events in
+   discord_view.json both read opsNow(), so the app, Discord and Trello cannot disagree about what is wrong.
+   - Worked out when read, never stored. opsNow() is pure: it changes nothing, and it reads S.agents without agState(),
+     which fills in what is missing.
+   - The KEY is `kind:subject` and stands still for as long as the thing it names is the same thing; `since` is the day
+     THIS incident began and does not move while it lasts. Everything downstream decides "have I said this already?" from
+     those two, so neither may carry a time of day, a count or a wording.
+   - `text` is the app's own words, with no weight, bodyweight, intake or health value in it.
+   - `send` is what Discord and Trello take: the subjects the ops contract names (docs/V7_OPS_SPEC.md on the ops branch).
+     A kind without it is for the app's own screen only. */
+const OPS_RECENT_MS = 48 * 3600e3;   // something that happened and is over is still said this long
+const OPS_CALL_DAYS = 4;             // a failed brief, letter or review is current this long, or until that call works
+const OPS_REFUSED_MIN = 2;           // refusals in one check before it is worth a word: one alone is the validator doing its job
+const OPS_AGENTS = ['charlie', 'delta', 'echo', 'zulu'];
+const OPS_RANK = {high:0, warn:1, info:2};
+const OPS_KINDS = {
+  'backup-failing':   {level:'high', send:/^(phone|computer|server)$/},
+  'backup-recovered': {level:'info', send:/^(phone|computer|server)$/},
+  'store-failing':    {level:'high'},                                       // this device's own storage refused a write
+  'clock-missed':     {level:'high', send:/^server$/},
+  'clock-quiet':      {level:'warn'},                                       // the slower 30-hour reading (runnerHealth())
+  'runner-error':     {level:'high', send:/^agents$/},
+  'spend-80':         {level:'warn', send:/^\d{4}-\d{2}$/},
+  'spend-cap':        {level:'high', send:/^\d{4}-\d{2}$/},
+  'spend-day':        {level:'warn'},
+  'auto-off':         {level:'info'},
+  'fix-refused':      {level:'warn', send:/^night$/},
+  'agent-missing':    {level:'warn', send:/^(zulu|charlie|delta|echo)$/},
+  'model-call':       {level:'warn', send:/^(night|brief|letter|monthly)$/},
+  'standard-red':     {level:'warn', send:/^(bulk|show|lifts|intake|recovery)$/},
+  'watch-fired':      {level:'info', send:/^[A-Za-z0-9]{4,32}$/},
+  'watch-broken':     {level:'warn'},
+  'unread':           {level:'warn'}                                        // a source that threw: said, never read as "all clear"
+};
+/* Which device this is, for a key. A guess from the browser, and only ever a label. */
+function opsDevice(){
+  if(runnerHeadless()) return 'server';
+  let ua = '';
+  try{ ua = String(navigator.userAgent || ''); }catch(e){}
+  return /iPhone|iPad|iPod|Android|Mobile/i.test(ua) ? 'phone' : 'computer';
+}
+function opsDay(ms){ return +ms > 0 ? dateKeyOf(new Date(+ms)) : ''; }
+function opsRow(kind, subject, text, more){
+  const r = {kind:kind, subject:subject, key:kind+':'+subject, level:OPS_KINDS[kind].level, text:text};
+  Object.keys(more || {}).forEach(function(k){ if(more[k]) r[k] = more[k]; });
+  return r;
+}
+/* The finished checks the feed still holds, newest first. A check counts once it has its closing row ('check-done') and
+   its first row is still there: the feed is capped, and half a check would read as agents that did not report. A row
+   from a build before this one has no code, so its checks are not listed. */
+function opsRuns(){
+  const a = S.agents || {}, by = {};
+  (Array.isArray(a.log) ? a.log : []).forEach(function(l){ if(l && typeof l.run === 'string') (by[l.run] = by[l.run] || []).push(l); });
+  return Object.keys(by).map(function(id){
+    const rows = by[id], done = rows.find(function(l){ return l.code === 'check-done'; });
+    if(!done || !rows.some(function(l){ return l.n === 1; })) return null;
+    const count = function(ag, code){ return rows.filter(function(l){ return l.agent === ag && l.code === code; }).length; };
+    return {id:id, day:done.d || opsDay(Date.parse(done.at)), at:Date.parse(done.at) || 0, by:done.by === 'server' ? 'server' : 'device', failed:!!done.f, waiting:+done.w || 0,
+      agents:OPS_AGENTS.map(function(ag){
+        const miss = rows.find(function(l){ return l.agent === ag && l.code === 'agent-missing'; });
+        return {id:ag, reported:!miss && (!done.f || count(ag, 'report') > 0),
+          requests:(Array.isArray(a.proposals) ? a.proposals : []).filter(function(p){ return p && p.run === id && p.agent === ag; }).length,
+          refused:count(ag, 'fix-refused'), notes:count(ag, 'desk'), why:miss ? miss.detail || '' : '', st:miss ? +miss.st || 0 : 0};
+      })};
+  }).filter(Boolean).sort(function(x, y){ return y.at - x.at; });
+}
+/* How many checks in a row, newest first, a test holds for, and the day the first of them ran. */
+function opsStreak(runs, test){
+  let n = 0;
+  while(n < runs.length && test(runs[n])) n++;
+  return {n:n, since:n ? runs[n - 1].day : ''};
+}
+const OPS_ROUTE_SAY = {brief:'The morning brief', letter:'The weekly letter', monthly:'The monthly review'};
+const OPS_SOURCES = {
+  /* o.view: read while building the snapshot of a push. The push that carries it has to land for anyone to see it, so a
+     note that still reads failing then is a recovery, not a failure. */
+  backup:function(o){
+    const out = [], nt = syncNote(), h = syncHealth(), now = Date.now(), dev = opsDevice();
+    if(h.store) out.push(opsRow('store-failing', dev, syncStoreText(h), {since:opsDay(h.store.at), at:h.store.at}));
+    const live = {since:opsDay(h.since || nt.since), count:+nt.fails || 0};
+    if(o.view && syncOutage(nt, now)) out.push(opsRow('backup-recovered', dev, 'Backup from this device is working again.', live));
+    else if(h.state === 'failing') out.push(opsRow('backup-failing', dev, 'Backup from this device is failing. Everything is safe here and it keeps trying.', Object.assign(live, {at:+nt.failAt || 0})));
+    else if(nt.was && now - nt.was.at < OPS_RECENT_MS)
+      out.push(opsRow('backup-recovered', dev, 'Backup from this device is working again.', {since:opsDay(nt.was.since), at:nt.was.at, count:nt.was.fails}));
+    return out;
+  },
+  clock:function(){
+    const c = runnerClockFault(), r = (S.agents && S.agents.runner) || {};
+    // `since` is the last run the clock did start, not the first missed slot in view: that one moves on with the look-back.
+    if(c && c.state === 'missed') return [opsRow('clock-missed', 'server', 'The server clock is not starting runs, so the check and the brief wait for a device.', {since:opsDay(r.autoAt || c.since), at:c.slots[c.slots.length - 1]})];
+    if(c) return [opsRow('runner-error', 'agents', 'The last server run started and failed.', {since:opsDay(c.since), at:c.since})];
+    if(!runnerHeadless() && runnerHealth().stopped) return [opsRow('clock-quiet', 'server', runnerHealth().line+'.', {since:opsDay(r.autoAt)})];
+    return [];
+  },
+  spend:function(){
+    const out = [], t = todayKey(), mo = t.slice(0, 7), sp = spendMonth(), cap = spendCap();
+    if(sp >= cap) out.push(opsRow('spend-cap', mo, 'The monthly API cap is reached, so automatic runs are paused.', {since:spendReachedOn(cap)}));
+    else if(sp >= SPEND_WARN_FRAC * cap) out.push(opsRow('spend-80', mo, 'API spend has passed '+Math.round(SPEND_WARN_FRAC * 100)+'% of the monthly cap.', {since:spendReachedOn(SPEND_WARN_FRAC * cap)}));
+    if(spendDay() >= spendDayCap()) out.push(opsRow('spend-day', t, 'The daily API limit is reached, so automatic runs are paused until tomorrow.', {since:t}));
+    if(autoOff()) out.push(opsRow('auto-off', 'agents', 'Automatic runs are switched off.'));
+    return out;
+  },
+  agents:function(){
+    const runs = opsRuns(), last = runs[0], out = [];
+    if(!last) return out;
+    const dev = last.by === 'server' ? 'server' : '';
+    if(last.failed && last.agents.every(function(x){ return !x.reported; })){
+      // Nobody got through: one failed call to say, not four silent agents.
+      const s = opsStreak(runs, function(r){ return r.failed && r.agents.every(function(x){ return !x.reported; }); });
+      out.push(opsRow('model-call', 'night', 'The last check did not run: no agent got a reply.', {since:s.since, at:last.at, count:s.n, device:dev,
+        status:(last.agents.find(function(x){ return x.st; }) || {}).st}));
+    } else last.agents.forEach(function(x, i){
+      if(x.reported) return;
+      const s = opsStreak(runs, function(r){ return !r.agents[i].reported; });
+      out.push(opsRow('agent-missing', x.id, AGENTS[x.id].name+' did not report on the last check, so its area was not looked at.', {since:s.since, at:last.at, count:s.n, status:x.st, device:dev}));
+    });
+    const ref = last.agents.reduce(function(n, x){ return n + x.refused; }, 0);
+    if(ref >= OPS_REFUSED_MIN) out.push(opsRow('fix-refused', 'night', 'The app refused '+ref+' proposed changes on the last check. Nothing was applied.', {since:last.day, at:last.at, count:ref, device:dev}));
+    return out;
+  },
+  calls:function(){
+    const log = (S.agents && Array.isArray(S.agents.log)) ? S.agents.log : [], cut = Date.now() - OPS_CALL_DAYS * 864e5;
+    return Object.keys(OPS_ROUTE_SAY).map(function(k){
+      const rows = log.filter(function(l){ return l && l.key === 'model-call:'+k; });
+      let n = 0;
+      while(n < rows.length && rows[n].code === 'call-fail') n++;
+      const at = n ? Date.parse(rows[0].at) : 0;
+      if(!n || !(at > cut)) return null;
+      return opsRow('model-call', k, OPS_ROUTE_SAY[k]+' could not be written.', {since:opsDay(Date.parse(rows[n - 1].at)), at:at, count:n, status:rows[0].st});
+    }).filter(Boolean);
+  },
+  standards:function(o){
+    if(!stdOn()) return [];
+    return (o.std || stdState()).filter(function(r){ return r.lvl === 'red'; }).map(function(r){ return opsRow('standard-red', r.pillar, r.label+' is off standard.', {since:r.since}); });
+  },
+  watches:function(){
+    if(!deskPlusOn()) return [];
+    return watchList().map(function(v){
+      if(v.state === 'fired') return opsRow('watch-fired', v.id, 'A watch you set has fired.', {since:v.ev.firedOn});
+      return v.state === 'broken' ? opsRow('watch-broken', v.id, 'A watch could not be read.') : null;
+    }).filter(Boolean);
+  }
+};
+/* THE read, worst first. o.only: some sources and not the rest. A source that throws is a row, never silence. */
+function opsNow(o){
+  const opt = o || {}, out = [];
+  (opt.only || Object.keys(OPS_SOURCES)).forEach(function(k){
+    try{ OPS_SOURCES[k](opt).forEach(function(r){ out.push(r); }); }
+    catch(e){ out.push(opsRow('unread', k, 'The app could not check this just now: '+k+'.')); }
+  });
+  return out.map(function(r, i){ return {r:r, i:i}; }).sort(function(a, b){ return OPS_RANK[a.r.level] - OPS_RANK[b.r.level] || a.i - b.i; }).map(function(x){ return x.r; });
+}
+
+/* ---- the Health card (Settings) ----
+   Its zone is Settings, right under Connections at a glance, and its fold is "Health". It only reads: the switch and both
+   limits stay in the Hub, beside what they stop. While nothing is wrong it is one folded line; while something is, it is
+   an open card marked data-fail, so neither its own fold nor the card budget can put it away. Nothing is added to Today. */
+const HL_SYNC = {ok:'Backed up', pending:'Going up', waiting:'Waiting', manual:'By hand', failing:'Failing', off:'Not connected'};
+function healthRows(){
+  const rows = [], now = opsNow({only:['backup', 'clock', 'spend', 'agents', 'calls']});
+  const has = function(k, s){ return now.find(function(r){ return r.kind === k && (!s || r.subject === s); }); };
+  const add = function(t, tone, word, line, more){ rows.push(Object.assign({t:t, tone:tone, word:word, line:line}, more || {})); };
+  now.filter(function(r){ return r.kind === 'unread'; }).forEach(function(r){ add('Not read', 'bad', 'Unknown', r.text); });
+  if(!has('unread', 'backup')){
+    const h = syncHealth(), rec = has('backup-recovered'), why = h.state === 'failing' ? sayErr('push', h.msg).why : '';
+    if(h.store) add('This device', 'bad', 'Not saving', syncStoreText(h));
+    // Not connected is how this device is set up, not something that failed: a caution, named in the folded line.
+    add('Backup', h.state === 'off' ? 'warn' : SYNC_TONE[h.state], HL_SYNC[h.state], syncReady()
+      ? syncHealthText(h)+'.'+(why ? ' '+why : '')+(rec ? ' It was failing since '+fmtDate(rec.since)+' and works again.' : '')
+      : 'Cloud sync is not connected on this device.', h.state === 'failing' ? {detail:sayDetail(h.msg)} : null);
+  }
+  if(!has('unread', 'clock')){
+    const c = runnerClockFault(), rh = runnerHealth();
+    if(c) add('Server clock', 'bad', c.state === 'missed' ? 'Missed' : 'Failed', runnerClockText(c));
+    else add('Server clock', rh.tone, rh.tone === 'good' ? 'Running' : rh.tone === 'bad' ? 'Stopped' : 'Not in use', rh.line+'.');
+  }
+  if(!has('unread', 'spend')){
+    const day = spendDay(), lim = spendDayCap(), mo = spendMonth(), cap = spendCap(), over = 'Automatic runs are paused; anything you tap asks first.';
+    add('Spend today', day >= lim ? 'bad' : 'good', day >= lim ? 'Limit reached' : 'Under the limit', '$'+day.toFixed(2)+' of '+spendUsd(lim)+'. '+(day >= lim ? over : 'Both limits are in Hub › API spend.'));
+    add('Spend this month', mo >= cap ? 'bad' : mo >= SPEND_WARN_FRAC * cap ? 'warn' : 'good', mo >= cap ? 'Cap reached' : mo >= SPEND_WARN_FRAC * cap ? 'Near the cap' : 'Under the cap',
+      '$'+mo.toFixed(2)+' of $'+cap+'.'+(mo >= cap ? ' '+over : ''));
+    if(autoOff()) add('Automatic runs', 'warn', 'Off', 'No check, brief, letter or monthly review runs by itself. The switch is in the Hub, beside Run cycle now.');
+  }
+  if(!has('unread', 'agents')){
+    const run = opsRuns()[0];
+    if(!run) add('Last check', 'off', 'None yet', 'No finished check on this build yet.');
+    else {
+      const out = run.agents.filter(function(x){ return !x.reported; }), ref = has('fix-refused');
+      add('Last check', out.length ? 'bad' : ref ? 'warn' : 'good', out.length ? out.length+' did not report' : 'All reported',
+        fmtDate(run.day)+', on '+(run.by === 'server' ? 'the server' : 'a device')+'.'+(ref ? ' '+ref.text : ''));
+      out.forEach(function(x){
+        const who = AGENTS[x.id].name, ran = x.why && x.why !== 'unreadable reply';
+        add(who, 'bad', 'Did not report', ran ? sayText('agentNight', x.why, {who:who}) : who+' could not finish the check. '+(x.why ? 'Its reply could not be read. ' : '')+'Nothing changed.', {detail:x.why});
+      });
+    }
+  }
+  const log = (S.agents && S.agents.log) || [];
+  now.filter(function(r){ return r.kind === 'model-call' && r.subject !== 'night'; }).forEach(function(r){
+    const l = log.find(function(x){ return x && x.key === r.key; }) || {}, why = sayErr('brief', l.detail).why;
+    add(AI_ROUTE_LABEL[r.subject], 'bad', 'Not written', r.text+(why ? ' '+why : ''), {detail:l.detail});
+  });
+  return rows;
+}
+function healthCardHTML(){
+  let rows;
+  try{ rows = healthRows(); }catch(e){ rows = [{t:'Health', tone:'bad', word:'Unknown', line:'The app could not check this just now.', detail:sayDetail(e)}]; }
+  const bad = rows.filter(function(r){ return r.tone === 'bad'; }), warn = rows.filter(function(r){ return r.tone === 'warn'; });
+  const list = rows.map(function(r){
+    return '<div class="hl-row"><i style="background:'+SET_TONE[r.tone]+'"></i><div class="hl-b"><div class="hl-h"><b>'+esc(r.t)+'</b><span class="hl-w"'+
+      (r.tone === 'bad' ? ' style="color:var(--bad)"' : r.tone === 'warn' ? ' style="color:var(--warn)"' : '')+'>'+esc(r.word)+'</span></div>'+
+      '<p>'+esc(r.line)+'</p>'+sayFold(r.detail)+'</div></div>';
+  }).join('');
+  if(bad.length) return '<section class="set-glance hl-card" data-fail="1" aria-label="Health"><div class="hl-t"><h3>Health</h3><span>'+bad.length+' to look at</span></div>'+list+'</section>';
+  const sum = (warn.length ? warn.map(function(r){ return r.t+': '+r.word.toLowerCase(); }).join(' · ') : 'Nothing wrong')+' · $'+spendDay().toFixed(2)+' today';
+  return subSection('Health', '<div class="hl-list">'+list+'</div>', false, {pref:'settings.health', summary:esc(sum), cls:'hl-fold'});
+}
+
 /* ---- Discord view: a derived, read-only snapshot for the Discord Worker (discord/) ----
    Readiness, schedule, weekly volume and e1RM trends are computed here, not stored in S, so
    the Worker would otherwise have to re-implement them -- a second copy of the logic that
@@ -9109,9 +9415,9 @@ const DISCORD_VIEW_MAX = 60000;   // chars -- it rides along on every push AND e
 const DV_TEXT_MAX = 300;          // characters of any one line of text in the snapshot
 const DV_POSTS = 5, DV_WATCHES = 5, DV_BLOCKS = 5;
 function dvClip(s, n){ s = String(s == null ? '' : s); n = n || DV_TEXT_MAX; return s.length <= n ? s : s.slice(0, n - 1)+'…'; }
-function dvStandards(t){
+function dvStandards(t, rows){
   if(!stdOn()) return null;
-  return {rows:stdState(t).map(function(r){
+  return {rows:(rows || stdState(t)).map(function(r){
     return {pillar:r.pillar, label:r.label, lvl:r.lvl, word:STD_WORD[r.lvl] || '', icon:STD_ICON[r.lvl] || '', why:dvClip(r.why),
       clears:dvClip(r.clearsWhen), motion:dvClip(r.motion), held:r.held ? dvClip(fmtDate(r.held.until)+(r.held.why ? ' ('+r.held.why+')' : '')) : ''};
   })};
@@ -9159,6 +9465,61 @@ function dvAway(t){
     return {kind:b.kind, title:HOLD_TITLE[b.kind], from:b.from, to:b.to, span:holdSpan(b), days:holdLen(b), gym:b.gym, now:b.from <= t, held:holdHeldNames(b)};
   })};
 }
+/* V7 stage 3A: the four ops sections, to the contract in docs/V7_OPS_SPEC.md (ops branch). Each is null while the switch
+   is off. Codes, counts, days and the app's own fixed words only: every field is named here one by one, so what a feed row
+   holds beside them (its sentence, its technical detail) has no way in. The readers refuse a whole event with one field
+   too many, so do not add one here first. */
+const DV_OPS_MAX = 10000, DV_EVENTS = 20, DV_RUNS = 3, DV_SWITCHES = 80, DV_LINE = 120;
+function dvOpsOn(){ return ovOn('opsFeed'); }
+function dvHealth(){
+  if(!dvOpsOn()) return null;
+  const h = syncHealth(), c = runnerClockFault(), r = (S.agents && S.agents.runner) || {};
+  return {writer:runnerHeadless() ? 'server' : 'device',
+    // The push that carries this has to land for it to be read, so "failing" and "waiting" cannot be true by then.
+    backup:{state:!syncReady() ? 'off' : S.settings.autoSync === false ? 'manual' : 'ok', okAt:h.okAt || 0},
+    // 'ok' only from a check that said so: a verdict nobody is watching (runnerWatched()) is 'off', not a clean bill.
+    clock:{state:c ? c.state : (_runnerClock && _runnerClock.state === 'ok') ? 'ok' : 'off', autoAt:+r.autoAt || 0},
+    spend:{month:todayKey().slice(0, 7), usd:Math.round(spendMonth() * 100) / 100, cap:spendCap()}};
+}
+function dvActivity(){
+  if(!dvOpsOn()) return null;
+  return {runs:opsRuns().slice(0, DV_RUNS).map(function(r){
+    return {id:r.id, day:r.day, at:r.at, by:r.by, waiting:r.waiting,
+      agents:r.agents.map(function(x){ return {id:x.id, reported:x.reported, requests:x.requests, refused:x.refused, notes:x.notes}; })};
+  })};
+}
+function dvEvents(rows){
+  if(!dvOpsOn()) return null;
+  const build = /^\d{4}-\d{2}-\d{2}-v\d{1,3}[a-z]{0,2}$/.test(appBuild()) ? appBuild() : '', dev = opsDevice();
+  return opsNow({view:true, std:rows}).filter(function(r){
+    const k = OPS_KINDS[r.kind];
+    return k.send && k.send.test(r.subject) && /^\d{4}-\d{2}-\d{2}$/.test(r.since || '');   // a condition nobody can date is not sent
+  }).slice(0, DV_EVENTS).map(function(r){
+    const e = {kind:r.kind, subject:r.subject, key:r.key, since:r.since};
+    if(r.at > 0) e.at = Math.round(r.at);
+    if(r.count > 0) e.count = Math.min(999, Math.round(r.count));
+    if(r.status >= 100 && r.status <= 599) e.status = r.status;
+    if(build) e.build = build;
+    if(r.device) e.device = r.device;
+    else if(/^backup-/.test(r.kind)) e.device = dev;
+    return e;
+  });
+}
+function dvDirectory(){
+  if(!dvOpsOn()) return null;
+  return {build:appBuild(),
+    agents:Object.keys(AGENTS).slice(0, 4).map(function(id){ return {id:id, name:AGENTS[id].name, role:dvClip(AGENTS[id].role, DV_LINE)}; }),
+    analysts:anlOn() ? ANL_ORDER.slice(0, 8).map(function(id){ const A = ANALYSTS[id]; return {name:A.name, lead:A.lead, job:dvClip(A.job, DV_LINE)}; }) : [],
+    switches:Object.keys(OV).filter(ovHas).slice(0, DV_SWITCHES).map(function(k){ return {key:k, label:dvClip(OV[k].label || k, DV_LINE), paid:!!OV[k].paid, on:ovOn(k)}; })};
+}
+/* The four together stay under DV_OPS_MAX: the older checks go first, then the directory (a list that reads the same
+   tomorrow), and only then the mildest events. What is wrong is the last thing to be left out. */
+function dvOpsFit(v){
+  const size = function(){ return ['health', 'activity', 'events', 'directory'].reduce(function(n, k){ return n + (v[k] ? JSON.stringify(v[k]).length : 0); }, 0); };
+  while(size() > DV_OPS_MAX && v.activity && v.activity.runs.length > 1) v.activity.runs.pop();
+  if(size() > DV_OPS_MAX) v.directory = null;
+  while(size() > DV_OPS_MAX && v.events && v.events.length) v.events.pop();
+}
 function discordView(){
   const now = new Date(), today = todayKey();
   const v = {app:'ironhub-discord', v:1, generatedAt:now.getTime(), date:today, build:''};
@@ -9181,10 +9542,18 @@ function discordView(){
      plan and away. Each is built by the app's own readers (stdState(), anlPass(), watchList(), planScore(), holdBlocks()),
      so Discord can never disagree with the app; each is absent while its switch is off, and each is in its own try
      and capped (dvClip()), so none of them can cost a sync. Nothing here is read back by any device. */
-  try{ v.standards = dvStandards(today); }catch(e){ v.standards = null; }
+  let std = null;   // one read of the Standards for the two sections that carry them
+  try{ if(stdOn()) std = stdState(today); }catch(e){ std = null; }
+  try{ v.standards = dvStandards(today, std); }catch(e){ v.standards = null; }
   try{ v.desk = dvDesk(today); }catch(e){ v.desk = null; }
   try{ v.plan = dvPlan(today); }catch(e){ v.plan = null; }
   try{ v.away = dvAway(today); }catch(e){ v.away = null; }
+  // V7 stage 3A: the ops sections.
+  try{ v.health = dvHealth(); }catch(e){ v.health = null; }
+  try{ v.activity = dvActivity(); }catch(e){ v.activity = null; }
+  try{ v.events = dvEvents(std); }catch(e){ v.events = null; }
+  try{ v.directory = dvDirectory(); }catch(e){ v.directory = null; }
+  try{ dvOpsFit(v); }catch(e){ v.health = v.activity = v.events = v.directory = null; }
   try{
     // Best e1RM per Monday-week, newest lifts first, last 26 weeks. The same e1rmSeries() the
     // Analytics tab plots, so a Discord chart and the in-app chart are the same line.
@@ -9409,6 +9778,8 @@ function sayCause(d, svc){
   if(/blocking api\.anthropic/i.test(d)) return {why:'This network is blocking the AI service (school or work Wi-Fi, a VPN or a blocker).', next:'Try cellular data.'};
   if(/looks offline/i.test(d)) return {why:'This device looks offline.', next:'Try again when you have signal.'};
   if(/monthly API cap/i.test(d)) return {why:'The monthly API cap is reached.', next:'Raise the cap in Hub › API spend, or it resumes next month.'};
+  if(/daily API limit/i.test(d)) return {why:'The daily API limit is reached.', next:'Raise the limit in Hub › API spend, or it resumes tomorrow.'};
+  if(/automatic runs are switched off/i.test(d)) return {why:'Automatic runs are switched off.', next:'The switch is in the Hub, beside Run cycle now.'};
   if(/^Not an Iron Hub backup/.test(d)) return {why:'That file is not an Iron Hub backup.'};
   if(/^Connect cloud sync first/.test(d)) return {why:'Cloud sync is not connected.', next:'Connect it in Settings.'};
   if(/does not look like an image|Could not read that file/.test(d)) return {why:d};
@@ -9489,9 +9860,14 @@ function syncNoteSet(okd, msg){
   try{
     const p = syncNote(), now = Date.now();
     const o = okd ? {okAt:now} : {okAt:p.okAt || 0, fails:(+p.fails || 0) + 1, since:+p.since || now, failAt:now, msg:String(msg || 'unknown error').slice(0, 220)};
+    // V7: a real outage that ended is remembered for OPS_RECENT_MS, so "it recovered" can still be said after the next push.
+    const was = (okd && syncOutage(p, now)) ? {since:+p.since, at:now, fails:+p.fails} : (p.was && now - p.was.at < OPS_RECENT_MS) ? p.was : null;
+    if(was) o.was = was;
     localStorage.setItem(SYNC_NOTE_KEY, JSON.stringify(o));
   }catch(e){}
 }
+/* The note says pushes have failed for long enough to call it one: the same two numbers syncHealth() uses. */
+function syncOutage(nt, now){ return +nt.fails >= SYNC_FAIL_N && +nt.since > 0 && now - nt.since >= SYNC_FAIL_MS; }
 function syncHealth(){
   const nt = syncNote(), m = S.meta || {}, dirty = (+m.changedAt || 0) > (+m.pushedAt || 0);
   const o = {okAt:+nt.okAt || 0, since:+nt.since || 0, msg:nt.msg || '', state:'ok'};
@@ -9504,7 +9880,7 @@ function syncHealth(){
   else if(!(+nt.fails > 0)) o.state = 'pending';
   else {
     const off = typeof navigator !== 'undefined' && navigator.onLine === false;
-    o.state = (!off && +nt.fails >= SYNC_FAIL_N && Date.now() - o.since >= SYNC_FAIL_MS) ? 'failing' : 'waiting';
+    o.state = (!off && syncOutage(nt, Date.now())) ? 'failing' : 'waiting';
   }
   // V7: this device's own storage refused a write. Beside the cloud state, not instead of it: the two are different facts.
   const sf = storeFailing();
@@ -13097,7 +13473,7 @@ function renderSettings(){
   app += ovCardHTML();   // V5 switches: empty until a stage registers one
   // Folded by default and remembered per device: eleven sections on one page was the complaint.
   el.innerHTML = '<div class="set-head"><span class="cc-eyebrow">This device</span><h2 class="hub-title">Settings</h2></div>'+
-    setGlanceHTML()+
+    setGlanceHTML()+healthCardHTML()+
     grp('Training', 'training', training) + grp('Exercises', 'exercises', exercises) +
     grp('Connections', 'connections', conn) + grp('App & data', 'app', app)+
     '<div class="set-foot"><button class="btn ghost" onclick="exportData()">Export backup</button>'+
@@ -28824,15 +29200,29 @@ function agPendingFor(id){ return agPending().filter(p=>p.agent===id); }
 /* The cycle a line belongs to (2026-10-16): agRunAll() sets it for the length of one cycle, so the Hub can show a
    night as one exchange, in the order it was said. Module-scoped like _agRunning, never on S. */
 let _agLogRun = null;
+/* `code` and `key` (V7 stage 3A) say what a row IS, for the readers that work a condition out of the feed (opsRuns(),
+   opsNow()). Only the rows a condition is read from carry them; the sentence is still what he reads, and a row from an
+   older build has neither and is read as before. `facts` is the few extra fields a code needs. */
 function agLog(agent, text, opts){
   const a = agState();
   const e = {id:agUid(), agent, text, at:new Date().toISOString()};
   if(opts && opts.to) e.to = opts.to;   // a reply, to that agent
   if(opts && opts.hold) e.hold = opts.hold;   // a held request: the feed row offers Show anyway
   if(opts && opts.detail) e.detail = sayDetail(opts.detail).slice(0, 300);   // the technical side of a failure, in a fold on the row
+  if(opts && opts.code){
+    e.code = opts.code; e.key = opts.key || opts.code;
+    const st = /^API (\d{3})\b/.exec(e.detail || '');
+    if(st) e.st = +st[1];
+    if(opts.facts) Object.assign(e, opts.facts);
+  }
   if(_agLogRun){ e.run = _agLogRun.id; e.n = ++_agLogRun.n; }
   a.log.unshift(e);
   if(a.log.length > 120) a.log.length = 120; // bounded \u2014 this syncs to the gist
+}
+
+/* What a failed automatic call is filed under. A refusal by the switch or a limit is not a failed call: nothing was sent. */
+function agCallFail(route, err){
+  return /^(Paused|Not sent):/.test(sayDetail(err)) ? {} : {code:'call-fail', key:'model-call:'+route};
 }
 
 /* ---- expiry sweep: pending proposals die after 7 days ---- */
@@ -30527,6 +30917,7 @@ function stdNoteFor(pillar, endKey){
      it), holdContextLine() (the agents' CALENDAR), and Today.
    - Nothing here states what a break costs. The trip plan's prompt says so too, and awayClean() drops a line that
      claims it anyway. */
+OV.opsFeed = {label:'Health report for Discord and Trello', paid:false, note:'Adds what is wrong, the last checks and the list of switches to the read-only file Discord reads. Codes and counts, no training or body numbers. The Health card in Settings works either way. No model call.'};
 OV.holds = {label:'Holds (away, sick, exams)', paid:false, note:'Tell the app about a trip, sick days or exams. Those days are not misses and the Standards a break skews are held. No model call.'};
 OV.awayPlan = {label:'Plan my trip', paid:true, note:'One call to ZULU each time you tap Plan my trip, about 3 cents. Nothing runs by itself. Needs Holds on.'};
 const HOLD_KEEP = 120, HOLD_NOTE_MAX = 80, HOLD_CTX_MAX = 420;
@@ -31968,7 +32359,7 @@ function agDeskIngest(a, id, raw, shown){
   v.items.forEach(function(it){
     const dr = it._drop; delete it._drop;
     a.desk.unshift(it);
-    agLog(id, 'On the Desk: '+(it.title || rtClip(it.text, 120))+(dr ? ' (its '+dr.join(' and ')+' did not pass the check)' : ''), it.to ? {to:it.to} : undefined);
+    agLog(id, 'On the Desk: '+(it.title || rtClip(it.text, 120))+(dr ? ' (its '+dr.join(' and ')+' did not pass the check)' : ''), Object.assign({code:'desk'}, it.to ? {to:it.to} : {}));
   });
   a.desk = deskNewest(a.desk).slice(0, DESK_KEEP);
   return v.items.length;
@@ -32785,7 +33176,7 @@ function wrIngest(){
 const MONTHLY_MODEL = AI_MODEL;     // deliberately the same model. A larger one is Mark's decision: it changes the cost.
 const ORD_DAYS = 35;                // standing orders are read for five weeks, then they are gone
 const ORD_MAX_LINES = 5, ORD_LINE_MAX = 140, ORD_CTX_MAX = 800, ORD_MAXTOK = 8000;
-let _ordRunning = false, _ordPauseLogged = '';
+let _ordRunning = false;
 function ordOn(){ return ovOn('monthlyReview'); }
 /* The orders in force on a day, or null: written, not expired, and holding at least one line. */
 function ordNow(t){
@@ -32838,11 +33229,9 @@ async function monthlyMaybe(){
   const t = todayKey();
   if(!ordDue(t) || _ordRunning) return false;
   if(!S.settings.apiKey) return false;
-  const sb = spendBlock('monthly');
-  if(sb){
-    if(_ordPauseLogged !== t){ _ordPauseLogged = t; agLog('zulu', 'The monthly review is paused: '+sb+'.'); save(false); }
-    return false;
-  }
+  if(autoOff()){ autoOffNote(); return false; }
+  const stop = spendStop('monthly');
+  if(stop){ spendPauseNote('monthly', stop); return false; }
   _ordRunning = true;
   try{
     const month = t.slice(0, 7);
@@ -32852,11 +33241,11 @@ async function monthlyMaybe(){
     const a = agState();     // after the await: a pull may have replaced S
     a.orders = {at:new Date().toISOString(), day:todayKey(), month:month, by:v.by};
     agLog('zulu', v.n ? 'The monthly review is in: standing orders for '+Object.keys(v.by).map(function(k){ return AGENTS[k].name; }).join(', ')+'. They are on the Desk.'
-      : 'The monthly review came back with nothing that passed the check. It is closed for this month.');
+      : 'The monthly review came back with nothing that passed the check. It is closed for this month.', {code:'call-ok', key:'model-call:monthly'});
     save();
     return true;
   }catch(e){
-    agLog('zulu', 'I could not write the monthly review. '+sayErr('brief', e).why+(sayErr('brief', e).why ? ' ' : '')+'It will be tried again at the next evening run.', {detail:e});
+    agLog('zulu', 'I could not write the monthly review. '+sayErr('brief', e).why+(sayErr('brief', e).why ? ' ' : '')+'It will be tried again at the next evening run.', Object.assign({detail:e}, agCallFail('monthly', e)));
     save(false);
     return false;
   }finally{ _ordRunning = false; }
@@ -33223,7 +33612,7 @@ function agIngest(a2, id, blk){
     if(!Array.isArray(a2.recent[id])) a2.recent[id] = [];
     a2.recent[id].unshift({d:todayKey(), s:String(blk.summary).slice(0,400)});
     a2.recent[id] = a2.recent[id].slice(0, 6);
-    agLog(id, String(blk.summary));
+    agLog(id, String(blk.summary), {code:'report'});
   }
   (blk.proposals||[]).slice(0,2).forEach(function(pr){
     if(!pr || !pr.title) return;
@@ -33241,7 +33630,7 @@ function agIngest(a2, id, blk){
         // only makes the refusal VISIBLE, it never lets one through.
         agLog(id, 'I proposed \u201c'+pr.title+'\u201d but it did not pass validation ('+
           agRejectReason(pr.fix, id)+'), so NOTHING was applied. Ignore any part of my summary '+
-          'above that says otherwise.');
+          'above that says otherwise.', {code:'fix-refused', key:'fix-refused:night'});
       }
       return;
     }
@@ -33320,6 +33709,7 @@ async function agRunAll(manual){
   // a repaint would strand _agRunning at true and take the nightly cycle out until the next
   // reload, with nothing logged to say why. It is inside the try now, and guarded.
   _agRunning = true;
+  if(manual) _spendTap.night = true;   // his tap: not an automatic run, whatever the switch says (spendTapped())
   // Every line this cycle writes carries its id, so the Hub shows the night as one exchange.
   _agLogRun = {id:(manual ? 'm' : 'n')+Date.now().toString(36), n:0};
   let raised = 0;
@@ -33327,6 +33717,9 @@ async function agRunAll(manual){
   // The night this cycle is for, read before the await. Read at the end, a cycle that started at 11:58 PM and
   // finished after midnight stamped the NEXT day, and that night's 9 PM check never ran (found 2026-10-10).
   const runDay = todayKey();
+  // The one row that says a check finished (V7 stage 3A): where it ran, what is waiting, and f when nobody reported or
+  // it fell over. opsRuns() reads a run only once it has this row.
+  const done = function(f){ return {code:'check-done', facts:Object.assign({d:runDay, by:runnerHeadless() ? 'server' : 'device', w:agPending().length}, f ? {f:1} : {})}; };
   try{
     try{ renderOps(); }catch(e){}
     // Settled, not all: one specialist failing must not take the other two down with it.
@@ -33361,7 +33754,7 @@ async function agRunAll(manual){
         const why = (r.ok ? 'unreadable reply' : (r.err && r.err.message) || 'error');
         downIds.push(r.id);
         const said = sayErr('agentNight', why).why;     // the digest below keeps the raw reason: it is a prompt
-        agLog(r.id, 'I could not complete tonight\u2019s check. '+(said ? said+' ' : '')+'Nothing changed.', {detail:why});
+        agLog(r.id, 'I could not complete tonight\u2019s check. '+(said ? said+' ' : '')+'Nothing changed.', {detail:why, code:'agent-missing', key:'agent-missing:'+r.id});
         down.push(AGENTS[r.id].name+': DID NOT REPORT \u2014 '+why+'. Nothing in this '+
           'agent\u2019s area was checked tonight. Do NOT read this as a clean bill, and do NOT '+
           'guess what it would have found.');
@@ -33435,6 +33828,8 @@ async function agRunAll(manual){
         const newReqs = agTonightRequests(_agLogRun && _agLogRun.id);
         const zres = await agRunLead(zdigest, manual, okIds, newReqs);
         const a3 = agState();
+        if(!zres) agLog('zulu', 'I could not write tonight\u2019s synthesis, but the specialists above still reported. The reply could not be read.',
+          {detail:'unreadable reply', code:'agent-missing', key:'agent-missing:zulu'});
         raised += agIngest(a3, 'zulu', zres);
         // Its holds, into the S that exists NOW (a pull during its call replaced S).
         try{ agApplyHolds(a3, agValidateHolds(zres && zres.hold, newReqs.map(function(q){ return q.id; }))); }catch(e){}
@@ -33449,20 +33844,20 @@ async function agRunAll(manual){
           if(!a3.roundtable || (a3.roundtable.at || '') <= rt.at) a3.roundtable = JSON.parse(JSON.stringify(rt));
         }catch(e){}
       }catch(e){
-        agLog('zulu','I could not write tonight\u2019s synthesis, but the specialists above still reported. '+sayErr('cycle', e).why, {detail:e});
+        agLog('zulu','I could not write tonight\u2019s synthesis, but the specialists above still reported. '+sayErr('cycle', e).why, {detail:e, code:'agent-missing', key:'agent-missing:zulu'});
       }
       // Sunday only, and its own try: a failed letter must not cost him the cycle that
       // already succeeded above it.
       if(agLetterDue()){
         try{
           const letter = await agWriteLetter(zdigest);
-          if(letter){ agSetLetter(letter); agLog('zulu','Your weekly letter is ready.'); }
+          if(letter){ agSetLetter(letter); agLog('zulu','Your weekly letter is ready.', {code:'call-ok', key:'model-call:letter'}); }
           // Next week's Plan of Record, if the letter call carried one (V5 stage 7): into the S that exists now.
           try{ wrIngest(); }catch(e){}
           // The letter's row for the video and the Library (V5 stage 9), after the plan so the video can read it.
           try{ if(letter) vlIngest(letter, (agLetter() || {}).week); }catch(e){}
         }catch(e){
-          agLog('zulu','I couldn\u2019t write this week\u2019s letter. Everything else above still stands. '+sayErr('cycle', e).why, {detail:e});
+          agLog('zulu','I couldn\u2019t write this week\u2019s letter. Everything else above still stands. '+sayErr('cycle', e).why, Object.assign({detail:e}, manual ? {} : agCallFail('letter', e)));
         }
       } else if(new Date().getDay() === 0 || new Date().getDay() === 1){
         // A Sunday skip used to leave nothing behind, which is how a wrongly-closed gate went
@@ -33484,7 +33879,7 @@ async function agRunAll(manual){
           'real failure, so I\u2019ll try again on my own while the app is open.');
       } else {
         agLog('zulu','Cycle failed: every agent errored or came back unreadable, so nothing was '+
-          'checked tonight \u2014 no retry today. Use Run cycle now if you want another attempt.');
+          'checked tonight \u2014 no retry today. Use Run cycle now if you want another attempt.', done(true));
       }
     } else if(!raised && !failures){
       /* A cycle whose only proposal was one already queued raises nothing NEW, and used to
@@ -33494,18 +33889,23 @@ async function agRunAll(manual){
       agLog('zulu', waiting
         ? 'Cycle complete \u2014 nothing new tonight; '+waiting+' proposal'+(waiting>1?'s':'')+
           ' still waiting on your approval.'
-        : 'Cycle complete \u2014 nothing needed your attention today.');
-    } else if(!raised){
+        : 'Cycle complete \u2014 nothing needed your attention today.', done());
+    } else if(raised){
+      // A night that raised something used to end with no closing line at all, so a check that finished and one cut off
+      // halfway looked the same. If anyone did not report, it says so here too.
+      agLog('zulu', (failures ? 'Cycle incomplete \u2014 ' : 'Cycle complete \u2014 ')+raised+' new request'+(raised === 1 ? '' : 's')+' tonight.'+
+        (failures ? ' '+agNameList(downIds)+' couldn\u2019t be reached, so '+(downIds.length>1?'those areas':'that area')+' went unchecked.' : ''), done());
+    } else {
       /* Partial failure, nothing raised. The all-clear above would be a lie here: the agents
          that ran found nothing, but the ones that did not run found nothing because they never
          looked, and those two facts read identically in the log. Name both halves. */
       agLog('zulu','Cycle incomplete \u2014 '+agNameList(okIds)+' found nothing to flag, but '+
         agNameList(downIds)+' couldn\u2019t be reached, so '+(downIds.length>1?'those areas':'that area')+
-        ' went unchecked tonight. Use Run cycle now if you want another attempt.');
+        ' went unchecked tonight. Use Run cycle now if you want another attempt.', done());
     }
   }catch(e){
     const cw = sayErr('cycle', e).why;
-    agLog('zulu','Cycle failed. '+(cw ? cw+' ' : '')+'No retry today; use Run cycle now if you want another attempt.', {detail:e});
+    agLog('zulu','Cycle failed. '+(cw ? cw+' ' : '')+'No retry today; use Run cycle now if you want another attempt.', Object.assign({detail:e}, done(true)));
   }finally{
     // Stamp the day on failure too, and again resolve fresh \u2014 the pull may have landed
     // between the try body and here. Previously this lived at the end of the try, so a thrown
@@ -33523,10 +33923,10 @@ async function agRunAll(manual){
         'retry within 15 minutes if the app is open.');
     } else {
       if(retryable) agLog('zulu','That was my last automatic attempt today. Use Run cycle now if '+
-        'you want another.');
+        'you want another.', done(true));
       a4.lastRun = runDay;
     }
-    _agRunning = false; _agLogRun = null; save();
+    _agRunning = false; _agLogRun = null; if(manual) _spendTap.night = false; save();
     try{ renderOps(); }catch(e){}
   }
 }
@@ -35241,10 +35641,10 @@ function pwNotifItems(){
   try{
     const a = agState(), y = mesoAddDays(t, -1);
     if(a.autoRun && a.lastRun && a.lastRun < y && agNightDue(y, a.lastRun) && new Date().getHours() < 21){
-      const paused = (a.log || []).some(function(l){ return l && /cycle is paused/i.test(l.text || '') && l.at && dateKeyOf(new Date(l.at)) === y; });
+      const paused = (a.log || []).find(function(l){ return l && /cycle is paused/i.test(l.text || '') && l.at && dateKeyOf(new Date(l.at)) === y; });
       out.push({id:'skip:'+y, tone:'var(--warn)', title:'Last night\u2019s check didn\u2019t run',
         body:'The agents\u2019 9 PM cycle didn\u2019t run on '+fmtDate(y)+': '+
-          (paused ? 'it was paused at the monthly API cap.' : 'it only runs while the app is open after 9 PM, and it wasn\u2019t.')+
+          (paused ? 'it was paused at the '+(/daily API limit/.test(paused.text) ? 'daily API limit.' : 'monthly API cap.') : 'it only runs while the app is open after 9 PM, and it wasn\u2019t.')+
           ' It runs again tonight, or use Run cycle now in the Hub.', when:null, go:"showMainTab('ops')"});
     }
   }catch(e){}
@@ -37730,12 +38130,13 @@ function renderOpsDraw(){
   h += '<div class="ag-bar" style="margin-top:16px">'+
     '<button class="btn sm" onclick="agRunAll(true)"'+(_agRunning?' disabled':'')+'>'+(_agRunning?'Running\u2026':'Run cycle now')+'</button>'+
     '<label class="ag-when" style="display:flex;align-items:center;gap:6px;cursor:pointer">'+
-      '<input type="checkbox" '+(a.autoRun?'checked':'')+' onchange="agState().autoRun=this.checked;save();renderOps()" style="width:auto"> auto-run every other night at 9 PM</label>'+
+      '<input type="checkbox" '+(a.autoRun?'checked':'')+' onchange="agState().autoRun=this.checked;save();renderOps()" style="width:auto"> automatic runs: check, brief, letter, monthly review</label>'+
     '<span class="ag-when" style="margin-left:auto">last cycle: '+(a.lastRunAt?agTimeAgo(a.lastRunAt):'never')+'</span>'+
     // Two schedules now, and they are easy to confuse from the outside: the cycle reviews the
     // day at 9 PM, the brief is written fresh the next morning once WHOOP has reported.
-    '<span class="ag-when" style="flex-basis:100%;color:var(--dim)">Next check: '+(agNextCheck() === todayKey() ? 'tonight' : esc(fmtDate(agNextCheck())))+', 9 PM. '+
-      'The brief is written separately on training mornings, once your WHOOP recovery lands.</span></div>';
+    '<span class="ag-when" style="flex-basis:100%;color:var(--dim)">'+(autoOff() ? 'Automatic runs are off: nothing runs or spends by itself. Run cycle now, Write it now and chat still work.'
+      : 'Next check: '+(agNextCheck() === todayKey() ? 'tonight' : esc(fmtDate(agNextCheck())))+', 9 PM. '+
+      'The brief is written separately on training mornings, once your WHOOP recovery lands.')+'</span></div>';
 
   const _brief = agBrief(), _letter = agLetter();
   const _briefToday = agBriefToday();
@@ -37936,6 +38337,7 @@ async function agRunBrief(manual){
   // Same trap as agRunAll(): outside the try, a throwing repaint stranded _agBriefRunning at
   // true and every later agMaybeMorningBrief() returned at the first gate, writing nothing.
   _agBriefRunning = true;
+  if(manual) _spendTap.brief = true;   // his tap: not an automatic run (spendTapped())
   try{
     try{ renderOps(); }catch(e){}
     // What the brief was written WITH has to be read BEFORE the request, not after it.
@@ -37973,13 +38375,13 @@ async function agRunBrief(manual){
     if(text && !manual && landed){
       agLog('zulu','Another device had already written this morning\u2019s brief by the time mine was ready \u2014 I kept theirs.');
     }
-    else if(text){ agSetBrief(text, hadWhoop, snap, stdSnap); agLog('zulu','Wrote this morning\u2019s brief.'); }
-    else agLog('zulu','I couldn\u2019t write this morning\u2019s brief (unreadable reply). Nothing else changed.');
+    else if(text){ agSetBrief(text, hadWhoop, snap, stdSnap); agLog('zulu','Wrote this morning\u2019s brief.', {code:'call-ok', key:'model-call:brief'}); }
+    else agLog('zulu','I couldn\u2019t write this morning\u2019s brief (unreadable reply). Nothing else changed.', manual ? undefined : agCallFail('brief', 'unreadable reply'));
   }catch(e){
     const bw = sayErr('brief', e).why;
-    agLog('zulu','I couldn\u2019t write this morning\u2019s brief. '+(bw ? bw+' ' : '')+'Nothing else changed.', {detail:e});
+    agLog('zulu','I couldn\u2019t write this morning\u2019s brief. '+(bw ? bw+' ' : '')+'Nothing else changed.', Object.assign({detail:e}, manual ? {} : agCallFail('brief', e)));
   }finally{
-    _agBriefRunning = false; save();
+    _agBriefRunning = false; if(manual) _spendTap.brief = false; save();
     try{ renderOps(); }catch(e){}
     try{ if(MODE==='review' && activeReviewTab==='home') renderHome(); }catch(e){}
   }
@@ -38033,15 +38435,26 @@ function briefWhoopDetail(){
   return 'WHOOP has today at '+w.score+'%';
 }
 
+/* Would a brief have been written about now, switches and limits aside? Only then does declining leave a line in the
+   feed: a line at 3 PM, or on a rest day, would explain something that was never going to happen. */
+function briefDueNow(){
+  const h = new Date().getHours(), b = agBrief();
+  return !!S.settings.apiKey && h >= AG_BRIEF_HOUR && h < AG_BRIEF_LATEST && agBriefDayOn() && !(b && b.date === todayKey());
+}
 /* Fires on the first app open of the morning, and since 2026-11-01 from the server runner every half hour from 6:00
    to 10:30 (runnerTick(), with WHOOP re-read first), so a morning he never opens the app, or opens it on school
    Wi-Fi, still gets its brief. Same gates either way: whichever writes first, the other finds it written. */
 function agMaybeMorningBrief(confirmed){
   const a = agState();
-  if(!a.autoRun) return briefNote('auto-run is switched off in Ops');
+  if(!a.autoRun){ if(briefDueNow()) autoOffNote(); return briefNote('auto-run is switched off in Ops'); }
   if(_agBriefRunning || _agRunning) return;   // transient, and about to resolve itself
   if(!S.settings.apiKey) return briefNote('no API key is set in Settings');
-  { const sb = spendBlock(); if(sb) return briefNote('paused: '+sb, 'raise the cap in Hub › API spend, or tap Write it now'); }
+  // The reason is printed in the public Actions log, so it names the limit and the amounts stay in the detail.
+  { const stop = spendStop();
+    if(stop){
+      if(briefDueNow()) spendPauseNote('brief', stop);
+      const amt = /\(([^)]*)\)/.exec(stop.why);
+      return briefNote('paused: '+stop.name, (amt ? amt[1]+'. ' : '')+'Raise the '+(stop.kind === 'day' ? 'limit' : 'cap')+' in Hub › API spend, or tap Write it now'); } }
   // Before everything that could spend, the rescore rewrite included. The reason goes in the public Actions log, so the
   // word "rest" (his schedule) is only in the detail.
   if(!agBriefDayOn()) return briefNote('none today', 'It is a rest day, and the brief is written on training days. Write it now still works');
@@ -38212,11 +38625,15 @@ async function runnerTick(mode){
     const lastRun = agState().lastRun;
     await agMaybeAutoRun();
     if(agState().lastRun === todayKey() && lastRun !== todayKey()){ did = 'night'; why = 'ran tonight’s cycle'; }
-    else why = agState().lastRun === todayKey() ? 'tonight’s cycle had already run'
-      : !agNightDue(todayKey(), agState().lastRun) ? 'not a check night (every other night)' : 'the 9 PM gate stayed closed';
+    const stop = spendStop(), held = autoOff() || !!stop;
+    if(!did) why = agState().lastRun === todayKey() ? 'tonight’s cycle had already run'
+      : autoOff() ? 'automatic runs are switched off'
+      : !agNightDue(todayKey(), agState().lastRun) ? 'not a check night (every other night)'
+      : stop ? 'paused: '+stop.name : 'the 9 PM gate stayed closed';
     // An off night still proves the clock is alive. Without this stamp the 30-hour reading (runnerClockAlive()) would call
-    // a healthy clock dead after an off night and a rest day, and a device would stop leaving 9 PM to the server.
-    if(!did && !agNightDue(todayKey(), agState().lastRun)){
+    // a healthy clock dead after an off night and a rest day, and a device would stop leaving 9 PM to the server. The same
+    // for a night the switch or a limit held (V7): the clock did its part.
+    if(!did && (held || !agNightDue(todayKey(), agState().lastRun))){
       const nine = new Date(); nine.setHours(21, 0, 0, 0);
       if(!(+(agState().runner || {}).autoAt >= nine.getTime())) did = 'off';
     }
@@ -38425,20 +38842,19 @@ async function briefReload(){
 /* ---- 9 PM daily scheduler ---- */
 function agMaybeAutoRun(){
   const a = agState();
-  if(!a.autoRun || _agRunning) return;
+  if(_agRunning) return;
   if(!S.settings.apiKey) return;
   if(a.lastRun === todayKey()) return;
   if(new Date().getHours() < 21) return;
+  // Switched off: the line is for a night it would have run, so an off night says nothing about it.
+  if(!a.autoRun){ if(agNightDue(todayKey(), a.lastRun) && !runnerGraceLeft()) autoOffNote(); return; }
   if(!agNightDue(todayKey(), a.lastRun)) return agNightOffNote();
   // The server runs it at 9 PM now (runnerTick()). The device steps in only once the server has had its window.
   if(runnerGraceLeft()) return;
-  // At the cap the cycle pauses rather than starting and failing request by request. Not stamped
-  // as run, so raising the cap tonight lets it go; logged once a day so the pause leaves evidence.
-  const sb = spendBlock();
-  if(sb){
-    if(_spendPauseLogged !== todayKey()){ _spendPauseLogged = todayKey(); agLog('zulu', 'Tonight’s cycle is paused: '+sb+'. Raise the cap in Hub › API spend to run it.'); save(false); }
-    return;
-  }
+  // At a limit the cycle pauses rather than starting and failing request by request. Not stamped
+  // as run, so raising it tonight lets it go; logged once a day so the pause leaves evidence.
+  const stop = spendStop();
+  if(stop){ spendPauseNote('night', stop); return; }
   // Nothing to confirm the gate against on an unsynced device: there is no second instance that
   // could have run tonight, so local state IS the truth. Stays synchronous, and costs no request.
   if(!syncReady() || S.settings.autoSync === false) return agRunAll(false);
@@ -38490,12 +38906,16 @@ async function agConfirmGateThenRun(){
     // than reusing anything read before the await -- including the gate itself, which is the
     // whole point of the round-trip.
     const a = agState();
-    if(!a.autoRun || _agRunning) return;
+    if(_agRunning) return;
     if(!S.settings.apiKey) return;
     if(a.lastRun === todayKey()) return;
+    if(!a.autoRun) return autoOffNote();   // switched off on another device: the pull brought it
     if(!agNightDue(todayKey(), a.lastRun)) return agNightOffNote();   // asked again: the pull can bring last night's run
     // The pull may be what told this device the server exists.
     if(runnerGraceLeft()) return;
+    // And what the other devices spent today, which is the only way this one can know it is at the daily limit.
+    const stop = spendStop();
+    if(stop) return spendPauseNote('night', stop);
     runnerClockNote();
     // Returned so runnerTick() (and the suite) can await the cycle.
     return await agRunAll(false);
