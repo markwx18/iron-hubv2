@@ -826,6 +826,184 @@ console.log('=== OPS ALERTS ===');
     const r = await go(env, withEvents([ev('runner-error', 'agents', '2026-09-10')], { activity: { runs: [{ id: 'nz', agents: [] }] } }), Date.parse('2026-09-20T00:00:00Z'));
     ok('ops: the ops run writes only to discord.com', r.posts.length >= 2 && r.d.calls.every((c) => c.method === 'GET' || c.url.startsWith('https://discord.com/')));
   }
+
+  /* ---- what the app really produces (scripts/ops/make_fixtures.js) ----
+     `views` is the app's own discordView() today; `proposed` adds the app changes the spec still asks for. */
+  {
+    const FX = JSON.parse(fs.readFileSync(path.join(here, '..', 'scripts', 'ops', 'fixtures', 'app_views.json'), 'utf8'));
+    const NOW = FX.views.quiet.view.generatedAt + H;
+    const fx = (name, set) => clone(FX[set || 'proposed'][name].view);
+    const adopted = async () => { const env = running(); await go(env, fx('quiet'), NOW); return env; };
+    const health = (r) => r.embeds('50');
+
+    const sent = { 'store-failing': ['50', 'This device could not save'], 'backup-recovered': ['50', 'Backup recovered'], 'clock-missed': ['50', 'Server clock is not starting runs'],
+      'runner-error': ['50', 'Server run failed'], 'clock-quiet': ['50', 'Server clock has gone quiet'], 'spend-80': ['50', 'API spend at 80% of the cap'], 'spend-cap': ['50', 'Monthly API cap reached'],
+      'spend-day': ['50', 'Daily API limit reached'], 'fix-refused': ['50', 'Agent fixes refused'], 'agent-missing': ['50', 'ECHO did not report'], 'model-call-night': ['50', 'A model call failed'],
+      'model-call-brief': ['50', 'A model call failed'], 'standard-red': ['20', 'Bulk pace is off standard'], 'watch-fired': ['20', 'A watch fired'], 'watch-broken': ['50', 'A watch could not be read'],
+      unread: ['50', 'Could not check: brief, letter and review calls'] };
+    for (const [name, [hook, title]] of Object.entries(sent)) {
+      const env = await adopted();
+      const r = await go(env, fx(name), NOW);
+      const other = hook === '50' ? '20' : '50', got = r.embeds(hook).map((e) => e.title);
+      ok('real app: ' + name + ' posts once, to its own channel', got.length === 1 && got[0].includes(title) && r.embeds(other).length === 0, got.join(' | ') + ' / ' + r.text(other));
+      const again = await go(env, fx(name), NOW + 300000);
+      ok('real app: ' + name + ' is not posted again while it stands', again.embeds(hook).length === 0, again.text(hook));
+    }
+    for (const name of ['quiet', 'auto-off', 'shape']) {
+      const env = await adopted();
+      const r = await go(env, fx(name), NOW);
+      ok('real app: ' + name + ' raises no alert', r.embeds('50').length === 0 && r.embeds('20').length === 0, r.text('50') + r.text('20'));
+    }
+    /* The app as it is today: the five conditions it does not send yet reach nothing, and the rest are the same. */
+    for (const [name, [hook]] of Object.entries(sent)) {
+      const env = running(); await go(env, fx('quiet', 'views'), NOW);
+      const r = await go(env, fx(name, 'views'), NOW);
+      const notYet = ['store-failing', 'clock-quiet', 'spend-day', 'watch-broken', 'unread'].includes(name);
+      ok('today\'s app: ' + name + (notYet ? ' is not sent yet' : ' posts'), r.embeds(hook).length === (notYet ? 0 : 1), r.text(hook));
+    }
+    ok('real app: every scenario in the fixtures is expected here', Object.keys(FX.views).sort().join() === Object.keys(sent).concat('quiet', 'auto-off', 'shape').sort().join(), Object.keys(FX.views).join());
+
+    /* ---- each new kind is adopted silently on a first run ---- */
+    for (const name of ['store-failing', 'clock-quiet', 'spend-day', 'watch-broken', 'unread']) {
+      for (const [how, env] of [['a deploy over an older Worker', running()], ['the very first run', makeEnv()]]) {
+        const a = await go(env, fx(name), NOW), b = await go(env, fx(name), NOW + 300000);
+        ok('first run: ' + name + ' on ' + how + ' posts nothing, then or after', a.posts.length === 0 && b.posts.length === 0 && Object.keys(seenOf(env).ops).length > 0,
+          a.posts.concat(b.posts).map((c) => c.url).join() + ' ' + JSON.stringify(seenOf(env).ops));
+      }
+    }
+
+    /* ---- a kind whose day moves with every snapshot ---- */
+    {
+      const day = (n) => '2026-12-' + (22 + n);
+      const unread = (n) => { const v = fx('unread'); v.events = [ev('unread', 'calls', day(n))]; return v; };
+      const env = await adopted();
+      const d0 = await go(env, unread(0), NOW);
+      const d1 = await go(env, unread(1), NOW), d2 = await go(env, unread(2), NOW), d3 = await go(env, unread(3), NOW);
+      ok('unread: said once however many days running', health(d0).length === 1 && [d1, d2, d3].every((r) => r.posts.length === 0), [d1, d2, d3].map((r) => r.text('50')).join());
+      ok('unread: ...because the newer day is saved although nothing posts', seenOf(env).ops['unread:calls'] === day(3), JSON.stringify(seenOf(env).ops));
+      counting(env);
+      await go(env, unread(3), NOW);
+      ok('unread: ...once a day, not every five minutes', puts === 0, puts);
+      const old = await go(env, unread(1), NOW);
+      ok('unread: a device still dating it earlier moves nothing back', old.posts.length === 0 && seenOf(env).ops['unread:calls'] === day(3));
+      const gap = await go(env, unread(6), NOW);
+      ok('unread: after days without it, it is a new incident', health(gap).length === 1 && /on 2026-12-28/.test(gap.text('50')), gap.text('50'));
+
+      const env2 = running();
+      await go(env2, unread(0), NOW);
+      await go(env2, unread(1), NOW);
+      const later = await go(env2, unread(2), NOW);
+      ok('unread: adopted at deploy, it stays quiet while it lasts', later.posts.length === 0 && seenOf(env2).ops['unread:calls'] === day(2), later.text('50'));
+
+      // A failed post of something else must not lose the silent day.
+      const env3 = await adopted();
+      await go(env3, unread(0), NOW);
+      const two = unread(1); two.events.push(ev('runner-error', 'agents', day(1)));
+      const bad = makeDeps(DATA, two, { discordFail: '/webhooks/50/' }); bad.now = () => NOW; app._resetCache();
+      await app.runAlerts(env3, bad).catch(() => {});
+      const s = seenOf(env3).ops;
+      ok('unread: the silent day is saved even when the post beside it fails, and the failed item is not marked', s['unread:calls'] === day(1) && !s['runner-error:agents'], JSON.stringify(s));
+    }
+
+    /* ---- the two clock readings are one incident ---- */
+    {
+      const quiet = fx('clock-quiet'), missed = fx('clock-quiet');
+      const since = quiet.events[0].since;
+      missed.events = [ev('clock-missed', 'server', since)];
+      const env = await adopted();
+      const a = await go(env, missed, NOW), b = await go(env, quiet, NOW);
+      ok('clock: quiet after missed, same day, is not a second post', health(a).length === 1 && b.posts.length === 0, b.text('50'));
+      const env2 = await adopted();
+      const c = await go(env2, quiet, NOW), d = await go(env2, missed, NOW);
+      ok('clock: missed after quiet, same day, is not a second post', health(c).length === 1 && d.posts.length === 0, d.text('50'));
+      const next = fx('clock-quiet'); next.events = [ev('clock-quiet', 'server', '2026-12-25')];
+      const e = await go(env2, next, NOW);
+      ok('clock: a later outage posts again', health(e).length === 1 && /2026-12-25/.test(e.text('50')), e.text('50'));
+    }
+
+    /* ---- the state line: today's spend and the automatic switch ---- */
+    {
+      const env = await adopted();
+      const r = await go(env, fx('spend-day'), NOW);
+      const foot = health(r)[0].footer.text;
+      ok('health line: today\'s spend against the daily limit, before the month', /\$2\.35 of \$2 today · \$2\.35 of \$20 this month/.test(foot) && !/Automatic/.test(foot), foot);
+      const env2 = await adopted();
+      const old = fx('spend-day');
+      const o = await go(env2, old, NOW + 24 * H);
+      ok('health line: a snapshot from another day names the day instead of "today"', / of \$2 on 2026-12-22 · /.test(health(o)[0].footer.text) && !/today/.test(health(o)[0].footer.text), health(o)[0].footer.text);
+      const off = fx('clock-quiet'); off.health = fx('auto-off').health;
+      const env3 = await adopted();
+      const f = await go(env3, off, NOW);
+      ok('health line: automatic runs off is a line, not an alert of its own', health(f).length === 1 && / · Automatic runs off · build /.test(health(f)[0].footer.text), health(f)[0] && health(f)[0].footer.text);
+      const env4 = await adopted();
+      const asSent = fx('spend-day', 'views');
+      asSent.events = [ev('runner-error', 'agents', '2026-12-22')];
+      const t = await go(env4, asSent, NOW);
+      ok('health line: without the new fields it reads as before', health(t)[0].footer.text === 'Backup: ok · Server clock: off · $2.35 of $20 this month · build ' + FX.build, health(t)[0].footer.text);
+      const env5 = await adopted();
+      const junk = fx('spend-day'); Object.assign(junk.health, { auto: 'false' }); Object.assign(junk.health.spend, { day: 'bench 185', dayUsd: '2', dayCap: 2 });
+      const j = await go(env5, junk, NOW);
+      ok('health line: a field of the wrong shape is left out', !/185|Automatic| today| on /.test(health(j)[0].footer.text), health(j)[0].footer.text);
+      const env6 = await adopted();
+      const badDay = fx('spend-day'); badDay.health.spend.day = 'bench 185';
+      const k = await go(env6, badDay, NOW);
+      ok('health line: a day that is not a day is never printed', !/185| of \$2 /.test(health(k)[0].footer.text), health(k)[0].footer.text);
+    }
+
+    /* ---- the app's short lines (its msgShape switch) ---- */
+    {
+      const shape = FX.proposed.shape;
+      const shaped = () => clone(shape.view);
+      const plain = () => { const v = shaped(); delete v.brief; v.activity.runs.forEach((x) => x.agents.forEach((a) => delete a.short)); return v; };
+      const digest = async (view) => { const env = await adopted(); return (await go(env, view, NOW)).embeds('60')[0].description; };
+      const without = await digest(plain()), withShort = await digest(shaped());
+      ok('short: with none, the digest is as before', !/>/.test(without) && /\*\*DELTA\*\* reported\n\*\*ECHO\*\* reported/.test(without), without);
+      ok('short: each agent\'s line sits under it, and an agent with none is unchanged', /\*\*DELTA\*\* reported\n> Bench held at 225; get 5 reps first\.\n\*\*ECHO\*\* reported\n> Protein short on 2 of 7 days\./.test(withShort) &&
+        /\*\*CHARLIE\*\* reported\n\*\*DELTA/.test(withShort), withShort);
+      const bad = shaped();
+      const ag = bad.activity.runs[0].agents;
+      ag[0].short = { toString: () => 'x' }; ag[1].short = '@everyone <@123> ' + 'a'.repeat(400); ag[2].reported = false; ag[3].short = '   ';
+      const d = await digest(bad);
+      const line = d.split('\n').find((x) => x.startsWith('> ')) || '';
+      ok('short: clipped to 200 and mentions defused', line.length > 100 && line.length < 215 && !/@everyone|<@1/.test(d), line.length + ' ' + d.slice(0, 120));
+      ok('short: none for an agent that did not report, a blank or a non-string', d.split('\n').filter((x) => x.startsWith('> ')).length === 1 && !/object/.test(d), d);
+
+      const data = clone(DATA); data.agents.brief = shape.data.agents.brief;
+      const post = async (view) => {
+        const env = await adopted();
+        const deps = makeDeps(data, view); deps.now = () => NOW; app._resetCache();
+        await app.runAlerts(env, deps);
+        return discordCalls(deps).filter((c) => c.url.includes('/webhooks/30/')).flatMap((c) => payloadOf(c).embeds).map((e) => e.description).join('|');
+      };
+      const full = shape.data.agents.brief.text;
+      ok('brief: the short goes above the full brief', (await post(shaped())) === '**Push day, run the plan: bench 225 for 5.**\n\n' + full, await post(shaped()));
+      ok('brief: without one it is the brief alone', (await post(plain())) === full, await post(plain()));
+      const other = shaped(); other.brief.date = '2026-12-21';
+      ok('brief: a short for another day is not put on this one', (await post(other)) === full, await post(other));
+    }
+
+    /* ---- nothing that can be logged holds an address ---- */
+    {
+      const said = [], real = { log: console.log, warn: console.warn, error: console.error };
+      let msg = '', gistMsg = '';
+      try {
+        console.log = console.warn = console.error = (...a) => said.push(a.join(' '));
+        const env = await adopted();
+        const net = makeDeps(DATA, fx('runner-error'));
+        const realFetch = net.fetch;
+        net.fetch = async (u, i) => { if (u.startsWith('https://discord.com')) throw new TypeError('Fetch API cannot load: ' + u); return realFetch(u, i); };
+        net.now = () => NOW; app._resetCache();
+        await app.runAlerts(env, net).catch((e) => { msg = e.message; });
+        const gist = makeDeps(DATA, fx('quiet'));
+        gist.fetch = async (u) => { throw new TypeError('Fetch API cannot load: ' + u); };
+        app._resetCache();
+        await app.runAlerts(env, gist).catch((e) => { gistMsg = e.message; });
+      } finally { Object.assign(console, real); }
+      ok('logging: a failed post names the channel and never the webhook', /health: /.test(msg) && !/https?:\/\/|webhooks/.test(msg), msg);
+      ok('logging: a failed gist read never names the gist', gistMsg.length > 0 && !/https?:\/\/|gists/.test(gistMsg), gistMsg);
+      ok('logging: the alert run writes no line with an address', said.every((l) => !/https?:\/\//.test(l)), said.join(' | '));
+    }
+  }
 }
 
 /* ---------- truncated gist files ---------- */

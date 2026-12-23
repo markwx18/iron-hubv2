@@ -4,7 +4,7 @@
    HARD BOUNDARY: everything in here READS. Discord can look at Iron Hub, never change it.
    There is no function in this file that produces a write to the gist, and there must never be
    one -- approving a proposal, or anything else that mutates training data, happens in the app. */
-import { KINDS, readEvent, isBuild, AGENT_NAMES } from './kinds.js';
+import { KINDS, readEvent, isBuild, isDay, eventKey, daysApart, AGENT_NAMES } from './kinds.js';
 
 // The app's Forge x Ember palette (V3): amber, teal for good, the re-stepped red for bad, a warm dim.
 export const COLORS = { amber: 0xF28A3A, cyan: 0x54C2A4, violet: 0xB79BFF, zulu: 0xDFAE36, red: 0xD2476B, dim: 0x4A3B31 };
@@ -316,7 +316,9 @@ export function diffAlerts(data, prevSeen, view, nowMs) {
   if (alertEmbeds.length) channels.alerts = packEmbeds(alertEmbeds);
   const brief = data.agents && data.agents.brief;
   if (cur.brief && cur.brief !== prevSeen.brief && brief && brief.text) {
-    channels.brief = packEmbeds(splitText(safe(brief.text), 4000).map((part, i) => ({ title: i === 0 ? '☀️ Daily brief · ' + brief.date : undefined, color: COLORS.zulu, description: part })));
+    // The short goes above the brief, never instead of it, and only when it is this brief's.
+    const short = view && view.brief && view.brief.date === brief.date ? shortOf(view.brief.short) : '';
+    channels.brief = packEmbeds(splitText((short ? '**' + short + '**\n\n' : '') + safe(brief.text), 4000).map((part, i) => ({ title: i === 0 ? '☀️ Daily brief · ' + brief.date : undefined, color: COLORS.zulu, description: part })));
   }
   const letter = data.agents && data.agents.letter;
   /* `undefined` means this deployment has never tracked the letter key at all -- the channel was
@@ -337,7 +339,7 @@ export function diffAlerts(data, prevSeen, view, nowMs) {
     // Discord timestamp) and its build at the foot, after the state line.
     const last = health[health.length - 1];
     last.description += '\n\n' + snapshotNote(view, nowMs);
-    last.footer = { text: [healthLine(view), 'build ' + (isBuild(view.build) ? view.build : '?')].filter(Boolean).join(' · ') };
+    last.footer = { text: [healthLine(view, nowMs), 'build ' + (isBuild(view.build) ? view.build : '?')].filter(Boolean).join(' · ') };
     channels.health = packEmbeds(health);
   }
   if (tracked('activity') && ops.fresh.runs.length) channels.activity = packEmbeds(ops.fresh.runs.map(runEmbed));
@@ -380,12 +382,16 @@ export function diffOps(view, prevSeen, nowMs) {
     view.events.slice(0, EVENTS_MAX).forEach((raw) => {
       const e = readEvent(raw);
       if (!e) return;
-      const map = maps[slotOf(e)], had = map[e.key];
+      const k = KINDS[e.kind], map = maps[slotOf(e)], key = k.dedupAs ? eventKey(k.dedupAs, e.subject) : e.key, had = map[key];
       // New: never posted, or a later incident. Two devices dating one incident differently post it once.
       if (had !== undefined && !(e.since > had)) return;
-      delete map[e.key];                        // re-inserted last, so trimMap() drops the longest unchanged
-      map[e.key] = e.since;
-      fresh[slotOf(e)].push(e);
+      // A rolling kind moves its day with every snapshot: the next day is the same incident, remembered and not posted.
+      const same = had !== undefined && !!k.rolling && daysApart(had, e.since) <= 1;
+      delete map[key];                          // re-inserted last, so trimMap() drops the longest unchanged
+      map[key] = e.since;
+      if (!same) fresh[slotOf(e)].push(e);
+      // Nothing posts for it, so no channel would save the newer day: it is bookkeeping (app.js stores `keep` anyway).
+      else if (e.since > had) keep[slotOf(e)] = Object.assign({}, keep[slotOf(e)] || prev[slotOf(e)], { [key]: e.since });
     });
     cur.red = trimMap(maps.red); cur.fired = trimMap(maps.fired); cur.ops = trimMap(maps.ops);
   }
@@ -440,16 +446,22 @@ function staleEmbed(ref, generatedAt) {
     description: what + '<t:' + unix(ref) + ':f> (<t:' + unix(ref) + ':R>).\n' + k.why + '\n→ ' + k.next };
 }
 /* The state line under the health posts: codes and two numbers, each checked. */
-function healthLine(view) {
+function healthLine(view, nowMs) {
   const h = view && view.health;
   if (!h) return '';
   const bits = [], word = (s) => (typeof s === 'string' && /^[a-z]{2,8}$/.test(s) ? s : '');
   if (word(h.backup && h.backup.state)) bits.push('Backup: ' + h.backup.state);
   if (word(h.clock && h.clock.state)) bits.push('Server clock: ' + h.clock.state);
   const sp = h.spend;
+  if (sp && typeof sp.dayUsd === 'number' && typeof sp.dayCap === 'number' && isDay(sp.day)) {
+    // A snapshot can be days old, so "today" is said only when it is the day it was written on.
+    bits.push('$' + sp.dayUsd.toFixed(2) + ' of $' + sp.dayCap + (sp.day === etDay(nowMs) ? ' today' : ' on ' + sp.day));
+  }
   if (sp && typeof sp.usd === 'number' && typeof sp.cap === 'number') bits.push('$' + sp.usd.toFixed(2) + ' of $' + sp.cap + ' this month');
+  if (h.auto === false) bits.push('Automatic runs off');
   return bits.join(' · ');
 }
+const etDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 /* The #alerts posts carry the app's own words from sections the snapshot already has. The event itself holds none. */
 function standardEmbed(view, e) {
   const k = KINDS['standard-red'];
@@ -471,6 +483,10 @@ function watchEmbed(view, events) {
     description: clip(lines.join('\n') + '\n→ ' + k.next, 1500) };
 }
 const count = (n) => (Number.isInteger(n) && n > 0 && n < 1000 ? n : 0);
+/* The app's one or two sentence line for Discord (its msgShape switch). The only model text in the ops sections: already
+   checked by the app, clipped and defused again here. '' when there is none. */
+const SHORT_MAX = 200;
+const shortOf = (s) => (typeof s === 'string' && s.trim() ? safe(clip(s.replace(/\s+/g, ' ').trim(), SHORT_MAX)) : '');
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 function runEmbed(run) {
   const agents = (Array.isArray(run.agents) ? run.agents : []).filter((a) => a && Object.prototype.hasOwnProperty.call(AGENT_NAMES, a.id)).slice(0, 4);
@@ -480,7 +496,8 @@ function runEmbed(run) {
     if (count(a.requests)) bits.push(plural(a.requests, 'request'));
     if (count(a.refused)) bits.push(a.refused + ' refused');
     if (count(a.notes)) bits.push(plural(a.notes, 'Desk note'));
-    return '**' + AGENT_NAMES[a.id] + '** ' + bits.join(' · ');
+    const short = shortOf(a.short);
+    return '**' + AGENT_NAMES[a.id] + '** ' + bits.join(' · ') + (short ? '\n> ' + short : '');
   });
   const day = /^\d{4}-\d{2}-\d{2}$/.test(run.day || '') ? run.day : '';
   const where = run.by === 'server' ? ' · on the server' : run.by === 'device' ? ' · on a device' : '';

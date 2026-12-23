@@ -36,7 +36,7 @@ one place.** This table is the part that's easiest to mix up, so come back to it
 | `#daily-brief` | ☀️ The morning brief | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_BRIEF`** |
 | `#weekly-letter` | 📬 ZULU's Sunday letter | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_LETTER`** |
 | `#releases` | 🚀 A note when a new app build ships | GitHub Action | Yes | GitHub repo secret **`DISCORD_RELEASES_WEBHOOK_URL`** |
-| `#system-health` | 🚨 Backup, server, spend and agent problems · nothing backed up for 36 hours | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_HEALTH`** |
+| `#system-health` | 🚨 Backup, storage, server, spend and agent problems · a check the app could not make · nothing backed up for 36 hours | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_HEALTH`** |
 | `#agent-activity` | 🤖 A short digest after each agent check | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_ACTIVITY`** |
 | `#system-directory` *(optional, not set up for now)* | 🗂 What changed when the build or a switch changes, with the roster | Worker, checked every 5 min | Yes | Worker secret **`WEBHOOK_DIRECTORY`** |
 
@@ -86,8 +86,8 @@ Each alert channel keeps its own record of what it has already posted. If `#aler
 the next check retries `#alerts` only, so `#prs` never gets a duplicate.
 
 **The ops channels** (and the two new `#alerts` posts) read four sections of `discord_view.json`:
-`health`, `activity`, `events` and `directory`. The app does not write them yet (V7 stage 3A); until it
-does, the only thing that can post there is the 36-hour check. Kinds, keys, the contract and the dedup
+`health`, `activity`, `events` and `directory`. The app writes them from build `2026-12-22-v7p`; with an older
+app the only thing that can post there is the 36-hour check. Kinds, keys, the contract and the dedup
 rules are in [`docs/V7_OPS_SPEC.md`](../docs/V7_OPS_SPEC.md). Trello is separate: it is filed by a job in
 GitHub Actions (`scripts/ops/`), not by this Worker.
 

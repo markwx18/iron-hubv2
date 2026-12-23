@@ -6,6 +6,8 @@ export const DEVICES = ['phone', 'computer', 'server'];
 export const AGENT_NAMES = { zulu: 'ZULU', charlie: 'CHARLIE', delta: 'DELTA', echo: 'ECHO' };
 export const PILLAR_NAMES = { bulk: 'Bulk pace', show: 'Showing up', lifts: 'Lifts', intake: 'Intake', recovery: 'Recovery' };
 export const ROUTE_NAMES = { night: 'nightly check', brief: 'morning brief', letter: 'weekly letter', monthly: 'monthly review' };
+/* What the app could not read, for `unread`: the names of its OPS_SOURCES. */
+export const SOURCE_NAMES = { backup: 'backup state', clock: 'server clock', spend: 'API spend', agents: 'last check', calls: 'brief, letter and review calls', standards: 'Standards', watches: 'watches' };
 
 const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -19,7 +21,9 @@ export const isBuild = (s) => typeof s === 'string' && BUILD_RE.test(s);
 
 const tries = (e) => (e.count || 1) + ' ' + ((e.count || 1) === 1 ? 'try' : 'tries');
 
-/* channel: the Discord channel. trello: whether it becomes a card. card: the kind whose card it files under. */
+/* channel: the Discord channel. trello: whether it becomes a card. card: the kind whose card it files under. dedupAs: the
+   kind it counts as for "already posted" in Discord. rolling: the app cannot tell when it began, so `since` moves with
+   each snapshot; it is new only after a day without being seen. */
 export const KINDS = {
   'backup-failing': {
     sev: 'high', channel: 'health', trello: true, subject: oneOf(DEVICES),
@@ -37,6 +41,15 @@ export const KINDS = {
     why: 'Anything logged in between has now uploaded.',
     next: '',
   },
+  'store-failing': {
+    sev: 'high', channel: 'health', trello: true, subject: oneOf(DEVICES),
+    title: () => 'This device could not save',
+    what: (e) => 'The ' + e.subject + ' could not write to its own storage on ' + e.since + '.',
+    why: 'Until a push gets through, a change made there may exist only in the open app.',
+    next: 'Keep Iron Hub open on that device until Settings › Sync reads backed up, then free some storage.',
+    repro: ['On the device named, open Iron Hub › Settings › Health.', 'Read what it says it could not save, and check the free storage.'],
+    accept: 'Health no longer says this device is not saving, and this card gets no new occurrence for 7 days.',
+  },
   stale: {
     sev: 'warn', channel: 'health', trello: false, workerOnly: true, subject: oneOf(['push']),
     title: () => 'Nothing backed up for 36 hours',
@@ -52,6 +65,13 @@ export const KINDS = {
     next: 'Check the clock Worker’s GitHub token (clock/README.md).',
     repro: ['GitHub › Actions › Agents: compare the runs with the clock’s slots (9 PM, and 6:00 to 10:30 AM Eastern).', 'Cloudflare › Workers › ironhub-clock › Logs.'],
     accept: 'A scheduled slot starts a run on its own, and this card gets no new occurrence for 7 days.',
+  },
+  'clock-quiet': {
+    sev: 'warn', channel: 'health', trello: true, card: 'clock-missed', dedupAs: 'clock-missed', subject: oneOf(['server']),
+    title: () => 'Server clock has gone quiet',
+    what: (e) => 'No server run has started on its own for over 30 hours. The last one was on ' + e.since + '.',
+    why: 'The nightly check falls to a device.',
+    next: 'Check the clock Worker’s GitHub token (clock/README.md).',
   },
   'runner-error': {
     sev: 'high', channel: 'health', trello: true, subject: oneOf(['agents']),
@@ -75,6 +95,13 @@ export const KINDS = {
     what: (e) => 'API spend for ' + e.subject + ' reached the monthly cap.',
     why: 'Automatic runs are paused until next month or a higher cap.',
     next: 'Raise the cap in Hub › API spend, or leave them paused.',
+  },
+  'spend-day': {
+    sev: 'warn', channel: 'health', trello: false, subject: isDay,
+    title: () => 'Daily API limit reached',
+    what: (e) => 'The daily API limit was reached on ' + e.subject + '.',
+    why: 'Automatic runs are paused until the next day; anything you tap asks first.',
+    next: 'Change the limit in Hub › API spend, or leave it.',
   },
   'fix-refused': {
     sev: 'warn', channel: 'health', trello: true, subject: oneOf(['night']),
@@ -103,6 +130,22 @@ export const KINDS = {
     repro: ['Open the agents’ feed for that day.', 'Run that route again by hand and read the error.'],
     accept: 'The same route completes, and this card gets no new occurrence for 7 days.',
   },
+  'watch-broken': {
+    sev: 'warn', channel: 'health', trello: false, subject: (s) => ID_RE.test(s),
+    title: () => 'A watch could not be read',
+    what: () => 'One of your watches could not be read.',
+    why: 'It cannot fire while it cannot be read, so its silence means nothing.',
+    next: 'Open the Desk, remove the watch and make it again.',
+  },
+  unread: {
+    sev: 'warn', channel: 'health', trello: true, rolling: true, subject: (s) => own(SOURCE_NAMES, s),
+    title: (e) => 'Could not check: ' + SOURCE_NAMES[e.subject],
+    what: (e) => 'The app could not check the ' + SOURCE_NAMES[e.subject] + ' on ' + e.since + '.',
+    why: 'What it would have reported is unknown, which is not an all-clear.',
+    next: 'Open Settings › Health on the device.',
+    repro: ['Open Iron Hub › Settings › Health and find the row that reads Unknown.', 'Run that source of opsNow() in the suite to get the error.'],
+    accept: 'The source reads again, and this card gets no new occurrence for 7 days.',
+  },
   'standard-red': {
     sev: 'warn', channel: 'alerts', trello: false, subject: (s) => own(PILLAR_NAMES, s),
     title: (e) => PILLAR_NAMES[e.subject] + ' is off standard',
@@ -120,6 +163,8 @@ export const KINDS = {
 };
 
 export const eventKey = (kind, subject) => kind + ':' + subject;
+/* Whole days from one `YYYY-MM-DD` to a later one; negative when the second is earlier. */
+export const daysApart = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
 export function kindOf(kind) { return typeof kind === 'string' && own(KINDS, kind) ? KINDS[kind] : null; }
 
 /* The Worker's read of one event from the view: a known kind, a subject that kind takes, and only checked fields kept.

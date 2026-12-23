@@ -292,9 +292,89 @@ console.log('=== SETUP ===');
   ok('setup: a refusal is a status, not a body', (await runSetup({ env: ENV, fetch: w3.fetch, log })) === 1 && logs[logs.length - 1] === 'ops setup: failed (reading the board, HTTP 401)', logs[logs.length - 1]);
 }
 
+console.log('=== WHAT THE APP REALLY PRODUCES ===');
+{
+  // scripts/ops/make_fixtures.js: the app's own discordView() on made-up state. `proposed` adds what the spec still asks of the app.
+  const FX = JSON.parse(fs.readFileSync(new URL('./fixtures/app_views.json', import.meta.url), 'utf8'));
+  const fx = (name, set) => JSON.parse(JSON.stringify(FX[set || 'proposed'][name].view));
+  const day = (d) => '2026-12-' + String(d).padStart(2, '0');
+  const AT = FX.views.quiet.view.generatedAt + 3600000;
+  const boardWith = (view) => { const w = world(); w.view = view; return w; };
+
+  const filed = { 'store-failing': 'store-failing:computer', 'backup-recovered': 'backup-failing:computer', 'clock-missed': 'clock-missed:server', 'clock-quiet': 'clock-missed:server',
+    'runner-error': 'runner-error:agents', 'fix-refused': 'fix-refused:night', 'agent-missing': 'agent-missing:echo', 'model-call-night': 'model-call:night', 'model-call-brief': 'model-call:brief',
+    unread: 'unread:calls' };
+  const never = ['quiet', 'auto-off', 'shape', 'spend-80', 'spend-cap', 'spend-day', 'standard-red', 'watch-fired', 'watch-broken'];
+  ok('real app: every scenario in the fixtures is expected here', Object.keys(FX.views).sort().join() === Object.keys(filed).concat(never).sort().join(), Object.keys(FX.views).join());
+
+  for (const name of never) {
+    const w = boardWith(fx(name));
+    const r = await run(w, {}, AT);
+    ok('real app: ' + name + ' never reaches Trello', r.code === 0 && r.trello.length === 0 && w.cards.length === 0 && !r.logs.some((l) => /refused/.test(l)), r.logs.join('|') + ' ' + w.cards.map((c) => c.name).join());
+  }
+  for (const [name, key] of Object.entries(filed)) {
+    const view = fx(name), w = boardWith(view);
+    const r = await run(w, {}, AT);
+    ok('real app: ' + name + ' files one card under ' + key, r.code === 0 && w.cards.length === 1 && w.cards[0].desc.includes('Key: ' + key + '\n') && w.cards[0].idList === w.list('Intake'),
+      r.logs.join('|') + ' ' + w.cards.map((c) => c.name).join());
+    const again = await run(w, {}, AT);
+    ok('real app: ' + name + ' standing still costs Trello nothing', again.trello.length === 0 && w.cards.length === 1, again.last);
+    view.events[0].since = day(28);
+    const n = view.events[0].count || 1;
+    const back = await run(w, {}, AT);
+    ok('real app: ' + name + ' again, later, is the same card', back.code === 0 && w.cards.length === 1 && w.comments.length === 1 && w.comments[0].card === w.cards[0].id && w.cards[0].desc.includes('Count: ' + 2 * n + '\n'), back.last + ' ' + w.cards.length);
+  }
+  for (const [name, key] of Object.entries(filed)) {
+    const w = boardWith(fx(name, 'views'));
+    const notYet = ['store-failing', 'clock-quiet', 'unread'].includes(name);
+    await run(w, {}, AT);
+    ok('today\'s app: ' + name + (notYet ? ' is not sent yet' : ' files its card'), w.cards.length === (notYet ? 0 : 1), key + ' ' + w.cards.length);
+  }
+
+  /* A kind whose day moves with every snapshot. */
+  {
+    const view = fx('unread'), w = boardWith(view);
+    await run(w, {}, AT);
+    const days = [];
+    for (const d of [23, 24, 25]) { view.events[0].since = day(d); days.push(await run(w, {}, AT)); }
+    ok('unread: days running say nothing more to Trello', w.cards.length === 1 && w.comments.length === 0 && days.every((r) => r.trello.length === 0 && r.code === 0), w.comments.length);
+    ok('unread: ...and the newer day is kept in the card map', w.map().cards['unread:calls'].since === day(25) && w.map().cards['unread:calls'].count === 1, JSON.stringify(w.map().cards));
+    view.events[0].since = day(28);
+    await run(w, {}, AT);
+    ok('unread: after days without it, it counts again on the same card', w.cards.length === 1 && w.comments.length === 1 && /Count: 2\n/.test(w.cards[0].desc) && /Last seen: 2026-12-28/.test(w.cards[0].desc), w.cards[0].desc);
+  }
+  /* The two clock readings are one card. */
+  {
+    const view = fx('clock-quiet'), w = boardWith(view);
+    const since = view.events[0].since;
+    await run(w, {}, AT);
+    view.events = [ev('clock-missed', 'server', since)];
+    const r = await run(w, {}, AT);
+    ok('clock: quiet and missed on one day are one card with nothing added', w.cards.length === 1 && w.comments.length === 0 && r.trello.length === 0, w.cards.length + ' ' + w.comments.length);
+    view.events = [ev('clock-missed', 'server', day(27))];
+    await run(w, {}, AT);
+    ok('clock: a later outage is a repeat on it', w.cards.length === 1 && w.comments.length === 1);
+  }
+  /* The app's model text has no way to a card. */
+  {
+    const view = fx('shape');
+    view.events = [ev('agent-missing', 'echo', day(22))];
+    const w = boardWith(view);
+    const r = await run(w, {}, AT);
+    const sentOut = JSON.stringify(r.calls.filter((c) => c.body).map((c) => c.body));
+    const shorts = [view.brief.short].concat(view.activity.runs[0].agents.map((a) => a.short).filter(Boolean));
+    ok('short: the view holds some to leak', shorts.length === 4, shorts.length);
+    ok('short: none of it is ever written to Trello or the state gist', w.cards.length === 1 && sentOut.length > 100 && shorts.every((t) => !sentOut.includes(t)), sentOut.slice(0, 200));
+    for (const extra of [{ short: 'Bench held.' }, { brief: 'Push day.' }, { text: 'x' }])
+      ok('sanitizer: still refuses an event with ' + Object.keys(extra)[0], sanitizeEvent(ev('unread', 'calls', day(22), extra)).ok === false);
+    ok('sanitizer: the new kinds take only their own subjects', sanitizeEvent(ev('unread', 'bench', day(22))).why === 'subject' && sanitizeEvent(ev('spend-day', '185', day(22))).why === 'subject' &&
+      sanitizeEvent(ev('store-failing', 'tablet', day(22))).why === 'subject' && sanitizeEvent(ev('clock-quiet', 'phone', day(22))).why === 'subject' && sanitizeEvent(ev('unread', 'standards', day(22))).ok === true);
+  }
+}
+
 console.log('=== THE PUBLIC LOG AND THE ADDRESSES ===');
 {
-  const secrets = ['KEYsecret111', 'TOKsecret222', 'ghp_secret333', 'BrdShort9', 'syncgist555', 'stategist777', 'http', '://', SENTINEL, 'card1', 'agent-missing', 'ECHO', '185'];
+  const secrets = ['KEYsecret111', 'TOKsecret222', 'ghp_secret333', 'BrdShort9', 'syncgist555', 'stategist777', 'http', '://', SENTINEL, 'card1', 'agent-missing', 'ECHO', '185', 'unread', 'store-failing', 'Bench', 'Protein'];
   const leaked = ALL_LOGS.filter((l) => secrets.some((s) => l.includes(s)));
   ok('no log line holds a secret, an id, an address or a card\'s content', ALL_LOGS.length > 20 && leaked.length === 0, leaked.join(' | '));
   ok('no Trello address ever carried the key or token', ALL_TRELLO_URLS.length > 20 && ALL_TRELLO_URLS.every((u) => !/secret|[?&](key|token)=/.test(u)), ALL_TRELLO_URLS.find((u) => /secret|[?&](key|token)=/.test(u)));

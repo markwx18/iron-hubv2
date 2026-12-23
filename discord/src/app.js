@@ -179,8 +179,13 @@ const SEEN_KEY = 'alerts:seen:v1';
 // map IS the routing. The release note channel is not here; it is posted by GitHub Actions.
 export const CHANNEL_ENV = { prs: 'WEBHOOK_PRS', alerts: 'WEBHOOK_ALERTS', brief: 'WEBHOOK_BRIEF', letter: 'WEBHOOK_LETTER',
   health: 'WEBHOOK_HEALTH', activity: 'WEBHOOK_ACTIVITY', directory: 'WEBHOOK_DIRECTORY' };
+/* A network error can quote the address it was calling, and a webhook's address is its password. Whatever this throws
+   is logged (worker.js), so no address leaves in it. */
+const noUrl = (m) => String(m == null ? '' : m).replace(/https?:\/\/\S+/g, '<address>');
 export async function runAlerts(env, deps) {
-  const g = await loadGist(env, deps, 0); // always fresh: a cached copy could delay an alert by a whole cycle
+  let g;
+  try { g = await loadGist(env, deps, 0); } // always fresh: a cached copy could delay an alert by a whole cycle
+  catch (e) { throw new Error(noUrl(e && e.message)); }
   const prev = await env.ALERTS.get(SEEN_KEY, 'json');
   const { init, cur, channels, keep } = core.diffAlerts(g.data, prev, g.view, deps.now());
   const next = Object.assign({ init: true }, prev || {});
@@ -216,7 +221,7 @@ export async function runAlerts(env, deps) {
         core.ALERT_CHANNELS[ch].keys.forEach(adopt);
         changed = true;
       } catch (e) {
-        failed.push(ch + ': ' + e.message);
+        failed.push(ch + ': ' + noUrl(e && e.message));
       }
     }
   }

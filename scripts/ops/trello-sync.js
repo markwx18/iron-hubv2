@@ -7,7 +7,7 @@
    The repo and its Actions logs are public: this prints counts, its own step names and HTTP status numbers. Never a
    card's text, an id, a key, a URL or an error message from the network. The Trello key and token go in a header. */
 import { pathToFileURL } from 'node:url';
-import { KINDS, eventKey } from '../../discord/src/kinds.js';
+import { KINDS, eventKey, daysApart } from '../../discord/src/kinds.js';
 import { sanitizeEvent } from './sanitize.js';
 
 export const LISTS = ['Intake', 'Investigate', 'Planned', 'In Progress', 'Testing', 'Verified', 'Deferred'];
@@ -211,6 +211,11 @@ export async function runSync({ env, fetch: fetchFn, now, log }) {
         map.cards[key] = rec; changed = true;
         map.next = Math.max(+map.next || 1, +p.issue.slice(3) + 1);
       }
+    }
+    // A rolling kind's day moves with every snapshot, so the next day is the same incident: remembered, not filed again.
+    if (rec && KINDS[ev.kind].rolling && ev.since > rec.since && daysApart(rec.since, ev.since) <= 1) {
+      map.cards[key] = Object.assign({}, rec, { since: ev.since }); changed = true;
+      return;
     }
     const to = occurrence(rec, ev);
     if (!to) return;
