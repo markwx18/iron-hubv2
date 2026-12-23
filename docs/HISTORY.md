@@ -4885,3 +4885,23 @@ fixes moves a weight, a set count or a rep target. The defects are D14 to D17 in
 check. `v7r` and `v7s` on the shared fixture: 2,880 engine reads, LIVE sessions, deload checks and prompts compared, 0 differ. Without a delete,
 every upload is byte for byte the same (`scripts/v7_sync_same.js`). Six moved clocks green. The replay over his real sessions was not run: his
 state file is not available to the session that built this. Nothing was pushed.
+
+### V7 stage 5A: the Performance look's tokens and shared parts (2026-12-22, `v7t`, tag `v7-stage-11a`)
+
+**Why.** Mark locked a design on 2026-12-22 ("Yep, lock it in"): five tabs, Forge x Ember, one big picture a screen. It goes in as a third
+look behind the per-device pref, off until he turns it on. This part is only what the screens will be drawn with. Nothing on screen changed.
+
+**What was built.**
+- *A CSS block of its own* between `PERF-CSS-BEGIN` and `PERF-CSS-END`, every rule under `html[data-look="performance"]`. It adds `--pf-` tokens
+  (seven spaces, nine type sizes, a 44 px tap, area colours, range colours) and redefines none of the old ones.
+- *Eight parts* that return HTML and read no state: `pfHead()`, `pfCard()`, `pfStatus()` over `pfShape()`, `pfChip()`, `pfStats()`, `pfRow()`, `pfEmpty()`.
+- *`scripts/look_same.js`*: two builds on one made-up state with a stopped clock and a repeating random. It compares the whole page after every
+  view, LIVE in four states, the prompts, the chat tools, `discordView()` and `S`, for both old looks with Organization on and off.
+
+**Decisions.**
+- *A status without words is drawn as "No data".* A caller that forgets the reason then shows a gap, not a green tick.
+- *A tone the list does not know is no status.* The lookup asks `hasOwnProperty`: `PF_SHAPES['constructor']` is truthy.
+- *`performance` is not in `LOOKS` yet*, so Settings does not offer a look with nothing in it. It joins with the shell (5B).
+- *The parts carry the old hooks* (`card`, `cc-head`, `data-fail`), so the card budget and the rule that a failure is never folded work without a change.
+
+**Checked.** `v7s` against `v7t`: 264 screens, prompts and snapshots, 0 differ. 22 new checks (7406 to 7428), 24 mutants, all red.

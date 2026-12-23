@@ -933,3 +933,10 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Cancelling a 1RM test asks first** if you've logged any ramp sets in it, and tells you how to keep them.
 - **Undoing a calorie change from ECHO's card stays undone on your other device.** The history row used to come back.
 - No weights, sets or reps changed.
+
+---
+
+## The new design has started going in (Dec 22), and nothing looks different yet
+
+- **The pieces for the design you locked are in the app, switched off.** One set of spaces, text sizes, cards and buttons that every new screen will share.
+- Your current look is unchanged. Every screen was compared with the version before, and all of them match exactly.

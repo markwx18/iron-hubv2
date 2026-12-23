@@ -195,7 +195,9 @@ VERIFIED EXISTING by reading, `v7g` behaviour noted.
 
 **The second look** (DISABLED by default): `LOOKS` 35200, `uiLook()` 35207, `lookOn()` 35212, `lookApply()` 35213. Gunmetal changes shape, the top bar, the alert band, Today's layout and the Hub's lanes, not only colour. LIVE is only reskinned.
 
-**Design debt**: no spacing or type-scale tokens; about 1,000 inline `style=` attributes; cards, buttons and chips are hand-written per screen; folds are the only shared helper; no toast helper, messages go through `alert()` and inline lines. 25 technical error strings were collected for stage 2D (for example "API <status>: ...", "Push failed (<status>)", "HTTP <status>", "Read failed", "ZULU unavailable: ...").
+**The third look** (since `v7t`, being built, chosen by nothing yet): the design he locked, `performance`, in its own CSS block between the `PERF-CSS` markers. Spacing and type tokens (`--pf-`) and the shared parts `pfHead()`, `pfCard()`, `pfStatus()`, `pfShape()`, `pfChip()`, `pfStats()`, `pfRow()`, `pfEmpty()`.
+
+**Design debt**: no spacing or type-scale tokens in the old looks; about 1,000 inline `style=` attributes; cards, buttons and chips are hand-written per screen; folds were the only shared helper before `v7t`; no toast helper, messages go through `alert()` and inline lines. 25 technical error strings were collected for stage 2D (for example "API <status>: ...", "Push failed (<status>)", "HTTP <status>", "Read failed", "ZULU unavailable: ...").
 
 **LIVE** (VERIFIED EXISTING): `renderLive()` 13725, the active card `liveExHTML()` 14446, the 1RM card `liveExHTML_1rm()` 17309 (a separate card with no steppers or plates), warm-up `warmOpen()` 16411 and `warmScreenHTML()` 16455, rest `mountRestTimer()` 15187, `startRest()` 15162, `stopRest()` 15167, `skipRest()` 15185.
 
@@ -237,6 +239,7 @@ The repo is public, and so is every Actions log. The sync gist is unlisted, not 
 - `test_agents.js`: one file, one jsdom loading the real app, about 196 sections marked `=== TITLE ===`, run in order over shared state. No shared fixture library: each section builds its own. Switches are stubbed by setting `S.overhaul` or replacing a reader (`orgOn`, `warmStepOn`, `agBriefDayOn`). **Two sessions cannot edit it at once.**
 - `scripts/engine_replay.js`: `--state` then `--on <switch>` or `--a`/`--b`; `--allow-heavier`; exits 1 if B is ever heavier. It rewinds logs only.
 - `scripts/clock_run.js`: the suite on moved clocks. **Its default dates are V5's**; V7 passes its own instants.
+- `scripts/look_same.js --a old.html` (since `v7t`): every view, prompt and `discordView()` of two builds, byte for byte, in both old looks with Organization on and off, on made-up state. About a minute.
 - `scripts/gist_restore.js`: `list`, `show`, `restore`. It can overwrite his live data and has no test.
 - Not covered by any test found: a local unsent delete while another device has pushed; two devices editing the same row; unsent non-history edits through a reconcile; duplicates inside a pulled snapshot; two pushes in flight; a storage failure in `save()`; a duplicated session log.
 

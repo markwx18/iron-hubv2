@@ -26631,6 +26631,62 @@ setTimeout(async () => {
     }
     ok('stage 4D: it leaves the state as it found it', ev('JSON.stringify(S)') === _4dBefore && ev("typeof window.__v75") === 'undefined');
   }
+  console.log('\n=== V7 STAGE 5A: THE PERFORMANCE LOOK: ITS TOKENS AND SHARED PARTS (2026-12-22) ===');
+  /* The look he locked on 2026-12-22, in its own block of CSS beside Gunmetal's. This part draws nothing anywhere: the
+     whole-page proof that the old looks are byte for byte the same is scripts/look_same.js. jsdom has no layout, so
+     sizes are read from the rules here and measured in a real browser when a screen uses them. */
+  {
+    const before = ev('JSON.stringify(S)'), J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')'));
+    const el = (h) => { const d = w.document.createElement('div'); d.innerHTML = h; return d; };
+    const cssAll = html.replace(/\r\n/g, '\n'), a = cssAll.indexOf('/* PERF-CSS-BEGIN */'), b = cssAll.indexOf('/* PERF-CSS-END */');
+    const blk = cssAll.slice(a, b).replace(/\/\*[\s\S]*?\*\//g, ''), SC = 'html[data-look="performance"]';
+    const rules = [];
+    blk.replace(/@media[^{]*\{/g, '').replace(/([^{}]+)\{([^{}]*)\}/g, (m, s, d) => { rules.push([s.trim(), d]); return ''; });
+    const loose = rules.filter(r => !r[0].split(',').every(p => p.trim().indexOf(SC) === 0));
+    const tok = rules.filter(r => r[0] === SC), rest = rules.filter(r => r[0] !== SC);
+    ok('5A css: one block, after Gunmetal’s and inside the one stylesheet', a > cssAll.indexOf('/* LOOK-CSS-END */') && b > a && cssAll.indexOf('/* PERF-CSS-BEGIN */', a + 5) < 0 && cssAll.indexOf('</style>') > b && rules.length > 30, String(rules.length));
+    ok('5A css: every rule is scoped under html[data-look="performance"], with none loose', loose.length === 0, JSON.stringify(loose.slice(0, 4)));
+    ok('5A css: it adds tokens and redefines none of Forge × Ember’s: every one starts --pf-', tok.length === 1 && (tok[0][1].match(/--[\w-]+(?=:)/g) || []).every(t => t.indexOf('--pf-') === 0) && rest.every(r => !/(^|;|\s)--[\w-]+:/.test(r[1])), tok.length + ' ' + (tok[0] || [])[1]);
+    ok('5A css: a colour is written as a number once, in the tokens, and nowhere else', rest.every(r => !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(r[1])), JSON.stringify(rest.filter(r => /#[0-9a-f]{3,8}\b|rgba?\(/i.test(r[1])).slice(0, 2)));
+    ok('5A css: the 3D viewer and the muscle maps are not named', !/bm3d|bm-|canvas|\.muscle|\bhm-/.test(blk));
+    ok('5A css: bars judged against a range take the muscle map’s own colours', J('[BM_C.yellow, BM_C.red]').join() === (tok[0][1].match(/--pf-under:(#\w+)/) || [])[1] + ',' + (tok[0][1].match(/--pf-over:(#\w+)/) || [])[1] && /--pf-in:var\(--zone\)/.test(tok[0][1]));
+    const st = rules.filter(r => /\.pf-shape/.test(r[0]) && /color:/.test(r[1]));
+    ok('5A css: a status takes its own four colours and never the accent', st.length === 4 && ['good', 'warn', 'bad'].every(t => st.some(r => r[0].indexOf('.is-' + t) > 0 && r[1].indexOf('var(--' + t + ')') > 0)) && !st.some(r => /--amber/.test(r[1])), JSON.stringify(st));
+    ok('5A css: what he taps is at least 44 px, and pressing moves nothing under reduced motion', /--pf-tap:44px/.test(tok[0][1]) && /--pf-row:48px/.test(tok[0][1]) && rules.some(r => r[0] === SC + ' .pf-chip' && /min-height:var\(--pf-tap\)/.test(r[1]) && /min-width:var\(--pf-tap\)/.test(r[1])) &&
+       rules.some(r => r[0] === SC + ' .pf-row' && /min-height:var\(--pf-row\)/.test(r[1])) && /prefers-reduced-motion: reduce\)\{[^}]*transform:none/.test(blk));
+    ok('5A css: the smallest type is 12 px', (blk.match(/(?:font-size:|font:\d+ |--pf-t-\w+:)([\d.]+)px/g) || []).every(x => parseFloat(x.match(/([\d.]+)px/)[1]) >= 12));
+
+    // ---- the parts ----
+    const bad = '<img src=x onerror=1>"\'&';
+    ok('5A status: a shape and its words, and the shape is not read out twice', (() => { const d = el(ev("pfStatus('warn', 'Row is flat')")); return d.querySelectorAll('svg.pf-shape.is-warn[aria-hidden="true"]').length === 1 && d.textContent === 'Row is flat'; })());
+    ok('5A status: with no words it is "No data" with no colour, never a colour on its own', ["''", "'  '", 'null', 'undefined'].every(x => { const d = el(ev("pfStatus('good', " + x + ')')); return d.textContent === 'No data' && !!d.querySelector('.is-none') && !d.querySelector('.is-good'); }));
+    ok('5A status: a tone it does not know is no status, never a clean one', ["'green'", "'constructor'", 'null'].every(x => /is-none/.test(ev('pfShape(' + x + ')')) && !/is-good/.test(ev('pfShape(' + x + ')'))));
+    ok('5A status: the four shapes are four drawings, so colour is never all that tells them apart', new Set(J("['good', 'warn', 'bad', 'none'].map(function(t){ return pfShape(t).replace(/is-\\w+/, ''); })")).size === 4);
+    ok('5A heading: the card budget reads it as the heading of the card under it, and a card as a card', ev("(function(){ var d = document.createElement('div'); d.innerHTML = pfHead('Food', 'today') + pfCard({title: 'x', body: '<p>y</p>'}); return cbKind(d.children[0], 'basic') + ' ' + cbKind(d.children[1], 'basic'); })()") === 'text card');
+    ok('5A card: a failure carries data-fail, so it is never folded; an ordinary one does not', ev("(function(){ var d = document.createElement('div'); d.innerHTML = pfCard({fail: true, body: 'x'}) + pfCard({body: 'x'}); return cbKind(d.children[0], 'basic') + ' ' + cbKind(d.children[1], 'basic') + ' ' + d.querySelectorAll('[data-fail]').length; })()") === 'fail card 1');
+    ev('window.__5bad = ' + JSON.stringify(bad) + ';');
+    const parts = J("[pfHead(__5bad, __5bad), pfCard({title: __5bad, note: __5bad, id: __5bad, cls: __5bad}), pfStatus('bad', __5bad), pfChip(__5bad, {note: __5bad, data: {k: __5bad}}), pfStats([{v: __5bad, u: __5bad, l: __5bad}]), pfRow(__5bad, {sub: __5bad, id: __5bad, data: {k: __5bad}}), pfEmpty(__5bad, __5bad)]");
+    ok('5A every part escapes every piece of text it is given', parts.every(h => el(h).querySelectorAll('img').length === 0 && !/<img/.test(h) && el(h).textContent.indexOf(bad) >= 0), JSON.stringify(parts.map(h => el(h).querySelectorAll('img').length)));
+    ok('5A his words reach a tap as data, unchanged, and never as code', (() => { const c = el(parts[3]).firstChild, r = el(parts[5]).firstChild; return c.getAttribute('data-k') === bad && r.getAttribute('data-k') === bad && !c.hasAttribute('onclick') && !r.hasAttribute('onclick'); })());
+    ok('5A a chip and a row are buttons with the app’s handler; a chip says whether it is on only when it can be', (() => { const c = el(ev("pfChip('A', {tap: 'depthTap(this)', on: true})")).firstChild, p = el(ev("pfChip('A')")).firstChild, r = el(ev("pfRow('A', {tap: 'x()'})")).firstChild;
+      return c.tagName === 'BUTTON' && c.type === 'button' && c.getAttribute('onclick') === 'depthTap(this)' && c.getAttribute('aria-pressed') === 'true' && !p.hasAttribute('aria-pressed') && r.tagName === 'BUTTON' && r.type === 'button' && r.getAttribute('onclick') === 'x()'; })());
+    ok('5A figures: one he has none of is a dash that says so, never 0; a real 0 is a 0', (() => { const d = el(ev("pfStats([{v: null, u: 'lb', l: 'Weight'}, {v: 0, u: 'g', l: 'Protein'}, {v: NaN, l: 'Rate'}])")), t = [...d.querySelectorAll('.pf-stats > div')].map(x => x.textContent); return t.join('|') === '–Weight (no data)|0gProtein|–Rate (no data)'; })());
+    ok('5A nothing yet: what is missing, then what would fill it', (() => { const d = el(ev("pfEmpty('No weigh-ins this week', 'Four make a weekly average.')")); return !!d.querySelector('.is-none') && d.querySelector('.pf-empty > span').textContent === 'No weigh-ins this week' && d.querySelector('small').textContent === 'Four make a weekly average.' && el(ev('pfEmpty()')).textContent === 'Nothing to show yet'; })());
+
+    // ---- and nothing old draws them ----
+    const ui0 = ev('localStorage.getItem(UI_PREF_KEY)'), nav0 = J('{mode: MODE, main: activeMainTab}');
+    try {
+      ['', 'gunmetal'].forEach(l => {
+        ev('lookSet(' + JSON.stringify(l) + ');');
+        const hit = ['home', 'train', 'progress', 'body', 'ops', 'settings'].filter(m => { ev("setMode('review'); showMainTab('" + m + "');"); return w.document.querySelector('[class*="pf-"], [id^="pf"]'); });
+        ok('5A with ' + (l || 'the old look') + ' on, no screen draws a part of the new look', hit.length === 0 && ev("document.documentElement.getAttribute('data-look') || ''") === l, hit.join());
+      });
+    } finally {
+      ev("if(" + JSON.stringify(ui0) + " === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, " + JSON.stringify(ui0) + "); lookApply(); delete window.__5bad;");
+      try { ev("setMode('" + nav0.mode + "'); showMainTab('" + nav0.main + "'); renderNotif();"); } catch (e) {}
+    }
+    ev('S = JSON.parse(' + JSON.stringify(before) + ');');
+  }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

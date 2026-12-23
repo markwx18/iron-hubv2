@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7s">
+<meta name="ironhub-build" content="2026-12-22-v7t">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2807,6 +2807,69 @@
 
   @media (prefers-reduced-motion: reduce){ html[data-look="gunmetal"]{--glow-amber:none;} }
   /* LOOK-CSS-END */
+
+  /* PERF-CSS-BEGIN */
+  /* ============================================================
+     V7 STAGE 5 -- THE PERFORMANCE LOOK (the design he locked on 2026-12-22, prototypes/LOCKED.md).
+     Every rule below is scoped under html[data-look="performance"], so with any other look none of it applies.
+     - The tokens it uses are Forge x Ember's own (:root above): no colour, font or radius is redefined here. What it
+       adds is prefixed --pf-: one set of spaces, one set of type sizes, and the two kinds of colour the bars use.
+     - A status is .pf-st: a shape, a colour and words. The amber accent is never one.
+     - The 3D muscle model and both muscle maps are not restyled, and no rule here may name them.
+     ============================================================ */
+  html[data-look="performance"]{
+    --pf-s1:4px; --pf-s2:6px; --pf-s3:8px; --pf-s4:10px; --pf-s5:14px; --pf-s6:18px; --pf-s7:24px;
+    --pf-t-tiny:12px; --pf-t-note:13px; --pf-t-body:14px; --pf-t-read:15px; --pf-t-lab:17px; --pf-t-num:20px; --pf-t-head:21px; --pf-t-big:30px; --pf-t-hero:44px;
+    --pf-tap:44px; --pf-row:48px;
+    --pf-train:var(--amber); --pf-body:var(--violet); --pf-show:var(--good);        /* an amount takes the colour of its area */
+    --pf-under:#c9952a; --pf-in:var(--zone); --pf-over:#c04040;                      /* judged against a range: the muscle map's yellow, blue and red */
+    --pf-ink:var(--base); --pf-ink2:#fff;                                            /* the mark inside a status shape */
+  }
+  /* a heading above a card */
+  html[data-look="performance"] .pf-head{display:flex; justify-content:space-between; align-items:baseline; gap:var(--pf-s4); margin:0; padding:var(--pf-s6) var(--pf-s3) 2px; border:none;}
+  html[data-look="performance"] .pf-h{margin:0; font:700 var(--pf-t-head)/1 var(--disp); letter-spacing:.02em; text-transform:uppercase; color:var(--text); overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-note{font:400 var(--pf-t-note)/1.3 var(--body); letter-spacing:0; text-transform:none; text-align:right; color:var(--muted);}
+  /* a card: no border, one panel, its parts split by hairlines */
+  html[data-look="performance"] .pf-card{margin:0; padding:0; overflow:hidden; border:none; border-radius:var(--r-card); background:var(--panel); box-shadow:none; font-size:var(--pf-t-body); line-height:1.35;}
+  html[data-look="performance"] .pf-card-h{display:flex; justify-content:space-between; align-items:center; gap:var(--pf-s3); padding:9px var(--pf-s5) 5px; font-size:var(--pf-t-note); color:var(--muted);}
+  html[data-look="performance"] .pf-card-h b{font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-card[data-fail]{box-shadow:inset 0 0 0 1.5px var(--bad);}
+  /* a status: never without its words */
+  html[data-look="performance"] .pf-st{display:inline-flex; align-items:center; gap:7px; min-width:0; color:var(--text);}
+  html[data-look="performance"] .pf-shape{flex:none; display:block; color:var(--dim);}
+  html[data-look="performance"] .pf-shape.is-good{color:var(--good);}
+  html[data-look="performance"] .pf-shape.is-warn{color:var(--warn);}
+  html[data-look="performance"] .pf-shape.is-bad{color:var(--bad);}
+  html[data-look="performance"] .pf-shape .pf-in{fill:none; stroke:var(--pf-ink); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+  html[data-look="performance"] .pf-shape.is-bad .pf-in{stroke:var(--pf-ink2);}
+  /* a chip: something to tap */
+  html[data-look="performance"] .pf-chips{display:flex; flex-wrap:wrap; gap:var(--pf-s2);}
+  html[data-look="performance"] .pf-chip{display:inline-flex; align-items:center; gap:7px; min-width:var(--pf-tap); min-height:var(--pf-tap); padding:0 13px; border:none; border-radius:var(--r-ctl); background:var(--panel);
+    font:400 var(--pf-t-body)/1.2 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-chip i{font-style:normal; color:var(--muted);}
+  html[data-look="performance"] .pf-chip[aria-pressed="true"]{background:var(--panel2); box-shadow:inset 0 -2px 0 var(--amber);}
+  /* a row of figures */
+  html[data-look="performance"] .pf-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr));}
+  html[data-look="performance"] .pf-stats > div{min-width:0; padding:var(--pf-s4) var(--pf-s1) 9px var(--pf-s5);}
+  html[data-look="performance"] .pf-stats > div + div{border-left:1px solid var(--line);}
+  html[data-look="performance"] .pf-stats b{display:block; font:700 23px/1.05 var(--disp); font-variant-numeric:tabular-nums; color:var(--text); overflow-wrap:anywhere;}
+  html[data-look="performance"] .pf-stats b small{margin-left:3px; font:600 var(--pf-t-body)/1 var(--disp); color:var(--muted);}
+  html[data-look="performance"] .pf-stats span.pf-l{display:block; margin-top:3px; font-size:var(--pf-t-tiny); line-height:1.2; color:var(--muted);}
+  /* a row that opens something */
+  html[data-look="performance"] .pf-row{display:grid; grid-template-columns:minmax(0,1fr) auto 16px; gap:var(--pf-s4); align-items:center; width:100%; min-height:var(--pf-row); padding:6px var(--pf-s5) 6px 16px;
+    border:none; border-top:1px solid var(--line); border-radius:0; background:none; font:400 var(--pf-t-body)/1.35 var(--body); letter-spacing:0; text-transform:none; text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-row:first-child{border-top:none;}
+  html[data-look="performance"] .pf-row b{font-weight:600;}
+  html[data-look="performance"] .pf-row small{display:block; font-size:12.5px; line-height:1.3; color:var(--muted);}
+  html[data-look="performance"] .pf-row .pf-v{text-align:right; font-size:13.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-row .pf-go{font-size:var(--pf-t-num); line-height:1; text-align:right; color:var(--dim);}
+  /* nothing to show yet: said, never a zero */
+  html[data-look="performance"] .pf-empty{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px var(--pf-s4); align-items:center; padding:var(--pf-s5) 16px; font-size:var(--pf-t-body); color:var(--text);}
+  html[data-look="performance"] .pf-empty small{grid-column:2; font-size:var(--pf-t-note); line-height:1.4; color:var(--muted);}
+  html[data-look="performance"] .pf-chip:active, html[data-look="performance"] .pf-row:active{transform:translateY(1px);}
+  html[data-look="performance"] .pf-chip:focus-visible, html[data-look="performance"] .pf-row:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  @media (prefers-reduced-motion: reduce){ html[data-look="performance"] .pf-chip:active, html[data-look="performance"] .pf-row:active{transform:none;} }
+  /* PERF-CSS-END */
 </style>
 
 
@@ -36622,6 +36685,61 @@ function cbWatch(){
   });
   // Today's cards sit one level down, but its main column is redrawn with the section, so watching sections is enough.
   document.querySelectorAll('#reviewMode main > section').forEach(function(sec){ _cbObs.observe(sec, {childList:true}); });
+}
+
+/* ============================================================
+   THE PERFORMANCE LOOK'S SHARED PARTS (V7 stage 5A, 2026-12-22). One way to draw a heading, a card, a status, a chip,
+   a row of figures, a row that opens something, and "nothing yet". They return HTML and read no state. Nothing in the
+   old looks draws them: their styles exist only under html[data-look="performance"].
+   - Every piece of text is escaped here. The two that take HTML say so: `body` on a card and `val` on a row.
+   - `tap` is a handler the APP writes, always with a fixed argument ("depthTap(this)"). Anything from his data or a
+     model goes in `data`, which becomes data- attributes, and never into the handler.
+   - A status needs words. Without them it is drawn as "No data", never as a colour on its own, and a tone this list
+     does not know is drawn as no status, never as a clean one.
+   ============================================================ */
+const PF_SHAPES = {
+  good:'<circle cx="9" cy="9" r="8" fill="currentColor"/><path class="pf-in" d="M5.4 9.3l2.4 2.4 4.8-5"/>',
+  warn:'<path d="M9 1.4 17.2 16H.8z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path class="pf-in" d="M9 6.6v4M9 13.2v.01"/>',
+  bad:'<rect x="1" y="1" width="16" height="16" rx="3" fill="currentColor"/><path class="pf-in" d="M5.8 5.8l6.4 6.4M12.2 5.8l-6.4 6.4"/>',
+  none:'<circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.6"/>'
+};
+function pfTone(t){ return Object.prototype.hasOwnProperty.call(PF_SHAPES, t) ? t : 'none'; }
+function pfShape(tone, px){
+  const t = pfTone(tone), z = +px > 0 ? +px : 16;
+  return '<svg class="pf-shape is-'+t+'" width="'+z+'" height="'+z+'" viewBox="0 0 18 18" aria-hidden="true">'+PF_SHAPES[t]+'</svg>';
+}
+function pfStatus(tone, words, px){
+  const said = String(words == null ? '' : words).trim();
+  return '<span class="pf-st">'+pfShape(said ? tone : 'none', px)+'<span>'+esc(said || 'No data')+'</span></span>';
+}
+function pfAttrs(o){   // the tap and the data- attributes a chip and a row share
+  o = o || {};
+  return (o.tap ? ' onclick="'+esc(o.tap)+'"' : '')+Object.keys(o.data || {}).map(function(k){ return ' data-'+k.replace(/[^a-z0-9-]/gi, '')+'="'+esc(o.data[k])+'"'; }).join('');
+}
+function pfHead(title, note){   // cc-head: the card budget reads it as the heading of the card under it
+  return '<div class="cc-head pf-head"><h2 class="pf-h">'+esc(title)+'</h2>'+(note ? '<span class="pf-note">'+esc(note)+'</span>' : '')+'</div>';
+}
+function pfCard(o){   // card: the card budget counts it. fail: it is never folded.
+  o = o || {};
+  return '<div class="card pf-card'+(o.cls ? ' '+esc(o.cls) : '')+'"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+(o.fail ? ' data-fail' : '')+'>'+
+    (o.title || o.note ? '<div class="pf-card-h"><b>'+esc(o.title || '')+'</b>'+(o.note ? '<span>'+esc(o.note)+'</span>' : '')+'</div>' : '')+(o.body || '')+'</div>';
+}
+function pfChip(label, o){
+  o = o || {};
+  return '<button type="button" class="pf-chip"'+(o.on == null ? '' : ' aria-pressed="'+(o.on ? 'true' : 'false')+'"')+pfAttrs(o)+'>'+(o.tone ? pfShape(o.tone) : '')+'<span>'+esc(label)+'</span>'+(o.note ? '<i>'+esc(o.note)+'</i>' : '')+'</button>';
+}
+function pfStats(list){   // [{v, u, l}]: a figure, its unit, its label. A figure there is none of is a dash, never 0.
+  return '<div class="pf-stats">'+(list || []).map(function(x){
+    const none = x.v == null || x.v === '' || (typeof x.v === 'number' && !isFinite(x.v));
+    return '<div><b>'+(none ? '\u2013' : esc(x.v))+(!none && x.u ? '<small>'+esc(x.u)+'</small>' : '')+'</b><span class="pf-l">'+esc(x.l || '')+(none ? ' (no data)' : '')+'</span></div>';
+  }).join('')+'</div>';
+}
+function pfRow(label, o){
+  o = o || {};
+  return '<button type="button" class="pf-row"'+(o.id ? ' id="'+esc(o.id)+'"' : '')+pfAttrs(o)+'><span><b>'+esc(label)+'</b>'+(o.sub ? '<small>'+esc(o.sub)+'</small>' : '')+'</span><span class="pf-v">'+(o.val || '')+'</span><span class="pf-go" aria-hidden="true">\u203a</span></button>';
+}
+function pfEmpty(what, next){   // what is missing, then what would fill it
+  return '<div class="pf-empty">'+pfShape('none', 18)+'<span>'+esc(what || 'Nothing to show yet')+'</span>'+(next ? '<small>'+esc(next)+'</small>' : '')+'</div>';
 }
 
 /* ============================================================
