@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-22-v7q">
+<meta name="ironhub-build" content="2026-12-22-v7r">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9200,21 +9200,21 @@ const OPS_RANK = {high:0, warn:1, info:2};
 const OPS_KINDS = {
   'backup-failing':   {level:'high', send:/^(phone|computer|server)$/},
   'backup-recovered': {level:'info', send:/^(phone|computer|server)$/},
-  'store-failing':    {level:'high'},                                       // this device's own storage refused a write
+  'store-failing':    {level:'high', send:/^(phone|computer|server)$/},     // this device's own storage refused a write
   'clock-missed':     {level:'high', send:/^server$/},
-  'clock-quiet':      {level:'warn'},                                       // the slower 30-hour reading (runnerHealth())
+  'clock-quiet':      {level:'warn', send:/^server$/},                      // the slower 30-hour reading (runnerHealth())
   'runner-error':     {level:'high', send:/^agents$/},
   'spend-80':         {level:'warn', send:/^\d{4}-\d{2}$/},
   'spend-cap':        {level:'high', send:/^\d{4}-\d{2}$/},
-  'spend-day':        {level:'warn'},
-  'auto-off':         {level:'info'},
+  'spend-day':        {level:'warn', send:/^\d{4}-\d{2}-\d{2}$/},
+  'auto-off':         {level:'info'},                                       // never an event: his own switch, sent as health.auto
   'fix-refused':      {level:'warn', send:/^night$/},
   'agent-missing':    {level:'warn', send:/^(zulu|charlie|delta|echo)$/},
   'model-call':       {level:'warn', send:/^(night|brief|letter|monthly)$/},
   'standard-red':     {level:'warn', send:/^(bulk|show|lifts|intake|recovery)$/},
   'watch-fired':      {level:'info', send:/^[A-Za-z0-9]{4,32}$/},
-  'watch-broken':     {level:'warn'},
-  'unread':           {level:'warn'}                                        // a source that threw: said, never read as "all clear"
+  'watch-broken':     {level:'warn', send:/^[A-Za-z0-9]{4,32}$/},
+  'unread':           {level:'warn', send:/^(backup|clock|spend|agents|calls|standards|watches)$/}   // a source that threw: said, never read as "all clear"
 };
 /* Which device this is, for a key. A guess from the browser, and only ever a label. */
 function opsDevice(){
@@ -9321,7 +9321,8 @@ const OPS_SOURCES = {
     if(!deskPlusOn()) return [];
     return watchList().map(function(v){
       if(v.state === 'fired') return opsRow('watch-fired', v.id, 'A watch you set has fired.', {since:v.ev.firedOn});
-      return v.state === 'broken' ? opsRow('watch-broken', v.id, 'A watch could not be read.') : null;
+      // Nothing records when a watch stopped being readable, so it is dated from the day it was made: that never moves.
+      return v.state === 'broken' ? opsRow('watch-broken', v.id, 'A watch could not be read.', {since:v.row.day}) : null;
     }).filter(Boolean);
   }
 };
@@ -9330,7 +9331,8 @@ function opsNow(o){
   const opt = o || {}, out = [];
   (opt.only || Object.keys(OPS_SOURCES)).forEach(function(k){
     try{ OPS_SOURCES[k](opt).forEach(function(r){ out.push(r); }); }
-    catch(e){ out.push(opsRow('unread', k, 'The app could not check this just now: '+k+'.')); }
+    // The one date that moves: nothing keeps when a read began to fail, so it is today's, and the readers know (the spec's note 5).
+    catch(e){ out.push(opsRow('unread', k, 'The app could not check this just now: '+k+'.', {since:todayKey()})); }
   });
   return out.map(function(r, i){ return {r:r, i:i}; }).sort(function(a, b){ return OPS_RANK[a.r.level] - OPS_RANK[b.r.level] || a.i - b.i; }).map(function(x){ return x.r; });
 }
@@ -9479,7 +9481,9 @@ function dvHealth(){
     backup:{state:!syncReady() ? 'off' : S.settings.autoSync === false ? 'manual' : 'ok', okAt:h.okAt || 0},
     // 'ok' only from a check that said so: a verdict nobody is watching (runnerWatched()) is 'off', not a clean bill.
     clock:{state:c ? c.state : (_runnerClock && _runnerClock.state === 'ok') ? 'ok' : 'off', autoAt:+r.autoAt || 0},
-    spend:{month:todayKey().slice(0, 7), usd:Math.round(spendMonth() * 100) / 100, cap:spendCap()}};
+    spend:{month:todayKey().slice(0, 7), usd:Math.round(spendMonth() * 100) / 100, cap:spendCap(),
+      day:todayKey(), dayUsd:Math.round(spendDay() * 100) / 100, dayCap:spendDayCap()},
+    auto:!autoOff()};
 }
 /* V7 stage 3B: the one place a model's words get into these sections, and only with ovOn('msgShape'): what an agent said in one check,
    tested again here against the report it came with. Never into `events`, which Trello reads. An agent that had a

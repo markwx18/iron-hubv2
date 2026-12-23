@@ -25820,7 +25820,7 @@ setTimeout(async () => {
         unstub();
         // standards and watches
         stub('stdState', "function(){ return [{pillar:'bulk', label:'Bulk pace', lvl:'red', since:'2026-12-08', why:'Down 1.2 lb at 187.4 lb'}, {pillar:'show', label:'Showing up', lvl:'amber', since:'2026-12-10', why:''}, {pillar:'lifts', label:'Lifts', lvl:'held', since:null, why:''}]; }");
-        stub('watchList', "function(){ return [{id:'waabc123', state:'fired', text:'Bench e1RM below 185 lb', ev:{firedOn:'2026-12-12'}}, {id:'waabc124', state:'broken'}, {id:'waabc125', state:'open'}]; }");
+        stub('watchList', "function(){ return [{id:'waabc123', state:'fired', text:'Bench e1RM below 185 lb', ev:{firedOn:'2026-12-12'}}, {id:'waabc124', state:'broken', row:{day:'2026-12-09'}}, {id:'waabc125', state:'open'}]; }");
         const o = J('opsNow()'), kinds = o.map(x => x.key).sort();
         ok('now: a red Standard, a fired watch and a watch that cannot be read; not an amber, a held one or an open watch', q(kinds) === q(['standard-red:bulk', 'watch-broken:waabc124', 'watch-fired:waabc123']), q(kinds));
         ok('now: no weight or lift from his data is in any wording', !o.some(x => /\d/.test(x.text)), q(o.map(x => x.text)));
@@ -25862,7 +25862,8 @@ setTimeout(async () => {
       /* The contract, written out again on purpose (docs/V7_OPS_SPEC.md, sections 1 and 3): if the app's own table moved, a
          test that read the table would move with it. */
       const SUBJECTS = {'backup-failing': /^(phone|computer|server)$/, 'backup-recovered': /^(phone|computer|server)$/, 'clock-missed': /^server$/, 'runner-error': /^agents$/, 'spend-80': /^\d{4}-\d{2}$/, 'spend-cap': /^\d{4}-\d{2}$/,
-        'fix-refused': /^night$/, 'agent-missing': /^(zulu|charlie|delta|echo)$/, 'model-call': /^(night|brief|letter|monthly)$/, 'standard-red': /^(bulk|show|lifts|intake|recovery)$/, 'watch-fired': /^[A-Za-z0-9]{4,32}$/};
+        'fix-refused': /^night$/, 'agent-missing': /^(zulu|charlie|delta|echo)$/, 'model-call': /^(night|brief|letter|monthly)$/, 'standard-red': /^(bulk|show|lifts|intake|recovery)$/, 'watch-fired': /^[A-Za-z0-9]{4,32}$/,
+        'store-failing': /^(phone|computer|server)$/, 'clock-quiet': /^server$/, 'spend-day': /^\d{4}-\d{2}-\d{2}$/, 'watch-broken': /^[A-Za-z0-9]{4,32}$/, 'unread': /^(backup|clock|spend|agents|calls|standards|watches)$/};
       const FIELD = {kind: v => v in SUBJECTS, subject: v => typeof v === 'string', key: v => typeof v === 'string', since: v => /^\d{4}-\d{2}-\d{2}$/.test(v), at: v => Number.isInteger(v) && v > 1.6e12, count: v => Number.isInteger(v) && v >= 1 && v <= 999,
         status: v => Number.isInteger(v) && v >= 100 && v <= 599, build: v => /^\d{4}-\d{2}-\d{2}-v\d{1,3}[a-z]{0,2}$/.test(v), device: v => ['phone', 'computer', 'server'].indexOf(v) >= 0};
       const eventOk = (e) => Object.keys(e).every(k => FIELD[k] && FIELD[k](e[k])) && ['kind', 'subject', 'key', 'since'].every(k => k in e) && SUBJECTS[e.kind].test(e.subject) && e.key === e.kind + ':' + e.subject;
@@ -25881,7 +25882,9 @@ setTimeout(async () => {
         loud();
         const v = J('discordView()');
         ok('view: every event is one the readers take, field by field', v.events.length >= 9 && v.events.every(eventOk), q(v.events.filter(e => !eventOk(e))));
-        ok('view: a condition that is the app’s own business is not sent', !v.events.some(e => /spend-day|auto-off|store-failing|clock-quiet|watch-broken|unread/.test(e.kind)) && J('opsNow()').some(r => r.kind === 'spend-day'));
+        ev('S.agents.autoRun = false;'); const offV = J('discordView()');
+        ok('view: his own switch being off is a flag in health, never an event', J('opsNow()').some(r => r.kind === 'auto-off') && !offV.events.some(e => e.kind === 'auto-off') && offV.events.length === v.events.length && offV.health.auto === false && v.health.auto === true, q(offV.health));
+        ev('S.agents.autoRun = true;');
         ok('view: worst first', v.events[0].kind === 'runner-error' && v.events[v.events.length - 1].kind === 'watch-fired', q(v.events.map(e => e.kind)));
         ok('view: health says who wrote it, the clock and the month', v.health.writer === 'device' && v.health.clock.state === 'failed' && v.health.spend.month === '2026-12' && v.health.spend.usd === 24.5 && v.health.spend.cap === 20 && v.health.backup.state === 'ok', q(v.health));
         const run = v.activity.runs[0];
@@ -25892,6 +25895,59 @@ setTimeout(async () => {
         ok('view: the directory is the app’s own registries', d.build === ev('appBuild()') && q(d.agents.map(a => a.id)) === q(J('Object.keys(AGENTS)')) && d.analysts.length === 8 && q(d.switches.map(s => s.key)) === q(J('Object.keys(OV)')) && d.switches.every(s => s.on === ev('ovOn(' + q(s.key) + ')') && typeof s.paid === 'boolean'), q(d).slice(0, 400));
         ev('S.overhaul = {analysts: false};');
         ok('view: with the analysts off their list is empty, not missing', q(J('discordView()').directory.analysts) === '[]');
+      });
+      // ================= THE FIVE THE READERS TOOK ON, AND THE DAY'S SPEND (v7r) =================
+      await T('the five that were the app’s own', async () => {
+        const sent = (kind) => J('discordView()').events.filter(e => e.kind === kind);
+        ok('five: what each kind sends is the contract’s own list, pattern for pattern, and only auto-off has none', q(J('Object.keys(OPS_KINDS).map(function(k){ return [k, OPS_KINDS[k].send ? String(OPS_KINDS[k].send) : ""]; })').sort()) ===
+          q(Object.keys(SUBJECTS).map(k => [k, String(SUBJECTS[k])]).concat([['auto-off', '']]).sort()), q(J('Object.keys(OPS_KINDS).map(function(k){ return [k, String(OPS_KINDS[k].send)]; })')));
+        // this device's storage refuses, by the app's own writer
+        const refuse = () => ev("(function(){ var real = Storage.prototype.setItem; Storage.prototype.setItem = function(){ var e = new Error('full at 231.5 lb'); e.name = 'QuotaExceededError'; throw e; }; try{ storeWrite(LS_KEY, 'x'); } finally { Storage.prototype.setItem = real; } })();");
+        fresh(DAY + 'T23:50:00'); ev('_storeFail = {};'); refuse();
+        const s1 = sent('store-failing');
+        ok('five: a refused write is sent, named for this device and dated', s1.length === 1 && eventOk(s1[0]) && s1[0].subject === ev('opsDevice()') && s1[0].since === DAY, q(s1));
+        clock('2026-12-17T00:20:00'); refuse();
+        ok('five: and refused again after midnight it is the same incident', sent('store-failing')[0].since === DAY, q(sent('store-failing')));
+        ok('five: what the browser said about it stays here', !/Quota|231\.5/.test(q(FOUR.map(k => J('discordView()')[k]))));
+        ev('_storeFail = {};');
+        ok('five: and it goes once a write works', sent('store-failing').length === 0);
+        // the 30-hour reading
+        fresh(DAY + 'T12:00:00'); ev('S.agents.runner = {at: Date.now() - 2 * 3600000, autoAt: Date.now() - 41 * 3600000};');
+        const c = sent('clock-quiet');
+        ok('five: a clock quiet for 30 hours is sent, dated from the last run it did start', c.length === 1 && eventOk(c[0]) && c[0].key === 'clock-quiet:server' && c[0].since === '2026-12-14', q(c));
+        // the daily limit
+        fresh(); spent(2.35);
+        const d = sent('spend-day');
+        ok('five: the daily limit is sent under its own day, with no amount', d.length === 1 && eventOk(d[0]) && d[0].subject === DAY && d[0].since === DAY && !/2\.35/.test(q(d)), q(d));
+        // a watch that cannot be read, made by the app's own writer
+        fresh('2026-12-10T12:00:00'); const id = J("watchAdd({series:'cals', op:'below', thr:2543, within:1}, 'me')").id;
+        clock(DAY + 'T12:00:00'); stub('watchEval', "function(){ throw new Error('cannot read 2543'); }");
+        const b = sent('watch-broken');
+        ok('five: a watch that cannot be read is sent by its id, dated the day it was made', b.length === 1 && eventOk(b[0]) && b[0].subject === id && b[0].since === '2026-12-10', q(b));
+        ok('five: with nothing of what it watches', !/2543|cals|below/.test(q(J('discordView()').events)));
+        clock('2026-12-17T12:00:00');
+        ok('five: and the next day it is the same one', q([sent('watch-broken')[0].key, sent('watch-broken')[0].since]) === q(['watch-broken:' + id, '2026-12-10']));
+        // each source in turn cannot be read
+        fresh(DAY + 'T12:00:00');
+        const each = J('Object.keys(OPS_SOURCES)').map(k => { ev("window.__opSrc = OPS_SOURCES['" + k + "']; OPS_SOURCES['" + k + "'] = function(){ throw new Error('boom 231.5'); };"); const v = J('discordView()').events; ev("OPS_SOURCES['" + k + "'] = window.__opSrc; delete window.__opSrc;"); return [k, v.filter(e => e.kind === 'unread')]; });
+        ok('five: a source that could not be read is sent, whichever of the seven it is, dated today', each.length === 7 && each.every(x => x[1].length === 1 && eventOk(x[1][0]) && x[1][0].subject === x[0] && x[1][0].since === DAY), q(each));
+        ok('five: and never with the error', !/boom|231/.test(q(each)));
+        ok('five: with everything readable there is none', sent('unread').length === 0);
+      });
+      await T('the day’s spend and the switch', async () => {
+        fresh(); spent(0.424); other(0.23); spent(3, '2026-12-15');
+        const h = J('discordView()').health;
+        ok('spend: health has today’s day, what every device spent on it to the cent, and the daily limit', h.spend.day === DAY && h.spend.dayUsd === 0.65 && h.spend.dayCap === 2, q(h.spend));
+        ok('spend: beside the month, which is unchanged', h.spend.month === '2026-12' && h.spend.usd === 3.65 && h.spend.cap === 20, q(h.spend));
+        ev('S.settings.spendDay = 5;');
+        ok('spend: a limit he changed is the one that is sent', J('discordView()').health.spend.dayCap === 5);
+        ok('health: exactly the contract’s fields, no more', q(Object.keys(h).sort()) === q(['auto', 'backup', 'clock', 'spend', 'writer']) && q(Object.keys(h.spend).sort()) === q(['cap', 'day', 'dayCap', 'dayUsd', 'month', 'usd']) && q(Object.keys(h.backup).sort()) === q(['okAt', 'state']) && q(Object.keys(h.clock).sort()) === q(['autoAt', 'state']), q(h));
+        ev('S.agents.autoRun = false;');
+        ok('health: auto says automatic runs are off', h.auto === true && J('discordView()').health.auto === false);
+        ev('delete S.agents;');
+        ok('health: and is true, never missing, before the agents have ever run', J('dvHealth()').auto === true);
+        ev("S.agents = {autoRun: true, proposals: [], log: [], status: {}}; S.overhaul = {opsFeed: false};");
+        ok('health: with the switch off none of it is there', J('discordView()').health === null && J('discordView()').events === null);
       });
       await T('nothing technical leaves', async () => {
         fresh();

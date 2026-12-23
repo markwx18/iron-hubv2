@@ -4831,3 +4831,24 @@ night with its letter, two briefs and a chat with each coach, with what was stor
 other switch on: 96 texts, 56 of them whole requests, 0 differ. Two things are set aside in that: the build marker, and the new switch's own
 row in `directory`, which every new switch adds. No call was made to the API, so what the shape does to a real reply is not known. Nothing
 was pushed.
+
+### V7 stage 3A, the follow-up: the five conditions the spec had no kind for (2026-12-22, `v7r`, tag `v7-stage-9b`)
+
+**Why.** `v7p` reported conditions the app knew and the ops contract did not. The ops lane then wrote five of them into the contract
+(`docs/V7_OPS_SPEC.md` there, sections 1 and 3) and taught both readers, so the app could start sending them.
+
+**What was built.** A `send` pattern on `store-failing`, `clock-quiet`, `spend-day`, `watch-broken` and `unread`; and in `health`, `auto`
+plus today's day, spend and limit under `spend`.
+
+**Decisions.**
+- *The switch being off is a flag, not an event.* It is his own choice, and an alert about it would repeat every day he keeps it off.
+- *A broken watch is dated from the day it was made.* Nothing records when it stopped being readable, and that date never moves. Without a
+  date an event is not sent at all.
+- *`unread` is the one date that moves.* It is the day of the snapshot, because nothing keeps when a read began to fail. The contract
+  names the exception, and both readers take the next day as the same incident.
+- *A refused write can reach Discord*, because a push is built from the open app and not from the storage that refused.
+
+**Checked.** 20 new checks (7357 to 7377) and 29 mutants, all red, against the section alone. The same 29 texts as `v7p`, built by `v7q` and
+`v7r`, on a quiet run and with one agent failing: 0 differ. In the view only `health` and the build marker differ, and `health` is the
+same once the four new fields are taken out. The ops lane's fixture script, run from an exported copy, gave the same views from this
+build as the set its readers are tested with, in all 19 scenarios. Nothing was pushed.

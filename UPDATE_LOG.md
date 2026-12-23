@@ -915,3 +915,11 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **The nightly summaries and the morning brief can open the same way**: what changed, why it matters to you, then a next step only if there is one. Each coach keeps its own voice. Chat and the weekly letter don't change.
 - **Each one can also write a one or two sentence version for Discord.** The app drops it if it has a number the full version doesn't, a link, or runs too long.
 - **It costs about 7 to 18 cents a month, so it's off.** Read `docs/V7_MSG_SHAPE.md` first: it has the exact words, the cost and three examples. With it on, the file Discord reads can hold your weights and body numbers. Discord won't show the short lines until its side is updated.
+
+---
+
+## A few more things Discord can tell you about (Dec 22)
+
+- **Five more problems can reach Discord once that side is switched on**: a device that can't save, the server clock going quiet, the daily spending limit being reached, a watch that can't be read, and anything the app couldn't check.
+- **It can also show today's spend against your daily limit, and say when automatic runs are off.** Turning them off is your choice, so that's a line at the bottom, not an alert.
+- Nothing in the app looks or works differently.
