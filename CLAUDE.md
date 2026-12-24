@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8187 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8270 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -193,6 +193,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Today's call | `dayCall()`, `callTier()`, `recoveryBaseline()`, `whoopResponse()`, `fatigueIndex()` |
 | Live session | `renderLive()`, `liveRebuild()` (the one rebuild), `liveReindex()`, `liveSetToLog()`, `endLiveSession()`, `sessionMods()`, `liftLoad()` |
 | LIVE under the Performance look (V7) | `pfRenderLive()`, `pfLvCard()`, `pfLvLabel()`, `pfLvTools()`, `pfLvSheetHTML()`, `pfLvRestHTML()`, `liveUndoSet()`, `liveDropSet()`, `pfLvWarm()`, `pfLvIdle()`, `pfSumHero()` |
+| Documents, Search, quick forms (V7) | `PF_DOCS`, `PF_DOC_NUMS`, `pfDocFill()`, `PF_DOC_LISTS`, `pfDocs()`, `pfDocsSec()`; `pfFindIndex()`, `pfFind()`, `pfFindGo()`, `PF_FIND_CARDS`, `PF_FIND_SET`; `pfPanelOpen()`, `pfWeighForm()`, `pfNutForm()`, `pfQuickWeight()`, `pfQuickFood()`; `pfSideHTML()` |
 | LIVE feedback | `lfbOn()`, `lfbGhostRef()`, `lfbGhostHTML()`, `lfbChipHTML()`, `lfbPrMerge()`, `lfbPlanToday()`, `lfbPlanAfter()`, `sessionScore()`, `lfbSummaryApply()`, `lfbStripHTML()`, `lfbCardHTML()`; the plates `livePlatesHTML()`, `plateSVG()`; the set just logged `liveSetPop()` |
 | Bodyweight and intake | `bulkRate()`, `bulkBand()`, `calTarget()`, `calTargetOn()`, `nutTierCal()`, `nutTierPro()`; beside the rate (V7) `bwTrend()`, `bwRateWhy()`, `bulkIntake()`, `calRaiseBlock()`, `nutPart()`, `maintEst()`, `scripts/maint_replay.js` |
 | Plateau watch | `plateauRisk()` (one row per lift), `pwIssue()`, `plateauCauses()`, `pwAsOf()`, `pwMainRows()` |
@@ -1131,6 +1132,23 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
   a new rule there never uses a comma inside a selector (`:is(a, b)`): the suite's scope check splits on commas.
 - **Under the look only the open goal's card is on the page**, so anything that finds a goal's card by its place is wrong there
   (`injectRoadCharts()` asks `pfUi.goal`).
+
+**Documents, Search and the quick log forms** (under the Performance look only; built 2026-12-23, `v7zf`; no switch, no call, nothing stored)
+- **A document never holds a number.** The text of `PF_DOCS` has `{TOKENS}`; `PF_DOC_NUMS` reads the code's own constant (`()=>NAME`) or
+  changes its unit, when the page is drawn. No digit and no number word in the text; "on" and "off" are `ovOn()` / `lfbOn()` at that moment. The suite checks both.
+- **A rule that changes changes its document in the same build.** The suite catches a number, a function name and a missing switch. It
+  cannot catch a sentence that is no longer true: grep `PF_DOCS` for the function you changed (each topic lists its own under `code`).
+- A document says what the app does: no training or food advice, no research claim, nothing of his data, no key, no link. What the code
+  does not show is left out.
+- **A new `OV` switch needs nothing here** (the list is drawn from `OV`), but it goes in the `sw` of the topics it changes.
+- **Search only reads**, is built each time (`pfFindIndex()`), and opens things through the app's own routes. A card that moves or is
+  renamed (its `data-pf`) is changed in `PF_FIND_CARDS` too; the suite walks every row.
+- **The quick forms add no writer**: `addWeight({d, v})` and `pfNutSave('q')` are the Body screens' own with the same checks, and give back
+  `{ok, say, row}`. The markup is one function for both places; the layer's ids start with `q`.
+- **`#pfPanel` is outside every section and never up on LIVE** (`pfLiveTick()`, `pfLiveOn()`). What he typed on the screen under it is kept by `pfKeepTyped()`.
+- **`#docs` is made by code while the look is on, and removed with it** (`pfDocsSec()`), so `look_same.js` still says 0. A new section that belongs to one look does the same.
+- With Organization off Docs has no tab (`row:true` in `NAV_HUB_PF4`): more than five tabs is a strip that a wide window hides.
+- A new class in this look: grep it first. `.pf-fr` was taken, and only a screenshot showed it.
 
 ## V6 (started 2026-12-13)
 
