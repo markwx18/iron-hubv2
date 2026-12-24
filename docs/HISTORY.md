@@ -5309,3 +5309,47 @@ moved clocks three at a time, as the script does by itself.
 **Left alone, on purpose.** Run cycle now and Rewrite ask `spendManualOk()` without the route, so just under a limit he can be let in and
 asked again at the first request. A lift he skipped (done, no set) and reopens after the call changed stays on the old call. "Once" and
 "single" are not read as numbers.
+
+### V7, Documents, Search and the quick log forms (2026-12-23, `v7zf`, tag `v7-stage-17`)
+
+His ask, from a screenshot of the PC sidebar: the space under the tabs was empty ("it feels kind of bleak"). He wanted the app's own
+rules in depth, under sub-categories; Log weight and Log food; and a search for features. Under the Performance look only. No switch
+in `OV`, no model call, nothing stored, no prescription touched (replay: 0 differences).
+
+**Where it is.** The sidebar has a group of four under the tabs (`pfSideHTML()`): Documents, Log weight, Log food, Search. On a phone
+Documents is a view of the Hub and a search button sits in the top bar on every screen (`#pfFind`); the two forms are the first two
+rows of Search. None of it is there on LIVE with a session.
+
+**The documents** (`PF_DOCS`, nine subjects, 52 topics, about 11,000 words). A topic is a few plain sentences, then "In depth": the
+rules, their order, the numbers, the switches that change it with on or off now, and the function names. **The text holds no number.** A
+number is a `{TOKEN}` filled when the page is drawn by `pfDocFill()` from `PF_DOC_NUMS`, whose entries read the constant itself
+(`()=>STR_MISS_RUN`) or work one out with nothing but a change of unit. The suite fails on a digit or a number word in the text, a token or
+a function that does not exist, an entry that reads something else, a token nobody uses, and an `OV` key with no line. Lists the
+app already holds are drawn from it (`PF_DOC_LISTS`: the coaches, the analysts, what each may ask for, the Backup words, every switch).
+The text was written against the code, function by function. Where the code has a bare number and no constant, the document describes the
+rule without the number: the deload's weight and sets, what counts as a flat rate, the points in today's call, the 9 PM check, the slot's
+set limits, the hours after which the server's clock counts as stopped.
+
+**Search** (`pfFindIndex()`, `pfFind()`) is built each time it is read: every view of `NAV_MODEL`, the cards worth finding
+(`PF_FIND_CARDS`), the Settings rows, every switch by label and note, every document with its text. Every word typed has to match; the
+name counts most. "Two misses" finds "2 misses". A result opens through the app's own routes (`showReviewTab()`, `pfSetOpen()`) and
+`pfLand()` puts it on screen, open, with a ring for two seconds. The suite walks every card and every Settings row and fails if one is not there.
+
+**The forms are the Body screens' own.** `pfWeighForm()` and `pfNutForm()` are one function each for the screen and the layer; the
+layer's ids start with `q`, so no id is on the page twice. `addWeight({d, v})` and `pfNutSave('q')` run the same checks and give back
+what they did, and the screens' own forms draw the same bytes as in `v7ze`. Two things are stricter in the layer: a number with
+something odd in it is refused rather than cut ("29oo"), and "2,900" is 2,900. (On Fuel itself a typed "2,900" is still read as 2 by
+`parseInt`. That is older than this build and was left alone.) Food in the layer is today's total only; another day or a range opens Fuel.
+
+**`#pfPanel`** is a layer on `<body>`, so no repaint and no card budget touch it, and `pfLiveTick()` takes it away when a session
+starts. It hangs from the top because a phone's keyboard covers the bottom, and follows `visualViewport`.
+
+**The section `#docs` is made by code** (`pfDocsSec()`), only while the look is on, and removed with it. That is what keeps the older
+looks' page byte for byte the same (`look_same.js`: 0 of 352 differ). `LFB_ROWS` now holds the names of LIVE's extras, read by the
+Settings card, the documents and the search.
+
+One trap: a class named `.pf-fr` was already in use, and every result came out in three columns. jsdom said nothing; the first
+screenshot did. The file grew by 100 KB (3,118,153 to 3,221,082 bytes), most of it the text. 84 checks, 43 mutants, all red.
+
+With Organization off the Hub already has five tabs, and a sixth turned the control into the scrolling strip, which a wide window hides. An
+older check caught it. So there Docs has no tab (`row:true`, like Settings) and opens from the sidebar or Search with a way back.

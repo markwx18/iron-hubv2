@@ -26856,7 +26856,7 @@ setTimeout(async () => {
       }
       ev("orgOn = function(){ return true; }; __5look('performance');");
       const views = J("NAV_MODEL.map(function(m){ return m.label + ': ' + m.subs.map(function(s){ return s.label; }).join(); })");
-      ok('5B the five tabs and their views are the locked ones', views.join(' | ') === 'Today: Today,Plan,Log,Library | Progress: Overview,Lifts,Load | Body: Weight,Fuel,Recovery | Hub: Now,Agents,Desk,Lab,Settings', views.join(' | '));
+      ok('5B the five tabs and their views are the locked ones, and Docs (v7zf)', views.join(' | ') === 'Today: Today,Plan,Log,Library | Progress: Overview,Lifts,Load | Body: Weight,Fuel,Recovery | Hub: Now,Agents,Desk,Lab,Docs,Settings', views.join(' | '));
       ok('5B merged views read in the locked order', (() => { const o = []; [['progress', 'strength'], ['body', 'bulk'], ['ops', 'hub_now'], ['ops', 'outlook']].forEach(v => { ev("showMainTab('" + v[0] + "','" + v[1] + "');"); o.push(on()); }); return o.join(' | '); })() === 'an_pred,an_overload,road,an_strength | bulk,an_dev | hub_now,invest | forecasts,hub_out,hub_lib');
       ev("window.__5To = []; window.__5Scroll = window.scrollTo; window.scrollTo = function(o){ __5To.push(1); }; showReviewTab('an_overload');");
       const deep = ev('__5To.length'); ev("__5To = []; showReviewTab('an_pred');");
@@ -26916,7 +26916,7 @@ setTimeout(async () => {
       // ---- Settings inside the Hub ----
       ok('5B Settings opens with a way back and no tab of its own', /^Hub$/.test(q('#subnav .pf-back').textContent) && !q('#subnav .seg-track') && q('#pfSetRow').hidden);
       ev("document.querySelector('#subnav .pf-back').onclick();");
-      ok('5B back is Now, where the Settings row is; four views in the control', at() === 'ops/hub_now' && !q('#pfSetRow').hidden && qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Now,Agents,Desk,Lab');
+      ok('5B back is Now, where the Settings row is; five views in the control', at() === 'ops/hub_now' && !q('#pfSetRow').hidden && qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Now,Agents,Desk,Lab,Docs');
       ev("document.querySelector('#pfSetRow button').onclick();"); const inSet = at(); ev("showMainTab('ops','desk');");
       ok('5B the row opens it, and is on no other view', inSet === 'ops/settings' && q('#pfSetRow').hidden);
       ev("orgOn = function(){ return false; }; showMainTab('ops');");
@@ -28297,6 +28297,133 @@ setTimeout(async () => {
     }
   }
   ok('stage 14: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _szBefore);
+
+  console.log('\n=== V7 STAGE 17: DOCUMENTS, SEARCH AND THE QUICK LOG FORMS (2026-12-23) ===');
+  /* Under the Performance look only. A document is text with {TOKENS}; the first part holds the text to the code: no number
+     typed by hand, no token, function or switch that is not there, and no switch without a line. jsdom has no layout: where the
+     layer hangs, the two columns and the sizes are measured in a real browser. */
+  {
+    const J = (s) => JSON.parse(ev('JSON.stringify(' + s + ')')), q = (s) => w.document.querySelector(s), qa = (s) => [...w.document.querySelectorAll(s)], Q = JSON.stringify;
+    const NUM = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twice|thrice|double|half|quarter|third|dozen|hundred|percent)\b/i;
+    const bare = (t) => t.replace(/\{[^}]*\}/g, '').replace(/\be?1RM\b/g, '').replace(/\bdouble jump/gi, '');
+    const strsOf = (x) => { const out = []; (function walk(v){ if(typeof v === 'string') out.push(v); else if(Array.isArray(v)) v.forEach(walk); else if(v) Object.keys(v).forEach(k => { if(['id', 'code', 'sw', 'pref', 'fn'].indexOf(k) < 0) walk(v[k]); }); })(x); return out; };
+    const docs = J('PF_DOCS'), topics = docs.reduce((a, c) => a.concat(c.topics.map(t => ({c: c.id, t: t}))), []), strs = strsOf(docs);
+    ev("window.__s17 = JSON.stringify(S); window.__u17 = localStorage.getItem(UI_PREF_KEY); window.__l17 = live; live = null; window.__n17 = JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory}); window.__a17 = []; window.__c17 = true;" +
+       "window.__k17 = {}; ['alert', 'confirm', 'save', 'orgOn', 'ovOn', 'syncHealth', 'stdState', 'renderLive', 'scrollTo', 'scrollBy'].forEach(function(k){ __k17[k] = window[k]; }); window.__v17 = 0;" +
+       "alert = function(m){ __a17.push(String(m)); }; confirm = function(m){ __a17.push('? ' + m); return __c17; }; save = function(){ __v17++; }; scrollTo = function(){}; scrollBy = function(){}; orgOn = function(){ return true; }; pfUi = {};" +
+       "uiPrefSet('look', ''); lookApply(); lookChromeTick(); setMode('review'); showMainTab('home');");
+    const look = (l) => ev("lookSet('" + l + "');"), S0 = () => ev('JSON.stringify(S)');
+    try {
+      // ---- the text against the code ----
+      ok('17 docs: eight subjects, each with its topics, every id used once', docs.map(c => c.id).join() === 'start,engine,schedule,body,standards,agents,sync,ops,switches' && topics.length >= 45 && new Set(topics.map(x => x.c + '.' + x.t.id)).size === topics.length, docs.map(c => c.id + ':' + c.topics.length).join());
+      ok('17 docs: every topic opens with plain sentences, then has something in depth', topics.every(x => x.t.say.length >= 1 && x.t.say.every(s => s.length > 20) && x.t.deep.length > 0));
+      const typed = strs.filter(s => NUM.test(bare(s))); ok('17 docs: no number is typed by hand, as a digit or as a word', typed.length === 0, Q(typed.slice(0, 4)));
+      ok('17 docs: ...and the check can see one', ['up to 5 open', 'two sessions', 'in half', 'Twice a day'].every(s => NUM.test(bare(s))) && !NUM.test(bare('{TOMB_KEEP} rows, one e1RM')));
+      const toks = [...new Set(strs.join(' ').match(/\{[^}]*\}/g))], unread = toks.filter(t => /could not be read|that is gone|[{}]|undefined|NaN/.test(ev('pfDocFill(' + Q(t) + ')'))); ok('17 docs: every token is read from the app', toks.length > 100 && unread.length === 0, unread.join());
+      const nums = J("Object.keys(PF_DOC_NUMS).map(function(k){ return [k, String(PF_DOC_NUMS[k]).replace(/\\s+/g, ' ')]; })");
+      const isConst = (k) => new RegExp('\\bconst [^;\\n]*\\b' + k + ' ?=').test(html), plain = nums.filter(n => isConst(n[0])), derived = nums.filter(n => !isConst(n[0]));
+      ok('17 docs: a token named after a constant reads that constant and nothing else', plain.length > 90 && plain.every(n => n[1] === '()=>' + n[0]), Q(plain.filter(n => n[1] !== '()=>' + n[0])));
+      const lit = derived.filter(n => (n[1].replace(/'[^']*'/g, '').match(/\b\d+\b/g) || []).some(d => ['100', '60000', '3600000', '12', '1'].indexOf(d) < 0)); ok('17 docs: one worked out holds no number but a change of unit', derived.length > 20 && lit.length === 0, Q(lit));
+      ok('17 docs: and none is there that no document uses', nums.every(n => toks.indexOf('{' + n[0] + '}') >= 0), nums.filter(n => toks.indexOf('{' + n[0] + '}') < 0).map(n => n[0]).join());
+      ok('17 docs: a token that is not there, or throws, says it could not be read', ev("pfDocFill('a {NOPE} b')") === 'a (could not be read) b' && ev("pfDocFill('{constructor}')") === '(could not be read)' && ev("(function(){ var o = PF_DOC_NUMS.STD_N; PF_DOC_NUMS.STD_N = function(){ throw 1; }; try{ return pfDocFill('{STD_N}'); }finally{ PF_DOC_NUMS.STD_N = o; } })()") === '(could not be read)');
+      const code = [...new Set(topics.reduce((a, x) => a.concat(x.t.code || []), []))], gone = code.filter(n => !/^[A-Za-z_]\w*$/.test(n) || ev('typeof ' + n) === 'undefined'); ok('17 docs: every function and constant a document names exists', code.length > 200 && gone.length === 0, gone.join());
+      const sw = topics.reduce((a, x) => a.concat(x.t.sw || []), []), pf = topics.reduce((a, x) => a.concat(x.t.pref || []), []); ok('17 docs: every switch a document names exists', sw.length > 40 && sw.every(k => ev('ovHas(' + Q(k) + ')')) && pf.every(k => ev('LFB_ROWS.some(function(r){ return r[0] === ' + Q(k) + '; })')));
+      ok('17 docs: the words are the app’s: no idea, no Mission, no link, no status called by its colour', strs.filter(s => /\bideas?\b|mission|https?:|www\.|\b(red|amber|green|yellow)\b/i.test(s)).length === 0, Q(strs.filter(s => /\bideas?\b|mission|https?:|www\.|\b(red|amber|green|yellow)\b/i.test(s)).slice(0, 3)));
+      ok('17 docs: nothing of his is in the text: no lift, no weight, no key', !/ghp_|github_pat|sk-ant|gist\.github/i.test(strs.join(' ')) && !/\bMark\b/.test(strs.join(' ')) && J('S.logs').every(l => (l.entries || []).every(e => strs.join(' ').indexOf(e.exercise) < 0)));
+
+      // ---- the section: the look's own ----
+      ok('17 the older looks have no such section, button or entry', !q('#docs') && !q('#pfFind') && !q('#pfPanel') && !q('.sn-pfg') && ev('pfSideHTML()') === '' && J('NAV_LEGACY.docs').join('/') === 'ops/ops');
+      look('performance');
+      ok('17 under the look it is one view of the Hub, before Settings', J("navMain('ops').subs.map(function(v){ return v.id; })").slice(-2).join() === 'docs,settings' && qa('#docs').length === 1 && J('NAV_LEGACY.docs').join('/') === 'ops/docs');
+      ev('pfDocsGo();'); const on = () => qa('#reviewMode main > section.on').map(x => x.id).join();
+      ok('17 Documents opens it, and the bar says so', on() === 'docs' && ev('pfTitleText()') === 'Documents' && /Documents/.test(q('.sn-pfg .on').textContent) && q('.sn-pfg .on').getAttribute('aria-current') === 'page', on());
+      const box = () => q('#docs .pf-doc'), cats = () => qa('#docs [data-doc]');
+      ok('17 the list: every subject with how many topics, and the first beside it on a wide window', box().getAttribute('data-at') === 'list' && cats().length === docs.length && docs.every((c, i) => cats()[i].textContent.indexOf(c.t) >= 0 && cats()[i].textContent.indexOf(String(c.topics.length)) > 0) && q('#docs .pf-doc-b h3, #docs .pf-doc-b h2, #docs .pf-doc-b .pf-head').textContent.indexOf(docs[0].t) >= 0);
+      cats()[1].click(); ok('17 a subject opens on its own, and the way back is on it', box().getAttribute('data-at') === 'doc' && cats()[1].getAttribute('aria-current') === 'true' && qa('#docs [data-k="docT"]').length === docs[1].topics.length && !!q('#docs .pf-back'));
+      const top = (i) => qa('#docs [data-k="docT"]')[i]; top(2).click(); ok('17 a topic opens with its sentences and the depth shut', qa('#docs .pf-dt').length === 1 && qa('#docs .pf-dt .say').length === docs[1].topics[2].say.length && !q('#docs .pf-deep') && q('#docs .pf-dd').getAttribute('aria-expanded') === 'false');
+      q('#docs .pf-dd').click(); const deep = () => q('#docs .pf-deep'); ok('17 In depth holds the rest, its switches and where it lives in the code', !!deep() && /In the code: engPasses/.test(deep().textContent) && qa('#docs .pf-dsw button').length === docs[1].topics[2].sw.length);
+      ev('pfRepaint();'); ok('17 a repaint keeps the page he is reading', !!deep() && q('#docs .pf-dd').getAttribute('aria-expanded') === 'true'); top(0).click(); ok('17 another topic shuts it', qa('#docs .pf-dt').length === 1 && !deep()); top(2).click(); ok('17 and coming back to it starts at its sentences again', qa('#docs .pf-dt').length === 1 && !deep());
+      q('#docs .pf-back').click(); ok('17 the way back is the list', box().getAttribute('data-at') === 'list' && qa('#docs .pf-dt').length === 0);
+      const draw = (c, t) => { ev('pfUi = {doc:' + Q(c) + ', docT:' + Q(c + '.' + t) + ', docD:' + Q(c + '.' + t) + '}; pfDocs();'); return (q('#docs .pf-dt') || {}).textContent || ''; };
+      const bad = topics.filter(x => { const h = draw(x.c, x.t.id); return h.length < 80 || /could not be read|could not be drawn|\{|undefined|NaN|\[object/.test(h); }); ok('17 every topic draws, with every number in it', bad.length === 0, bad.map(x => x.t.id).join());
+      ok('17 a number on the page is the constant of this moment', (() => { const k = 'RESET_HOLD_SESSIONS', a = draw('engine', 'resets'); ev('window.__o17 = PF_DOC_NUMS.' + k + '; PF_DOC_NUMS.' + k + ' = function(){ return 47; };'); const b = draw('engine', 'resets'); ev('PF_DOC_NUMS.' + k + ' = __o17;'); return a.indexOf('holds for ' + ev(k) + ' sessions') > 0 && b.indexOf('holds for 47 sessions') > 0; })());
+
+      ev('orgOn = function(){ return false; }; showMainTab("ops"); pfDocsGo();'); ok('17 with Organization off it has no tab, so the bar is as it was: it opens from the sidebar and Search, with a way back', on() === 'docs' && !!q('#subnav .pf-back') && q('.sn-pfg .on').textContent === 'Documents' && J('pfFindIndex()').some(x => x.go === 'nav|ops|docs') && (q('#subnav .pf-back').onclick(), on() !== 'docs' && qa('#subnav .seg-track button').length === 5), on()); ev('orgOn = function(){ return true; };');
+
+      // ---- the switches document ----
+      const swAt = topics.filter(x => x.t.deep.some(y => y.fn === 'switches')), dl = () => qa('#docs .pf-dl > button'), keys = J('Object.keys(OV).filter(ovHas)'); draw(swAt[0].c, swAt[0].t.id);
+      ok('17 switches: every OV switch has its line, by its own label and note', swAt.length === 1 && dl().length === keys.length && keys.every((k, i) => dl()[i].getAttribute('data-go') === 'ov|' + k && dl()[i].textContent.indexOf(ev('OV[' + Q(k) + '].label')) === 0 && dl()[i].textContent.indexOf(ev('OV[' + Q(k) + '].note')) > 0));
+      const says = () => dl().map(b => (b.querySelector('.on').textContent + '|' + b.querySelector('.tag').textContent)).join(); const want = () => keys.map(k => (ev('ovOn(' + Q(k) + ')') ? 'On' : 'Off') + ' now|' + (ev('!!OV[' + Q(k) + '].paid') ? 'Paid' : ev('!!OV[' + Q(k) + '].hold') ? 'Free, held' : 'Free')).join();
+      ok('17 switches: whether it is on is read as he looks, and what it costs is said', says() === want()); const s1 = says(); ev("ovOn = function(k){ return !__k17.ovOn(k); };"); draw(swAt[0].c, swAt[0].t.id); ok('17 switches: ...so one that changes changes here', says() === want() && says() !== s1); ev('ovOn = __k17.ovOn;');
+      const pfAt = topics.find(x => x.t.deep.some(y => y.fn === 'prefs')); draw(pfAt.c, pfAt.t.id); ok('17 switches: this device’s own are listed too', dl().length === J('Object.keys(LFB_KEYS)').length);
+      ok('17 the words for a coach’s requests cover every kind there is', J('AG_FIX_TYPES').every(f => ev('typeof PF_FIX_SAY[' + Q(f) + ']') === 'string') && J('Object.keys(HL_SYNC)').every(k => ev('typeof PF_SYNC_SAY[' + Q(k) + ']') === 'string'));
+
+      // ---- Search ----
+      ev('pfUi = {}; showMainTab("home");'); const find = (s) => J('pfFind(' + Q(s) + ').map(function(x){ return [x.k, x.t, x.go]; })'), pan = () => q('#pfPanel');
+      ok('17 the search button is in the bar on every screen, before the bell', qa('#pfFind').length === 1 && q('#pfFind').nextElementSibling.id === 'notifBtn' && /Search/.test(q('#pfFind').getAttribute('aria-label')) && ['home', 'progress', 'body', 'ops'].every(m => { ev("showMainTab('" + m + "');"); return qa('#pfFind').length === 1; }));
+      const idx = J('pfFindIndex()'); ok('17 search knows every view, every switch, every topic and the Settings rows', J("NAV_MODEL.reduce(function(a, m){ return a.concat(m.subs.map(function(v){ return 'nav|' + m.id + '|' + v.id; })); }, [])").every(g => idx.some(x => x.go === g)) && keys.every(k => idx.some(x => x.go === 'ov|' + k && x.t === ev('OV[' + Q(k) + '].label'))) && topics.every(x => idx.some(y => y.go === 'doc|' + x.c + '|' + x.t.id)));
+      ok('17 a word finds the thing by its name first', find('deload')[0][1] === 'Deload' && find('log weight')[0][2] === 'do|weight' && find('backup')[0][2] === 'set|sync' && find('plateau')[0][1].toLowerCase().indexOf('plateau') >= 0, Q([find('deload')[0], find('plateau')[0]]));
+      ok('17 a plain word finds the document that explains it, and one only in the depth opens it there', find('anchor').some(x => x[2] === 'doc|schedule|cycle') && find('anchor chat card').some(x => /^doc\|schedule\|cycle\|d$/.test(x[2])), Q(find('anchor chat card')));
+      ok('17 every word has to match; a number word finds the number', find('deload zebra').length === 0 && find('two misses').some(x => x[2].indexOf('doc|engine|misses') === 0) && find('  ').length > 40);
+      ok('17 a card no view shows is not offered', (() => { const a = J('pfFindIndex()').some(x => x.t === 'Letters'); ev('orgOn = function(){ return false; };'); const b = J('pfFindIndex()').some(x => x.t === 'Letters'); ev('orgOn = function(){ return true; };'); return a && !b; })());
+      ev("showMainTab('home');"); const before = S0(), was17 = ev('__v17'); q('#pfFind').focus(); q('#pfFind').click();
+      ok('17 the button opens a dialog with the cursor in the box and the whole list under it', !!pan() && pan().parentElement === w.document.body && !!pan().querySelector('[role="dialog"][aria-modal="true"]') && w.document.activeElement === q('#pfFindQ') && qa('#pfFindOut h3').length >= 3 && qa('#pfFindOut .pf-fnd').length > 60);
+      const type = (s) => { q('#pfFindQ').value = s; q('#pfFindQ').oninput(); }; type('deload');
+      ok('17 it narrows as he types, and says how many', qa('#pfFindOut .pf-fnd').length === Math.min(40, find('deload').length) && /^\d+ results/.test(q('#pfFindOut').textContent) && ev('pfUi.q') === 'deload');
+      const inp = q('#pfFindQ'); ev('rerenderActive(true); lookChromeTick(); pfRepaint();'); ok('17 a repaint leaves the box, the cursor and the words alone', q('#pfFindQ') === inp && inp.value === 'deload' && w.document.activeElement === inp);
+      type('zqx'); ok('17 nothing found says so, with something to try', /Nothing matches “zqx”/.test(q('#pfFindOut').textContent) && qa('#pfFindOut .pf-fnd').length === 0); type('<i>zqx</i>'); ok('17 what he types is text', !q('#pfFindOut i') && /Nothing matches “<i>zqx/.test(q('#pfFindOut').textContent)); type('');
+      const key = (k, el, o) => { const e = new w.KeyboardEvent('keydown', Object.assign({key: k, bubbles: true, cancelable: true}, o || {})); (el || w.document.activeElement).dispatchEvent(e); return e; };
+      const btns = () => [...pan().querySelectorAll('button, input:not([type="hidden"])')]; btns().slice(-1)[0].focus(); key('Tab'); ok('17 Tab stays inside', w.document.activeElement === btns()[0]); key('Tab', null, {shiftKey: true}); ok('17 and goes round the other way', w.document.activeElement === btns().slice(-1)[0]);
+      key('Escape'); ok('17 Escape shuts it and the focus is back on the button', !pan() && w.document.activeElement === q('#pfFind') && ev('pfUi.panel') === null);
+      ok('17 search and the documents write nothing', S0() === before && ev('__v17') === was17);
+      const go = (g) => { ev("pfPanelOpen('search');"); const b = w.document.createElement('button'); b.setAttribute('data-go', g); w.document.body.appendChild(b); w.__b17 = b; ev('pfFindGo(__b17)'); b.remove(); };
+      ev("window.__h17 = null; window.__sm17 = smoothScroll; smoothScroll = function(el){ __h17 = el; };"); const hit = () => w.__h17;
+      go('set|gear'); ok('17 a Settings result opens its row', on() === 'settings' && !pan() && hit() && hit().getAttribute('data-v') === 'gear' && hit().getAttribute('aria-expanded') === 'true'); go('ov|holds'); ok('17 a switch result lands on that switch', on() === 'settings' && !!hit().querySelector('[data-ov="holds"]'));
+      const lostS = J('PF_FIND_SET').filter(r => r[0] !== 'warm' || ev('warmStepOn()')).filter(r => { w.__h17 = null; go('set|' + r[0]); return !hit(); }).map(r => r[0]).concat(J('Object.keys(LFB_KEYS)').filter(k => { w.__h17 = null; go('pref|' + k); return !hit() || !hit().querySelector('[data-k="' + k + '"]'); }));
+      ok('17 every Settings row and every device switch it names is there', lostS.length === 0, lostS.join());
+      go('doc|agents|tap|d'); ok('17 a document result opens the topic, with the depth open when that is where the words are', on() === 'docs' && hit().getAttribute('data-v') === 'agents.tap' && !!q('#docs .pf-deep')); go('nav|body|fuel'); ok('17 a screen result opens the screen', on() === 'fuel');
+      const cards = J('PF_FIND_CARDS'); cards.forEach(c => ev("showReviewTab('" + c[1] + "');")); const S1 = S0(), lostC = cards.filter((c, i) => { if(c[1] === 'progress' && c[2] === 'weeks' && !J('twWeeks()').length) return false;   // no week of the cycle yet: that card is not drawn, for anyone
+         w.__h17 = null; ev('pfUi = {};'); go('card|' + i); return !q('#' + c[1]).classList.contains('on') || !hit() || (c[4] ? hit().getAttribute('data-k') !== c[4][0] : hit().getAttribute('data-pf') !== c[2]); });
+      ok('17 every feature in the list is a card that is really there, and lands on it', cards.length > 50 && lostC.length === 0, Q(lostC.map(c => c.slice(0, 3)))); ok('17 and finding one writes nothing', S0() === S1, (() => { const a = JSON.parse(S1), b = JSON.parse(S0()); return Object.keys(b).filter(k => Q(a[k]) !== Q(b[k])).join(); })());
+      ok('17 a name it does not know does nothing', (() => { ev("showMainTab('home');"); ['ov|nope', 'card|999', 'x', '', 'ov|constructor'].forEach(go); return on() === 'home'; })());
+
+      // ---- the quick forms: the Body screen's own writers ----
+      const day = (n) => ev('mesoAddDays(todayKey(), ' + n + ')'), T = day(0);
+      ev("pfUi = {}; S.weights = [{date: '" + day(-3) + "', lbs: 171.4}, {date: '" + day(-1) + "', lbs: 171}]; S.nutrition = []; __a17 = []; __v17 = 0; showMainTab('home');");
+      const open = (k) => ev("pfPanelOpen('" + k + "');"), lbs = (v, d) => { q('#qwLbs').value = v; if(d !== undefined) q('#qwDate').value = d; ev('pfQuickWeight();'); }, W = () => J('S.weights').map(x => x.date + ' ' + x.lbs).sort().join(', '), said = () => q('#pfSaid').textContent;
+      const side = (t) => qa('.sn-pfg button').find(b => b.textContent === t); ok('17 the sidebar has its four entries under the tabs, each with a name read out', qa('.sn-pfg button').map(b => b.getAttribute('aria-label')).join() === 'Documents,Log weight,Log food,Search' && q('.sn-pfg').compareDocumentPosition(q('.sn-collapse')) & 4 && q('.sn-pfg').compareDocumentPosition(qa('.sn-item[data-main], .sn-item')[0]) & 2);
+      side('Log weight').click(); ok('17 Log weight: a form over the screen he is on', !!pan() && on() === 'home' && w.document.activeElement === q('#qwLbs') && q('#qwDate').value === T && q('#qwLbs').getAttribute('placeholder') === '171');
+      const w0 = W(); lbs('17'); ok('17 a number that is no weigh-in is refused in the Body screen’s own words', W() === w0 && ev('__v17') === 0 && /17 lb does not look like a weigh-in\. Check the number/.test(said()) && J('__a17').length === 0 && q('#qwLbs').value === '17', said());
+      ev('__c17 = false;'); lbs('199'); ok('17 a big jump asks first, and No logs nothing', W() === w0 && ev('__v17') === 0 && J('__a17').length === 1 && /199/.test(J('__a17')[0]) && /Not logged/.test(said()) && q('#qwLbs').value === '199'); ev('__c17 = true; __a17 = [];');
+      ['', '17x1', '1e3', '-150', '171.2.3'].forEach(v => lbs(v)); ok('17 what is not a number is refused, never cut to one', W() === w0 && ev('__v17') === 0); lbs('171.6', ''); ok('17 no day, no weigh-in', W() === w0 && /day/i.test(said()));
+      lbs('171.6', T); ok('17 logged: one row, one save, and it says what', W() === w0 + ', ' + T + ' 171.6' && ev('__v17') === 1 && /Logged 171\.6 lb/.test(said()) && on() === 'home' && J('__a17').length === 0 && +J('S.weights').slice(-1)[0].t > 0 && w.document.activeElement.textContent === 'Done', said() + ' ' + W());
+      lbs('172', T); ok('17 again that day replaces it, and says so', W() === w0 + ', ' + T + ' 172' && /It replaces 171\.6 lb/.test(said()));
+      w.document.activeElement.click(); ok('17 Done shuts it, back where he was', !pan() && on() === 'home' && w.document.activeElement === side('Log weight'));
+      ev("syncHealth = function(){ return {state: 'ok', store: {what: 'state', at: Date.now(), msg: 'QuotaExceededError'}}; };"); open('weight'); lbs('172.2', T); ok('17 a save the phone refused is not called logged', !/Logged/.test(said()) && /screen/.test(said()) && !/Quota/.test(said()), said()); ev('syncHealth = __k17.syncHealth; pfPanelClose();');
+      const N = () => J('S.nutrition').map(n => [n.date, n.cals, n.protein, !!n.est, !!n.part].join(' ')).join(', '), eat = (c, p) => { q('#qnCals').value = c; q('#qnProt').value = p; ev('pfQuickFood();'); }; ev('__v17 = 0; nutPick = {cal: 2600, pro: null}; pfUi.nutDay = "x";'); open('food');
+      ok('17 Log food: today’s two boxes, with the targets to aim at', q('#qnCals').getAttribute('placeholder') === String(ev('calTarget()')) && q('#qnProt').getAttribute('placeholder') === String(ev('proTarget()')) && !q('#nCals') === !q('#fuel #nCals'));
+      eat('', ''); ok('17 nothing typed is refused in the writer’s own words', N() === '' && ev('__v17') === 0 && /Enter calories/.test(said()), said()); eat('29oo', ''); ok('17 and a slip is refused, not cut short', N() === '' && /whole numbers/.test(said()));
+      eat('2,900', '160'); ok('17 saved: today’s total, one save, a comma understood', N() === T + ' 2900 160 false false' && ev('__v17') === 1 && /Saved 2,900 cal and 160 g protein for today/.test(said()), N() + said());
+      eat('', '170'); ok('17 a box left empty keeps what the day has', N() === T + ' 2900 170 false false' && /It replaces/.test(said())); ok('17 a range tapped on Fuel, and the day open there, are left as they were', J('nutPick').cal === 2600 && ev('pfUi.nutDay') === 'x' && ev('typeof nutExact') === 'boolean');
+      ev("S.nutrition = [{date: '" + T + "', cals: 640, protein: 40, est: true, part: true}];"); open('food'); ok('17 a day of plates says that is what it is', /from the plates you tapped/.test(pan().textContent)); eat('', '60'); ok('17 protein over plates keeps the calories as plates only', N() === T + ' 640 60 true true' && /still only the plates/.test(said()), N()); eat('2800', '150'); ok('17 the day’s total ends that', N() === T + ' 2800 150 false false'); ev('pfPanelClose(); nutPick = {cal: null, pro: null}; pfUi = {};');
+      // The screen under the form: a number he had typed there is still there, and no id is on the page twice.
+      ev("showMainTab('body', 'bulk');"); q('#wLbs').value = '168.8'; open('weight'); lbs('171.9', T); ok('17 a number typed on the screen under it survives the save', q('#wLbs').value === '168.8' && qa('#wLbs').length === 1 && qa('#qwLbs').length === 1); ev('pfPanelClose();');
+      q('#wLbs').value = '17'; q('#wDate').value = T; ev('__a17 = []; addWeight();'); ok('17 the Body screen’s own form is as it was: an alert', J('__a17').length === 1 && /does not look like a weigh-in/.test(J('__a17')[0])); q('#wLbs').value = '172.4'; ev('addWeight();'); ok('17 ...and it logs', W().indexOf(T + ' 172.4') > 0);
+      ev("showMainTab('body', 'fuel');"); q('#nCals').value = '3000'; q('#nProt').value = '165'; ev('pfNutSave();'); ok('17 and Fuel’s own form saves and redraws as it did', N() === T + ' 3000 165 false false' && q('#nCals').getAttribute('value') === '3000' && q('#nProt').getAttribute('value') === '165');
+
+      // ---- never over a session, and gone with the look ----
+      open('search'); ev("window.__sr17 = renderLive; renderLive = function(){}; live = {day: 'D1', exercises: []}; MODE = 'live'; lookChromeTick();"); ok('17 LIVE with a session shuts it, and it does not open there', !pan() && ev('pfUi.panel') === null && (() => { ['search', 'weight', 'food'].forEach(open); ev('pfDocsGo();'); return !pan() && ev('MODE') === 'live'; })());
+      ok('17 the button and the entries are hidden there by the stylesheet', /\[data-pf-live\] \.pf-find\{display:none;\}/.test(html) && /\[data-pf-live\] \.sn-pfg\{display:none;\}/.test(html) && w.document.documentElement.hasAttribute('data-pf-live')); ev("live = null; MODE = 'review'; renderLive = __sr17; lookChromeTick();");
+      ev('pfDocsGo();'); open('search'); look(''); ok('17 the older look takes all of it away, and lands on a screen', !q('#docs') && !q('#pfFind') && !pan() && !q('.sn-pfg') && on() !== '' && on() !== 'docs', on()); open('search'); ok('17 and nothing opens there', !pan());
+      ok('17 the Settings card for LIVE’s extras is drawn from the same list', J('LFB_ROWS').map(r => r[0]).sort().join() === J('Object.keys(LFB_KEYS)').sort().join() && J('LFB_ROWS').every(r => ev('lfbCardHTML()').indexOf(ev('esc(' + Q(r[1]) + ')')) > 0));
+    } catch (e) {
+      ok('17 Documents, Search and the quick forms', false, e.stack);
+    } finally {
+      ev("Object.keys(__k17).forEach(function(k){ window[k] = __k17[k]; }); if(window.__sm17) smoothScroll = __sm17; if(window.__sr17) renderLive = __sr17; if(__u17 === null) localStorage.removeItem(UI_PREF_KEY); else localStorage.setItem(UI_PREF_KEY, __u17);" +
+         "S = JSON.parse(__s17); live = __l17; pfUi = {}; nutPick = {cal: null, pro: null}; lookApply(); lookChromeTick(); (function(){ var n = JSON.parse(__n17); navMemory = n.mem; setMode(n.mode); if(n.mode === 'review') showMainTab(n.main); })();" +
+         "['__s17','__u17','__l17','__n17','__a17','__c17','__k17','__v17','__o17','__h17','__sm17','__sr17','__b17'].forEach(function(k){ delete window[k]; });");
+    }
+  }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

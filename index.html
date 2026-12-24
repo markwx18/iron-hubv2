@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7ze">
+<meta name="ironhub-build" content="2026-12-23-v7zf">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3842,6 +3842,73 @@
     html[data-look="performance"] #an_over .pf-scr .card.pf-chips, html[data-look="performance"] #an_strength .pf-scr .card.pf-chips, html[data-look="performance"] #an_dev .pf-scr .card.pf-chips, html[data-look="performance"] #an_recovery .pf-scr .card.pf-chips, html[data-look="performance"] #an_pred .pf-scr .card.pf-chips, html[data-look="performance"] #an_overload .pf-scr .card.pf-chips{display:flex; width:auto; margin:0; break-inside:auto;}
     html[data-look="performance"] #an_over > .pf-scr, html[data-look="performance"] #an_strength > .pf-scr, html[data-look="performance"] #an_dev > .pf-scr, html[data-look="performance"] #an_recovery > .pf-scr, html[data-look="performance"] #an_pred > .pf-scr, html[data-look="performance"] #an_overload > .pf-scr{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; gap:var(--pf-s5) var(--pf-s4);}
     html[data-look="performance"] #an_over > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_strength > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_dev > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_recovery > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_pred > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_overload > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_over > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_over > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)){grid-column:1 / -1;}
+  }
+  /* ---- V7 stage 17: Documents, Search and the quick log forms ---- */
+  html[data-look="performance"] .pf-find{flex:none; display:flex; align-items:center; justify-content:center; width:var(--pf-tap); min-height:var(--pf-tap); padding:0; border:none; border-radius:var(--r-ctl); background:none; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-find:focus-visible{outline:2px solid var(--text); outline-offset:-3px;}
+  html[data-look="performance"][data-pf-live] .pf-find{display:none;}
+  html[data-look="performance"][data-pf-live] .sn-pfg{display:none;}
+  html[data-look="performance"] .sn-pfg{display:flex; flex-direction:column; gap:2px;}
+  html[data-look="performance"] .pf-doc{display:grid; gap:var(--pf-s5); min-width:0;}
+  html[data-look="performance"] .pf-doc-l{display:grid; gap:var(--pf-s4); align-content:start; min-width:0;}
+  html[data-look="performance"] .pf-doc-b{min-width:0;}
+  html[data-look="performance"] .pf-doc[data-at="list"] .pf-doc-b{display:none;}
+  html[data-look="performance"] .pf-doc[data-at="doc"] .pf-doc-l{display:none;}
+  html[data-look="performance"] .pf-dfind{display:flex; align-items:center; gap:10px; width:100%; min-height:var(--pf-row); padding:0 14px; border:none; border-radius:var(--r-ctl); background:var(--panel); font:400 16px/1.2 var(--body); text-align:left; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-doc-b > .pf-back{display:flex; align-items:center; gap:4px; min-height:var(--pf-tap); padding:0 var(--pf-s5) 0 0; border:none; background:none; font:400 var(--pf-t-body)/1 var(--body); color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-doc-b > .pf-back + .pf-sec > .pf-head{padding-top:var(--pf-s2);}
+  html[data-look="performance"] .pf-doc .pf-head{flex-wrap:wrap;}
+  html[data-look="performance"] .pf-dt{max-width:68ch;}
+  html[data-look="performance"] .pf-dt p{margin:8px 0 0; font-size:var(--pf-t-body); line-height:1.55; color:var(--muted);}
+  html[data-look="performance"] .pf-dt p.say{color:var(--text);}
+  html[data-look="performance"] .pf-dt p.code{margin-top:14px; font-size:12px; line-height:1.5; overflow-wrap:anywhere; color:var(--dim);}
+  html[data-look="performance"] .pf-dt h4{margin:16px 0 0; font:600 var(--pf-t-body)/1.3 var(--body); letter-spacing:0; text-transform:none; color:var(--text);}
+  html[data-look="performance"] .pf-dt ul{margin:6px 0 0; padding:0 0 0 18px;}
+  html[data-look="performance"] .pf-dt ol{margin:6px 0 0; padding:0 0 0 24px;}
+  html[data-look="performance"] .pf-dt li{margin:5px 0 0; font-size:var(--pf-t-body); line-height:1.5; color:var(--muted);}
+  html[data-look="performance"] .pf-dt li::marker{color:var(--dim); font-variant-numeric:tabular-nums;}
+  html[data-look="performance"] .pf-dd{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:var(--pf-row); margin-top:10px; padding:0; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.2 var(--body); text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-dd b{font-weight:600;}
+  html[data-look="performance"] .pf-dl{display:grid; margin-top:8px;}
+  html[data-look="performance"] .pf-dl > *{display:grid; gap:3px; width:100%; margin:0; padding:10px 0; border:none; border-top:1px solid var(--line); border-radius:0; background:none; font:400 var(--pf-t-body)/1.45 var(--body); letter-spacing:0; text-align:left; text-transform:none; color:var(--muted);}
+  html[data-look="performance"] .pf-dl > button{cursor:pointer;}
+  html[data-look="performance"] .pf-dl .h{display:flex; justify-content:space-between; align-items:baseline; gap:12px;}
+  html[data-look="performance"] .pf-dl b{min-width:0; font-weight:600; color:var(--text);}
+  html[data-look="performance"] .pf-dl .on{flex:none; display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--text);}
+  html[data-look="performance"] .pf-dl .tag{font-size:13px; color:var(--dim);}
+  html[data-look="performance"] .pf-dl .s{font-size:13.5px; line-height:1.5;}
+  html[data-look="performance"] .pf-dsw{display:grid; margin-top:4px;}
+  html[data-look="performance"] .pf-dsw > button{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; min-height:var(--pf-row); padding:6px 0; border:none; border-top:1px solid var(--line); background:none; font:400 var(--pf-t-body)/1.3 var(--body); text-align:left; color:var(--text); cursor:pointer;}
+  html[data-look="performance"] .pf-dsw small{display:block; font-size:12.5px; color:var(--muted);}
+  html[data-look="performance"] .pf-row[aria-current="true"]{background:transparent;}
+  html[data-look="performance"] .pf-hit{outline:2px solid var(--amber); outline-offset:3px; border-radius:var(--r-ctl);}
+  html[data-look="performance"] #pfPanel{position:fixed; inset:0; z-index:70; display:flex; align-items:flex-start; justify-content:center; background:color-mix(in srgb, var(--base) 72%, transparent);}
+  html[data-look="performance"] #pfPanel .bx{display:flex; flex-direction:column; width:100%; max-height:100dvh; padding:env(safe-area-inset-top) 0 0; border-radius:0 0 var(--r-card) var(--r-card); background:var(--panel); overflow:hidden;}
+  html[data-look="performance"] #pfPanel .hd{flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 6px 16px;}
+  html[data-look="performance"] #pfPanel .hd h2{margin:0; padding:0; border:none; font:700 18px/1.1 var(--disp); letter-spacing:.01em; text-transform:uppercase; color:var(--text);}
+  html[data-look="performance"] #pfPanel .pf-srch{flex:none; display:block; margin:0; padding:4px 12px 10px;}
+  html[data-look="performance"] #pfPanel .out{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:12px;}
+  html[data-look="performance"] #pfPanel button:focus-visible{outline:2px solid var(--text); outline-offset:-2px;}
+  html[data-look="performance"] #pfPanel .pf-said:empty{display:none;}
+  html[data-look="performance"] #pfPanel .pf-inl{border-top:none;}
+  html[data-look="performance"] .pf-fh{margin:0; padding:14px 16px 4px; font:400 13px/1.3 var(--body); letter-spacing:0; text-transform:none; color:var(--dim);}
+  html[data-look="performance"] .pf-fnd{display:grid; gap:2px; width:100%; min-height:var(--pf-row); margin:0; padding:9px 16px; border:none; border-top:1px solid var(--line); border-radius:0; background:none; font:400 13px/1.35 var(--body); letter-spacing:0; text-align:left; text-transform:none; color:var(--muted); cursor:pointer;}
+  html[data-look="performance"] .pf-fnd b{font:600 var(--pf-t-body)/1.3 var(--body); color:var(--text);}
+  html[data-look="performance"] .pf-fnd small{font-size:13px; line-height:1.4; color:var(--dim);}
+  html[data-look="performance"] .pf-fh + .pf-fnd{border-top:none;}
+  @media (min-width:700px){
+    html[data-look="performance"] #pfPanel .bx{width:min(620px, calc(100% - 32px)); margin-top:24px; border-radius:var(--r-card); max-height:calc(100dvh - 48px);}
+  }
+  @media (min-width:900px){
+    html[data-look="performance"] #pfPanel{left:212px;}
+    html[data-look="performance"] body:has(.app-shell.nav-collapsed) #pfPanel{left:64px;}
+  }
+  @media (min-width:1040px){
+    html[data-look="performance"] .pf-doc{grid-template-columns:minmax(230px, 280px) minmax(0, 1fr); align-items:start; gap:var(--pf-s6);}
+    html[data-look="performance"] .pf-doc[data-at="list"] .pf-doc-b{display:block;}
+    html[data-look="performance"] .pf-doc[data-at="doc"] .pf-doc-l{display:grid;}
+    html[data-look="performance"] .pf-doc-b > .pf-back{display:none;}
+    html[data-look="performance"] .pf-doc-l .pf-row[aria-current="true"]{background:var(--panel2);}
   }
   /* PERF-CSS-END */
 </style>
@@ -12563,21 +12630,27 @@ function renderBulk(){
    propose a calorie change off it. Outside a human range it is refused; a jump of more than WEIGH_JUMP_LB from the
    nearest earlier weigh-in asks first, because a real one is possible (found 2026-10-10). */
 const WEIGH_MIN_LB = 80, WEIGH_MAX_LB = 400, WEIGH_JUMP_LB = 10;
-function addWeight(){
-  const d=$('#wDate').value, v=parseFloat($('#wLbs').value);
-  if(!d||!v) return;
-  if(!(v >= WEIGH_MIN_LB && v <= WEIGH_MAX_LB)){ alert(v+' lb does not look like a weigh-in. Check the number and log it again.'); return; }
+/* The one writer of a weigh-in. With no argument it reads the Body screen's form. With {d, v} (the quick form, V7 stage 17) the checks
+   are the same ones, and what it did or why not comes back as {ok, say, row} for the form to show. */
+function addWeight(o){
+  const d=o ? o.d : $('#wDate').value, v=o ? o.v : parseFloat($('#wLbs').value);
+  if(!d||!v) return o ? {ok:false, say:'Type your weight and pick a day'} : undefined;
+  if(!(v >= WEIGH_MIN_LB && v <= WEIGH_MAX_LB)){ const say = v+' lb does not look like a weigh-in. Check the number and log it again.'; if(o) return {ok:false, say:say}; alert(say); return; }
   const prev = (S.weights||[]).filter(function(w){ return w && w.date < d && +w.lbs > 0; }).sort(function(a, b){ return b.date.localeCompare(a.date); })[0];
   if(prev && Math.abs(v - prev.lbs) > WEIGH_JUMP_LB &&
-     !confirm(v+' lb is '+Math.round(Math.abs(v - prev.lbs)*10)/10+' lb '+(v > prev.lbs ? 'up' : 'down')+' from your last weigh-in ('+prev.lbs+' on '+fmtDate(prev.date)+'). Log it anyway?')) return;
+     !confirm(v+' lb is '+Math.round(Math.abs(v - prev.lbs)*10)/10+' lb '+(v > prev.lbs ? 'up' : 'down')+' from your last weigh-in ('+prev.lbs+' on '+fmtDate(prev.date)+'). Log it anyway?')) return o ? {ok:false, say:'Not logged. Change the number, or press Log again.'} : undefined;
   S.weights = S.weights.filter(w=>w.date!==d);
   // Through the section's own renderer, so the sleep fold and the raw fold keep their places.
-  S.weights.push(stampRec({date:d, lbs:v})); save(); REVIEW_RENDER.bulk();
+  const row = stampRec({date:d, lbs:v});
+  S.weights.push(row); save();
+  if(o) return {ok:true, row:row};   // the form draws the screen under it
+  REVIEW_RENDER.bulk();
 }
 /* The one writer of S.nutrition. With no argument it reads the form and REPLACES that day's row, which is his total. With a
    plate ({cals, protein}, from "I'll eat this") it ADDS to today's row and marks it an estimate; a row made of plates alone is
    also marked part, because it is not the day's total yet (nutPart()). */
-function addNutrition(plate, part){   // part: the calories are still only the plates he tapped (pfNutSave())
+function addNutrition(plate, part, q){   // part: the calories are still only the plates he tapped (pfNutSave()). q: the quick form's ids ('q'), which gets {ok, say, row} back
+  q = q || '';
   if(plate && plate.cals !== undefined){
     if(!(+plate.cals > 0)) return null;
     const t = todayKey(), was = S.nutrition.find(function(n){ return n && n.date === t; });
@@ -12588,13 +12661,14 @@ function addNutrition(plate, part){   // part: the calories are still only the p
     save();
     return row;
   }
-  const d = $('#nDate').value;
-  const c = nutExact ? parseInt($('#nCals').value) : nutPick.cal;
-  const p = nutExact ? parseInt($('#nProt').value) : nutPick.pro;
-  const msg = $('#nMsg');
+  const d = $('#'+q+'nDate').value;
+  const c = nutExact ? parseInt($('#'+q+'nCals').value) : nutPick.cal;
+  const p = nutExact ? parseInt($('#'+q+'nProt').value) : nutPick.pro;
+  const msg = $('#'+q+'nMsg');
   if(!d || !c){
-    if(msg) msg.textContent = nutExact ? 'Enter calories.' : 'Tap a calorie range.';
-    return;
+    const say = nutExact ? 'Enter calories.' : 'Tap a calorie range.';
+    if(msg) msg.textContent = say;
+    return q ? {ok:false, say:say} : undefined;
   }
   S.nutrition = S.nutrition.filter(n=>n.date!==d);
   const rec = {date:d, cals:c, protein:p||0};
@@ -12605,7 +12679,9 @@ function addNutrition(plate, part){   // part: the calories are still only the p
   S.nutrition.push(stampRec(rec));
   nutPick = {cal:null, pro:null};
   if(d === todayKey()) fpEaten = {date:'', cal:null, pro:null};   // the log is newer than what he typed in the planner
-  save(); renderFuel();
+  save();
+  if(q) return {ok:true, row:rec};
+  renderFuel();
 }
 
 
@@ -15093,9 +15169,10 @@ const NAV_HUB_PF = [
   {id:'ops',         label:'Agents'},
   {id:'desk',        label:'Desk'},
   {id:'outlook',     label:'Lab',     show:['forecasts','hub_out','hub_lib']},
+  {id:'docs',        label:'Docs'},     // V7 stage 17: what the app does, in words
   {id:'settings',    label:'Settings', row:true}];
 // With Organization off there is no Now to hold the Settings row, so Settings is a tab beside the four older views.
-const NAV_HUB_PF4 = NAV_HUB_V4.concat([{id:'settings', label:'Settings'}]);
+const NAV_HUB_PF4 = NAV_HUB_V4.concat([{id:'docs', label:'Docs', row:true}, {id:'settings', label:'Settings'}]);   // a sixth tab would turn the control into the strip a wide window hides
 const NAV_GROUPS_PF = [
   {id:'home',     label:'Today',    ic:'today', subs:[
     {id:'home',        label:'Today'},
@@ -15173,7 +15250,8 @@ const NAV_LEGACY = {
   // Coach was folded into ZULU inside OPERATIONS -- keep the old id routing so any existing
   // showReviewTab('coach') call still lands somewhere real instead of Progress.
   coach:['ops','ops'], ops:['ops','ops'],
-  get settings(){ return pfOn() ? ['ops','settings'] : ['settings','settings']; }   // 5B
+  get settings(){ return pfOn() ? ['ops','settings'] : ['settings','settings']; },   // 5B
+  get docs(){ return pfOn() ? ['ops','docs'] : ['ops','ops']; }   // stage 17: a section of the Performance look only
 };
 /* Group ids that no longer exist, and where they went: [group, default section]. */
 const NAV_MAIN_ALIAS = {analytics:['progress','an_over'], get plan(){ return pfOn() ? ['home','meso'] : ['train','meso']; }, bulk:['body','bulk'], invest:['ops','invest'],
@@ -15212,13 +15290,18 @@ const NAV_IC = {
   progress:'M3.5 17.5l5.5-5.5 4 4 7.5-7.5M15 8.5h5.5V14',
   body:'M12 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 20.5v-3a6 6 0 0 1 12 0v3',
   coach:'M4.5 5.5h15v10h-9l-4.5 4v-4h-1.5z',
-  gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8'
+  gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
+  docs:'M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 16h6',
+  scale:'M4.5 5h15v14.5h-15zM8 11a5.5 5.5 0 0 1 8 0zM12 11l1.4-2.2',
+  food:'M7 3.5v5a2 2 0 0 0 4 0v-5M9 10.5v10M17 20.5v-17c-2.2 1.4-3 4-3 8h3',
+  find:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.4 15.4l5.1 5.1'
 };
 function navIcon(k, size){
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(NAV_IC[k]||'')+'"/></svg>';
 }
 function showMainTab(mainId, subId){
   navDrawerClose();
+  pfDocsSec();   // V7 stage 17: the Documents section exists only under the Performance look
   const r = navResolve(mainId, subId);
   const m = navMain(r[0]); if(!m) return;
   mainId = r[0]; subId = r[1];
@@ -15314,6 +15397,7 @@ function renderSidenav(){
       h += '</div>';
     }
   });
+  h += pfSideHTML();   // V7 stage 17: Documents, the quick log forms and Search. '' in every other look
   const col = navCollapsed();
   h += '<button class="sn-collapse" onclick="navCollapseToggle()" aria-label="'+(col?'Expand':'Collapse')+' sidebar" title="'+(col?'Expand':'Collapse')+' sidebar">'+
        '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(col?'M9.5 6l6 6-6 6':'M14.5 6l-6 6 6 6')+'"/></svg>'+
@@ -16759,6 +16843,15 @@ function lfbStripHTML(){
     '</div></div>';
 }
 /* Settings: the four switches (and the ghost's pace line), this device only. */
+/* One row a switch: [key, name, what it does]. Settings draws it, and so do Documents and Search. */
+const LFB_ROWS = [
+  ['ghost', 'Ghost session', 'Each set against the same set in your last normal session of this day.'],
+  ['pace', 'Pace line', 'Minutes ahead of or longer than that session. Never a race: rest as long as the set needs.'],
+  ['e1rm', 'e1RM chip', 'In the rest card: the set as an estimated 1RM, against your best and last time, with the PR watch.'],
+  ['rest', 'Rest nudge', 'One quiet line from CHARLIE when a rest runs well past its target (about 1.5 times). A clock, not a race.'],
+  ['plates', 'Plates drawn', 'What to load on each side for the weight in the box, on lifts that take plates.'],
+  ['plan', 'Plan of Record line', 'Which of this week’s priorities today’s session counts toward, and after, what it met.'],
+  ['score', 'Session score', 'Out of 100 after a session, for following its own plan. On the summary and the Log.']];
 function lfbCardHTML(){
   const row = function(k, label, note){
     const on = lfbOn(k), dis = k === 'pace' && !lfbOn('ghost');
@@ -16766,13 +16859,7 @@ function lfbCardHTML(){
       '<span><b>'+label+'</b><span class="small">'+note+'</span></span></label>';
   };
   return '<div class="card" id="lfbCard"><p class="small">What LIVE shows between sets, and the score after a session. All worked out on this device from your own logs: free, and none of it changes what the app prescribes. This device only.</p>'+
-    row('ghost', 'Ghost session', 'Each set against the same set in your last normal session of this day.')+
-    row('pace', 'Pace line', 'Minutes ahead of or longer than that session. Never a race: rest as long as the set needs.')+
-    row('e1rm', 'e1RM chip', 'In the rest card: the set as an estimated 1RM, against your best and last time, with the PR watch.')+
-    row('rest', 'Rest nudge', 'One quiet line from CHARLIE when a rest runs well past its target (about 1.5 times). A clock, not a race.')+
-    row('plates', 'Plates drawn', 'What to load on each side for the weight in the box, on lifts that take plates.')+
-    row('plan', 'Plan of Record line', 'Which of this week’s priorities today’s session counts toward, and after, what it met.')+
-    row('score', 'Session score', 'Out of 100 after a session, for following its own plan. On the summary and the Log.')+'</div>';
+    LFB_ROWS.map(function(r){ return row(r[0], r[1], r[2]); }).join('')+'</div>';
 }
 
 /* ---- DELTA, live in-session ---- */
@@ -38152,7 +38239,7 @@ function pfEmpty(what, next){   // what is missing, then what would fill it
    - What he has opened is module-scoped (pfUi), never on the node: Today is drawn again every 30 s.
    ============================================================ */
 const PF_SCREENS = ['home', 'progress', 'an_over', 'pg_more', 'an_pred', 'an_overload', 'road', 'an_strength', 'an_fatigue', 'bulk', 'an_dev', 'fuel', 'an_recovery', 'hub_now', 'invest', 'ops', 'desk', 'forecasts', 'hub_out', 'hub_lib',
-  'meso', 'log', 'library', 'settings'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
+  'meso', 'log', 'library', 'settings', 'docs'];   // the sections drawn to the design so far: the budget's old numbers do not apply to them
 let pfUi = {};
 function pfDrawn(id){ return pfOn() && PF_SCREENS.indexOf(id) >= 0; }
 function pfSec(title, note, body, o){
@@ -38188,14 +38275,17 @@ function pfGo(d){ return '<span class="pf-go" aria-hidden="true"><svg width="16"
 function pfTrack(frac, col){ const f = Math.max(0, Math.min(1, +frac || 0)); return '<div class="pf-track"><i style="width:'+(f * 100).toFixed(1)+'%'+(col ? ';background:'+col : '')+'"></i></div>'; }
 /* Open one thing, shut it on the second tap: data-k is the place, data-v what is open there. The screen is drawn again and
    focus goes back to what he tapped. */
+/* A redraw under a number he has typed and not saved: it is not in S, so it is put back. */
+function pfKeepTyped(draw){
+  const typed = [].slice.call(document.querySelectorAll('#reviewMode main > section.on input[id], #reviewMode main > section.on textarea[id]')).filter(function(i){ return !/checkbox|radio|file|hidden/.test(i.type) && i.value !== i.defaultValue; }).map(function(i){ return [i.id, i.type, i.value]; });
+  draw();
+  typed.forEach(function(t){ const i = document.getElementById(t[0]); if(i && i.type === t[1]) i.value = t[2]; });
+}
 function pfTap(el){
   const k = el && el.getAttribute && el.getAttribute('data-k'), v = el && el.getAttribute('data-v');
   if(!k) return;
   pfUi[k] = pfUi[k] === v ? null : v; pfUi.plateNo = null;
-  // Opening a row redraws the screen, and a number he has typed and not saved is not in S: it is put back.
-  const typed = [].slice.call(document.querySelectorAll('#reviewMode main > section.on input[id], #reviewMode main > section.on textarea[id]')).filter(function(i){ return !/checkbox|radio|file|hidden/.test(i.type) && i.value !== i.defaultValue; }).map(function(i){ return [i.id, i.type, i.value]; });
-  pfRepaint();
-  typed.forEach(function(t){ const i = document.getElementById(t[0]); if(i && i.type === t[1]) i.value = t[2]; });
+  pfKeepTyped(pfRepaint);
   const at = [].slice.call(document.querySelectorAll('#reviewMode main > section.on [data-k]')).find(function(b){ return b.getAttribute('data-k') === k && b.getAttribute('data-v') === v; });
   if(at) try{ at.focus({preventScroll:true}); }catch(e){}
 }
@@ -38887,8 +38977,7 @@ function pfWeightHTML(){
       const f = function(id, lab, v, js){ return '<label class="pf-fld">'+lab+'<input type="date" id="'+id+'" value="'+esc(v)+'" min="'+esc(w[0].date)+'" max="'+esc(last.date)+'" onchange="'+js+'"></label>'; };
       return '<div class="pf-two">'+f('bwFrom', 'From', c.rg.from || w[0].date, "bwViewSet(this.value, document.getElementById('bwTo').value)")+f('bwTo', 'To', c.rg.to || last.date, "bwViewSet(document.getElementById('bwFrom').value, this.value)")+'</div>'+(c.pts.length ? '<p>'+bwRangeSummary(c.pts)+'</p>' : ''); }});
   } else h += pfEmpty('Log a weigh-in to start', 'A pace needs 3 finished weeks with '+BW_MIN_WEIGHS+' weigh-ins each.');
-  h += '<div class="pf-inl"><label>Weigh-in<span class="u"><input inputmode="decimal" id="wLbs" placeholder="'+(last ? esc(String(last.lbs)) : '150.5')+'"><i>lb</i></span></label><label>Day<span class="u"><input type="date" id="wDate" value="'+t+'"></span></label><button type="button" class="pf-btn go" onclick="addWeight()">Log</button></div>'+
-    '<p class="pf-key2">First thing in the morning, after the bathroom, before food.</p>';
+  h += pfWeighForm('', last, 'addWeight()');
   return pfSec('Bodyweight', !last ? '' : last.date === t ? 'Scale today '+last.lbs : 'Scale '+last.lbs+' on '+homeShortDate(last.date), h, {k:'weight'});
 }
 /* The change on the week before, against his range. A week is judged only when it and the one before it have the weigh-ins the rate itself needs. */
@@ -38953,7 +39042,7 @@ function pfIntakeHTML(){
   const st = !n ? pfStatus('none', 'Not logged yet today', 14) : nutPart(n) ? pfStatus('none', 'So far, from the plates you tapped. Log the day’s total tonight', 14) : pfStatus('good', 'Logged for today', 14);
   const chips = function(kind, lab){ return '<p class="pf-rgl">'+lab+'</p><div class="pf-rg" data-kind="'+kind+'">'+nutBuckets(kind).map(function(b){ return pfChip(b.label.replace(/^</, 'Under ').replace(/^(.*)\+$/, 'Over $1'), {on:nutPick[kind] === b.mid, tap:'pfNutPick(this)', data:{kind:kind, mid:b.mid}}); }).join('')+'</div>'; };
   return pfSec('Today so far', left > 0 ? left.toLocaleString()+' cal to go' : 'Target reached', '<div class="pf-fu2">'+ring(c, ct, '', 'Calories')+ring(p, pt, ' g', 'Protein')+'</div>'+
-    '<div class="pf-inl"><label>Calories<span class="u"><input inputmode="numeric" id="nCals" oninput="pfNutTyped(this)" data-kind="cal" value="'+(exact && c !== null ? c : '')+'" placeholder="'+(c !== null ? est+c : ct)+'"></span></label><label>Protein<span class="u"><input inputmode="numeric" id="nProt" oninput="pfNutTyped(this)" data-kind="pro" value="'+(exact ? p : '')+'" placeholder="'+(p !== null ? est+p : pt)+'"><i>g</i></span></label><button type="button" class="pf-btn go" onclick="pfNutSave()">Save</button></div>'+
+    pfNutForm('', {cal:exact && c !== null ? c : '', pro:exact ? p : ''}, {cal:c !== null ? est+c : ct, pro:p !== null ? est+p : pt}, 'pfNutSave()')+
     '<div class="pf-pad pf-nst">'+st+'<p>Type the numbers, or tap the ranges the day ended in and save.'+(n && !other ? ' A box left empty keeps what today has.' : '')+' <span class="err" id="nMsg" role="status"></span></p></div>'+
     chips('cal', 'Calories')+chips('pro', 'Protein, g')+
     pfOpenRow('nutDay', 'Log another day', {end:other ? '' : 'Today', body:'<label class="pf-fld">Day<input type="date" id="nDate" max="'+t+'" value="'+mesoAddDays(t, -1)+'"></label><p>Save writes to this day while this is open. It replaces what that day held.</p>'})+(other ? '' : '<input type="hidden" id="nDate" value="'+t+'">'), {k:'intake'});
@@ -38969,15 +39058,19 @@ function pfNutTyped(el){
   nutPick[k] = null; [].slice.call(document.querySelectorAll('#fuel .pf-rg[data-kind="'+k+'"] .pf-chip')).forEach(function(b){ b.setAttribute('aria-pressed', 'false'); });
 }
 /* Through the app's own writer. Any range in it makes the row an estimate, exactly as on the old screen. */
-function pfNutSave(){
-  const c = document.getElementById('nCals'), p = document.getElementById('nProt'), was = nutExact; if(!c || !p) return;
-  const cv = c.value.trim(), pv = p.value.trim(), other = pfUi.nutDay, d = (document.getElementById('nDate') || {}).value, r = (S.nutrition || []).find(function(n){ return n && n.date === d; });
+function pfNutSave(q){   // q: 'q' for the quick form. The ranges tapped on Fuel and the day open there are left as they are
+  q = q || '';
+  const c = document.getElementById(q+'nCals'), p = document.getElementById(q+'nProt'), was = nutExact, pick = nutPick; if(!c || !p) return;
+  if(q) nutPick = {cal:null, pro:null};
+  let res;
+  const cv = c.value.trim(), pv = p.value.trim(), other = pfUi.nutDay, d = (document.getElementById(q+'nDate') || {}).value, r = (S.nutrition || []).find(function(n){ return n && n.date === d; });
   const got = cv || pv || nutPick.cal !== null || nutPick.pro !== null, had = function(k){ return got && r && +r[k] > 0 ? +r[k] : null; };   // a box left empty keeps what the day has, never a 0
   const cal = cv ? parseInt(cv) || null : nutPick.cal !== null ? nutPick.cal : had('cals'), pro = pv ? parseInt(pv) || null : nutPick.pro !== null ? nutPick.pro : had('protein');
   const est = (!cv && (nutPick.cal !== null || (cal && r.est))) || (!pv && (nutPick.pro !== null || (pro && r.est)));
   const part = !cv && nutPick.cal === null && nutPart(r);   // protein over a day of plates: the calories are still only the plates
   nutExact = !est; if(est) nutPick = {cal:cal, pro:pro}; else { if(cal && !cv) c.value = cal; if(pro && !pv) p.value = pro; }
-  try{ pfUi.nutDay = null; addNutrition(null, part); }finally{ nutExact = was; }
+  try{ if(!q) pfUi.nutDay = null; res = addNutrition(null, part, q); }finally{ nutExact = was; if(q) nutPick = pick; }
+  if(q) return res;
   const m = document.getElementById('nMsg'); if(m && m.textContent) pfUi.nutDay = other;   // refused: the day he chose is still open
 }
 function pfTwoWeeksHTML(){
@@ -39769,6 +39862,778 @@ function pfSetDataHTML(){
     pfRow('Reset everything', {val:'Asks twice', tap:'resetAll()'}))+'<p class="pf-dimp pf-libn">Version '+esc(appBuild())+'. The same settings as the other looks, in five groups.</p>';
 }
 
+/* ============================================================
+   V7 STAGE 17 -- DOCUMENTS, SEARCH AND THE QUICK LOG FORMS (2026-12-23, his ask: the sidebar had an empty space under the tabs).
+   Under the Performance look only. Nothing here is stored and nothing is a model call.
+   - PF_DOCS is TEXT. It holds no digit and no number word: a number is a {TOKEN}, filled from PF_DOC_NUMS when the page is drawn, and
+     that reads the code's own constant or reader. Whether a switch is on is ovOn() at that moment. The suite fails on a hand-typed
+     number, a token or a function that does not exist, and a switch with no line.
+   - A document says what the app does. It gives no training or food advice, and holds nothing of his data.
+   - Search is worked out when read (pfFindIndex()) and writes nothing. A result opens its place through the app's own navigation.
+   - The two forms are the Body screens' own markup (pfWeighForm(), pfNutForm()) and their own writers (addWeight(), pfNutSave()).
+   - #pfPanel is a layer on <body>, outside every section, so no repaint and no card budget touch it. It is never up on LIVE.
+   ============================================================ */
+const PF_DOCS = [
+  {id:'start', t:'How it fits together', sub:'The whole app, and the words it uses', topics:[
+    {id:'map', t:'The whole app in one page',
+      say:['You log sets, weigh-ins, food and a check-in. The app works out everything else from those when a screen is drawn.',
+        'Each lift has a training engine that decides its next weight. Around it sit the schedule, bodyweight and food, the Standards and the analysts. All of that is arithmetic on your own log, and it costs nothing.',
+        '{AGENT_N} coaches read the results with an AI model, once every {AG_NIGHT_EVERY} nights and when you chat with them. They can only make requests. Nothing changes until you tap.'],
+      deep:[{h:'Worked out when read'}, 'Verdicts are never saved. The Standards, the plateau watch, forecast results, test results, the prediction record and this page are worked out each time you look, so an old answer can never come back from another device.',
+        {h:'One source for each number'}, 'There is one bodyweight rate, one calorie target, one plateau watch and one read of what is wrong. Every screen that shows a number asks the same place for it.',
+        {h:'One file'}, 'The app is a single page. Each time you open it, it loads the newest build, so there is nothing to install. Settings › Check for an update shows the build you are on.',
+        {h:'Switches'}, 'Newer parts sit behind a switch in Settings. The Switches document here lists every one, what it does, and whether it is on right now.'],
+      code:['ovOn', 'stdState', 'plateauWatch', 'bulkRate', 'calTarget', 'opsNow', 'appBuild']},
+    {id:'words', t:'Words the app uses',
+      say:['Some short words carry a lot. These are the ones that come up on every screen.'],
+      deep:[{l:['Top weight: the heaviest weight of a session. Top sets are the sets done at it.',
+        'Step: the amount a lift goes up or down by. Each lift has its own.',
+        'Top of the range, or ceiling: the highest rep count in the lift’s range.',
+        'e1RM: an estimated one-rep max, worked out from a set’s weight and reps.',
+        'Grinder: a set you tagged as very hard. A failed set is one you could not finish.',
+        'Back-off: a lighter set after the top sets on a strength lift.',
+        'Call: today’s read of how ready you are, from push to recover.',
+        'Hold, on a lift: the same weight again. Hold, on the schedule: a trip, sick days or exams.',
+        'MAXED: your mark that a machine has no heavier setting.',
+        'Not counted: your mark that a session should not steer the engine. It still counts as a day trained.',
+        'Request: a change a coach wants to make. It waits for your tap.',
+        'Held switch: a free part that stays off until you have looked at it and turned it on.']}],
+      code:['epleyW', 'incForExercise', 'effBucket', 'dayCall', 'isMaxed', 'logOff']}]},
+
+  {id:'engine', t:'Training engine', sub:'How the next weight, reps and sets are chosen', topics:[
+    {id:'weight', t:'How a weight is chosen',
+      say:['A lift’s next weight comes from its own last sessions: what you lifted, for how many reps, and how hard you said it was.',
+        'Reach the top of the rep range and the weight goes up a step. Until then it stays, and the job is to add reps.',
+        'The engine answers first. Then today’s call, a deload, a reset or a change you made for today can sit on top of it.'],
+      deep:[{h:'What sits over the engine, strongest first'},
+        {o:['A one-rep-max test you opened runs its own ramp to the number you typed.',
+          'A change you made for today only, from a chat card. It beats a deload.',
+          'A deload.',
+          'On a home day, the nearest weight you have at home.',
+          'A reset you approved.',
+          'A recover day takes a step off a compound lift. It never touches a reset, and never an accessory’s weight.',
+          'An easy or recover day makes an earned jump wait. A push day never makes a jump bigger.',
+          'The engine’s own answer.']},
+        {h:'What the engine reads'}, 'It skips deload sessions, sessions you marked not counted, one-rep-max test sets, and home sessions once the lift has gym history. A lift with its own slot on more than one day reads the history of the day you are training.',
+        {h:'Your gear'}, 'A weight your plates or dumbbells cannot make is never quietly rounded. It is shown with the nearest weight on each side.',
+        {h:'First time, and bodyweight lifts'}, 'With no history it asks you to find a weight you can move for clean reps at the bottom of the range. A bodyweight lift is judged on reps.'],
+      code:['recommend', 'classifyDecision', 'buildOneLiveExercise', 'todayAdjApply', 'engHist', 'slotScope', 'gearNear']},
+    {id:'jumps', t:'When the weight goes up',
+      say:['On most lifts, every set at your top weight has to reach the top of the range. On a strength lift, {STR_CEIL_SETS} sets have to.',
+        'Then the weight goes up a step and the reps start again from the bottom.',
+        'An earned jump can still wait: on a low day, after a standout session, or when you got there by grinding.'],
+      deep:[{h:'At the top of the range, first match wins'},
+        {o:['The machine is MAXED: the weight stays, and progress is a rep, a set or a slower lowering.',
+          'Today is an easy or recover day: the jump waits for the next normal session.',
+          'The last session read more than {SPIKE_PC}% above the middle of the ones before it: the weight is repeated to back it up. This needs {SPIKE_MIN_PRIOR} earlier sessions.',
+          'You reached the top on grinders: the weight is repeated, then goes up the next time.',
+          'You keep passing the jump up: see the next topic.',
+          'Every top set felt easy: a double jump.',
+          'Otherwise the jump is a single step.']},
+        {h:'Limits'}, 'With “{SW:engine2}” or “{SW:repBand}” on, a double jump is refused when it is more than {ENG_DOUBLE_MAX_PCT}% of the weight, and a lift that is not a strength lift needs {ENG_HYP_CEIL_SETS} sets at the top weight before the ceiling counts.',
+        {h:'Short of the top'}, 'In range, the weight stays and the ask is a rep more on your weakest set. All easy but short of the top means the sets stopped too early, and it says so.'],
+      sw:['engine2', 'repBand'], code:['atCeiling', 'e1Spike', 'engThinTop', 'engDoubleCapped']},
+    {id:'passed', t:'A jump you keep passing up',
+      say:['Sometimes the app asks for more and you load the old weight again. With its switch on, the app learns from that: after {ENG_PASS_JUMPS} jumps passed up in a row it stops asking for the same one.',
+        'It offers a smaller step if your gear has one. If not, it gives you a rep target at the same weight, or a plain hold when rep bands are on.'],
+      deep:[{h:'What counts as passing it up'}, 'The weight that session was asked for, against the heaviest weight you then used. Your pyramids do not confuse it. It looks back up to {ENG_PASS_LOOK} sessions and stops at the last jump you took. A session that asked for no jump says nothing.',
+        {h:'The smaller step'}, 'On a bar or a plate machine it is the smallest plate change that is at least {ENG_SMALL_MIN_PCT}% of the weight. On dumbbells it is a pair you have. On a stack it is a step up you have already taken more than once yourself. It is offered up to {ENG_SMALL_TRIES} times.',
+        {h:'The rep target'}, 'It asks for reps past the range, at most {ENG_REP_EXT} more. Reaching it while working to it earns the ordinary jump. A low day never carries one.',
+        {h:'The record'}, 'What you did with the engine’s jumps is on the prediction record. When you keep using a different step from the one set, a button there makes yours the lift’s step.'],
+      sw:['engine2', 'repBand', 'ruleOrder', 'engineRecord', 'engPrompts'], code:['engPasses', 'engPassPlan', 'engSmallerStep', 'engEarnReps', 'engRecord', 'engUseStep']},
+    {id:'misses', t:'Misses, drops and stalls',
+      say:['Falling under the range keeps the weight the same, so you can build back to it. A failed set under the range takes a step off.',
+        'With the strength rules on, a strength lift is more patient: it takes {STR_MISS_RUN} misses in a row at the same weight before the weight drops.',
+        'When a lift goes flat, the weight holds and the app says what it can see.'],
+      deep:[{h:'Short of the top of the range, first match wins'},
+        {o:['Strength rules on: {STR_MISS_RUN} sessions in a row under {STR_LO} reps at the same top weight drop a strength lift by a step.',
+          'Strength rules on: fewer misses than that hold the weight.',
+          '“{SW:ruleOrder}” on: a flat run whose last session had a failed set under the range steps back. Never a strength lift.',
+          'A flat run on a MAXED machine holds. That is the machine’s limit, not a problem.',
+          'Any other flat run holds.',
+          'In range: the same weight and a rep more, even after a failed set.',
+          'A strength lift under the range on a weight that went up or held: it holds, because the load is what is moving.',
+          'A failed set under the range steps back. Not on a strength lift while the strength rules are on.',
+          'Under the range with nothing failed: hold and build back.']},
+        {h:'What a miss is'}, 'A session where a set at that session’s top weight came in under {STR_LO} reps. A session that reached the ceiling is never a miss. A session in range, or a different top weight, ends the run. A deload neither adds to it nor clears it.',
+        {h:'What a stall is'}, 'A flat run is several sessions at the same weight without a rep gained. With “{SW:engine2}” on, it is only called a stall when the plateau watch flags the lift too.',
+        {h:'Never up on the way down'}, 'With “{SW:ruleOrder}” on, a step back is never heavier than your last top weight. When there is no lighter step, it holds.'],
+      sw:['strRules', 'engine2', 'ruleOrder'], code:['strMissRun', 'strMissLeft', 'engStuck', 'stepBackTo', 'stepBackHold']},
+    {id:'sets', t:'How many sets',
+      say:['A lift does the number of sets set on its slot in your split. A deload, the day’s call or being short on time can take some off.',
+        'A strength lift also gets a lighter back-off set after its top sets, at about {BACKOFF_PC}% of the top weight.'],
+      deep:[{h:'Strongest first'},
+        {o:['Short on time: the trim you chose in LIVE.', 'A change you made for today only.', 'A deload’s lighter count.',
+          'An easy or recover day takes a set off an accessory. A recover day also takes a set off a compound.', 'The slot’s own count.']},
+        {h:'Back-off sets'}, 'Only strength lifts have one, and a slot of {STR_CEIL_SETS} sets or fewer has none. You can switch it off for a lift.',
+        {h:'Short on time'}, 'Tell LIVE how long you have. It takes accessory sets down to {FIT_MIN_SETS} from the end of the list, then leaves out whole accessories from the end while at least {FIT_MIN_LIFTS} lifts remain, then trims other compounds. It never touches a strength lift, a lift the plateau watch flags, or a lift with a set logged. No weight changes, and one tap undoes all of it.',
+        {h:'An all-out day before you train'}, 'If your WHOOP strain is already all out before the session, the last accessory is left out. Never a compound.'],
+      code:['liveSlotSets', 'backoffWeightFor', 'fitPlan', 'liveFit', 'strainDropIdx']},
+    {id:'ranges', t:'Rep ranges and rep bands',
+      say:['Strength lifts train {STR_LO} to {STR_HI} reps. Form Focus lifts train {FORM_NOW}. Everything else uses the range of the block you are in, or the one in Settings.',
+        'With rep bands on, a lift that trains for size uses {BAND_N} rep counts from the bottom of its range, and the weight moves when every top set reaches the top of that band.'],
+      deep:[{h:'Which range a lift uses, strongest first'},
+        {o:['Form Focus.', 'A rep-range test running on that lift.', 'Strength mode, {STR_LO} to {STR_HI}.',
+          'Strength rules on, inside a strength block: every other lift trains {STR_ACC_LO} to {STR_ACC_HI}.', 'The block’s own range.', 'The range in Settings.']},
+        {h:'What a band changes'}, 'Only the block’s range and the Settings range are narrowed. Nothing asks for a rep past the band, in the plan or between sets.',
+        'On plates, a jump that would land more than {BAND_LAND_UNDER} reps under the bottom of the band is cut to a smaller one.',
+        'A rep best at a weight you already own is still recorded. It is not announced as a PR.',
+        'LIVE marks where your last session sits in the band and the weight that comes next.'],
+      sw:['repBand', 'strRules'], code:['exRepMode', 'bandOf', 'bandStep', 'bandPrOk', 'bandMark', 'formRange']},
+    {id:'form', t:'Form Focus',
+      say:['Form Focus is a mark you put on a lift when control matters more than load. It trains {FORM_NOW} reps.',
+        'The weight moves only after {FORM_STREAK_NEEDED} sessions in a row with every set tagged easy. With rep bands on, every set at the top of the band without a grind moves it too.'],
+      deep:[{h:'In order'},
+        {o:['A set that broke down steps the weight back, on a low day too.', 'The easy run is there but the machine is MAXED: the weight holds.', 'The easy run is there on a low day: the jump waits.',
+          '“{SW:ruleOrder}” on: a standout last session, or a jump you keep passing up, holds it first.', 'Otherwise the weight goes up a step.',
+          'Rep bands on: the top of the band on every set moves it, after the same holds.', 'A set under {FORM_LO} reps holds and builds back.', 'Anything else holds. Reps alone do not move it.']},
+        'Form Focus comes before strength mode when a lift carries both marks.'],
+      sw:['repBand', 'ruleOrder'], code:['consecutiveEasyStreak', 'formRange', 'formJumpHold', 'bandFormPlan']},
+    {id:'deload', t:'Deloads',
+      say:['A deload is a light stretch: the same lifts at a lighter weight for fewer sets. The engine then picks up from your last normal session.',
+        'You can start one, a plan can hold one, or a coach can ask for one. The app suggests one only when the signs of fatigue add up.'],
+      deep:[{h:'The signs it adds up'}, {l:['The e1RM of a main lift going down or flat over recent sessions.', 'A growing share of grinders and failed sets.', 'How many weeks you have trained since the last deload or rest.']},
+        {h:'Rest counts'}, 'A rest stretch of {REST_AS_DELOAD_DAYS} days or more stands in for a deload. None is suggested during it or within {REST_NEAR_DAYS} days before it, and the signs start counting again after it.',
+        {h:'When a coach’s deload is refused'}, 'While one is running, within {AG_DELOAD_NEAR_DAYS} days of a planned one or a rest stretch, and while you have deload alerts off.',
+        {h:'Alerts off'}, 'Turning deload alerts off lasts {DELOAD_QUIET_DAYS} days, and training load is left out of today’s call for that time. Your own Start button and a planned deload still work.',
+        {h:'Ending it early'}, 'It is over on every screen at once.',
+        {h:'What the switches change'}, 'With “{SW:deloadMains}” on, every lift in strength mode counts as a main lift. Off, it looks for the bench and the back squat by their exact names. With “{SW:ruleOrder}” on, a lift with its own slot on another day uses that day’s last weight, and a deload at home goes down to a weight you have.'],
+      sw:['deloadMains', 'ruleOrder'], code:['deloadCheck', 'deloadExercise', 'deloadWindow', 'agDeloadBlock', 'restBreakNear', 'deloadQuietUntil']},
+    {id:'resets', t:'Resets',
+      say:['A reset puts a lift on a weight you approve, so you can rebuild clean reps. It holds for {RESET_HOLD_SESSIONS} sessions, then the engine takes over again.',
+        'It comes from an Investigation fix or a coach’s request. It never starts by itself.'],
+      deep:[{l:['It also has an end date, so an unused one does not wait forever.',
+        'A deload session, or one you marked not counted, does not use up a session of it.',
+        'A home session does use one up. With “{SW:ruleOrder}” on it does not, unless you only ever train the lift at home.',
+        'A recover day does not lower a lift under a reset. An accessory still loses a set on an easy or recover day.',
+        'A coach cannot ask for a reset well above your last top weight, or above it at all on a MAXED machine.',
+        'It is refused while a test runs on the lift, and nothing heavier is allowed while a reset is in progress.']}],
+      sw:['ruleOrder'], code:['invOverrideFor', 'invResetRecord', 'invResetSessionsSince', 'agResetCeiling', 'pwResetActive']},
+    {id:'call', t:'Today’s call and WHOOP',
+      say:['Each training day gets a call: push, normal, easy or recover. It adds up recovery, sleep, how you say you feel, your training load and how the last session of that day went.',
+        'An easy or recover call trims the session. No call ever makes it heavier than the plan.'],
+      deep:[{h:'What goes in'}, {l:['WHOOP recovery, heart rate variability and resting heart rate, against your own usual. With too little history, WHOOP’s own bands are used.', 'Last night’s sleep, from WHOOP or your check-in.', 'A very hard day yesterday.',
+          'Your check-in: soreness, stress, motivation and energy.', 'Training load against your usual week.', 'How the last session of the same day felt against its plan.']},
+        {h:'How it adds up'}, 'Each one adds or takes points. A total of {DC_RECOVER} or lower is a recover day, and {DC_EASY} or lower is an easy day. A push day needs {DC_PUSH} or more with nothing big against it.',
+        {h:'Strain before you train'}, 'A day strain of {STRAIN_HIGH} or more before you start makes the day at least easy. {STRAIN_ALLOUT} or more makes it a recover day.',
+        {h:'What each call does'}, {l:['Push: earned jumps go ahead.', 'Normal: the plan as written.', 'Easy: earned jumps wait, and accessories lose a set.', 'Recover: the same, and compounds also go down a step and lose a set. With the strength rules on, never more than a step under your last top weight.']},
+        {h:'A reading has to be final'}, 'Only WHOOP data dated today counts as today. A reading taken before {AG_BRIEF_HOUR} AM, or within {WHOOP_SETTLE_MIN} minutes of waking, can still be rescored, so the app marks it as not final.',
+        'A check-in on a rest day is a record only. It never moves a target.'],
+      sw:['strRules'], code:['dayCall', 'callTier', 'recoveryBaseline', 'strainPreWorkout', 'strainTier', 'whoopProvisionalWhy', 'feltVsPlan']},
+    {id:'live', t:'Advice between sets',
+      say:['After each set, LIVE reads the reps and the effort you tapped and says what the next set should be.',
+        'It can hold the weight or take some off. It never adds weight in the middle of a session.'],
+      deep:[{h:'After a set, first match wins'},
+        {o:['The set failed, or fell under the range on a lift that is not a strength lift: a step off, back to the bottom of the range.',
+          'A strength lift with {STR_CEIL_SETS} sets done at the top weight: the back-off set.',
+          'Easy sets at the top of the range: the same weight and a rep more. Not when a band is in force.',
+          'Grinders in the lower part of the range: a step off. Not on a strength lift.',
+          'The top of the range without a grind: hold. The jump is for next session.',
+          'A grinder: hold, and match the reps.',
+          'Otherwise hold, and go for a rep more.']},
+        {h:'The first set'}, 'At the same weight as last time it aims for a rep more. At a heavier weight it aims at the bottom of the range. With “{SW:engine2}” on, it aims at the reps your last session predicts, less {ENG_AIM_MARGIN}.',
+        {h:'Switch the rest to recover'}, 'Every lift you have not started moves to the recover plan. A lift with a set logged is left alone, and there is a way back.',
+        {h:'Rest'}, 'The rest nudge is one line once a rest runs past {REST_OVER_MULT} times its target. It is a clock and nothing more.'],
+      sw:['engine2', 'repBand', 'ruleOrder'], pref:['rest', 'plates'], code:['intraAdvice', 'intraAdviceCalc', 'intraFirstAim', 'liveRecoverRest', 'liveRecoverUndo', 'restOver']},
+    {id:'score', t:'The session score',
+      say:['A finished session gets a score out of {SCORE_MAX}. It says how closely the session matched its plan, and nothing about how strong you are.'],
+      deep:[{l:['{SCORE_DONE} points for doing the planned sets.', '{SCORE_CALL} for loading what was asked.', '{SCORE_EFF} for effort near the target.']},
+        'Going heavier, harder or longer than planned never raises it. A session with no stored plan, or one you marked not counted, has no score. It is worked out when shown, and nothing else in the app reads it.'],
+      pref:['score'], code:['sessionScore', 'lfbAtCall']},
+    {id:'wins', t:'Which rule wins',
+      say:['Rules can meet: a deload on a day you asked for a heavier set, or a reset on a recover day. These lists are the order the app settles them in, strongest first.',
+        'The weight, the sets and the rep range have their own lists in the topics above.'],
+      deep:[{h:'Which day it is'},
+        {o:['A session that is running keeps its own day.', '“Train anyway” sets today, and only today.', 'A strength block you approved runs its own rotation on its dates.', 'A one-week change you tapped.', 'A rest week on the plan.', 'Your cycle or weekday map.']},
+        'A deload week and a hold change what happens on a day. They never change which day it is.',
+        {h:'Which lifts'},
+        {o:['A running session keeps its own list.', 'A coach’s plan you accepted for today.', 'An approved strength block’s own split.', 'A swap trial’s stand-in.', 'Your saved split.']},
+        'A home day then swaps or skips what you cannot do there.',
+        {h:'With “{SW:ruleOrder}” on'},
+        {l:['A deload on a lift with its own slot on another day uses that day’s last weight.', 'A deload at home goes down to a weight you have.', 'An easy Form Focus run still waits after a standout session, or when you keep passing the jump up.',
+          'A failed set under the range beats a flat run.', 'A home session does not use up a reset.', 'A drop between sets at home goes down, never up.', 'A step back is never heavier than your last top weight.']}],
+      sw:['ruleOrder'], code:['currentDayKey', 'scheduledDayFor', 'activeSplitObj', 'coachDayPlanFor', 'ruleOrderOn', 'homeSnap']}]},
+
+  {id:'schedule', t:'Schedule', sub:'Which day it is, and what can move it', topics:[
+    {id:'cycle', t:'The cycle and its anchor',
+      say:['Your split runs as a rotating cycle or as a weekday map. You choose in Settings.',
+        'A cycle counts from one start date, its anchor. Missing a day does not shift it: the order carries on by date.'],
+      deep:[{l:['No coach can change the anchor. A new order is turned to fit the anchor you have.', 'A deload week keeps the same days.', '“Train anyway” swaps today only. Tomorrow is what it always was.', 'A chat card that changes the schedule shows the dates it would produce before you tap.']}],
+      code:['scheduleMode', 'cyclePattern', 'cyclePosition', 'schedPlainDayFor', 'chatSchedPreview']},
+    {id:'temp', t:'One-week changes',
+      say:['You can move named days without touching your cycle. After the last changed date, the order carries on as if nothing happened.',
+        'Use “Move a day this week” on Plan, or ask CHARLIE or ZULU.'],
+      deep:[{l:['The first and last date sit within {TS_MAX_SPAN} days of each other.', 'No date more than {TS_MAX_AHEAD} days ahead.', 'At most {TS_MAX_CHANGES} dates at a time.']},
+        'It is refused, never trimmed to fit, for: a past date, a date with a session logged, a date inside a strength block, a day that is not in your split, and today while a session runs or “Train anyway” is set.',
+        'Taking it back is a tap. Both the change and the withdrawal stay on record.'],
+      code:['tsCheck', 'tsAdd', 'tsCancel', 'tsDayOn']},
+    {id:'holds', t:'Holds: trips, sick days, exams',
+      say:['A hold tells the app you are away, sick or in exams. Those days are not misses, and the Standards a break skews are held still while it lasts.',
+        'It moves nothing on your schedule.'],
+      deep:[{h:'What each kind holds'}, {l:['Trip, up to {HOLD_TRIP} days: {HOLDS_TRIP}.', 'Exams, up to {HOLD_EXAMS} days: {HOLDS_EXAMS}.', 'Sick, up to {HOLD_SICK} days: {HOLDS_SICK}.']},
+        'A Standard stays held for {HOLD_AFTER_DAYS} more days. A hold keeps a level where it was. It never clears one.',
+        {h:'The rest of it'}, {l:['It can start up to {HOLD_BACK_DAYS} days back.', 'Holds cannot overlap.', 'A session you train inside one still counts.', 'The coaches hear about it from {HOLD_SOON_DAYS} days before it starts.',
+          'A trip or exams over planned gym days puts a note in the Inbox up to {HOLD_WARN_DAYS} days ahead.']},
+        {h:'Around a trip with no gym'}, 'The app can suggest moving a lost session onto a rest day before or after. It is at most one session each side, never more than {SPREAD_RUN_MAX} training days in a row, and your tap makes it a one-week change.',
+        {h:'Plan my trip'}, 'A paid call to ZULU, once each time you tap it. Whatever it wants to change arrives as ordinary requests.'],
+      sw:['holds', 'awayPlan'], code:['holdBlocks', 'holdAdd', 'holdCancel', 'stdHeldBy', 'dayExcuse', 'holdSpread', 'awayRun']},
+    {id:'rest', t:'Rest weeks',
+      say:['A rest or travel week on the plan makes every date in it a rest day. After it, the cycle carries on by date.'],
+      deep:[{l:['{REST_AS_DELOAD_DAYS} days or more of rest stands in for a deload.', 'Those days are left out of the counts of sessions expected.', 'A week with rest in it is not part of your usual training load.', 'A one-week change can still put a training day inside it.']}],
+      code:['schedRestWeekOn', 'restBreaks', 'lastBreakEndKey', 'fatigueIndex']},
+    {id:'blocks', t:'Strength blocks',
+      say:['A strength block has its own split and its own order of days, on its own dates. It reaches your calendar only after you approve it.',
+        'Your saved split is never edited by it, and comes back when the block ends.'],
+      deep:[{l:['Each of its days holds up to {MESO_STR_PER_DAY} lifts. Adding one to a full day means naming the lift it replaces.', 'DELTA and ZULU can put a lift on a block’s day, by a card you tap. It changes that block only.', 'A one-week change is refused on its dates.', 'A swap trial is never laid over it.']},
+        'With the strength rules on, its strength lifts drop only after {STR_MISS_RUN} misses in a row, and its other lifts train {STR_ACC_LO} to {STR_ACC_HI} reps.'],
+      sw:['strRules'], code:['mesoRotationDayFor', 'mesoEditBlock', 'baseSplitObj', 'activeSplitObj']},
+    {id:'trials', t:'Tests and swap trials',
+      say:['A test changes one thing for a few sessions, and the app measures whether it helped. You start and stop it.',
+        'A swap trial is a test that puts a stand-in lift in an old lift’s place for {SWT_MIN} to {SWT_MAX} sessions. Your saved split is not edited: end the trial and the old lift is back.'],
+      deep:[{h:'What can run together'}, {l:['At most {EXP_MAX_RUNNING} at a time, and never more than one on the same lift.', 'At most one test about whole sessions, and one swap trial.', 'More than one on the same muscle is allowed, with a warning.', 'After a test, the same lift waits {EXP_COOLDOWN_DAYS} days.', 'None starts during a deload.']},
+        {h:'What it needs'}, 'A starting point of {EXP_BASE_MIN} clean sessions. It ends by itself after {EXP_MAX_DAYS} days if the sessions never come.',
+        {h:'Swap trials'}, {l:['The bench and the back squat are never put on trial. Neither is a bodyweight lift.', 'The stand-in comes from the app’s own list for that lift.', 'None starts while a strength block runs.', 'The first session is the starting point. The rest are scored against the old lift’s own line.',
+          'When it ends you have {SWT_DECIDE_DAYS} days to keep the new lift. The old one is back on its day meanwhile.']},
+        'A new lift climbs fast while you find its working weight, so a trial leans toward it. The result says so.'],
+      sw:['selector', 'swapKey'], code:['expClash', 'expCooling', 'expStart', 'swtCheck', 'swtView', 'swtScore', 'swtDecide', 'selCandidates']},
+    {id:'calendar', t:'The training calendar',
+      say:['The app can write your training days to a calendar of their own, months ahead. It is a copy to look at: moving an event there changes nothing here.'],
+      deep:[{l:['An event is a day’s name, a date and a time. Never a weight, a reading or a note.', 'Nothing is sent until your first “Write now” has worked.', 'It writes only to the calendar it made, and only to its own events.', 'It never reads your calendar.']}],
+      code:['calDays', 'gcalPush', 'gcalNote']}]},
+{id:'body', t:'Body', sub:'Bodyweight, food targets and when one may change', topics:[
+    {id:'rate', t:'The bodyweight rate and its bands',
+      say:['There is one rate, in pounds a week, and every screen and coach uses it. It is a line through your weekly averages, not through single weigh-ins.',
+        'Only finished weeks count, Monday to Sunday, with weigh-ins on at least {BW_MIN_WEIGHS} days. It is shown with the Sunday it runs to, so it can lag behind the scale.'],
+      deep:[{h:'The bands'}, {l:['Losing: the rate is under zero.', 'Flat: close to no change.', 'Under: a gain, but less than {BULK_LO} lb a week.', 'In the band: {BULK_LO} to {BULK_HI} lb a week.', 'Over: faster than that. Past {BULK_FAST} lb a week the Bulk pace Standard calls it fast.']},
+        {h:'When there is none'}, 'With too few finished weeks there is no rate, and the screen says what is missing. No rate never means a rate of zero.',
+        {h:'Checks on a weigh-in'}, 'A weigh-in under {WEIGH_MIN_LB} lb or over {WEIGH_MAX_LB} lb is refused. One more than {WEIGH_JUMP_LB} lb from the one before it asks you first. A second weigh-in on the same day replaces the first.'],
+      code:['bulkRate', 'bulkBand', 'bwRateWeeks', 'bwRateWhy', 'addWeight']},
+    {id:'trend', t:'The trend weight is a picture',
+      say:['The trend line on Bodyweight is the average of the last {BWT_DAYS} days of weigh-ins with the highest and the lowest left out. It smooths the chart so you can see through the noise.',
+        'Nothing else reads it: no Standard, no coach and no target. The pace always comes from the weekly rate.'],
+      deep:['It needs {BWT_MIN} weigh-ins inside those days before it draws a point.',
+        'ECHO also sees a line on your last {BW_EARLY_DAYS} days of weigh-ins, labelled as early. It never reaches a card or a verdict.'],
+      code:['bwTrend', 'bwEarlyLine']},
+    {id:'targets', t:'Calorie and protein targets',
+      say:['There is one calorie target and one protein target. Every screen, coach and Standard asks the same place for them.',
+        'You change them on Fuel or in Settings, or by approving a request. Each change is kept with its date, so a past day is judged on the calorie target it had then.'],
+      deep:[{h:'What counts as a day'}, 'A day with its total logged. A day where you only tapped plates in the planner is marked as part of a day, and no average or Standard reads it as the whole day.',
+        'Logging the day’s total replaces what the plates added up to.',
+        {h:'Protein'}, 'Protein is judged on today’s target, on past days too.'],
+      code:['calTarget', 'proTarget', 'calTargetOn', 'fuelTargetSet', 'nutTierCal', 'nutTierPro', 'nutPart', 'addNutrition']},
+    {id:'raise', t:'When a calorie raise is refused',
+      say:['The app does not raise your calories while you are not eating the target you already have. A coach’s request, Investigation and the Bodyweight screen all ask the same check.',
+        'It only ever refuses a raise. A lower target never goes through it.'],
+      deep:[{h:'A raise is refused when'},
+        {l:['There is no bodyweight rate to judge by.', 'Fewer than {BI_MIN_DAYS} full days of food are logged over the weeks the rate stands on.', 'Your average over those weeks is under the target you have now.']},
+        {h:'Older weeks count'}, 'The rate can stand on older weeks when the newest have too few weigh-ins. A raise may be judged on those. That was your call.',
+        {h:'Your own change'}, 'Setting a target yourself is never blocked by this.'],
+      code:['calRaiseBlock', 'bulkIntake', 'investigateBulk', 'agConflict']},
+    {id:'maint', t:'The maintenance estimate',
+      say:['An estimate of what you eat to stay the same weight: what you logged, less the energy in the weight you gained.',
+        'It is a range, never a single number, and nothing uses it. It has its own switch.'],
+      deep:[{l:['It reads up to {MAINT_WEEKS} finished weeks and needs at least {MAINT_MIN_WEEKS}, each with {MAINT_MIN_DAYS} or more full days logged.', 'A range wider than {MAINT_MAX_WIDTH} calories is not shown.', 'Its assumptions are printed beside it.', 'No target, request, Standard or coach reads it.']}],
+      sw:['maintEst'], code:['maintEst']},
+    {id:'planner', t:'The meal planner and the pantry',
+      say:['The planner fits food you have in the house to what is left of today’s calories and protein. It runs on your device and costs nothing.',
+        'It reads what you have eaten from today’s log. “I’ll eat this” adds the plate to the log, marked as an estimate.'],
+      deep:[{l:['Your workout time sets the meals before and after training.', 'A logged session marks the workout done, so the meal after it stays.', 'A pantry check from family is a list of foods and nothing else. Anything that does not match the app’s own food list is ignored.']}],
+      code:['fpEatenToday', 'fpWorkoutToday', 'famValid', 'setFuelWorkoutTime']}]},
+
+  {id:'standards', t:'Standards and analysts', sub:'What gets flagged, and what clears it', topics:[
+    {id:'levels', t:'The {STD_N} Standards',
+      say:['A Standard is a line you hold yourself to: {STD_LIST}. Each reads on track, slipping, off standard, held or no data.',
+        'A level stays until its own clearing rule is met. You cannot dismiss one, and too little data is never read as good.'],
+      deep:[{h:'Bulk pace'}, 'A losing week makes it slip. {STD_BW_RED_LOSSES} losing weeks before it has cleared put it off standard. It clears after weeks in a row at {BULK_LO} lb a week or more. A week needs {STD_BW_MIN_WEIGHS} weigh-ins, and so does the week before it.',
+        {h:'Showing up'}, 'It reads the last {SV_DAYS} days. {STD_SHOW_AMBER} missed session makes it slip, and {STD_SHOW_RED} put it off standard. It clears after {STD_SHOW_CLEAR_DAYS} days with no miss. Today is never a miss.',
+        {h:'Lifts'}, 'It takes the main lifts from the plateau watch.',
+        {h:'Intake'}, 'It reads the {STD_INTAKE_DAYS} days before today and needs {STD_INTAKE_MIN} logged. {STD_INTAKE_AMBER} days under target make it slip, {STD_INTAKE_RED} put it off standard, and {STD_INTAKE_CLEAR} days at or over target clear it.',
+        {h:'Recovery'}, 'It reads {STD_REC_DAYS} days of WHOOP against your own usual and needs {STD_REC_MIN}. A day counts as low when it is {PC_REC_UNDER} points or more under. {STD_REC_AMBER} low days make it slip, {STD_REC_RED} put it off standard, and {STD_REC_CLEAR} good days in a row clear it.'],
+      sw:['standards'], code:['stdState', 'stdWalk', 'stdBulk', 'stdShow', 'stdLifts', 'stdIntake', 'stdRecovery']},
+    {id:'reasons', t:'Reasons, make-up days and plans in motion',
+      say:['Life happens, and the Standards have a place for it. You can give a day a reason, make a session up, or be inside a hold.',
+        'When something is already being done about a problem, the app says so and stops pressing.'],
+      deep:[{l:['A reason on a missed day means it was not a miss. On any other Standard a reason is a note and does not change the level.', 'A session done a day early, or up to {STD_MAKEUP_DAYS} days late on a rest day, makes up the missed one.', 'A day before the cycle’s start date can never be a miss.', 'A hold keeps a level where it was and never clears it.']},
+        {h:'A plan in motion'}, 'After you approve a fix for a lift, its row says what is running and when it will be read. That lasts {STD_MOTION_DAYS} days, or {STD_MOTION_DELOAD_DAYS} for a deload. It stops the pressing. It does not clear the level.'],
+      sw:['standards', 'holds'], code:['dayExcuse', 'dayMadeUp', 'stdReasonSet', 'svJudgeable', 'stdHeldBy', 'stdMotion']},
+    {id:'plateau', t:'The plateau watch',
+      say:['The plateau watch reads each lift’s recent sessions and gives it one word: on track, slowing, holding, falling, or not enough data.',
+        'Its colour follows how sure it is. A guess is never drawn as a problem.'],
+      deep:[{l:['It needs {PW_MIN_CLEAN} clean sessions over at least {PW_MIN_SPAN} days. From {PW_FIRM} sessions a finding is firm.', 'It leaves out deloads, home days, sessions you marked not counted and others that say nothing about the lift, and it lists what it left out.', 'A lift not trained for {PW_STALE_DAYS} days reads as no recent data.', 'A lift in a reset or at the top of its machine is information, not a problem.']},
+        'It lists likely factors beside a stall. They are things that line up in time, never a proven cause.',
+        '“Intentional” and “This is wrong” quiet a lift for {PW_QUIET_DAYS} days.'],
+      code:['plateauWatch', 'plateauRisk', 'pwIssue', 'pwExcludeWhy', 'plateauCauses', 'pwMainRows']},
+    {id:'analysts', t:'The analysts',
+      say:['An analyst is a small calculation with a name. It reads one thing and reports to one coach. It costs nothing, cannot chat and cannot ask for a change.'],
+      deep:[{fn:'analysts'},
+        'An analyst that covers a Standard takes its level from the Standards card, so they can never disagree.',
+        'A coach’s status is the worst in its squad. It says clear only when an analyst could actually read.'],
+      sw:['analysts', 'squadPrompts'], code:['ANALYSTS', 'anlPass', 'anlFromPillar', 'anlLeadStatus']},
+    {id:'fit', t:'The fit score',
+      say:['Every lift in your split gets a fit score. It starts at full marks and loses points for each thing the app can see going wrong, and every one is listed.',
+        'A low score marks a lift for a swap trial. It does not change the lift.'],
+      deep:[{h:'The most each thing can take off'}, {l:['A stall on the plateau watch: {SEL_STALL}.', 'Pain flags: {SEL_PAIN}.', 'Noise, meaning results that jump around: {SEL_NOISE}.', 'Hard sets: {SEL_GRIND}.', 'Being left out or cut short: {SEL_SKIPS}.', 'A near copy of another lift on the same day: {SEL_DUP}.', 'Other lifts for the same muscles still climbing while this one is stalled: {SEL_RESP}.']},
+        '{SEL_KEEP} or more is a keep. Under {SEL_TRIAL} it can be marked for a swap.',
+        'The bench and the back squat are only ever watched.',
+        {h:'A permanent swap from a coach'}, 'It needs a reason the app can see: a finished trial that favoured the new lift, a pain flag of sore or worse, or the lift left out of {SEL_OUT_MIN} of its last {SEL_OUT_N} sessions.'],
+      sw:['selector', 'swapKey'], code:['selState', 'selScore', 'selProtected', 'agSwapNeeds']},
+    {id:'desk', t:'Watches and the Plan of Record',
+      say:['A watch is a tripwire you set on a number, like recovery or a lift’s e1RM. The app checks it and tells you when it fires. It changes nothing.',
+        'The Plan of Record holds up to {PLAN_MAX_PRI} priorities for the week, and the app scores them from your log.'],
+      deep:[{h:'Watches'}, {l:['Up to {WATCH_MAX_OPEN} can be open. One that never fires ends after {WATCH_LIFE_DAYS} days.', 'It can ask for up to {WATCH_WITHIN_MAX} readings in a row.', 'Only readings from the day you made it onwards count, so it never fires on history.', 'It fires once. One that cannot be read says so.']},
+        {h:'Priorities'}, {l:['Each is a check the app can measure. A verdict is met, partly, missed, open, held or not judged.', 'Too little data reads as not judged, never as a miss.', 'You set a plan from the app’s suggestion, or ZULU does inside the weekly letter when the Weekly Review is on.', 'A missed priority never moves a Standard.']}],
+      sw:['deskPlus', 'watchKey', 'planRecord', 'weeklyReview'], code:['watchEval', 'watchAdd', 'planVerdict', 'planScore', 'planSuggest']}]},
+
+  {id:'agents', t:'Agents', sub:'Who they are, what they may change, what they cost', topics:[
+    {id:'who', t:'The coaches',
+      say:['There are {AGENT_N} coaches: {AGENT_LIST}. ZULU leads. The others each own one area.'],
+      deep:[{fn:'agents'},
+        'They are given a summary the app has already worked out, so they do not redo the arithmetic. They can look more up in your data, but only read it.',
+        'A mark you put on a reply, “Wrong” or “Didn’t know”, goes back to that coach the next time you chat.'],
+      code:['AGENTS', 'intelSummary', 'chatContext', 'rmAdd', 'rmContextLine']},
+    {id:'may', t:'What each coach may ask for',
+      say:['Each coach can only ask for changes in its own area. The app enforces that in code, whatever the coach writes.'],
+      deep:[{h:'In a nightly check'}, {fn:'fixes'}, {h:'In a chat'}, {fn:'lanes'},
+        'A chat reply can hold up to {CHAT_CARDS_MAX} cards. A newer card for the same thing replaces the one still waiting.'],
+      code:['AG_FIX_ALLOWED', 'agFixAllowedFor', 'CHAT_LANES', 'chatActionsFor', 'chatSupersede']},
+    {id:'tap', t:'Your tap, and the checks behind it',
+      say:['No coach can change anything by itself. A suggestion becomes a request or a card, and it waits for you.',
+        'The app checks it when it arrives and again when you tap. If things have moved on since, the tap is refused and says why.'],
+      deep:[{h:'What the check does'}, {l:['Only known kinds of change are accepted, each inside fixed limits. Anything malformed is dropped, never repaired.', 'A lift name has to match a lift the app knows. A machine with several names is treated as one lift.', 'Text with no change attached is not allowed to be a request.']},
+        {h:'What it refuses'}, {l:['A deload close to another deload or a rest stretch, or while alerts are off.', 'A calorie raise while the current target is not being eaten.', 'More sets on a lift that is in a reset, under test, flagged by Investigation or near a sharp pain flag.', 'A reset or a swap on a lift that is under test.', 'A permanent swap with no grounds.']},
+        {h:'How long it waits'}, 'A request ends after {AG_PROP_TTL} days. One you turn down is not asked again for {AG_REJECT_QUIET_DAYS} days.'],
+      code:['agValidateFix', 'agValidateFixShape', 'agConflict', 'agApprove', 'agApplyFix', 'coachValidateAction', 'coachApplyProposal']},
+    {id:'nights', t:'When they run',
+      say:['The coaches check in once every {AG_NIGHT_EVERY} nights, in the evening. CHARLIE, DELTA and ECHO report first, then ZULU reads all of it.',
+        'The server runs it. If the server does not, your device does the next time you have the app open.'],
+      deep:[{l:['A check night that never ran is made up the next night.', 'On a night off, the feed says when the next one is.', '“Run cycle now” works on any night.', 'The weekly letter is written on Sunday night, or on Monday if Sunday was missed.', 'The Monthly Review runs on the server once a month, and only with its switch on.']}],
+      sw:['weeklyReview', 'monthlyReview', 'videoLetter'], code:['agNightDue', 'agNextCheck', 'agRunAll', 'runnerTick', 'agMaybeAutoRun', 'agLetterDue', 'monthlyMaybe']},
+    {id:'brief', t:'The morning brief',
+      say:['ZULU writes a short brief on the morning of each training day. It opens with any Standard that has just gone off.',
+        'It waits for WHOOP, and there is none on a rest day unless you tap “Write it now”.'],
+      deep:[{l:['It can be written from {AG_BRIEF_HOUR} AM until {AG_BRIEF_LATEST_PM} PM.', 'Without WHOOP it waits until {AG_BRIEF_WHOOP_CUTOFF} AM, then goes ahead without it.', 'If WHOOP changes its numbers afterwards by enough to matter, the brief is rewritten once.', 'When one is not written, the app keeps the reason.']}],
+      code:['agMaybeMorningBrief', 'agRunBrief', 'agBriefDayOn', 'briefWhoopDrift', 'briefNote']},
+    {id:'cost', t:'What it costs, and the limits',
+      say:['Only AI calls cost money: the nightly check, the brief, the letter, chats and the paid switches. Everything else in the app is free.',
+        'There is a monthly cap of ${SPEND_CAP} and a daily limit of ${SPEND_DAY}. Both count every device.'],
+      deep:[{l:['At either limit, automatic runs stop. The feed says so.', 'Something you tap asks you first, and your yes covers the next {SPEND_OK_MIN} minutes.', 'A run you started is not cut off halfway by the daily limit. The monthly cap still stops it.', 'You get a warning at {SPEND_WARN_PC}% of the monthly cap.', 'A request is only sent again when the app can prove the first never reached the server, so nothing is billed again by a retry.']},
+        {h:'Paid switches'}, 'They go on one at a time, {OV_PAID_GAP_DAYS} days apart, so each one’s cost can be seen by itself. The app reminds you when one is early.',
+        'Both limits are in the Hub under API spend, with what each route has cost.'],
+      code:['spendStop', 'spendCap', 'spendDayCap', 'spendManualOk', 'spendPreflight', 'aiSend', 'ovPaidWait']},
+    {id:'master', t:'The master switch',
+      say:['One switch stops everything that spends by itself: the nightly check, the brief, the letter and the Monthly Review. It is in the Hub beside “Run cycle now”.',
+        'Right now it is {AUTO_NOW}. What you tap yourself still works when it is off.'],
+      deep:['The switch syncs, so the server obeys it too. If another device’s copy ever turns it back on, the Inbox tells you.'],
+      code:['autoOff', 'autoNote', 'SPEND_AUTO', 'spendPreflight']},
+    {id:'evidence', t:'The Evidence Library',
+      say:['A fixed list of {EVID_N} entries, each one what a single source reported. It has its own switch and stays off until you have checked it.',
+        'Each entry shows the finding and, apart from it, what the app takes from it. The second part is always labelled as the app’s own reading.'],
+      deep:[{l:['A coach can only cite an entry by its number, at most {EVD_CITE_MAX} at a time. The title and link come from the app, never from the coach.', 'With no source, a suggestion is marked as the coach’s judgement.', 'A citation never helps a request pass the check.', 'Putting entries into the nightly prompts is a separate, paid switch.']}],
+      sw:['evidence', 'evidencePrompts'], code:['EVIDENCE', 'evEntryOk', 'evidenceFor', 'evCiteClean', 'evCiteHTML']}]},
+
+  {id:'sync', t:'Sync and backup', sub:'Where your data is, and what keeps it safe', topics:[
+    {id:'status', t:'What Backup status means',
+      say:['Your data lives on the device and is copied to your private backup after each change. Backup status is about this device’s own uploads.'],
+      deep:[{fn:'syncwords'},
+        'It is called failing after {SYNC_FAIL_N} failed tries over {SYNC_FAIL_MIN} minutes while you are online with something still to upload. Then the Inbox and Settings say so too.',
+        'An upload that never finishes counts as failing.',
+        'If the device’s own storage refuses a save, that is said separately. It means the newest change may only be on screen.'],
+      code:['syncHealth', 'syncNote', 'storeWrite', 'storeFailing', 'syncStoreText']},
+    {id:'uploads', t:'How devices stay in step',
+      say:['The app reads the backup when you open it and uploads after you change something. Before each upload it reads the backup again, so it does not cover what another device just saved.',
+        'One upload runs at a time.'],
+      deep:[{l:['Sessions, weigh-ins, food and other history are merged row by row, so both devices’ rows are kept.', 'If the same row was changed on both devices, the newer one stands.', 'If the backup cannot be read, nothing is uploaded.', 'An upload that lands late is checked afterwards, and rows it covered are put back.', 'Everything that is not history, like the split and your settings, is taken as a whole from the newer copy.']},
+        {h:'When a change of yours is replaced'}, 'If a newer copy replaces a change this device had not uploaded, the Inbox names what it was for {SYNC_REPL_DAYS} days. The app does not try to blend the copies.'],
+      code:['syncPush', 'syncPushOnce', 'syncReconcileBeforePush', 'applyPulled', 'mergeHistoryWhere', 'syncRecoverOverwritten', 'syncReplFind']},
+    {id:'deletes', t:'Deletes and restores',
+      say:['Deleting a session or a weigh-in leaves a marker, so another device cannot bring it back.',
+        'Restoring a backup file counts as saving every row in it now, so older deletes do not remove what you just restored.'],
+      deep:[{l:['A marker covers rows saved before the delete. A row you add later with the same key is a new row.', 'The app keeps the newest {TOMB_KEEP} markers.', 'A restore is written to the device first. If that is refused, nothing changes and you are told.', 'The backup service keeps older versions of your data, and a separate tool can bring one back.', 'Your API key and other secrets stay on the device when you restore.']}],
+      code:['tombAdd', 'tombHit', 'tombSweep', 'tombRestore', 'importData', 'importApply']},
+    {id:'local', t:'What stays on one device',
+      say:['Some things are never uploaded, because they belong to the device.'],
+      deep:[{l:['Keys and tokens.', 'The look, how much detail to show, and which folds are open.', 'The switches for the LIVE extras, like the plate drawing and the rest nudge.', 'Whether this device’s last upload worked.']},
+        'Progress photos are kept in a backup of their own. The main data only holds a list of them.'],
+      code:['DEVICE_SECRETS', 'uiPref', 'uiLook', 'lfbOn', 'syncPayload']}]},
+
+  {id:'ops', t:'Ops', sub:'Health, Discord and Trello', topics:[
+    {id:'health', t:'The Health card',
+      say:['Settings has one card that says whether everything behind the app is working: the backup, the server’s clock, spend and the last check.',
+        'It is folded while all is well and opens itself when something has failed.'],
+      deep:[{l:['It is worked out when you look, and nothing about it is stored.', 'If something cannot be read, it says so. It is never shown as fine.', 'A coach that was paused by a limit is not reported as broken.', 'A problem that is over is still mentioned for {OPS_RECENT_H} hours.', 'A failed brief, letter or review is shown for {OPS_CALL_DAYS} days, or until the next one works.']}],
+      code:['opsNow', 'OPS_KINDS', 'healthRows', 'healthCardHTML', 'opsRuns']},
+    {id:'discord', t:'Discord: what posts where',
+      say:['Discord is a window on the app. It shows things and can change nothing.',
+        'These posts are set up outside the app, so this page cannot tell whether they are switched on.'],
+      deep:[{l:['#system-health: anything on the Health card that fails, and a warning when the app has not backed up for a while.', '#alerts: flags, requests, a Standard going off and a watch firing.', '#agent-activity: a digest after each check.', '#daily-brief: the morning brief.', '#weekly-letter: the Sunday letter.',
+        '#releases: notes on new builds.', '#prs: code changes waiting for review.', '#commands: answers to /ironhub.', '#update-log: nothing posts here by itself.']},
+        'A problem is posted when it starts, not again on every check while it lasts.',
+        'The digest and the health posts read a short report the app writes. “{SW:opsFeed}” is its switch.'],
+      sw:['opsFeed', 'msgShape'], code:['discordView', 'dvHealth', 'dvActivity', 'dvEvents']},
+    {id:'trello', t:'Trello: what files a card',
+      say:['Trello keeps a card for each thing that needs fixing in the app itself. It never holds anything about training, weight, food or recovery.',
+        'Like Discord, it is set up outside the app, and nothing in Trello can change the app.'],
+      deep:[{h:'The lists, in order'}, {o:['Intake', 'Investigate', 'Planned', 'In Progress', 'Testing', 'Verified', 'Deferred']},
+        'New cards arrive in Intake. You move them. A card never moves by itself, with a single exception: a problem that comes back after you marked it Verified or archived it goes back to Intake. A card archived in Deferred stays there.',
+        {h:'What files a card'}, {l:['A backup that keeps failing, or a device that cannot save.', 'The server’s clock missing a run, or the agents’ job failing.', 'A coach that did not report, or an AI call that failed.', '{OPS_REFUSED_MIN} or more requests refused in a check.', 'Something the app could not read.']},
+        'Spend, the Standards and watches never go to Trello.'],
+      sw:['opsFeed'], code:['OPS_KINDS', 'opsRow']}]},
+
+  {id:'switches', t:'Switches', sub:'Every switch, and whether it is on right now', topics:[
+    {id:'how', t:'How switches work',
+      say:['Newer parts of the app sit behind a switch, so any of them can be turned off without a new build. A part that is off behaves as if it had never been added.',
+        'They are in Settings › Switches.'],
+      deep:[{l:['Free: costs nothing. Most are on from the start.', 'Held: free, but off until you turn it on, because it changes what you lift or needs your eye first. Turning one on asks.', 'Paid: uses AI calls. Off until you turn it on, and it asks. The app reminds you to leave {OV_PAID_GAP_DAYS} days between them.', 'Turning anything off never asks.']},
+        'Switches sync, so the server follows them. The LIVE extras are the exception: they belong to the device.'],
+      code:['OV', 'ovOn', 'ovDefault', 'ovSet', 'ovPaidWait']},
+    {id:'all', t:'Every switch', say:['“Now” is read as you look at this page. The descriptions are the ones Settings uses.'], deep:[{fn:'switches'}], flat:true, code:['OV', 'ovOn']},
+    {id:'device', t:'Switches on this device', say:['These are only about this device, and are kept on it.'], deep:[{fn:'prefs'}], flat:true, code:['lfbOn', 'uiPref']}]}
+];
+const PF_DOC_NUMS = {
+  STR_CEIL_SETS:()=>STR_CEIL_SETS, SPIKE_MIN_PRIOR:()=>SPIKE_MIN_PRIOR, ENG_DOUBLE_MAX_PCT:()=>ENG_DOUBLE_MAX_PCT, ENG_HYP_CEIL_SETS:()=>ENG_HYP_CEIL_SETS, ENG_PASS_JUMPS:()=>ENG_PASS_JUMPS, ENG_PASS_LOOK:()=>ENG_PASS_LOOK,
+  ENG_SMALL_MIN_PCT:()=>ENG_SMALL_MIN_PCT, ENG_SMALL_TRIES:()=>ENG_SMALL_TRIES, ENG_REP_EXT:()=>ENG_REP_EXT, ENG_AIM_MARGIN:()=>ENG_AIM_MARGIN, STR_MISS_RUN:()=>STR_MISS_RUN, STR_LO:()=>STR_LO, STR_HI:()=>STR_HI,
+  STR_ACC_LO:()=>STR_ACC_LO, STR_ACC_HI:()=>STR_ACC_HI, BAND_LAND_UNDER:()=>BAND_LAND_UNDER, FORM_LO:()=>FORM_LO, FORM_STREAK_NEEDED:()=>FORM_STREAK_NEEDED, FIT_MIN_SETS:()=>FIT_MIN_SETS, FIT_MIN_LIFTS:()=>FIT_MIN_LIFTS,
+  REST_AS_DELOAD_DAYS:()=>REST_AS_DELOAD_DAYS, REST_NEAR_DAYS:()=>REST_NEAR_DAYS, AG_DELOAD_NEAR_DAYS:()=>AG_DELOAD_NEAR_DAYS, DELOAD_QUIET_DAYS:()=>DELOAD_QUIET_DAYS, RESET_HOLD_SESSIONS:()=>RESET_HOLD_SESSIONS,
+  DC_RECOVER:()=>DC_RECOVER, DC_EASY:()=>DC_EASY, DC_PUSH:()=>DC_PUSH, STRAIN_HIGH:()=>STRAIN_HIGH, STRAIN_ALLOUT:()=>STRAIN_ALLOUT, AG_BRIEF_HOUR:()=>AG_BRIEF_HOUR, WHOOP_SETTLE_MIN:()=>WHOOP_SETTLE_MIN, REST_OVER_MULT:()=>REST_OVER_MULT,
+  TS_MAX_SPAN:()=>TS_MAX_SPAN, TS_MAX_AHEAD:()=>TS_MAX_AHEAD, TS_MAX_CHANGES:()=>TS_MAX_CHANGES, HOLD_AFTER_DAYS:()=>HOLD_AFTER_DAYS, HOLD_BACK_DAYS:()=>HOLD_BACK_DAYS, HOLD_SOON_DAYS:()=>HOLD_SOON_DAYS, HOLD_WARN_DAYS:()=>HOLD_WARN_DAYS,
+  SPREAD_RUN_MAX:()=>SPREAD_RUN_MAX, MESO_STR_PER_DAY:()=>MESO_STR_PER_DAY, SWT_MIN:()=>SWT_MIN, SWT_MAX:()=>SWT_MAX, SWT_DECIDE_DAYS:()=>SWT_DECIDE_DAYS, EXP_MAX_RUNNING:()=>EXP_MAX_RUNNING, EXP_COOLDOWN_DAYS:()=>EXP_COOLDOWN_DAYS,
+  EXP_BASE_MIN:()=>EXP_BASE_MIN, EXP_MAX_DAYS:()=>EXP_MAX_DAYS, BW_MIN_WEIGHS:()=>BW_MIN_WEIGHS, BULK_LO:()=>BULK_LO, BULK_HI:()=>BULK_HI, BULK_FAST:()=>BULK_FAST, WEIGH_MIN_LB:()=>WEIGH_MIN_LB, WEIGH_MAX_LB:()=>WEIGH_MAX_LB,
+  WEIGH_JUMP_LB:()=>WEIGH_JUMP_LB, BWT_DAYS:()=>BWT_DAYS, BWT_MIN:()=>BWT_MIN, BW_EARLY_DAYS:()=>BW_EARLY_DAYS, BI_MIN_DAYS:()=>BI_MIN_DAYS, MAINT_WEEKS:()=>MAINT_WEEKS, MAINT_MIN_WEEKS:()=>MAINT_MIN_WEEKS, MAINT_MIN_DAYS:()=>MAINT_MIN_DAYS,
+  MAINT_MAX_WIDTH:()=>MAINT_MAX_WIDTH, STD_BW_RED_LOSSES:()=>STD_BW_RED_LOSSES, STD_BW_MIN_WEIGHS:()=>STD_BW_MIN_WEIGHS, SV_DAYS:()=>SV_DAYS, STD_SHOW_AMBER:()=>STD_SHOW_AMBER, STD_SHOW_RED:()=>STD_SHOW_RED,
+  STD_SHOW_CLEAR_DAYS:()=>STD_SHOW_CLEAR_DAYS, STD_INTAKE_DAYS:()=>STD_INTAKE_DAYS, STD_INTAKE_MIN:()=>STD_INTAKE_MIN, STD_INTAKE_AMBER:()=>STD_INTAKE_AMBER, STD_INTAKE_RED:()=>STD_INTAKE_RED, STD_INTAKE_CLEAR:()=>STD_INTAKE_CLEAR,
+  STD_REC_DAYS:()=>STD_REC_DAYS, STD_REC_MIN:()=>STD_REC_MIN, PC_REC_UNDER:()=>PC_REC_UNDER, STD_REC_AMBER:()=>STD_REC_AMBER, STD_REC_RED:()=>STD_REC_RED, STD_REC_CLEAR:()=>STD_REC_CLEAR, STD_MAKEUP_DAYS:()=>STD_MAKEUP_DAYS,
+  STD_MOTION_DAYS:()=>STD_MOTION_DAYS, STD_MOTION_DELOAD_DAYS:()=>STD_MOTION_DELOAD_DAYS, PW_MIN_CLEAN:()=>PW_MIN_CLEAN, PW_MIN_SPAN:()=>PW_MIN_SPAN, PW_FIRM:()=>PW_FIRM, PW_STALE_DAYS:()=>PW_STALE_DAYS, PW_QUIET_DAYS:()=>PW_QUIET_DAYS,
+  SEL_KEEP:()=>SEL_KEEP, SEL_TRIAL:()=>SEL_TRIAL, SEL_OUT_MIN:()=>SEL_OUT_MIN, SEL_OUT_N:()=>SEL_OUT_N, PLAN_MAX_PRI:()=>PLAN_MAX_PRI, WATCH_MAX_OPEN:()=>WATCH_MAX_OPEN, WATCH_LIFE_DAYS:()=>WATCH_LIFE_DAYS, WATCH_WITHIN_MAX:()=>WATCH_WITHIN_MAX,
+  CHAT_CARDS_MAX:()=>CHAT_CARDS_MAX, AG_PROP_TTL:()=>AG_PROP_TTL, AG_REJECT_QUIET_DAYS:()=>AG_REJECT_QUIET_DAYS, AG_NIGHT_EVERY:()=>AG_NIGHT_EVERY, AG_BRIEF_WHOOP_CUTOFF:()=>AG_BRIEF_WHOOP_CUTOFF, OV_PAID_GAP_DAYS:()=>OV_PAID_GAP_DAYS,
+  EVD_CITE_MAX:()=>EVD_CITE_MAX, SYNC_FAIL_N:()=>SYNC_FAIL_N, SYNC_REPL_DAYS:()=>SYNC_REPL_DAYS, TOMB_KEEP:()=>TOMB_KEEP, OPS_CALL_DAYS:()=>OPS_CALL_DAYS, OPS_REFUSED_MIN:()=>OPS_REFUSED_MIN,
+  // Worked out from the code's own values. A number here is a change of unit and nothing else (the suite holds the list).
+  SPIKE_PC:()=>Math.round(SPIKE_PCT * 100), BACKOFF_PC:()=>Math.round(BACKOFF_PCT * 100), SPEND_WARN_PC:()=>Math.round(SPEND_WARN_FRAC * 100), SPEND_OK_MIN:()=>SPEND_OK_MS / 60000, SYNC_FAIL_MIN:()=>SYNC_FAIL_MS / 60000, OPS_RECENT_H:()=>OPS_RECENT_MS / 3600000,
+  AG_BRIEF_LATEST_PM:()=>AG_BRIEF_LATEST - 12, BAND_N:()=>BAND_SPAN + 1,
+  FORM_NOW:()=>{ const r = formRange(); return r.lo+' to '+r.hi; }, SPEND_CAP:()=>spendCap(), SPEND_DAY:()=>spendDayCap(), AUTO_NOW:()=>autoOff() ? 'off' : 'on',
+  SCORE_DONE:()=>LFB_SCORE_W.done, SCORE_CALL:()=>LFB_SCORE_W.call, SCORE_EFF:()=>LFB_SCORE_W.eff, SCORE_MAX:()=>LFB_SCORE_W.done + LFB_SCORE_W.call + LFB_SCORE_W.eff,
+  HOLD_TRIP:()=>HOLD_MAX_DAYS.trip, HOLD_EXAMS:()=>HOLD_MAX_DAYS.exams, HOLD_SICK:()=>HOLD_MAX_DAYS.sick, HOLDS_TRIP:()=>pfDocHeld('trip'), HOLDS_EXAMS:()=>pfDocHeld('exams'), HOLDS_SICK:()=>pfDocHeld('sick'),
+  STD_N:()=>STD_PILLARS.length, STD_LIST:()=>pfDocAnd(STD_PILLARS.map(p => STD_LABEL[p])).toLowerCase(), AGENT_N:()=>Object.keys(AGENTS).length, AGENT_LIST:()=>pfDocAnd(Object.keys(AGENTS).map(a => AGENTS[a].name)), EVID_N:()=>EVIDENCE.length,
+  SEL_STALL:()=>SEL_W.stall, SEL_PAIN:()=>SEL_W.pain, SEL_NOISE:()=>SEL_W.noise, SEL_GRIND:()=>SEL_W.grind, SEL_SKIPS:()=>SEL_W.skips, SEL_DUP:()=>SEL_W.dup, SEL_RESP:()=>SEL_W.resp
+};
+function pfDocAnd(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ')+' and '+a[a.length - 1]; }
+function pfDocHeld(kind){ return pfDocAnd(HOLD_PILLARS[kind].map(function(p){ return STD_LABEL[p]; })); }
+/* A sentence with its numbers in. {NAME} is a value of PF_DOC_NUMS, {SW:key} a switch's own label. What cannot be read says so. */
+function pfDocFill(s){
+  return String(s || '').replace(/\{(SW:)?(\w+)\}/g, function(m, sw, k){
+    if(sw) return ovHas(k) ? OV[k].label || k : '(a switch that is gone)';
+    let v; try{ v = Object.prototype.hasOwnProperty.call(PF_DOC_NUMS, k) ? PF_DOC_NUMS[k]() : null; }catch(e){ v = null; }
+    return v === null || v === undefined || v !== v ? '(could not be read)' : typeof v === 'number' ? v.toLocaleString('en-US') : String(v);
+  });
+}
+const PF_FIX_SAY = {cal:'the calorie target', pro:'the protein target', liftReset:'a reset on a lift', deload:'a deload', addEx:'adding a lift', swapEx:'swapping a lift', setCount:'a lift’s set count',
+  schedule:'the weekday map', cycleSchedule:'the cycle order', fuelFood:'the food list', experiment:'a test'};
+const PF_SYNC_SAY = {ok:'everything on this device is uploaded', pending:'a change is on its way up', waiting:'an upload did not get through and will be tried again', manual:'automatic uploads are off, so changes wait for you to push',
+  failing:'uploads keep failing', off:'this device is not connected to a backup'};
+/* Lists the app already holds, as rows of {t, s, tone, word, go}: drawn on the page, and their words read by Search. */
+const PF_DOC_LISTS = {
+  agents:function(){ return Object.keys(AGENTS).map(function(a){ return {t:AGENTS[a].name, s:AGENTS[a].role+'.'}; }); },
+  analysts:function(){ return ANL_ORDER.map(function(a){ const x = ANALYSTS[a]; return {t:x.name, s:x.job+'. Reports to '+AGENTS[x.lead].name+(x.pillar ? ', and takes its level from '+STD_LABEL[x.pillar] : '')+'.'}; }); },
+  fixes:function(){ return Object.keys(AGENTS).map(function(a){ return {t:AGENTS[a].name, s:anlCap(pfDocAnd(AG_FIX_TYPES.filter(function(f){ return agFixAllowedFor(a, f); }).map(function(f){ return PF_FIX_SAY[f] || f; })))+'.'}; }); },
+  lanes:function(){ return Object.keys(AGENTS).map(function(a){ return {t:AGENTS[a].name, s:anlCap(chatActionsFor(a).map(function(x){ return CHAT_ACTION_LABEL[x]; }).filter(Boolean).join(', '))+'.'}; }); },
+  syncwords:function(){ return Object.keys(HL_SYNC).map(function(k){ return {t:HL_SYNC[k], s:anlCap(PF_SYNC_SAY[k] || k)+'.'}; }); },
+  switches:function(){ return Object.keys(OV).filter(ovHas).map(function(k){ const d = OV[k], on = ovOn(k); return {t:d.label || k, s:d.note || '', on:on, word:(on ? 'On' : 'Off')+' now', tag:d.paid ? 'Paid' : d.hold ? 'Free, held' : 'Free', go:'ov|'+k}; }); },
+  prefs:function(){ return LFB_ROWS.map(function(r){ const on = lfbOn(r[0]); return {t:r[1], s:r[2], on:on, word:(on ? 'On' : 'Off')+' now', tag:'This device', go:'pref|'+r[0]}; }); }
+};
+function pfDocListHTML(k){
+  return '<div class="pf-dl">'+PF_DOC_LISTS[k]().map(function(r){
+    const top = '<b>'+esc(r.t)+'</b>'+(r.word ? '<span class="on">'+pfShape(r.on ? 'good' : 'none', 14)+esc(r.word)+'</span>' : ''), body = '<span class="h">'+top+'</span>'+(r.tag ? '<span class="tag">'+esc(r.tag)+'</span>' : '')+'<span class="s">'+esc(r.s)+'</span>';
+    return r.go ? '<button type="button" data-go="'+esc(r.go)+'" onclick="pfFindGo(this)">'+body+'</button>' : '<div>'+body+'</div>'; }).join('')+'</div>';
+}
+function pfDocDeepHTML(deep){
+  return (deep || []).map(function(x){
+    if(typeof x === 'string') return '<p>'+esc(pfDocFill(x))+'</p>';
+    if(x.h) return '<h4>'+esc(pfDocFill(x.h))+'</h4>';
+    if(x.fn) return pfDocListHTML(x.fn);
+    const t = x.o ? 'ol' : 'ul'; return '<'+t+'>'+(x.o || x.l).map(function(i){ return '<li>'+esc(pfDocFill(i))+'</li>'; }).join('')+'</'+t+'>';
+  }).join('');
+}
+/* The words of one topic, for Search: what the page would say, numbers and all. */
+function pfDocWords(deep){
+  return (deep || []).map(function(x){ return typeof x === 'string' ? pfDocFill(x) : x.h ? pfDocFill(x.h) : x.fn ? PF_DOC_LISTS[x.fn]().map(function(r){ return r.t+': '+r.s; }).join(' ') : (x.o || x.l).map(pfDocFill).join(' '); }).join(' ');
+}
+function pfDocSwHTML(t){
+  const rows = (t.sw || []).filter(ovHas).map(function(k){ return ['ov|'+k, OV[k].label || k, ovOn(k), OV[k].paid ? 'paid' : OV[k].hold ? 'held' : 'free']; })
+    .concat((t.pref || []).map(function(k){ const r = LFB_ROWS.find(function(x){ return x[0] === k; }); return r ? ['pref|'+k, r[1], lfbOn(k), 'this device'] : null; }).filter(Boolean));
+  if(!rows.length) return '';
+  return '<h4>Switches that change this</h4><div class="pf-dsw">'+rows.map(function(r){ return '<button type="button" data-go="'+esc(r[0])+'" onclick="pfFindGo(this)">'+pfShape(r[2] ? 'good' : 'none', 14)+'<span>'+esc(r[1])+'<small>'+(r[2] ? 'On' : 'Off')+' now, '+esc(r[3])+'</small></span>'+pfGo('right')+'</button>'; }).join('')+'</div>';
+}
+function pfDocCat(){ return PF_DOCS.find(function(c){ return c.id === pfUi.doc; }) || null; }
+function pfDocTopicHTML(c, t){
+  const id = c.id+'.'+t.id, deep = pfUi.docD === id;
+  return pfOpenRow('docT', pfDocFill(t.t), {of:id, tap:'pfDocTap(this)', body:function(){
+    return '<div class="pf-dt">'+t.say.map(function(p){ return '<p class="say">'+esc(pfDocFill(p))+'</p>'; }).join('')+
+      (t.flat ? pfDocDeepHTML(t.deep) : '<button type="button" class="pf-dd" data-k="docD" data-v="'+esc(id)+'" aria-expanded="'+deep+'" onclick="pfDocTap(this)"><b>In depth</b>'+pfGo(deep ? 'up' : 'down')+'</button>'+
+        (deep ? '<div class="pf-deep">'+pfDocDeepHTML(t.deep)+pfDocSwHTML(t)+(t.code && t.code.length ? '<p class="code">In the code: '+esc(t.code.join(', '))+'</p>' : '')+'</div>' : ''))+'</div>'; }});
+}
+/* One screen. A phone shows the list, then the document he picked; a wide window shows both side by side (the stylesheet decides). */
+function pfDocs(){
+  const at = pfDocCat(), c = at || PF_DOCS[0];
+  pfScr('docs', [pfPart('Documents', function(){
+    return '<div class="pf-doc" data-at="'+(at ? 'doc' : 'list')+'"><div class="pf-doc-l">'+
+      '<button type="button" class="pf-dfind" onclick="pfPanelOpen(\'search\', this)">'+navIcon('find', 18)+'<span>Find a feature or a rule</span></button>'+
+      pfSec('Documents', pfPl(PF_DOCS.length, 'subject'), PF_DOCS.map(function(x){ return pfRow(x.t, {sub:x.sub, val:String(x.topics.length), tap:'pfDocOpen(this)', data:{doc:x.id}}).replace('<button', x === c ? '<button aria-current="true"' : '<button'); }).join(''), {k:'docList'})+'</div>'+
+      '<div class="pf-doc-b"><button type="button" class="pf-back" onclick="pfDocBack()"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>All documents</button>'+
+      pfSec(c.t, c.sub, c.topics.map(function(t){ return pfDocTopicHTML(c, t); }).join(''), {k:'doc'})+
+      '<p class="pf-key2">Every number and every “on” or “off” here is read from the app as you look.</p></div></div>';
+  })]);
+}
+function pfDocOpen(el){
+  pfUi.doc = el && el.getAttribute('data-doc'); pfUi.docT = pfUi.docD = null;
+  pfRepaint(); window.scrollTo({top:0, behavior:'instant'});
+  const b = document.querySelector('#docs [data-doc="'+pfUi.doc+'"]'); if(b) try{ b.focus({preventScroll:true}); }catch(e){}
+}
+function pfDocBack(){
+  const was = pfUi.doc; pfUi.doc = pfUi.docT = pfUi.docD = null;
+  pfRepaint(); window.scrollTo({top:0, behavior:'instant'});
+  const b = document.querySelector('#docs [data-doc="'+was+'"]'); if(b) try{ b.focus({preventScroll:true}); }catch(e){}
+}
+/* pfTap(), and what he tapped stays under his finger: opening one topic shuts the one above it. */
+function pfDocTap(el){
+  const k = el.getAttribute('data-k'), v = el.getAttribute('data-v'), y = el.getBoundingClientRect().top;
+  if(k === 'docT') pfUi.docD = null;
+  pfTap(el);
+  const b = [].slice.call(document.querySelectorAll('#docs [data-k]')).find(function(x){ return x.getAttribute('data-k') === k && x.getAttribute('data-v') === v; });
+  if(b){ const d = b.getBoundingClientRect().top - y; if(d) window.scrollBy({top:d, behavior:'instant'}); }
+}
+function pfDocsGo(){ if(pfLiveOn()) return; pfPanelClose(); pfUi.doc = pfUi.docT = pfUi.docD = null; setMode('review'); showReviewTab('docs'); }
+/* The section is this look's own: made while it is on, gone with it, so the older looks' page is what it was. */
+function pfDocsSec(){
+  const main = document.querySelector('#reviewMode main'), el = document.getElementById('docs');
+  if(!main) return;
+  if(!pfOn()){ if(el) el.remove(); return; }
+  if(!el){ const s = document.createElement('section'); s.id = 'docs'; s.setAttribute('data-title', 'Docs'); main.appendChild(s); }
+}
+
+/* ---- Search ----
+   The cards worth finding by name: [what he would call it, section, its data-pf, other words, a row to open: [k, v]]. A card of a
+   section no view shows (the Hub's, with Organization off) is left out when the list is built. */
+const PF_FIND_CARDS = [
+  ['Today’s session', 'home', 'Session', 'start workout train lifts plan call push easy recover'], ['Standards', 'home', 'Standards', 'red amber slipping on track held'], ['Needs you', 'home', 'Needs you', 'requests approve waiting inbox'],
+  ['Weekly volume by muscle', 'progress', 'muscles', 'heatmap muscle map sets zone body 3d'], ['Training weeks', 'progress', 'weeks', 'missed days streak consistency'], ['Where you’re headed', 'progress', 'ahead', 'projection e1rm forecast'],
+  ['This year', 'an_over', 'year', 'totals sessions sets'], ['A lift’s trend and projection', 'an_pred', 'lift', 'e1rm chart predictions strength 1rm'], ['Main lifts', 'an_overload', 'mains', 'overload plateau stall holding slowing'],
+  ['Strength by muscle', 'an_overload', 'radar', 'radar balance weak'], ['Goal road', 'road', 'road', 'goals milestones target weight'], ['Records', 'an_strength', 'Records', 'pr best history'], ['Tools', 'an_strength', 'Tools', 'calculator 1rm plates max'],
+  ['Fatigue', 'an_fatigue', 'Fatigue', 'load deload tired'], ['Weekly strain', 'an_fatigue', 'Weekly strain', 'load whoop'], ['Next deload', 'an_fatigue', 'deload', 'rest week forecast'], ['Training pace', 'an_fatigue', 'pace', 'session length sets an hour'], ['Weight moved', 'an_fatigue', 'moved', 'tonnage volume total'],
+  ['Bodyweight', 'bulk', 'weight', 'weigh in scale bulk rate trend'], ['Week by week', 'bulk', 'weeks', 'weekly average gain bodyweight'], ['Where your weight is heading', 'bulk', 'bwAhead', 'bodyweight projection forecast'], ['Bulk quality', 'an_dev', 'quality', 'is it good weight strength gain fat'],
+  ['Calories and protein today', 'fuel', 'intake', 'food log nutrition macros eat'], ['Two weeks of food', 'fuel', 'two', 'calories history intake'], ['Close the gap', 'fuel', 'gap', 'meal planner foods combos eat'], ['Around training', 'fuel', 'around', 'pre workout post workout meals'],
+  ['What food did', 'fuel', 'did', 'calories results weight'], ['Pantry', 'fuel', 'pantry', 'stock food at home family'], ['Targets and foods to leave out', 'fuel', 'fuelRows', 'calorie target protein target dislikes', ['targets', 'open']],
+  ['Recovery', 'an_recovery', 'rec', 'whoop hrv resting heart rate'], ['Sleep', 'an_recovery', 'sleep', 'nights hours whoop'], ['How recovery affects you', 'an_recovery', 'effect', 'whoop response'], ['What moves sessions', 'an_recovery', 'moves', 'correlation sleep food'], ['Check-ins', 'an_recovery', 'checks', 'soreness stress energy motivation readiness'],
+  ['System', 'hub_now', 'system', 'run cycle now automatic runs agents switch'], ['API spend', 'hub_now', 'system', 'cost money cap limit daily monthly', ['spend', 'open']], ['Inbox', 'hub_now', 'inbox', 'requests approve notifications waiting'],
+  ['Flags', 'invest', 'flags', 'investigation warning problem'], ['Look into something', 'invest', 'look', 'investigate a lift bulk'], ['Last check', 'invest', 'check', 'nightly agents activity log report'],
+  ['Talk to a coach', 'ops', 'talk', 'chat zulu delta echo charlie message ask'], ['Squads and analysts', 'ops', 'squads', 'alpha bravo golf hotel india juliet kilo foxtrot'], ['Track record', 'ops', 'track', 'were the coaches right outcomes'], ['What the coaches remember', 'ops', 'mem', 'memory notes'], ['What each coach can change', 'ops', 'can', 'permissions lanes', ['can', 'open']],
+  ['Plan of Record', 'desk', 'plan', 'priorities week'], ['Watches', 'desk', 'watches', 'tripwire alert fired'], ['The board', 'desk', 'board', 'desk posts charts coaches'],
+  ['Forecasts', 'forecasts', 'fc', 'predict ask a forecast'], ['Were they right?', 'forecasts', 'right', 'prediction record engine record accuracy'], ['Tests', 'hub_out', 'tests', 'experiments swap trial'], ['Lift fit', 'hub_out', 'fit', 'selector india swap score'], ['Letters', 'hub_lib', 'letters', 'weekly letter video zulu'],
+  ['Block', 'meso', 'Block', 'mesocycle plan strength phase hypertrophy'], ['Next four weeks', 'meso', 'Next 4 weeks', 'calendar schedule ahead'], ['The split', 'meso', 'The split', 'days exercises program'], ['Move a day this week', 'meso', 'Changes to the week', 'one week change trip sick exams away hold swap days', ['move', 'open']],
+  ['Sessions', 'log', 'Sessions', 'history past workouts log'], ['Bench practice', 'log', 'Bench practice', 'technique light'], ['Add a past session', 'log', 'Add a past session', 'screenshot by hand missing'], ['Exercise library', 'library', 'lib', 'technique cues form exercises']];
+const PF_FIND_SET = [['sync', 'Backup', 'gist cloud upload github token'], ['relay', 'WHOOP', 'recovery relay'], ['api', 'API key', 'anthropic key'], ['gcal', 'Calendar', 'google training calendar'], ['server', 'Server and app health', 'clock runner health card'],
+  ['schedule', 'Schedule', 'cycle weekday days rotation'], ['reps', 'Rep range', 'reps hypertrophy'], ['deload', 'Deload', 'start a deload alerts'], ['gear', 'Plates and dumbbells', 'gym equipment bar'], ['split', 'Exercises and split', 'add remove lift sets strength mode form focus maxed'],
+  ['names', 'Exercise names', 'rename merge'], ['home', 'Home equipment', 'dumbbells kettlebells'], ['warm', 'Warm-up and gear', 'belt straps steps'], ['live', 'On the card', 'ghost e1rm chip pace score live'], ['switches', 'Switches', 'features on off'],
+  ['restore', 'Restore', 'import backup file pull'], ['version', 'Check for an update', 'build version'], ['look', 'Detail and look', 'theme performance gunmetal ember depth basic advanced']];
+const PF_FIND_KINDS = {do:'Do it now', screen:'Screens', card:'Features', doc:'Documents', set:'Settings', ov:'Switches'};
+/* Everything Search knows, built fresh each time: {k, t, s, x, go}. x is read by the search and never shown whole. Reads only. */
+function pfFindIndex(){
+  const out = [], shown = {}, add = function(k, t, s, x, go){ out.push({k:k, t:t, s:s, x:x || '', go:go}); };
+  add('do', 'Log weight', 'Opens a small form here', 'weigh in bodyweight scale', 'do|weight'); add('do', 'Log food', 'Opens a small form here', 'calories protein eat nutrition', 'do|food');
+  add('do', 'Live', 'The workout screen', 'start session train workout', 'do|live');
+  NAV_MODEL.forEach(function(m){ m.subs.forEach(function(v){
+    navShows(m.id, v.id).forEach(function(id){ shown[id] = v.id === 'home' ? m.label : m.label+' › '+v.label; });
+    add('screen', v.id === 'docs' ? 'Documents' : v.label, v.id === 'home' ? 'The first screen' : 'In '+m.label, m.label, 'nav|'+m.id+'|'+v.id); }); });
+  PF_FIND_CARDS.forEach(function(c, i){ if(shown[c[1]]) add('card', c[0], shown[c[1]], c[3], 'card|'+i); });
+  PF_FIND_SET.forEach(function(r){ if(r[0] !== 'warm' || warmStepOn()) add('set', r[1], 'Settings', r[2], 'set|'+r[0]); });
+  LFB_ROWS.forEach(function(r){ add('set', r[1], 'Settings, this device. '+(lfbOn(r[0]) ? 'On' : 'Off')+' now', r[2], 'pref|'+r[0]); });
+  Object.keys(OV).filter(ovHas).forEach(function(k){ add('ov', OV[k].label || k, (ovOn(k) ? 'On' : 'Off')+' now, '+(OV[k].paid ? 'paid' : OV[k].hold ? 'free, held' : 'free'), OV[k].note, 'ov|'+k); });
+  PF_DOCS.forEach(function(c){ c.topics.forEach(function(t){
+    // A list of switches is already in the results by name, so the page that lists them is found by its title.
+    const list = (t.deep || []).some(function(x){ return x.fn === 'switches' || x.fn === 'prefs'; });
+    out.push({k:'doc', t:pfDocFill(t.t), s:c.t, x:t.say.map(pfDocFill).join(' '), deep:list ? '' : pfDocWords(t.deep), go:'doc|'+c.id+'|'+t.id}); }); });
+  return out;
+}
+const PF_FIND_N = {two:'2', three:'3', four:'4', five:'5', six:'6', seven:'7', eight:'8', nine:'9', ten:'10'};   // “two misses” finds “2 misses”
+function pfFindNorm(s){ return String(s || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9.%$#]+/g, ' ').replace(/\b(two|three|four|five|six|seven|eight|nine|ten)\b/g, function(m){ return PF_FIND_N[m]; }).trim(); }
+/* Every word has to be there. The name counts most, then the words beside it, then the text. Same score keeps the list's own order. */
+function pfFind(q){
+  const words = pfFindNorm(q).split(' ').filter(Boolean), all = pfFindIndex();
+  if(!words.length) return all.filter(function(x){ return x.k !== 'ov' && x.k !== 'set'; }).map(function(x){ return Object.assign({n:0}, x); });
+  const hits = [];
+  all.forEach(function(it, i){
+    const t = ' '+pfFindNorm(it.t), k = ' '+pfFindNorm(it.s+' '+(it.k === 'doc' || it.k === 'ov' ? '' : it.x)), x = ' '+pfFindNorm(it.k === 'doc' || it.k === 'ov' ? it.x : ''), d = ' '+pfFindNorm(it.deep);
+    let n = 0, deep = false;
+    for(let j = 0; j < words.length; j++){
+      const w = words[j], p = t.indexOf(' '+w) >= 0 ? 12 : t.indexOf(w) >= 0 ? 8 : k.indexOf(' '+w) >= 0 ? 6 : x.indexOf(' '+w) >= 0 ? 3 : d.indexOf(' '+w) >= 0 ? 2 : 0;
+      if(!p) return;
+      if(p === 2) deep = true;
+      n += p;
+    }
+    if(t.trim() === words.join(' ')) n += 20; else if(t.indexOf(' '+words.join(' ')) === 0) n += 8;
+    hits.push(Object.assign({}, it, {n:n, i:i, go:it.k === 'doc' && deep ? it.go+'|d' : it.go, bit:n < 6 * words.length ? pfFindBit(deep ? it.deep : it.x, words) : ''}));
+  });
+  return hits.sort(function(a, b){ return b.n - a.n || a.i - b.i; });
+}
+/* The sentence a match was found in, so a result says why it is there. */
+function pfFindBit(text, words){
+  const s = String(text || '').split(/(?<=[.:])\s+/).find(function(x){ const n = ' '+pfFindNorm(x); return words.some(function(w){ return n.indexOf(' '+w) >= 0; }); }) || '';
+  return s.length > 130 ? s.slice(0, 127).replace(/\s+\S*$/, '')+'…' : s;
+}
+const PF_FIND_MAX = 40;
+function pfFindListHTML(){
+  let hits; try{ hits = pfFind(pfUi.q); }catch(e){ console.warn('search failed', e); return '<div class="pf-pad">'+pfStatus('bad', 'Search could not read the app’s list')+'<p>Nothing was changed. The tabs still open every screen.</p></div>'; }
+  if(!hits.length) return '<div class="pf-pad" role="status">'+pfStatus('none', 'Nothing matches “'+String(pfUi.q).trim().slice(0, 40)+'”')+'<p>Try a single word, like deload, protein or backup.</p></div>';
+  const row = function(x){ return '<button type="button" class="pf-fnd" data-go="'+esc(x.go)+'" onclick="pfFindGo(this)"><b>'+esc(x.t)+'</b><span>'+esc(pfUi.q && x.s.indexOf(PF_FIND_KINDS[x.k]) !== 0 ? PF_FIND_KINDS[x.k]+' · '+x.s : x.s)+'</span>'+(x.bit ? '<small>'+esc(x.bit)+'</small>' : '')+'</button>'; };
+  if(pfFindNorm(pfUi.q)) return '<p class="pf-fh" role="status">'+pfPl(hits.length, 'result')+(hits.length > PF_FIND_MAX ? ', the closest '+PF_FIND_MAX+' shown' : '')+'</p>'+hits.slice(0, PF_FIND_MAX).map(row).join('');
+  return Object.keys(PF_FIND_KINDS).map(function(k){ const l = hits.filter(function(x){ return x.k === k; }); return l.length ? '<h3 class="pf-fh">'+PF_FIND_KINDS[k]+'</h3>'+l.map(row).join('') : ''; }).join('')+'<p class="pf-key2">Settings and switches show up when you type.</p>';
+}
+function pfFindTyped(el){ pfUi.q = el.value; const o = document.getElementById('pfFindOut'); if(o){ o.innerHTML = pfFindListHTML(); o.scrollTop = 0; } }
+/* Enter opens the closest result; the arrows walk the list. */
+function pfFindKey(e){
+  if(e.key !== 'Enter' && e.key !== 'ArrowDown') return;
+  const b = pfFindNorm(pfUi.q) || e.key === 'ArrowDown' ? document.querySelector('#pfFindOut .pf-fnd') : null;
+  if(!b) return;
+  e.preventDefault(); if(e.key === 'Enter') pfFindGo(b); else b.focus();
+}
+function pfLand(el, block){
+  if(!el) return;
+  smoothScroll(el, block || 'start');
+  el.classList.add('pf-hit'); setTimeout(function(){ el.classList.remove('pf-hit'); }, 2200);
+}
+/* Opens a result where it lives, open. A name it does not know does nothing. */
+function pfFindGo(el){
+  const p = String((el && el.getAttribute('data-go')) || '').split('|'), k = p[0], q = function(s){ return [].slice.call(document.querySelectorAll(s)); };
+  if(pfLiveOn()) return;
+  if(k === 'do' && p[1] !== 'live'){ pfPanelOpen(p[1]); return; }
+  pfPanelClose(true);
+  if(k === 'do'){ setMode('live'); return; }
+  if(k === 'nav'){ if(p[2] === 'docs') pfDocsGo(); else { setMode('review'); showMainTab(p[1], p[2]); } return; }
+  if(k === 'set'){ pfSetOpen(p[1]); pfLand(q('#settings [data-v]').find(function(b){ return b.getAttribute('data-v') === p[1]; })); return; }
+  if(k === 'ov'){ if(!ovHas(p[1])) return; pfSetOpen('switches'); const i = q('#settings [data-ov]').find(function(b){ return b.getAttribute('data-ov') === p[1]; }); pfLand(i && i.closest('label'), 'center'); return; }
+  if(k === 'pref'){
+    const own = p[1] === 'rest' || p[1] === 'plates'; pfSetOpen(own ? null : 'live');   // two of them are rows of their own
+    const i = q('#settings input[data-k]').find(function(b){ return b.getAttribute('data-k') === p[1]; }); pfLand(i && i.closest('label'), 'center'); return;
+  }
+  if(k === 'doc'){
+    const id = p[1]+'.'+p[2]; pfUi.doc = p[1]; pfUi.docT = id; pfUi.docD = p[3] === 'd' ? id : null;
+    setMode('review'); showReviewTab('docs'); pfLand(q('#docs [data-k="docT"]').find(function(b){ return b.getAttribute('data-v') === id; })); return;
+  }
+  if(k === 'card'){
+    const c = PF_FIND_CARDS[+p[1]]; if(!c) return;
+    if(c[4]) pfUi[c[4][0]] = c[4][1];
+    setMode('review'); showReviewTab(c[1]);
+    const sec = q('#'+c[1]+' [data-pf]').find(function(b){ return b.getAttribute('data-pf') === c[2]; }), row = c[4] && sec ? [].slice.call(sec.querySelectorAll('[data-k]')).find(function(b){ return b.getAttribute('data-k') === c[4][0]; }) : null;
+    pfLand(row || sec);
+  }
+}
+
+/* ---- the layer: Search, Log weight, Log food ---- */
+const PF_PANELS = {search:'Search', weight:'Log weight', food:'Log food'};
+let _pfPanelFrom = null;   // what opened it, so focus goes back there
+function pfPanelOpen(k, from){
+  if(!pfOn() || pfLiveOn() || !Object.prototype.hasOwnProperty.call(PF_PANELS, k)) return;
+  if(from && from.id !== 'pfPanel') _pfPanelFrom = {id:from.id || '', go:from.getAttribute('data-pn') || '', el:from};
+  pfUi.panel = k; pfUi.said = null;
+  navDrawerClose();
+  pfPanelDraw();
+  const i = document.querySelector('#pfPanel input:not([type="hidden"])'); if(i) try{ i.focus({preventScroll:true}); if(k === 'search') i.select(); }catch(e){}
+}
+function pfPanelClose(going){
+  const el = document.getElementById('pfPanel'), was = _pfPanelFrom; pfUi.panel = null; pfUi.said = null; _pfPanelFrom = null;
+  if(!el) return;
+  el.remove();
+  if(going || !was) return;
+  const b = was.el && was.el.isConnected ? was.el : was.go ? document.querySelector('[data-pn="'+was.go+'"]') : was.id ? document.getElementById(was.id) : null;
+  if(b) try{ b.focus({preventScroll:true}); }catch(e){}
+}
+function pfPanelKey(e){
+  if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); pfPanelClose(); return; }
+  if(e.key !== 'Tab') return;
+  const f = [].slice.call(document.querySelectorAll('#pfPanel button, #pfPanel input:not([type="hidden"])')).filter(function(x){ return !x.disabled; }), a = document.activeElement;
+  if(!f.length) return;
+  if(e.shiftKey && a === f[0]){ e.preventDefault(); f[f.length - 1].focus(); } else if(!e.shiftKey && a === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+}
+/* The keyboard covers the bottom of a phone, so the layer hangs from the top and is never taller than what is left. */
+function pfPanelFit(){ const b = document.querySelector('#pfPanel .bx'), v = window.visualViewport; if(b && v && v.height) b.style.maxHeight = Math.round(v.height - 2 * b.offsetTop)+'px'; }
+if(window.visualViewport) window.visualViewport.addEventListener('resize', pfPanelFit);
+function pfPanelDraw(){
+  const k = pfUi.panel; if(!k) return;
+  let el = document.getElementById('pfPanel');
+  if(!el){ el = document.createElement('div'); el.id = 'pfPanel'; el.addEventListener('keydown', pfPanelKey); el.addEventListener('click', function(e){ if(e.target === el) pfPanelClose(); }); document.body.appendChild(el); }
+  const body = k === 'search' ? '<label class="pf-srch"><span class="pf-sr">Search the app</span><input type="search" id="pfFindQ" placeholder="A feature, a rule or a setting" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" value="'+esc(pfUi.q || '')+'" oninput="pfFindTyped(this)" onkeydown="pfFindKey(event)"></label>' : '';
+  el.innerHTML = '<div class="bx" role="dialog" aria-modal="true" aria-labelledby="pfPanelT"><div class="hd"><h2 id="pfPanelT">'+PF_PANELS[k]+'</h2><button type="button" class="pf-btn" onclick="pfPanelClose()">'+(pfUi.said && pfUi.said.ok ? 'Done' : 'Close')+'</button></div>'+
+    body+'<div class="out"'+(k === 'search' ? ' id="pfFindOut"' : '')+'>'+(k === 'search' ? pfFindListHTML() : pfPart(PF_PANELS[k], k === 'weight' ? pfQuickWeightHTML : pfQuickFoodHTML))+'</div></div>';
+  pfPanelFit();
+}
+function pfSaidHTML(){
+  const s = pfUi.said;
+  return '<div class="pf-pad pf-said" id="pfSaid" role="status">'+(s ? pfStatus(s.ok ? 'good' : 'warn', s.say)+(s.more ? '<p>'+esc(s.more)+'</p>' : '') : '')+'</div>';
+}
+/* The weigh-in form, on Body and in the layer. q: '' on the screen, 'q' in the layer, so an id is on the page once. */
+function pfWeighForm(q, last, act){
+  return '<div class="pf-inl"><label>Weigh-in<span class="u"><input inputmode="decimal" id="'+q+'wLbs" placeholder="'+(last ? esc(String(last.lbs)) : '150.5')+'"><i>lb</i></span></label><label>Day<span class="u"><input type="date" id="'+q+'wDate" value="'+todayKey()+'"></span></label><button type="button" class="pf-btn go" onclick="'+act+'">Log</button></div>'+
+    '<p class="pf-key2">First thing in the morning, after the bathroom, before food.</p>';
+}
+/* The two boxes for a day's food. v: {cal, pro} already in them, ph: what each shows while empty. */
+function pfNutForm(q, v, ph, act){
+  const typed = q ? '' : ' oninput="pfNutTyped(this)"';
+  return '<div class="pf-inl"><label>Calories<span class="u"><input inputmode="numeric" id="'+q+'nCals"'+typed+' data-kind="cal" value="'+v.cal+'" placeholder="'+ph.cal+'"></span></label><label>Protein<span class="u"><input inputmode="numeric" id="'+q+'nProt"'+typed+' data-kind="pro" value="'+v.pro+'" placeholder="'+ph.pro+'"><i>g</i></span></label><button type="button" class="pf-btn go" onclick="'+act+'">Save</button></div>';
+}
+function pfQuickWeightHTML(){
+  const last = (S.weights || []).filter(function(x){ return x && +x.lbs > 0; }).sort(function(a, b){ return b.date.localeCompare(a.date); })[0] || null;
+  return pfSaidHTML()+pfWeighForm('q', last, 'pfQuickWeight()')+(last ? '<p class="pf-key2">Last weigh-in: '+esc(String(last.lbs))+' lb on '+esc(fmtDate(last.date))+'.</p>' : '')+
+    '<div class="pf-pad"><button type="button" class="pf-btn" data-go="nav|body|bulk" onclick="pfFindGo(this)">Open Weight</button></div>';
+}
+function pfQuickFoodHTML(){
+  const t = todayKey(), n = (S.nutrition || []).find(function(r){ return r && r.date === t; }) || null, c = n && +n.cals > 0 ? +n.cals : null, e = n && n.est ? '~' : '';
+  return pfSaidHTML()+pfNutForm('q', {cal:'', pro:''}, {cal:c !== null ? e+c : calTarget(), pro:n ? e+(+n.protein || 0) : proTarget()}, 'pfQuickFood()')+'<input type="hidden" id="qnDate" value="'+t+'"><span id="qnMsg" hidden></span>'+
+    '<p class="pf-key2">'+(!n ? 'Today’s total so far. Nothing is logged for today yet.' : 'Today holds '+esc(pfNutSay(n))+(nutPart(n) ? ', from the plates you tapped' : '')+'. What you save replaces it, and a box left empty keeps what it has.')+'</p>'+
+    '<div class="pf-pad"><button type="button" class="pf-btn" data-go="nav|body|fuel" onclick="pfFindGo(this)">Another day or a range: open Fuel</button></div>';
+}
+function pfNutSay(n){ const e = n.est ? '~' : ''; return e+(+n.cals || 0).toLocaleString()+' cal and '+e+(+n.protein || 0)+' g protein'; }
+/* A plain number, or null. "2,900" is 2900 here; anything else is refused in words rather than cut at the first odd character. */
+function pfQuickNum(s, dec){ const x = String(s || '').trim().replace(/^(\d{1,3})((,\d{3})+)$/, function(m, a, b){ return a+b.replace(/,/g, ''); }); return (dec ? /^\d+(\.\d+)?$/ : /^\d+$/).test(x) ? x : null; }
+/* After a try: the words, the form as it is now, and the screen under it. A save this device could not store says so. */
+function pfQuickDone(r, keep){
+  if(r.ok){ let st = null; try{ const h = syncHealth(); st = h.store ? syncStoreText(h) : null; }catch(e){} if(st) r = {ok:false, say:'Saved on screen only', more:st, done:true}; }
+  pfUi.said = r;
+  const was = keep.map(function(id){ const i = document.getElementById(id); return [id, i ? i.value : '']; });
+  if(r.ok || r.done) pfKeepTyped(pfRepaint);
+  pfPanelDraw();
+  if(!r.ok && !r.done) was.forEach(function(x){ const i = document.getElementById(x[0]); if(i) i.value = x[1]; });
+  const f = document.querySelector(r.ok || r.done ? '#pfPanel .hd .pf-btn' : '#pfPanel input:not([type="hidden"])'); if(f) try{ f.focus({preventScroll:true}); }catch(e){}
+  if(r.ok || r.done) try{ lookChromeTick(); }catch(e){}
+}
+function pfQuickWeight(){
+  const l = document.getElementById('qwLbs'), d = document.getElementById('qwDate'); if(!l || !d) return;
+  const v = pfQuickNum(l.value, true), was = (S.weights || []).find(function(w){ return w && w.date === d.value; });
+  let r;
+  if(!l.value.trim()) r = {ok:false, say:'Type your weight first'};
+  else if(v === null) r = {ok:false, say:'Type the number on its own, like 150.5'};
+  else if(!d.value) r = {ok:false, say:'Pick the day you weighed in'};
+  else { r = addWeight({d:d.value, v:parseFloat(v)}); if(r.ok) r = {ok:true, say:'Logged '+r.row.lbs+' lb for '+fmtDate(r.row.date), more:was && +was.lbs !== r.row.lbs ? 'It replaces '+was.lbs+' lb.' : ''}; }
+  pfQuickDone(r, ['qwLbs', 'qwDate']);
+}
+function pfQuickFood(){
+  const c = document.getElementById('qnCals'), p = document.getElementById('qnProt'), d = document.getElementById('qnDate'); if(!c || !p || !d) return;
+  const cv = pfQuickNum(c.value), pv = pfQuickNum(p.value), t = todayKey();
+  let r;
+  if((c.value.trim() && cv === null) || (p.value.trim() && pv === null)) r = {ok:false, say:'Type whole numbers only, like 2900'};
+  else {
+    if(cv) c.value = cv; if(pv) p.value = pv; d.value = t;   // left open past midnight, it is still today it writes to
+    const old = (S.nutrition || []).find(function(n){ return n && n.date === t; }), was = old ? pfNutSay(old) : '';
+    r = pfNutSave('q');
+    if(r.ok) r = {ok:true, say:'Saved '+pfNutSay(r.row)+' for today', more:nutPart(r.row) ? 'The calories are still only the plates you tapped.' : was && was !== pfNutSay(r.row) ? 'It replaces '+was+'.' : ''};
+  }
+  pfQuickDone(r, ['qnCals', 'qnProt']);
+}
+/* The sidebar's own entries, under the tabs. Collapsed, the icon is what shows and the name is what is read out. */
+function pfSideHTML(){
+  if(!pfOn()) return '';
+  const on = MODE === 'review' && activeMainTab === 'ops' && navMemory.ops === 'docs';
+  const b = function(ic, label, act, cur, pn){ return '<button type="button" class="sn-item'+(cur ? ' on' : '')+'"'+(cur ? ' aria-current="page"' : '')+(pn ? ' data-pn="'+pn+'"' : '')+' onclick="'+act+'" title="'+label+'" aria-label="'+label+'"><span class="sn-ic">'+navIcon(ic, 18)+'</span><span class="sn-lbl">'+label+'</span></button>'; };
+  return '<div class="sn-pfg"><div class="sn-sep"></div>'+b('docs', 'Documents', 'pfDocsGo()', on)+b('scale', 'Log weight', "pfPanelOpen('weight', this)", false, 'side-weight')+b('food', 'Log food', "pfPanelOpen('food', this)", false, 'side-food')+b('find', 'Search', "pfPanelOpen('search', this)", false, 'side-find')+'</div>';
+}
+
 /* ---------- 5D: LIVE (the pick is the mix in prototypes/live-mix.html). It draws; every tap is the app's own function, or one of
    the few below that only open, close or put a number back in a box. No prescription, set count or call is worked out here.
    - renderLive() hands over at its top (pfRenderLive()), so the older layout under it is untouched.
@@ -39787,7 +40652,7 @@ function pfLvIc(k, z){ return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24
 function pfLiveOn(){ return pfOn() && MODE === 'live' && !!live; }
 function pfLiveTick(){
   const de = document.documentElement;
-  if(pfLiveOn()) de.setAttribute('data-pf-live', ''); else de.removeAttribute('data-pf-live');
+  if(pfLiveOn()){ de.setAttribute('data-pf-live', ''); if(pfUi.panel) pfPanelClose(true); } else de.removeAttribute('data-pf-live');   // the layer is never up over a session
 }
 /* A lift's name in one or two words, for a tab. The whole name is always on the card and in the tab's label. */
 function pfLiftShort(nm){
@@ -40384,7 +41249,7 @@ function pfTitleText(){
   if(MODE === 'live'){ const dk = live ? live.day : currentDayKey(); return !dk || dk === 'REST' ? 'Rest day' : dayName(dk) || dk; }
   const m = navMain(activeMainTab), v = navSubObj(activeMainTab, navMemory[activeMainTab]);
   if(!m || (v && v.id === 'home')) return fmtDate(todayKey());   // as every other date in the app is written
-  return v && (m.id === 'home' || v.id === 'settings') ? v.label : m.label;   // Plan, Log and Library name themselves
+  return v && v.id === 'docs' ? 'Documents' : v && (m.id === 'home' || v.id === 'settings') ? v.label : m.label;   // Plan, Log and Library name themselves
 }
 /* What the Health card says, in three words. The card is where the reasons are, and a tap opens it. */
 function pfSysRead(){
@@ -40433,7 +41298,8 @@ function pfChromeTick(rows){
   pfLiveTick();
   const root = document.documentElement;
   if(!pfOn()){
-    ['pfTitle', 'pfSys', 'pfSetRow'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });
+    ['pfTitle', 'pfSys', 'pfFind', 'pfSetRow', 'pfPanel'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });
+    pfUi.panel = null; pfDocsSec();
     root.removeAttribute('data-pf-inbox');
     return;
   }
@@ -40446,6 +41312,7 @@ function pfChromeTick(rows){
     const s = pfMade('pfSys', function(){ const e = document.createElement('button'); e.type = 'button'; e.className = 'pf-sys'; e.setAttribute('onclick', 'pfHealthGo()'); return e; }, bar, document.getElementById('notifBtn'));
     const r = pfSysRead(), h = pfShape(r.tone, 15)+'<span>'+esc(r.words)+'</span>';
     if(s._pf !== h){ s.innerHTML = h; s._pf = h; s.setAttribute('aria-label', 'App health. '+r.words+'. Open.'); }
+    pfMade('pfFind', function(){ const e = document.createElement('button'); e.type = 'button'; e.className = 'pf-find'; e.setAttribute('aria-label', 'Search the app'); e.setAttribute('onclick', "pfPanelOpen('search', this)"); e.innerHTML = navIcon('find', 20); return e; }, bar, document.getElementById('notifBtn'));
   }
   if(main){
     const on = MODE === 'review' && navMemory[activeMainTab] === 'hub_now' && activeMainTab === 'ops';
@@ -42104,6 +42971,7 @@ REVIEW_RENDER.forecasts = renderForecasts;
 REVIEW_RENDER.hub_now = renderHubNow;   // V5 stage 8: only reachable with the Organization switch on
 REVIEW_RENDER.hub_out = renderHubOut;
 REVIEW_RENDER.hub_lib = renderHubLib;
+REVIEW_RENDER.docs = function(){ if(pfOn()) pfDocs(); };   // V7 stage 17: the Performance look only
 /* Coach is gone as a tab; anything that still calls renderCoach now repaints OPERATIONS.
    Declared last so hoisting makes this the live definition. */
 /* A card tapped in LIVE's DELTA panel (2026-12-11) repaints LIVE too, or its Apply would look like it did nothing. */

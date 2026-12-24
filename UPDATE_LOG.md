@@ -1052,3 +1052,13 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Reload the brief:** if the server cannot rewrite it because of a limit, the agents' feed now says so.
 - **Short lines for Discord** (still off): the check on their numbers is stricter.
 - Your weights, sets and calls are worked out the same way as before.
+
+## Documents, Search and quick logging (Dec 23), in the Performance look only
+
+- **Documents.** The app now explains itself: how a weight is chosen, when it goes up, what a deload does, what each coach may change, how sync works, and more. Nine subjects, 52 topics. Each opens with a few plain sentences, and "In depth" has every rule, its order and its numbers.
+- **The numbers are live.** Each limit is read from the app as you look, and every switch says whether it is on right now.
+- **Search.** Find a screen, a card, a setting, a switch or a rule by name. Tapping a result takes you to it, open.
+- **Log weight and Log food** open as a small form over the screen you are on, with the same checks as the Body screen, and say what was saved.
+- **On your PC** all four are in the sidebar under the tabs. **On your phone**, Documents is in the Hub, the search button is at the top of every screen, and the two forms are at the top of Search.
+- None of it shows during a workout.
+- Your weights, sets and calls are the same as before.
