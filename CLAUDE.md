@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8270 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8282 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -210,6 +210,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Agents, extras | roundtable `agRoundtable()`, Desk `agValidateDesk()`, questions `qaDue()`, diagnosis `pdTargets()`, letter `agWriteLetter()`, brief `agRunBrief()` |
 | API | `aiSend()` (the one transport), `aiBody()`, `callClaudeWithData()`, `spendPreflight()`, `aiUsageNote()` |
 | Server and schedulers | `agForegroundCheck()`, `runnerTick()`, `agMaybeAutoRun()`, `agMaybeMorningBrief()` |
+| One read per tap (V7) | `readPass()`, `readMemo()`, `navGo()`; the readers `notifItemsRead()`, `plateauWatchRead()`, `stdStateRead()` |
 | Screens | `renderHome()`, `renderOps()` (the Hub), `renderDesk()`, `renderSettings()`, `NAV_MODEL`, `NAV_LEGACY`, `showMainTab()` |
 | Video letter | `VL_SCENES`, `vlNums()`, `vlLineOk()`, `vlSayClean()`, `vlScript()`, `vlPromptPart()`, `vlIngest()`, `vlLetters()`, `vlOpen()` / `vlPlayTap()` / `vlSpeak()`, `vlInboxItem()`, `vlLibHTML()` |
 | Organization | `orgOn()`, `inboxItems()` / `inboxRaw()`, `inboxRowHTML()`, `inboxDo()`, `homeZonesHTML()`, `renderHubNow()` / `renderHubOut()` / `renderHubLib()`, `orgHubRepaint()`, `cbApply()`, `cbWatch()`, `uiDepth()` |
@@ -472,6 +473,10 @@ below): the same token names with other values, scoped under `html[data-look="gu
   Open state, drafts and filters are module-scoped; a remembered fold is `subSection(…, {pref})`.
 - **A fold must never hide a failure.** A failure state shows in the folded summary too.
 - **Folds nest, so fold CSS uses child selectors** (`.sub.open > .sub-body`). A descendant selector holds inner folds open.
+- **A tap reads the bell's list, the plateau watch and today's Standards once** (`readPass()`, `readMemo()`, `v7zg`). The passes are
+  `setMode()`, `showMainTab()`, `navRenderSub()`, `renderNotif()`, `rerenderActive()` and `navGo()`; a tab button calls `navGo(id)`, never
+  `setMode('review');showMainTab(id)`. A kept read is a copy, keyed on `S`, `S.logs` and the day (an as-of read swaps one), emptied by
+  `save()`, gone when the outer pass ends. A new heavy read that a repaint asks many times goes through `readMemo()` the same way.
 - **Only a focused input holds back a repaint**, never a focused button: an answered request must leave on the first tap
   (`agDecidedRepaint()`, `orgHubRepaint()`).
 - **Mobile is the primary target.** iPhone, one-handed, mid-set. Check 393px and 320px.

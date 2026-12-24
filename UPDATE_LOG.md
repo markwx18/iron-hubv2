@@ -1062,3 +1062,8 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **On your PC** all four are in the sidebar under the tabs. **On your phone**, Documents is in the Hub, the search button is at the top of every screen, and the two forms are at the top of Search.
 - None of it shows during a workout.
 - Your weights, sets and calls are the same as before.
+
+## Faster taps (Dec 24)
+
+- **Tabs open about four times faster.** Each tap was working out your notifications and the plateau watch six to eight times over. Now it works them out once per tap. On a PC a tap went from 120–580 ms to 40–145 ms.
+- Nothing you see changed: the same counts, the same badges, the same weights.

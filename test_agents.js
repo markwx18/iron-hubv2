@@ -28424,6 +28424,46 @@ setTimeout(async () => {
          "['__s17','__u17','__l17','__n17','__a17','__c17','__k17','__v17','__o17','__h17','__sm17','__sr17','__b17'].forEach(function(k){ delete window[k]; });");
     }
   }
+  console.log('\n=== V7: ONE READ PER TAP (2026-12-24) ===');
+  /* A tab tap worked the bell's list out six to eight times, each running the plateau watch over every lift. Inside readPass()
+     the list, the watch and today's Standards are read once. jsdom has no timing: these count the reads; the speed was
+     measured in a real browser on his state. */
+  {
+    const Q = JSON.stringify;
+    ev("window.__rp = {n: 0, t: 0, s: 0, k: {notifItemsRead: notifItemsRead, plateauWatchRead: plateauWatchRead, stdStateRead: stdStateRead, save: save}, n0: JSON.stringify({mode: MODE, main: activeMainTab, mem: navMemory})};" +
+       "notifItemsRead = function(){ __rp.n++; return __rp.k.notifItemsRead.apply(this, arguments); }; plateauWatchRead = function(){ __rp.t++; return __rp.k.plateauWatchRead.apply(this, arguments); };" +
+       "stdStateRead = function(){ __rp.s++; return __rp.k.stdStateRead.apply(this, arguments); }; save = function(){ return __rp.k.save.call(this, false); };");
+    // How many times each was worked out while the code ran: n the bell's list, t the plateau watch, s today's Standards.
+    const C = (code) => JSON.parse(ev("(function(){ __rp.n = 0; __rp.t = 0; __rp.s = 0; " + code + "; return JSON.stringify({n: __rp.n, t: __rp.t, s: __rp.s}); })()"));
+    try {
+      const out = C('notifItems(); notifItems(); plateauWatch(); plateauWatch(); stdState(); stdState();');
+      ok('one read: outside a pass every read is worked out, as before', out.n === 2 && out.t >= 4 && out.s >= 4, Q(out));
+      const inn = C('readPass(function(){ notifItems(); notifItems(); notifItems(); plateauWatch(); plateauWatch(); stdState(); stdState(); })');
+      ok('one read: inside a pass the bell’s list, the watch and today’s Standards are read once', inn.n === 1 && inn.t === 1 && inn.s === 1, Q(inn));
+      ok('one read: the same answer inside a pass as outside it', ev('JSON.stringify([notifItems(), plateauWatch(), stdState()])') === ev('readPass(function(){ notifItems(); plateauWatch(); stdState(); return JSON.stringify([notifItems(), plateauWatch(), stdState()]); })'));
+      ok('one read: what is handed back is a copy: emptying it empties no later read', ev('readPass(function(){ var a = notifItems(), b = plateauWatch(), c = stdState(), n = [a.length, b.length, c.length]; a.length = 0; b.length = 0; c.length = 0; return n[2] > 0 && JSON.stringify(n) === JSON.stringify([notifItems().length, plateauWatch().length, stdState().length]); })') === true);
+      ok('one read: a save inside a pass reads again', C('readPass(function(){ notifItems(); save(); notifItems(); })').n === 2);
+      const past = "JSON.stringify(pwAsOf(mesoAddDays(todayKey(), -400), plateauWatch))";
+      ok('one read: a past day inside a pass is read afresh (pwAsOf swaps the logs), never today’s answer', C("readPass(function(){ plateauWatch(); pwAsOf(mesoAddDays(todayKey(), -400), plateauWatch); })").t === 2 && ev("readPass(function(){ plateauWatch(); return " + past + "; })") === ev(past));
+      ok('one read: another day on the clock inside a pass is read afresh', C("readPass(function(){ plateauWatch(); var tk = todayKey, d = mesoAddDays(tk(), 3); todayKey = function(){ return d; }; try{ plateauWatch(); }finally{ todayKey = tk; } })").t === 2);
+      ok('one read: a Standards read of a past day is never the memo', C("readPass(function(){ stdState(); stdState(mesoAddDays(todayKey(), -1)); stdState(); })").s === 2);
+      ok('one read: the memo never outlives the pass, even one that throws', ev("(function(){ try{ readPass(function(){ readPass(function(){ notifItems(); }); notifItems(); throw new Error('x'); }); }catch(e){} return _readMemo === null && _readPass === 0; })()") === true && C('readPass(function(){ notifItems(); }); notifItems();').n === 2);
+      // Under the Performance look, where the bottom bar's Hub number reads the Inbox on every draw.
+      ev("__rp.look = uiLook(); lookSet('performance'); showMainTab('home');");
+      const tap = C("navGo('progress')"), two = C("setMode('review'); showMainTab('body')");
+      ok('one read: a tab tap is one pass, and reads the bell’s list once', tap.n === 1 && tap.t === 1 && two.n === 2 && ev('activeMainTab') === 'body' && ev('MODE') === 'review', Q([tap, two]));
+      ev("lookSet(__rp.look);");
+      const rp = ['renderNotif()', "showMainTab('home')", 'navRenderSub(activeMainTab, navMemory[activeMainTab])', 'rerenderActive(true)', "setMode('review')"].map(c => [c, C(c)]);
+      ok('one read: so are repaints, the bell and a sub-view', rp.every(x => x[1].n <= 1 && x[1].t <= 1), Q(rp));
+      ev('buildBotNav();');
+      const tabs = w.document.getElementById('botnav').innerHTML + w.document.querySelector('#topCoach').getAttribute('onclick') + w.document.querySelector('#topSettings').getAttribute('onclick');
+      ok('one read: the tab buttons go through navGo(), never setMode() then showMainTab()', /navGo\(/.test(tabs) && !/setMode\([^)]*review[^)]*\);\s*showMainTab/.test(tabs) && !/onclick="setMode\((\\x27|\\'|')review(\\x27|\\'|')\);\s*showMainTab/.test(html), tabs.slice(0, 200));
+    } catch (e) {
+      ok('one read per tap', false, e.stack);
+    } finally {
+      ev("Object.keys(__rp.k).forEach(function(k){ window[k] = __rp.k[k]; }); (function(){ var n = JSON.parse(__rp.n0); navMemory = n.mem; setMode(n.mode); if(n.mode === 'review') showMainTab(n.main); })(); delete window.__rp;");
+    }
+  }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-23-v7zf">
+<meta name="ironhub-build" content="2026-12-24-v7zg">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3941,14 +3941,14 @@
     <span class="logo-mark"></span>
     <div class="brand-txt">Iron Hub</div>
     <span class="top-date" id="topDate" hidden></span>
-    <div class="spacer wa-slot"><button class="wa-count" id="waCount" hidden onclick="setMode('review');showMainTab('home')" aria-label="Winter Arc"></button></div>
+    <div class="spacer wa-slot"><button class="wa-count" id="waCount" hidden onclick="navGo('home')" aria-label="Winter Arc"></button></div>
     <button class="std-mark" id="stdMark" hidden onclick="stdGo()" title="A standard is off" aria-label="A standard is off"></button>
     <button class="std-lights" id="stdLights" hidden onclick="stdGo()" title="The five Standards" aria-label="The five Standards"></button>
     <button class="notif-btn" id="notifBtn" onclick="notifToggle()" title="Notifications" aria-label="Notifications">
       <span class="notif-ic">◉</span><span class="notif-badge" id="notifBadge"></span>
     </button>
-    <button class="top-btn" id="topCoach" onclick="setMode('review');showMainTab('ops')" title="Hub" aria-label="Intelligence Hub"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h15v10h-9l-4.5 4v-4h-1.5z"/></svg><span class="ni-badge" id="niInvBadge"></span></button>
-    <button class="top-btn" id="topSettings" onclick="setMode('review');showMainTab('settings')" title="Settings" aria-label="Settings"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
+    <button class="top-btn" id="topCoach" onclick="navGo('ops')" title="Hub" aria-label="Intelligence Hub"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h15v10h-9l-4.5 4v-4h-1.5z"/></svg><span class="ni-badge" id="niInvBadge"></span></button>
+    <button class="top-btn" id="topSettings" onclick="navGo('settings')" title="Settings" aria-label="Settings"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
   </div>
   <div class="notif-panel" id="notifPanel"></div>
   <div id="globalInvBanner"></div>
@@ -4496,7 +4496,28 @@ function pruneRemovedKeys(){
   }
   return hit;
 }
+/* One read per tap (2026-12-24, v7zg). A tab tap worked the bell's list out six to eight times (the badge, the
+   bottom bar's Hub count, the Inbox, the chrome), and each time ran the plateau watch over every lift: about half a
+   second on a PC, a second on his phone. Inside readPass() the two reads are worked out once and handed back as
+   copies. The memo never outlives the outermost pass (released in finally), and save() empties it, so a write
+   inside a pass is read afresh. Nothing is stored: outside a pass every read is worked out as before. */
+let _readPass = 0, _readMemo = null;
+function readPass(fn){
+  if(_readPass++ === 0) _readMemo = {};
+  try{ return fn(); }finally{ if(--_readPass === 0) _readMemo = null; }
+}
+/* A read is kept with what it was read against: the state, its logs and the day. pwAsOf() swaps the logs and
+   vlLiftRows() the clock to read a past day inside a pass; either reads afresh and never takes today's answer. */
+function readMemo(key, f){
+  if(!_readMemo) return f();
+  const day = todayKey(), m = _readMemo[key];
+  if(m && m.s === S && m.logs === S.logs && m.day === day) return m.v;
+  const v = f();
+  if(_readMemo) _readMemo[key] = {s:S, logs:S.logs, day:day, v:v};
+  return v;
+}
 function save(touch){
+  if(_readMemo) _readMemo = {};   // a write inside a pass: what was read before it is read again
   if(touch !== false){
     S.meta = S.meta || {changedAt:0,lastSync:0};
     S.meta.changedAt = Date.now();
@@ -15119,7 +15140,11 @@ function renderHeader(){ /* V2 uses the topbar; no per-day header plate */ }
 
 /* ===================== MODE SWITCHING ===================== */
 let MODE = 'live';
-function setMode(m){
+function setMode(m){ return readPass(function(){ return setModeRun(m); }); }
+/* A tap that leaves LIVE or another screen for a tab: setMode() then showMainTab(), inside one pass, so the bell's list
+   and the plateau watch are read once for the whole tap. */
+function navGo(mainId, subId){ return readPass(function(){ setMode('review'); return showMainTab(mainId, subId); }); }
+function setModeRun(m){
   navDrawerClose();   // every drawer item navigates, so navigating is what closes it
   MODE = m;
   document.getElementById('liveMode').classList.toggle('hidden', m!=='live');
@@ -15279,7 +15304,8 @@ function navSubObj(mainId, subId){ const m = navMain(mainId); return m ? m.subs.
 function navShows(mainId, subId){ const so = navSubObj(mainId, subId); return (so && so.show) || [subId]; }
 /* Paint every part of a view. The one path both a tab switch and the refresh tick use, so a
    merged view can never have one part go stale. */
-function navRenderSub(mainId, subId){
+function navRenderSub(mainId, subId){ return readPass(function(){ return navRenderSubRun(mainId, subId); }); }
+function navRenderSubRun(mainId, subId){
   navShows(mainId, subId).forEach(id=>{ (REVIEW_RENDER[id]||function(){})(); });
   cbApplyShown();   // the card budget (V5 stage 8): after every part is drawn, never inside a renderer
 }
@@ -15299,7 +15325,8 @@ const NAV_IC = {
 function navIcon(k, size){
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(NAV_IC[k]||'')+'"/></svg>';
 }
-function showMainTab(mainId, subId){
+function showMainTab(mainId, subId){ return readPass(function(){ return showMainTabRun(mainId, subId); }); }
+function showMainTabRun(mainId, subId){
   navDrawerClose();
   pfDocsSec();   // V7 stage 17: the Documents section exists only under the Performance look
   const r = navResolve(mainId, subId);
@@ -15387,7 +15414,7 @@ function renderSidenav(){
   NAV_MODEL.forEach(m=>{
     const on = MODE==='review' && m.id===activeMainTab;
     const badge = (m.id==='ops') ? '<span class="sn-badge" id="snInvBadge"></span>' : '';
-    h += '<button class="sn-item '+(on?'on':'')+'" onclick="setMode(\'review\');showMainTab(\''+m.id+'\')" title="'+m.label+'"><span class="sn-ic">'+navIcon(m.ic,18)+'</span><span class="sn-lbl">'+m.label+'</span>'+badge+'</button>';
+    h += '<button class="sn-item '+(on?'on':'')+'" onclick="navGo(\''+m.id+'\')" title="'+m.label+'"><span class="sn-ic">'+navIcon(m.ic,18)+'</span><span class="sn-lbl">'+m.label+'</span>'+badge+'</button>';
     if(on && m.subs.length>1){
       h += '<div class="sn-subs">';
       m.subs.forEach(s=>{
@@ -15438,7 +15465,7 @@ function buildBotNav(){
     if(id==='live') return '<button class="ni ni-live'+(MODE==='live'?' on':'')+'" onclick="setMode(\x27live\x27)" aria-label="Live session"'+
       (MODE==='live'?' aria-current="page"':'')+'>'+navIcon('live',20)+'<span>Live</span></button>';
     const m = navMain(id), on = MODE==='review' && activeMainTab===id;
-    return '<button class="ni'+(on?' on':'')+'" onclick="setMode(\x27review\x27);showMainTab(\x27'+id+'\x27)"'+(on?' aria-current="page"':'')+'>'+
+    return '<button class="ni'+(on?' on':'')+'" onclick="navGo(\x27'+id+'\x27)"'+(on?' aria-current="page"':'')+'>'+
       navIcon(m.ic,22)+'<span>'+m.label+'</span></button>';
   }).join('');
   renderTopNav();
@@ -20382,7 +20409,7 @@ function fatigueBannerHTML(){
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'+
     '<button class="btn sm" style="border-color:var(--violet);color:var(--violet)" onclick="startDeloadWeek()">Start deload week</button>'+
     '<button class="btn sm ghost" onclick="fatigueDismiss()">Not now</button>'+deloadQuietBtnHTML()+
-    '<button class="btn sm ghost" style="margin-left:auto" onclick="setMode(\'review\');showMainTab(\'analytics\',\'an_fatigue\')">See the data</button>'+
+    '<button class="btn sm ghost" style="margin-left:auto" onclick="navGo(\'analytics\',\'an_fatigue\')">See the data</button>'+
     '</div></div>';
 }
 /* build deload version of an exercise: 60% of last real working weight, 2 sets */
@@ -25625,7 +25652,8 @@ function pwProgramCheck(rows){
   return bits.length ? 'Program check: '+bits.join('; ')+'. Likely factors, not proven.' : '';
 }
 /* Every watched lift, worst first (red, amber, neutral, on track), compounds before accessories within a level. */
-function plateauWatch(){
+function plateauWatch(){ return readMemo('pw', plateauWatchRead).slice(); }
+function plateauWatchRead(){
   const ctx = {topsets:[], flags:{}};
   try{ ctx.topsets = predTopsets(); }catch(e){}
   try{ invActiveFlags().forEach(function(f){ if(f && /^lift:/.test(f.key || '')) ctx.flags[f.key.slice(5)] = f; }); }catch(e){}
@@ -33197,7 +33225,9 @@ function stdRecovery(endKey){
 /* THE read: one row per pillar, {pillar, label, lvl, since, why, consequence, clearsWhen} and what each pillar adds.
    Pure. A pillar that throws reads "nodata": a broken read never shows as a red, and never as a clean bill either. */
 const STD_READ = {bulk:stdBulk, show:stdShow, lifts:stdLifts, intake:stdIntake, recovery:stdRecovery};
-function stdState(endKey){
+/* Today's Standards are read once a pass (v7zg), as the bell's _stdPass already shared them; a past day is always read afresh. */
+function stdState(endKey){ return endKey ? stdStateRead(endKey) : readMemo('std', function(){ return stdStateRead(); }).slice(); }
+function stdStateRead(endKey){
   const t = endKey || todayKey();
   return STD_PILLARS.map(function(p){
     let r;
@@ -37588,7 +37618,8 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
    than a badge on the home screen, so this is a panel he opens rather than something that
    buzzes his phone. */
 let notifOpen = false;
-function notifItems(){
+function notifItems(){ return readMemo('notif', notifItemsRead).slice(); }
+function notifItemsRead(){
   const out = [];
   const brief = agBriefToday();
   if(brief){
@@ -37703,7 +37734,8 @@ function notifCount(){
   if(orgOn()){ try{ return inboxItems().length; }catch(e){} }
   return notifVisible().length;
 }
-function renderNotif(){
+function renderNotif(){ return readPass(renderNotifRun); }
+function renderNotifRun(){
   // One read of the Standards for this whole repaint (the mark, the count, the list). Cleared in finally: it must
   // never outlive the repaint, or a later read would be stale.
   try{ _stdPass = stdOn() ? stdState() : null; }catch(e){ _stdPass = null; }
@@ -38006,7 +38038,7 @@ function renderHubLib(){
         evShelvesHTML();
     } else {
       h += '<div class="card"><p class="small">The Evidence Library is off until you have checked ten of its entries against their sources. The ten are in Settings, under the V5 switches.</p>'+
-        '<button class="btn ghost sm" style="margin-top:8px" onclick="setMode(\'review\');showMainTab(\'settings\')">Open Settings</button></div>';
+        '<button class="btn ghost sm" style="margin-top:8px" onclick="navGo(\'settings\')">Open Settings</button></div>';
     }
   }catch(e){ console.warn('evidence shelf failed', e); }
   h += '<h2>Technique</h2><div class="card"><p class="small">Cues, set-up and common mistakes for every lift are in '+(pfOn() ? 'Today' : 'Train')+', under Library.</p>'+
@@ -41281,7 +41313,7 @@ function pfNavTick(rows){
   const h = PF_TABS.map(function(id){
     if(id === 'live') return '<button class="ni ni-live'+(MODE === 'live' ? ' on' : '')+'" onclick="setMode(\'live\')"'+(MODE === 'live' ? ' aria-current="page"' : '')+' aria-label="Live session"><b>'+navIcon('live', 22)+'</b><span>Live</span></button>';
     const m = navMain(id), on = MODE === 'review' && activeMainTab === id, r = reads[id];
-    return '<button class="ni'+(on ? ' on' : '')+'" onclick="setMode(\'review\');showMainTab(\''+id+'\')"'+(on ? ' aria-current="page"' : '')+' aria-label="'+esc(m.label+(r ? ', '+r[1] : ''))+'"><b>'+
+    return '<button class="ni'+(on ? ' on' : '')+'" onclick="navGo(\''+id+'\')"'+(on ? ' aria-current="page"' : '')+' aria-label="'+esc(m.label+(r ? ', '+r[1] : ''))+'"><b>'+
       (r ? esc(r[0]) : navIcon(m.ic, 20))+'</b><span>'+m.label+'</span></button>';
   }).join('');
   if(nav._pf !== h || !nav.querySelector('.ni-live b')){ nav.innerHTML = h; nav._pf = h; }   // only when something on it moved, so a tick never takes the focus
@@ -43736,7 +43768,8 @@ function tabSignature(){
     Math.floor(Date.now()/300000)
   ].join('|');
 }
-function rerenderActive(force){
+function rerenderActive(force){ return readPass(function(){ return rerenderActiveRun(force); }); }
+function rerenderActiveRun(force){
   try{ invUpdateBadge(); }catch(e){}   // badge is cheap and safe to update regardless
   // Both of these are read-only bars. They are painted BEFORE the refreshBlocked() gate on
   // purpose: that gate exists to stop a repaint eating half-typed input, and neither of

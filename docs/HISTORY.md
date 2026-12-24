@@ -5353,3 +5353,25 @@ screenshot did. The file grew by 100 KB (3,118,153 to 3,221,082 bytes), most of 
 
 With Organization off the Hub already has five tabs, and a sixth turned the control into the scrolling strip, which a wide window hides. An
 older check caught it. So there Docs has no tab (`row:true`, like Settings) and opens from the sidebar or Search with a way back.
+
+### V7, one read per tap (2026-12-24, `v7zg`, tag `v7-stage-18`)
+
+Mark: "most icons when I click them they have like a second delay." Measured on his state on a PC in the Performance look, a tab
+tap took 120 to 580 ms of script before anything could paint (Hub 454, Progress 426, Body 427, Today up to 579), so a second on his
+phone. A wrapper round every global function showed why: `notifItems()` (the bell's list) was worked out six to eight times a tap, by
+the badge, the bottom bar's Hub number (`pfNavReads()` → `notifCount()`), the Inbox and the chrome, and each time it ran
+`pwNotifItems()` → `plateauWatch()` over every lift plus `pwRising()`'s as-of reads. Today's Standards (`stdState()`) were read 11 to
+13 times. And a tab button was `setMode('review');showMainTab(id)`: two repaints, each with its own reads.
+
+**`readPass(fn)` and `readMemo(key, f)`.** Inside a pass the bell's list, the plateau watch and today's Standards are worked out once
+and handed back as copies (`.slice()`). It is `_stdPass` made general: the memo is released in `finally` when the outermost pass ends,
+and `save()` empties it, so a write inside a pass is read afresh. Each kept read remembers the `S`, `S.logs` and `todayKey()` it was
+read against: `pwAsOf()` swaps `S.logs` and `vlLiftRows()` swaps the clock to read a past day inside a pass, and either reads afresh.
+`stdState(endKey)` with a day never uses the memo. The passes are `setMode()`, `showMainTab()`, `navRenderSub()`, `renderNotif()` and
+`rerenderActive()` (each a one-line wrapper on its old body, now `…Run()`), and `navGo(id, sub)`, which every tab button now calls:
+setMode and showMainTab in one pass. Outside a pass every read is worked out as before, which is what the suite does between steps.
+
+After: Hub 72, Today 66, Progress 87 to 145, Body 100 to 140, Plan, Log and Library about 45 ms. Same badge count, same lists, no
+console errors. 12 checks; mutants (no memo, no day key, no logs key, save keeps the memo, past Standards from the memo, navGo as two
+passes, the memo outliving the pass) each turn one or more red. What is left is the two repaints a tap still does (setMode draws the
+tab it leaves) and the screens' own drawing.
