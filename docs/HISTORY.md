@@ -5375,3 +5375,12 @@ After: Hub 72, Today 66, Progress 87 to 145, Body 100 to 140, Plan, Log and Libr
 console errors. 12 checks; mutants (no memo, no day key, no logs key, save keeps the memo, past Standards from the memo, navGo as two
 passes, the memo outliving the pass) each turn one or more red. What is left is the two repaints a tap still does (setMode draws the
 tab it leaves) and the screens' own drawing.
+
+### V7, charts and Flags on a PC (2026-12-25, `v7zh`)
+
+His report, with screenshots: several screens enlarged or sized off on his PC. Three causes, all in the Performance look on a
+wide window. `pfBars()` drew at most 560 wide and the stylesheet stretched it to a 1100 px card, doubling text and height.
+The Desk chart is drawn 280 wide and had `max-width:none`. And Flags kept the older looks' grid (330 px rail, then the rest),
+so its one column of sections sat in the rail with the window empty. Now `pfScr()` redraws each bar chart at its card's width
+from 900 px (`pfBarsFit()`, phone untouched), the Desk chart stops at 380 px, and Flags is a plain block. Measured in Chrome on
+the suite's fixture: bar charts 1:1 (172 px tall, were 344), Flags 1128 px (was 330). 6 checks; 4 mutants each turn one red.

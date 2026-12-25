@@ -1067,3 +1067,9 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 
 - **Tabs open about four times faster.** Each tap was working out your notifications and the plateau watch six to eight times over. Now it works them out once per tap. On a PC a tap went from 120–580 ms to 40–145 ms.
 - Nothing you see changed: the same counts, the same badges, the same weights.
+
+## Charts and Flags fit your PC (Dec 25)
+
+- **The bar charts are no longer blown up** on a wide window: weekly strain, weight moved, the two-week food chart and the others are drawn at the card's real width.
+- **Flags on the Hub uses the whole screen** instead of a narrow column on the left.
+- **The small charts on the Desk are smaller.** Your phone looks the same as before.

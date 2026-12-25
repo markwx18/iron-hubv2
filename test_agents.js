@@ -27256,6 +27256,20 @@ setTimeout(async () => {
       ok('5C fatigue: how many times usual, in words, with what it looked at', /1\.30times usual/.test(txt('Fatigue')) && /Above your usual/.test(txt('Fatigue')) && /3 low-readiness days/.test(txt('Fatigue')) && !!sec('Fatigue').querySelector('.is-warn') && /13 weeks &lt;no&gt; break/.test(sec('Fatigue').innerHTML));
       ok('5C strain: each week against the range, and this week hatched because it is not over', [...sec('Weekly strain').querySelectorAll('rect[data-j]')].map(x => x.getAttribute('data-j')).join() === 'under,in,over,in,open' && /url\(#/.test(sec('Weekly strain').querySelectorAll('rect[data-j]')[4].getAttribute('style')) && sec('Weekly strain').querySelectorAll('.r').length === 2 && /UnderProductiveAbove/.test(txt('Weekly strain')));
       ok('5C bars: a missing value is a dashed place, never a 0', (() => { const b = ev("pfBars([5, null, 0], {t:'x'})"); return (b.match(/data-j/g) || []).length === 2 && (b.match(/class="none"/g) || []).length === 1; })());
+      { // v7zh (his report, 2026-12-25: PC charts enlarged, Flags squeezed). jsdom has no layout, so the card's width is stubbed.
+        const fit = (inner, cardW) => J("(function(){ var was = window.innerWidth, d = document.createElement('div'); d.innerHTML = '<div style=\"padding:0 10px\">' + pfBars([1, 2, 3], {t:'x', h:140}) + '</div>';" +
+          "Object.defineProperty(d.firstChild, 'clientWidth', {value:" + cardW + "}); Object.defineProperty(window, 'innerWidth', {value:" + inner + ", configurable:true, writable:true});" +
+          "try{ pfBarsFit(d); }finally{ Object.defineProperty(window, 'innerWidth', {value:was, configurable:true, writable:true}); }" +
+          "var s = d.querySelectorAll('svg'); return {n:s.length, box:s[0].getAttribute('viewBox'), left:pfBarSpecs.size}; })()");
+        const pc = fit(1400, 1100), phone = fit(393, 360), away = fit(1400, 0);
+        ok('v7zh on a PC a bar chart is drawn again at the width of its card, less the padding, at its own height', pc.n === 1 && pc.box === '0 0 1080 140' && pc.left === 0, JSON.stringify(pc));
+        ok('v7zh a phone keeps the first drawing', phone.box !== '0 0 340 140' && / 140$/.test(phone.box) && +phone.box.split(' ')[2] <= 560, JSON.stringify(phone));
+        ok('v7zh a card that is not on screen keeps it too', +away.box.split(' ')[2] <= 560 && away.left === 0, JSON.stringify(away));
+        const pcss = html.split('/* PERF-CSS-BEGIN */')[1].split('/* PERF-CSS-END */')[0];
+        ok('v7zh the Flags rail is off for a screen of this look, so it takes the window', /@media \(min-width:1240px\)\{[\s\S]*?html\[data-look="performance"\] #invest\.on:has\(> \.pf-scr\)\{display:block;\}/.test(pcss));
+        ok('v7zh the Desk small chart stops growing on a PC', /@media \(min-width:900px\)\{\s*html\[data-look="performance"\] \.pf-post \.desk-ch\{max-width:380px;\}/.test(pcss));
+        ok('v7zh every drawn screen is fitted as it is drawn', /if\(el\) pfBarsFit\(el\);/.test(ev('String(pfScr)')));
+      }
       ok('5C the next deload: how far, why, and sets that ran as planned are not called harder', /2 to 3 weeks out/.test(txt('deload')) && /1\.1 to 1\.3 times/.test(txt('deload')) && /as hard as planned/.test(txt('deload')) && !/Not now/.test(txt('deload')));
       ev("window.__cD = []; confirm = function(){ return !!window.__cYes; }; startDeloadWeek = function(){ __cD.push('start'); }; endDeloadWeek = function(){ __cD.push('end'); }; deloadQuietSet = function(on){ __cD.push('quiet ' + on); }; fatigueDismiss = function(){ __cD.push('no'); };");
       const press = (t) => { const b = [...sec('deload').querySelectorAll('button')].find(x => x.textContent === t); if (b) b.click(); return !!b; };

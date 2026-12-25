@@ -1135,6 +1135,9 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **A screen of the look on a wide window is a grid of whole sections, never text columns** (`v7zd`): at 1240 px the older looks split six
   sections into two columns, and the look turns that off for a section holding a `.pf-scr`. A new drawn section in that list needs nothing;
   a new rule there never uses a comma inside a selector (`:is(a, b)`): the suite's scope check splits on commas.
+- **A chart is shown at the width it was drawn for** (`v7zh`): a wide window stretches an SVG's text with it. `pfScr()` redraws
+  every bar chart at its card's width from 900 px (`pfBarsFit()`); a new drawn chart goes through `pfBars()`, `ckW()` or a
+  `max-width`. Flags is one column in this look, not the older looks' 330 px rail.
 - **Under the look only the open goal's card is on the page**, so anything that finds a goal's card by its place is wrong there
   (`injectRoadCharts()` asks `pfUi.goal`).
 

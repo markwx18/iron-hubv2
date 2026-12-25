@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-24-v7zg">
+<meta name="ironhub-build" content="2026-12-25-v7zh">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3836,12 +3836,22 @@
      and its card in the other, and a chart drawn for the full width shown at half of it (his report, 2026-12-23). So
      the split is off here, the cards lose the inline-block that went with it, and a screen with several sections sets
      them two across as whole sections. A lone section, a last odd one and every fold take the full width. ---- */
+  /* A chart drawn small and stretched across a PC's card reads as enlarged (his report, 2026-12-25). The Desk's is 280
+     wide, so it stops growing here; the bar charts are redrawn at their own width instead (pfBarsFit()). */
+  @media (min-width:900px){
+    html[data-look="performance"] .pf-post .desk-ch{max-width:380px;}
+  }
   @media (min-width:1240px){
     html[data-look="performance"] #an_over.on:has(> .pf-scr), html[data-look="performance"] #an_strength.on:has(> .pf-scr), html[data-look="performance"] #an_dev.on:has(> .pf-scr), html[data-look="performance"] #an_recovery.on:has(> .pf-scr), html[data-look="performance"] #an_pred.on:has(> .pf-scr), html[data-look="performance"] #an_overload.on:has(> .pf-scr){column-count:auto;}
     html[data-look="performance"] #an_over .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_strength .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_dev .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_recovery .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_pred .pf-scr .card:not(.pf-chips), html[data-look="performance"] #an_overload .pf-scr .card:not(.pf-chips){display:block; width:auto; margin:0; break-inside:auto;}
     html[data-look="performance"] #an_over .pf-scr .card.pf-chips, html[data-look="performance"] #an_strength .pf-scr .card.pf-chips, html[data-look="performance"] #an_dev .pf-scr .card.pf-chips, html[data-look="performance"] #an_recovery .pf-scr .card.pf-chips, html[data-look="performance"] #an_pred .pf-scr .card.pf-chips, html[data-look="performance"] #an_overload .pf-scr .card.pf-chips{display:flex; width:auto; margin:0; break-inside:auto;}
     html[data-look="performance"] #an_over > .pf-scr, html[data-look="performance"] #an_strength > .pf-scr, html[data-look="performance"] #an_dev > .pf-scr, html[data-look="performance"] #an_recovery > .pf-scr, html[data-look="performance"] #an_pred > .pf-scr, html[data-look="performance"] #an_overload > .pf-scr{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; gap:var(--pf-s5) var(--pf-s4);}
     html[data-look="performance"] #an_over > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_strength > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_dev > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_recovery > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_pred > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_overload > .pf-scr > :not(.pf-sec), html[data-look="performance"] #an_over > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:only-child, html[data-look="performance"] #an_over > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_strength > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_dev > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_recovery > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_pred > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)), html[data-look="performance"] #an_overload > .pf-scr > .pf-sec:nth-child(odd):not(:has(~ .pf-sec)){grid-column:1 / -1;}
+  }
+  /* The older looks set Flags as a 330px rail beside a feed. This look has one column of sections, which sat in the
+     rail with the rest of the window empty. */
+  @media (min-width:1240px){
+    html[data-look="performance"] #invest.on:has(> .pf-scr){display:block;}
   }
   /* ---- V7 stage 17: Documents, Search and the quick log forms ---- */
   html[data-look="performance"] .pf-find{flex:none; display:flex; align-items:center; justify-content:center; width:var(--pf-tap); min-height:var(--pf-tap); padding:0; border:none; border-radius:var(--r-ctl); background:none; color:var(--muted); cursor:pointer;}
@@ -38614,7 +38624,7 @@ function pfDepthHTML(){
 }
 /* ---- 5C: Progress. Overview is #progress, #an_over and #pg_more; Lifts is #an_pred, #an_overload, #road and #an_strength;
    Load is #an_fatigue. Each section draws its own parts, so every handler that redraws one still does. ---- */
-function pfScr(id, parts){ const el = document.getElementById(id); if(el) el.innerHTML = '<div class="pf-scr" data-cb-root>'+parts.join('')+'</div>'; return el; }
+function pfScr(id, parts){ const el = document.getElementById(id); if(el) el.innerHTML = '<div class="pf-scr" data-cb-root>'+parts.join('')+'</div>'; if(el) pfBarsFit(el); return el; }
 /* A row that opens something under it, in the same card. */
 function pfOpenRow(k, label, o){
   o = o || {};
@@ -38623,6 +38633,19 @@ function pfOpenRow(k, label, o){
 }
 function pfKey(list){ return '<div class="pf-keys">'+list.map(function(x){ return '<span><i style="background:var('+x[0]+')"></i>'+esc(x[1])+'</span>'; }).join('')+'</div>'; }
 let pfBarN = 0;
+const pfBarSpecs = new Map();
+/* The stylesheet stretches a chart to its card. On a PC a card can be twice the 560 a chart is first drawn at, which
+   doubled its text and height (his report, 2026-12-25), so there each one is drawn again at the width it is shown at.
+   A card with no width (not on screen) keeps the first drawing. */
+function pfBarsFit(el){
+  if(window.innerWidth >= 900) el.querySelectorAll('.pf-bars[data-bar]').forEach(function(s){
+    const spec = pfBarSpecs.get(s.getAttribute('data-bar')), w = s.parentNode.clientWidth;
+    if(!spec || !w) return;
+    const cs = window.getComputedStyle(s.parentNode);
+    s.outerHTML = pfBars(spec.vals, Object.assign({}, spec.o, {w:Math.max(270, Math.round(w - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)))}));
+  });
+  pfBarSpecs.clear();
+}
 /* Bars over time. o.band: judged against a range, so coloured by it, with the range as two dashed lines and a key under it.
    o.j(v, i): the caller judges each bar, against a range that can differ by day; o.line draws it. o.mute(v, i): too thin to judge, grey.
    o.say(v, i): what a tap on that bar says. A least value under 0 (o.min) puts the bars on a line at 0.
@@ -38630,7 +38653,7 @@ let pfBarN = 0;
 function pfBars(vals, o){
   const n = vals.length;
   if(!n) return pfEmpty(o.none || 'Nothing to draw yet');
-  const W = Math.max(270, Math.min(560, ckW() + 16)), H = o.h || 150, T = o.lab ? 18 : 12, B = 20, L = 36, R = 10, bw = (W - L - R) / n, neg = o.min < 0;
+  const W = o.w || Math.max(270, Math.min(560, ckW() + 16)), H = o.h || 150, T = o.lab ? 18 : 12, B = 20, L = 36, R = 10, bw = (W - L - R) / n, neg = o.min < 0;
   let lo = o.min || 0;
   const seen = vals.filter(function(v){ return v !== null; }).concat(o.band ? [o.band[1]] : [], o.line || []);
   let hi = o.max || Math.max.apply(null, seen.concat([lo + 1])) * 1.06;
@@ -38659,7 +38682,8 @@ function pfBars(vals, o){
   (o.band || []).concat(o.line || []).forEach(function(v){ if(v > lo && v < hi) s += '<line class="r" x1="'+L+'" x2="'+(W - R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/>'; });
   if(!o.x) s += '<text x="'+L+'" y="'+(H - 5)+'">'+esc(o.a || '')+'</text><text x="'+(W - R)+'" y="'+(H - 5)+'" text-anchor="end">'+esc(o.z || '')+'</text>';
   if(o.say) vals.forEach(function(v, i){ s += '<rect class="hit" x="'+(L + i * bw).toFixed(1)+'" y="0" width="'+bw.toFixed(1)+'" height="'+H+'" data-say="'+esc(o.say(v, i))+'"/>'; });
-  return '<svg class="pf-bars" viewBox="0 0 '+W.toFixed(0)+' '+H+'" role="img" aria-label="'+esc(o.t || '')+'"'+(o.say ? ' onpointerdown="pfBarRead(event)" onpointermove="pfBarRead(event)"' : '')+'>'+defs+s+'</svg>';
+  if(!o.w) pfBarSpecs.set(String(++pfBarN), {vals:vals, o:o});   // kept until pfScr() has measured the card
+  return '<svg class="pf-bars"'+(o.w ? '' : ' data-bar="'+pfBarN+'"')+' viewBox="0 0 '+W.toFixed(0)+' '+H+'" role="img" aria-label="'+esc(o.t || '')+'"'+(o.say ? ' onpointerdown="pfBarRead(event)" onpointermove="pfBarRead(event)"' : '')+'>'+defs+s+'</svg>';
 }
 /* A half dial. seg: so many of n steps. Otherwise frac with the good part of the range, and a needle. */
 function pfDial(o){
