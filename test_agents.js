@@ -22637,6 +22637,73 @@ setTimeout(async () => {
     ok('labels: a phase reads as it will be trained, and as stored with the switch off', (() => { const a = ev('phaseRepTxt({repLo:8, repHi:12})'); sw(true); const b = ev('phaseRepTxt({repLo:8, repHi:12})'); sw(false); return a === '8–12' && b === '8–10'; })());
     const s0 = ev('JSON.stringify(S)'); sw(true); ev('recommend(' + q(CURL) + "); bandMark(buildOneLiveExercise(" + q(CURL) + ", null, {call:'normal'}));"); sw(false);
     ok('nothing here writes: the state is byte-identical after the engine and the marker have run', ev('JSON.stringify(S)') === s0);
+
+    // --- rep range by lift (2026-12-26, `bandByLift`, held) ---
+    {
+      const rl = (on, more) => sw(true, Object.assign(on ? {bandByLift: true} : {}, more || {}));
+      const ch = nm => J('bandChoice(' + q(nm) + ')');
+      const S3 = (date, nm, wt, reps, e) => L(date, nm, reps.map(r => [wt, r, e]));
+      ok('by lift: a free row that is HELD, and nothing without rep bands', ev('OV.bandByLift.paid === false && OV.bandByLift.hold === true') && ev('bandByLiftOn()') === false &&
+         (() => { sw(false, {bandByLift: true}); const a = ev('bandByLiftOn()') === false && q(rm(CURL)) === q({lo: 8, hi: 12}) && ev('bandRangeCardHTML()') === ''; sw(true); return a && ev('bandByLiftOn()') === false; })());
+      setLogs([S3('2026-12-07', DB, 30, [10, 10, 10]), S3('2026-12-07', CURL, 100, [10, 10, 10]), S3('2026-12-07', LP, 540, [10, 10]), S3('2026-12-07', STK, 165, [10, 10, 10])]);
+      sw(true);
+      const offRanges = q([rm(DB), rm(CURL), rm(LP), rm(STK)]), offDB = q(both(DB));
+      rl(true);
+      ok('by lift: off, all four are on the band and the light dumbbell takes its jump at 10', offRanges === q([{lo: 8, hi: 10}, {lo: 8, hi: 10}, {lo: 8, hi: 10}, {lo: 8, hi: 10}]) && JSON.parse(offDB).c.to === 35, offRanges + offDB);
+      ok('by lift: a step over 8% of the weight keeps the whole range (5 on 30, 15 on 165), a smaller one the band (5 on 100)', q([rm(DB), rm(STK), rm(CURL)]) === q([{lo: 8, hi: 12}, {lo: 8, hi: 12}, {lo: 8, hi: 10}]), q([rm(DB), rm(STK), rm(CURL)]));
+      ok('by lift: a plate lift is judged on the step the band would really ask (the leg press cuts 90 to 20, so it stays banded)', ch(LP).step === 20 && ch(LP).wide === false && ev('bandLift(' + q(LP) + ')') === true, q(ch(LP)));
+      const w1 = both(DB);
+      ok('by lift: on the whole range 10 reps no longer moves the weight, in both trees, and LIVE asks up to 12', w1.c.to === 30 && wOf(w1) === 30 && live1(DB).hi === 12 && ev('bandLift(' + q(DB) + ')') === false && ev("bandEx(buildOneLiveExercise(" + q(DB) + ", null, {call:'normal'}))") === false, q(w1.c));
+      setLogs([S3('2026-12-07', DB, 30, [12, 12, 12])]);
+      ok('by lift: 12 on every set moves it, in both trees', both(DB).c.to === 35 && wOf(both(DB)) === 35, q(both(DB).c));
+      // A lift on the whole range reads exactly as with rep bands off: one set at the top, an easy double, a passed-up jump.
+      const same = (label, logs, more) => {
+        setLogs(logs);
+        sw(false, Object.assign({}, more || {})); const a = q(both(DB));
+        rl(true, more); const b = q(both(DB)), wide = ch(DB).wide;
+        ok('by lift: on the whole range it reads as with rep bands off (' + label + ')', wide === true && a === b, a + ' / ' + b);
+      };
+      same('one set at the top weight', [L('2026-12-07', DB, [[30, 12], [25, 12], [25, 12]])]);
+      same('every set easy', [S3('2026-12-07', DB, 30, [12, 12, 12], 'easy')]);
+      same('jumps passed up, the second pass on', [L('2026-11-23', DB, [[30, 12], [30, 12], [30, 12]], {code: 'increase', to: 35}), L('2026-11-30', DB, [[30, 12], [30, 12], [30, 12]], {code: 'increase', to: 35}), S3('2026-12-07', DB, 30, [12, 12, 12])], {engine2: true});
+      // The one exception: the cut plate jump still applies, so the whole range never asks for more than the band did.
+      ev("(function(){ var x = S.split.D1.exercises.find(function(e){ return e.name === " + q(LP) + "; }); x.inc = 90; })()");
+      setLogs([S3('2026-12-07', LP, 50, [12, 12])]);
+      sw(true); const pOn = both(LP); rl(true); const pc = ch(LP), pBy = both(LP);
+      ok('by lift: a light plate lift on the whole range keeps the cut jump, not the full one', pc.wide === true && pc.step < 90 && pBy.c.to === pOn.c.to && wOf(pBy) === wOf(pOn) && pBy.c.to === 50 + pc.step, q([pc, pOn.c, pBy.c]));
+      // Crossing the line, and saying so.
+      setLogs([S3('2026-11-30', STK, 165, [12, 12, 12]), S3('2026-12-07', STK, 195, [10, 10, 10])]);
+      const why = () => ev("bandWhyTxt(buildOneLiveExercise(" + q(STK) + ", null, {call:'normal'}))");
+      ok('by lift: as the lift gets heavier it moves to the band, and the card says so', ch(STK).wide === false && why() === 'Rep range is now 8–10, was 8–12: one step (15 lb) is no more than 8% of 195 lb.' &&
+         ev("bandMarkHTML(buildOneLiveExercise(" + q(STK) + ", null, {call:'normal'}))").indexOf('Rep range is now 8–10') >= 0, why());
+      setLogs([S3('2026-12-07', STK, 165, [10, 10, 10])]);
+      ok('by lift: a lift on the whole range says why on its card', why() === '8–12 on this lift: one step (15 lb) is more than 8% of 165 lb.' && ev("bandMarkHTML(buildOneLiveExercise(" + q(STK) + ", null, {call:'normal'}))").indexOf('8–12 on this lift') >= 0, why());
+      // Never asked.
+      ok('by lift: Form Focus, strength mode, maxed, bodyweight and no history have no choice to make, or keep the band',
+         ch(FF) === null && ch(SQ) === null && ch(MX) === null && ch(PU) === null && ch(DIP) === null && ch(DB).wide === false && q(rm(SQ)) === q({lo: 3, hi: 6}), q([ch(FF), ch(SQ), ch(MX), ch(PU), ch(DB)]));
+      ok('by lift: a rep-range experiment and a strength block’s accessories are left alone', (() => {
+        ev("window.__rbXr = expRepRangeFor; expRepRangeFor = function(nm){ return nm === " + q(STK) + " ? {lo:12, hi:16} : null; };");
+        const a = ch(STK) === null && q(rm(STK)) === q({lo: 12, hi: 16});
+        ev('expRepRangeFor = window.__rbXr; delete window.__rbXr;');
+        ev("S.meso = {template:null, active:{startedAt:'2026-12-14', startKey:'2026-12-14', splits:{}, weeks:[{type:'str', name:'Strength', n:1, blockId:'sA', blockWeek:1, blockLen:1, days:7, startKey:'2026-12-14', endKey:'2026-12-20', repLo:3, repHi:8}]}};");
+        rl(true, {strRules: true}); const b = ch(STK) === null && q(rm(STK)) === q({lo: 6, hi: 8}) && ev('bandLift(' + q(STK) + ')') === true;
+        ev('S.meso = {template:null, active:null};'); rl(true); return a && b;
+      })());
+      // His own pick, and the card in Settings.
+      const pick = (nm, v) => ev('bandPickSet({getAttribute:function(){ return ' + q(nm) + '; }, value:' + q(v) + '})');
+      setLogs([S3('2026-12-07', STK, 165, [10, 10, 10]), S3('2026-12-07', CURL, 100, [10, 10, 10])]);
+      ev('window.__rbSaves = 0; save = function(){ window.__rbSaves++; };');
+      pick(STK, 'narrow'); pick(CURL, 'wide');
+      ok('by lift: his pick beats the 8% rule both ways, and each is saved', q([rm(STK), rm(CURL)]) === q([{lo: 8, hi: 10}, {lo: 8, hi: 12}]) && ev('window.__rbSaves') === 2 && why() === '', q([rm(STK), rm(CURL), ev('window.__rbSaves')]));
+      const card = ev('ovCardHTML()');
+      ok('by lift: Settings lists each lift with a choice, what it trains and his pick; not strength or Form Focus', card.indexOf('Rep range by lift</h2>') >= 0 && card.indexOf('data-lift="' + CURL + '"') >= 0 && card.indexOf('data-lift="' + SQ + '"') < 0 && card.indexOf('data-lift="' + FF + '"') < 0 && /value="wide" selected/.test(card), card.slice(card.indexOf('Rep range by lift'), card.indexOf('Rep range by lift') + 500));
+      ok('by lift: a changed pick is one of the things a pull says it replaced', (() => { const f = 'syncSig(SYNC_PARTS.find(function(p){ return p[0] === "reprange"; })[2](S))'; const a = ev(f); pick(CURL, 'auto'); return a !== ev(f); })());
+      ev('exRenameEverywhere(' + q(STK) + ", 'Zz Renamed Row');");
+      ok('by lift: a renamed lift keeps his pick', ev("S.bandRange['Zz Renamed Row']") === 'narrow' && ev('S.bandRange[' + q(STK) + ']') === undefined, q(J('S.bandRange')));
+      ok('by lift: the phase label and the prompt line say there are two ranges', ev('phaseRepTxt({repLo:8, repHi:12})') === '8–10 or 8–12' && /some narrower than others/.test(ev('agContext()')), ev('phaseRepTxt({repLo:8, repHi:12})'));
+      ev('delete S.bandRange; S.split = ' + q(PERM) + '; save = function(){};');
+      sw(false);
+    }
     await new Promise(r => setTimeout(r, 0));
   } catch (e) {
     ok('V6 rep bands section', false, e.stack);
@@ -25392,7 +25459,7 @@ setTimeout(async () => {
         ok('sy-37: on the shared fixture, uploads and pulls with no delete write no new key anywhere', g.revs.length === 3 && !raws.some(r => /"tombs"|syncbase|syncrepl/.test(r)) && keys.indexOf('tombs') < 0 && !A.ev("'tombs' in S") && !B.ev("'tombs' in S") &&
           !/"tombs"/.test(A.w.localStorage.getItem('ironhub:v1')) && !/"tombs"/.test(B.w.localStorage.getItem('ironhub:v1')), q([g.revs.length, keys.length]));
         ok('sy-37: and what a device holds after the pull is what was uploaded', q(A.J('S.logs')) === q(g.data().logs) && q(A.J('S.split')) === q(g.data().split) && q(A.J('S.nutrition')) === q(g.data().nutrition) && q(B.J('S.weights')) === q(g.data().weights) && notes(A).length === 0 && notes(B).length === 0);
-        ok('sy-37: the only new things on a device are its own two keys, which never leave it', A.w.localStorage.getItem('ironhub:syncbase') !== null && A.w.localStorage.getItem('ironhub:syncrepl') === null && q(A.J('Object.keys(syncBaseGet())')) === q(['split', 'schedule', 'targets', 'settings', 'switches', 'autorun']));
+        ok('sy-37: the only new things on a device are its own two keys, which never leave it', A.w.localStorage.getItem('ironhub:syncbase') !== null && A.w.localStorage.getItem('ironhub:syncrepl') === null && q(A.J('Object.keys(syncBaseGet())')) === q(['split', 'schedule', 'targets', 'settings', 'switches', 'reprange', 'autorun']));
       });
     } finally {
       opened.forEach(d => d.close());

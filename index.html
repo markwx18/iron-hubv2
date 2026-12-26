@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-26-v7zj">
+<meta name="ironhub-build" content="2026-12-26-v7zk">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4323,7 +4323,7 @@ function ovCardHTML(){
         '<span><b>'+esc(d.label || k)+'</b> <span class="pill" style="color:var(--'+(d.paid ? 'warn' : 'good')+')">'+(d.paid ? 'paid' : 'free')+'</span>'+
         (!d.paid && d.hold && !on ? ' <span class="pill" style="color:var(--warn)">waiting on you</span>' : '')+
         '<br><span class="small">'+esc(d.note || '')+(d.paid && on && at[k] ? ' On since '+esc(at[k])+'.' : '')+'</span></span></label>';
-    }).join('')+'</div>'+((typeof evCheckHTML === 'function') ? evCheckHTML() : '');
+    }).join('')+'</div>'+((typeof bandRangeCardHTML === 'function') ? bandRangeCardHTML() : '')+((typeof evCheckHTML === 'function') ? evCheckHTML() : '');
 }
 /* ---- one-time data corrections ----
    A correction to logged history that he asked for. Each runs ONCE, marked in S.dataFixes, which syncs
@@ -4773,8 +4773,8 @@ function exRepMode(ex){
   // agents' split text agree, and the switch going off puts the phase's own range straight back.
   if(mw && mw.type === 'str' && strRulesOn()) return {lo:STR_ACC_LO, hi:STR_ACC_HI};
   // V6: bandOf() narrows a hypertrophy range to its 3-rep band with the switch on, and returns it untouched with it off.
-  if(mw && mw.repLo>0 && mw.repHi>0) return bandOf({lo:mw.repLo, hi:mw.repHi});  // then the active phase (not a deload he ended)
-  return bandOf({lo:S.settings.repLow, hi:S.settings.repHigh});
+  if(mw && mw.repLo>0 && mw.repHi>0) return bandFor(ex, {lo:mw.repLo, hi:mw.repHi});  // then the active phase (not a deload he ended)
+  return bandFor(ex, {lo:S.settings.repLow, hi:S.settings.repHigh});
 }
 /* Every stored slot for one exercise, as the per-lift flag lookups should read them: the split IN
    FORCE first (during a meso strength block, the block's own copy), and only if the lift is not in
@@ -5577,12 +5577,94 @@ const FORM_BAND_HI = 15;     // the top of the Form Focus band
 const BAND_MIN_SETS = 2;     // top sets a session needs before the band's top earns a jump: one set is not "every set"
 function bandOn(){ try{ return ovOn('repBand'); }catch(e){ return false; } }
 function bandOf(r){ return (bandOn() && r && (+r.hi - +r.lo) > BAND_SPAN) ? {lo:+r.lo, hi:+r.lo + BAND_SPAN} : r; }
+/* ---- Rep range by lift (his plan of 2026-12-26) ----
+   A band suits a lift whose step up is small against its load. Where one step is a large share of the weight, 3 reps is
+   not enough room to build before it, so that lift keeps the whole range (8-12) and behaves as with rep bands off,
+   with ONE exception: bandStep()'s cut of a plate jump still applies, so a lift on the whole range is never asked for a
+   bigger jump than it would have been on the band.
+   bandChoice() is the ONE place that decides; exRepMode(), bandLift(), bandEx() and the step all ask it through
+   bandWide(). Behind `bandByLift`, held, and nothing unless `repBand` is on.
+   - The step is the one the band would really ask (bandStep()), so a plate lift whose step can be cut stays banded.
+   - The weight is the top set of the last session the engine reads. None, or the bodyweight placeholder: banded.
+   - Never asked of Form Focus, strength mode, a rep-range experiment, a strength block's accessories, a MAXED machine
+     or a bodyweight lift.
+   - His own pick per lift is S.bandRange[name], 'narrow' or 'wide'; no entry is Auto. A top-level key of its own,
+     because load() merges only one level deep. */
+OV.bandByLift = {label:'Rep range by lift: 8–10 or 8–12', paid:false, hold:true, note:'Changes what the app prescribes, and needs rep bands on. A lift whose one step up is more than 8% of the weight trains the whole range (8–12) and moves as it did without rep bands. The rest stay on the band (8–10). You can set any lift yourself.'};
+const BAND_WIDE_PCT = 8;
+function bandByLiftOn(){ try{ return bandOn() && ovOn('bandByLift'); }catch(e){ return false; } }
+function bandBase(){
+  const mw = (typeof mesoCurrentWeek==='function') ? mesoPhaseOn(mesoCurrentWeek(), todayKey()) : null;
+  return (mw && mw.repLo>0 && mw.repHi>0) ? {lo:+mw.repLo, hi:+mw.repHi, type:mw.type} : {lo:+S.settings.repLow, hi:+S.settings.repHigh, type:mw && mw.type};
+}
+/* null where there is no choice to make. from: which session of the engine's history to read (1 = the one before). */
+function bandChoice(nm, from){
+  if(!bandByLiftOn() || isBodyweight(nm) || isFormFocus(nm) || isStrMode(nm) || isMaxed(nm)) return null;
+  if(typeof expRepRangeFor==='function' && expRepRangeFor(nm)) return null;
+  const base = bandBase();
+  if((base.type === 'str' && strRulesOn()) || !(base.hi - base.lo > BAND_SPAN)) return null;
+  const h = engHist(nm)[from || 0];
+  const w = h ? engTop(h.sets) : 0;
+  const step = w > 1 ? bandStep(nm, w, base.lo + BAND_SPAN, base.lo, incForExercise(nm)) : 0;
+  const pct = w > 1 ? Math.round(step / w * 1000) / 10 : 0;
+  const pick = S.bandRange && (S.bandRange[nm] === 'narrow' || S.bandRange[nm] === 'wide') ? S.bandRange[nm] : 'auto';
+  const wide = pick === 'auto' ? step * 100 > w * BAND_WIDE_PCT : pick === 'wide';
+  return {wide:wide, pick:pick, w:w, step:step, pct:pct, lo:base.lo, hi:wide ? base.hi : base.lo + BAND_SPAN};
+}
+function bandWide(nm){ const c = bandChoice(nm); return !!(c && c.wide); }
+function bandRules(nm){ return bandOn() && !bandWide(nm); }
+function bandFor(nm, r){ return bandWide(nm) ? r : bandOf(r); }
+/* The line on the LIVE card: always on a lift that keeps the whole range, and on one that has just changed. */
+function bandWhyTxt(ex){
+  if(!ex || ex.repMode === 'str' || ex._deload || ex._1rm || deloadActive()) return '';
+  const c = bandChoice(ex.name);
+  if(!c) return '';
+  const rng = c.lo+'–'+c.hi;
+  if(c.pick !== 'auto') return c.wide ? rng+' on this lift: your pick.' : '';
+  const was = engHist(ex.name).length > 1 ? bandChoice(ex.name, 1) : null;
+  const moved = !!(was && was.w > 1 && was.wide !== c.wide);
+  const why = 'one step ('+c.step+' lb) is '+(c.wide ? 'more' : 'no more')+' than '+BAND_WIDE_PCT+'% of '+c.w+' lb';
+  if(moved) return 'Rep range is now '+rng+', was '+was.lo+'–'+was.hi+': '+why+'.';
+  return c.wide ? rng+' on this lift: '+why+'.' : '';
+}
+function bandPickSet(el){
+  const nm = el && el.getAttribute('data-lift'), v = el && el.value;
+  if(!nm) return;
+  const o = Object.assign({}, S.bandRange || {});
+  if(v === 'narrow' || v === 'wide') o[nm] = v; else delete o[nm];
+  S.bandRange = o;
+  save();
+  try{ renderSettings(); }catch(e){}
+}
+/* Settings, under the switches: every lift of the split with a choice, what it trains, and his pick. */
+function bandRangeCardHTML(){
+  if(!bandByLiftOn()) return '';
+  const seen = {}, rows = [];
+  Object.keys(S.split || {}).forEach(function(dk){
+    ((S.split[dk] || {}).exercises || []).forEach(function(x){
+      const nm = exName(x);
+      if(seen[nm]) return;
+      seen[nm] = 1;
+      const c = bandChoice(nm);
+      if(!c) return;
+      const narrow = c.lo+'–'+(c.lo + BAND_SPAN), wide = c.lo+'–'+bandBase().hi;
+      const why = c.pick !== 'auto' ? 'your pick' : c.w > 1 ? 'a step is '+c.pct+'% of '+c.w+' lb' : 'no weight logged yet';
+      const opt = function(v, t){ return '<option value="'+v+'"'+(c.pick === v ? ' selected' : '')+'>'+t+'</option>'; };
+      rows.push('<div class="row" style="align-items:center;margin-top:8px"><div><b>'+esc(nm)+'</b><br><span class="small" style="color:var(--dim)">'+esc((c.wide ? wide : narrow)+': '+why)+'</span></div>'+
+        '<div style="flex:none"><select data-lift="'+esc(nm)+'" onchange="bandPickSet(this)" aria-label="'+esc('Rep range for '+nm)+'">'+opt('auto', 'Auto')+opt('narrow', narrow)+opt('wide', wide)+'</select></div></div>');
+    });
+  });
+  return '<h2>Rep range by lift</h2><div class="card">'+(rows.join('') || '<p class="small">No lift in your split has a choice right now.</p>')+'</div>';
+}
 function formRange(){ return {lo:FORM_LO, hi:bandOn() ? FORM_BAND_HI : FORM_HI}; }
 /* Does this lift progress on a band: by name (the engine), and for a lift as LIVE built it (which may not be in a split). */
-function bandLift(nm){ return bandOn() && !isBodyweight(nm) && (isFormFocus(nm) || !isStrMode(nm)); }
-function bandEx(ex){ return !!(bandOn() && ex && ex.repMode !== 'str' && !ex._deload && !ex._1rm && !isBodyweight(ex.name)); }
+function bandLift(nm){ return bandOn() && !isBodyweight(nm) && (isFormFocus(nm) || !isStrMode(nm)) && !bandWide(nm); }
+function bandEx(ex){ return !!(bandOn() && ex && ex.repMode !== 'str' && !ex._deload && !ex._1rm && !isBodyweight(ex.name) && !bandWide(ex.name)); }
 /* A phase's rep range as it will be trained (the Plan cards and two prompt lines). */
-function phaseRepTxt(w, sep){ const r = bandOf({lo:w.repLo, hi:w.repHi}); return r.lo+(sep || '–')+r.hi; }
+function phaseRepTxt(w, sep){
+  const r = bandOf({lo:w.repLo, hi:w.repHi}), t = r.lo+(sep || '–')+r.hi;
+  return (bandByLiftOn() && +w.repHi > +r.hi) ? t+' or '+r.lo+(sep || '–')+w.repHi : t;
+}
 /* Form Focus, every top set at the top of the band with no grind or failure tagged: what to ask for. ONE answer, read by
    both trees, after the same holds every other jump passes: MAXED, a low day, the spike guard, a jump he keeps passing up. */
 function bandFormEarned(topSets, hi, hadGrind){
@@ -5671,10 +5753,11 @@ function bandNextW(nm, w, lo, hi){
 }
 function bandMarkHTML(ex){
   let b = null; try{ b = bandMark(ex); }catch(e){ b = null; }
-  if(!b) return '';
+  const why = bandWhyTxt(ex), whyHTML = why ? '<div class="small lv-band-why" style="color:var(--dim);margin:4px 0">'+esc(why)+'</div>' : '';
+  if(!b) return whyHTML;
   let c = '';
   for(let r = b.lo; r <= b.hi; r++) c += '<span class="lv-band-c'+(b.pos === r || (r === b.hi && b.pos > b.hi) ? ' on' : '')+(r === b.hi ? ' top' : '')+'">'+r+'</span>';
-  return '<div class="lv-band"><div class="lv-band-r" aria-hidden="true">'+c+'</div>'+
+  return whyHTML+'<div class="lv-band"><div class="lv-band-r" aria-hidden="true">'+c+'</div>'+
     '<div class="lv-band-t"><span>'+esc(b.txt)+'</span>'+(b.next ? '<b>'+esc(b.next)+'</b>' : '')+'</div></div>';
 }
 /* What he did with the engine's last calls on this lift, read from the decision each session stored when it was built
@@ -5704,7 +5787,7 @@ function engPasses(nm, hist){
 }
 /* A hypertrophy lift with fewer than ENG_HYP_CEIL_SETS sets at its top weight has not earned a jump on them: one set at
    540 between two at 450 used to earn +90 on his leg press. The strength lifts already have the two-set rule. */
-function engThinTop(topSets, str, ff){ return (engOn() || bandOn()) && !str && !ff && (topSets||[]).length < ENG_HYP_CEIL_SETS; }   // a band needs "every set" to mean more than one
+function engThinTop(topSets, str, ff, nm){ return (engOn() || bandRules(nm)) && !str && !ff && (topSets||[]).length < ENG_HYP_CEIL_SETS; }   // a band needs "every set" to mean more than one
 /* A step up smaller than the lift's own, or null. Plates and dumbbells: his gear (the smallest pair is 2.5 a side),
    never under ENG_SMALL_MIN_PCT of the weight. Anything else is not modelled, so it is the smallest step UP he has
    actually taken between two sessions, at least twice: a step the machine is known to have. */
@@ -5858,7 +5941,7 @@ function recommend(ex, ready){
   const str = !ff && isStrMode(ex);
   const ceilReps = str ? maxReps : minReps;
   // V5 stage 12: one set at the top weight is not a ceiling on a hypertrophy lift (engThinTop). Off: as it was.
-  const _thin = engThinTop(topSets, str, ff);
+  const _thin = engThinTop(topSets, str, ff, ex);
   const atCeil = atCeiling(last.sets, topW, hi, str) && !_thin;
   /* ceilReps made the UPWARD decision mode-aware and every downward branch still tested raw
      minReps, which is wrong for a strength lift in a specific and costly way: a top double at
@@ -5939,7 +6022,7 @@ function recommend(ex, ready){
   }
   if(_thin && minReps >= hi) stall = false;   // the thin-top hold below says what earns the jump; it is not a stall
   if(atCeil){
-    if(band) inc = bandStep(ex, topW, minReps, lo, inc);   // V6: every path below returns, so only a jump takes this step
+    if(band || bandWide(ex)) inc = bandStep(ex, topW, minReps, lo, inc);   // V6: every path below returns, so only a jump takes this step
     /* MAXED: there is no heavier pin or plate on this machine, so "you earned the jump" has
        nowhere to go. classifyDecision() has always known this; recommend() did not \u2014 so the LIVE
        dock, the Today card and the warm-up ramp all went on climbing while the engine log sitting
@@ -5954,7 +6037,7 @@ function recommend(ex, ready){
       return {target:topW+' lb \u00d7 '+hi+'+ (maxed)', detail:'You hit the '+hi+'-rep ceiling ('+summ(last.sets)+'), but this machine is MAXED \u2014 there is no heavier setting. Progress from here is a rep beyond '+hi+', an extra set, or a slower eccentric at '+topW+' lb.'+pushNote, sets:[{w:topW,r:''},{w:topW,r:''},{w:topW,r:''}]};
     }
     // V5 stage 12: no double jump when two steps are a large share of the weight (engDoubleCapped). Off: as it was.
-    const _inc1 = inc, _dbl = allEasy && !((engOn() || bandOn()) && engDoubleCapped(inc, topW));
+    const _inc1 = inc, _dbl = allEasy && !((engOn() || bandRules(ex)) && engDoubleCapped(inc, topW));
     if(_dbl) inc = inc*2;
     const nw = topW+inc;
     if(ready==='low'){
@@ -10369,6 +10452,7 @@ const SYNC_PARTS = [
   ['targets', 'a calorie or protein target', function(s){ const f = s.fuel || {}; return [f.calTarget, f.proTarget]; }],
   ['settings', 'a setting', function(s){ const o = Object.assign({}, s.settings || {}); SYNC_DEVICE_SETTINGS.concat(RETIRED_SETTINGS).forEach(function(k){ delete o[k]; }); return o; }],
   ['switches', 'a switch in Settings', function(s){ return s.overhaul; }],
+  ['reprange', 'a lift’s rep range', function(s){ return s.bandRange; }],
   // V7: it is the switch for everything that spends by itself, so a pull that turned it back on is said. Absent reads as on.
   ['autorun', 'the automatic runs switch', function(s){ return !(s.agents && s.agents.autoRun === false); }]
 ];
@@ -14718,7 +14802,8 @@ function setParts(){
     '<div><label>High (triggers weight increase)</label><input inputmode="numeric" id="repHigh" value="'+S.settings.repHigh+'"></div>'+
     '<div style="flex:none"><button class="btn sm" onclick="saveSettings()">Save</button></div></div>'+
     // V6: say what is really trained when the band narrows this range.
-    (bandOn() ? '<p class="small" style="color:var(--dim);margin-top:8px">Rep bands are on: lifts train '+esc(phaseRepTxt({repLo:S.settings.repLow, repHi:S.settings.repHigh}))+', from the low end of this range, and Form Focus lifts '+FORM_LO+'–'+FORM_BAND_HI+'.</p>' : '')+'</div>';
+    (bandByLiftOn() ? '<p class="small" style="color:var(--dim);margin-top:8px">Rep bands are on, by lift: the band, or the whole range where one step up is more than '+BAND_WIDE_PCT+'% of the weight.</p>' :
+     bandOn() ? '<p class="small" style="color:var(--dim);margin-top:8px">Rep bands are on: lifts train '+esc(phaseRepTxt({repLo:S.settings.repLow, repHi:S.settings.repHigh}))+', from the low end of this range, and Form Focus lifts '+FORM_LO+'–'+FORM_BAND_HI+'.</p>' : '')+'</div>';
   P.reps = html; html = '';
   P.gear = setGearHTML();
 
@@ -19612,6 +19697,8 @@ function exRenameBlocker(oldName, newName){
 function exRenameEverywhere(oldName, newName){
   if(!oldName || !newName || oldName === newName) return 0;
   let touched = 0;
+  // His rep-range pick is kept by name; a merge keeps the pick the surviving name already had.
+  if(S.bandRange && S.bandRange[oldName]){ if(!S.bandRange[newName]) S.bandRange[newName] = S.bandRange[oldName]; delete S.bandRange[oldName]; touched++; }
 
   // 1. split slots on every day, in the permanent split and in every meso block split
   exAllSplitObjs().forEach(function(src){
@@ -20157,7 +20244,7 @@ function classifyDecision(ex, ready){
   const maxReps = Math.max(...topSets.map(s=>+s.r||0));
   const str = !ff && isStrMode(nm);
   const ceilReps = str ? maxReps : minReps;
-  const _thin = engThinTop(topSets, str, ff);            // mirrors recommend(): one set at the top is not a ceiling
+  const _thin = engThinTop(topSets, str, ff, nm);        // mirrors recommend(): one set at the top is not a ceiling
   const atCeil = atCeiling(last.sets, topW, hi, str) && !_thin;   // the two-set rule -- see recommend()
   // Mirrors recommend()'s strHeavyAttempt -- see the reasoning there.
   const prevTopW = hist.length>1 ? Math.max(0, ...hist[1].sets.map(s=>+s.w||0)) : 0;
@@ -20206,7 +20293,7 @@ function classifyDecision(ex, ready){
   }
   if(_thin && minReps >= hi) stall = false;   // mirrors recommend()
   if(atCeil){
-    if(band) inc = bandStep(nm, topW, minReps, lo, inc);   // mirrors recommend()
+    if(band || bandWide(nm)) inc = bandStep(nm, topW, minReps, lo, inc);   // mirrors recommend()
     if(isMaxed(nm)){
       // Earned a jump, but there's no heavier setting to jump to. Keep the load and let the
       // rep ceiling drift up rather than telling him to add weight that doesn't exist.
@@ -20235,7 +20322,7 @@ function classifyDecision(ex, ready){
       reason:_pp.open ? 'At '+_pp.earn+' reps at '+topW+' lb — held; '+(topW+inc)+' lb is his to take when he wants it.'
                       : 'At the '+hi+'-rep ceiling, and the last '+_pp.passed+' jumps asked were not taken — held at '+topW+' lb with a rep target: '+_pp.earn+' reps earns the jump to '+(topW+inc)+'.'};
     // Mirrors recommend(): no double jump when two steps are a large share of the weight.
-    if(allEasy && !((engOn() || bandOn()) && engDoubleCapped(inc, topW))){ const nw=topW+inc*2; return {code:'double', from:topW, to:nw, moved:true,
+    if(allEasy && !((engOn() || bandRules(nm)) && engDoubleCapped(inc, topW))){ const nw=topW+inc*2; return {code:'double', from:topW, to:nw, moved:true,
       reason:'Hit the '+hi+'-rep ceiling AND all sets tagged easy \u2014 double jump '+topW+'\u2192'+nw+' lb.'}; }
     const nw=topW+inc; return {code:'increase', from:topW, to:nw, moved:true,
       reason:'Hit the '+hi+'-rep ceiling ('+(str?STR_CEIL_SETS+' top sets':'every top set')+') \u2014 weight up '+topW+'\u2192'+nw+' lb, reps reset to '+lo+'.'+(hadGrind?' (last was a grind \u2014 expect heavy.)':'')};
@@ -31922,7 +32009,8 @@ function agContext(){
     '\nMAXED OUT (at machine ceiling): '+mxTxt+
     '\nSTRENGTH MODE (low reps are the goal): '+strTxt+
     // V6: one sentence, only with the bands on (off, the prompt is as it was).
-    (bandOn() ? '\nREP BANDS: every other lift trains the narrow band shown beside it. All top sets at the top of the band earns more weight; never ask for reps past the band or call a rep best a goal.' : '')+
+    (bandByLiftOn() ? '\nREP BANDS: every other lift trains the range shown beside it, some narrower than others. All top sets at the top of that range earns more weight.' :
+     bandOn() ? '\nREP BANDS: every other lift trains the narrow band shown beside it. All top sets at the top of the band earns more weight; never ask for reps past the band or call a rep best a goal.' : '')+
     ((typeof waContext==='function') ? waContext() : '')+
     '\nINVESTIGATION FLAGS: '+flags+
     expContextLine()+
@@ -40040,8 +40128,9 @@ const PF_DOCS = [
         {h:'What a band changes'}, 'Only the block’s range and the Settings range are narrowed. Nothing asks for a rep past the band, in the plan or between sets.',
         'On plates, a jump that would land more than {BAND_LAND_UNDER} reps under the bottom of the band is cut to a smaller one.',
         'A rep best at a weight you already own is still recorded. It is not announced as a PR.',
-        'LIVE marks where your last session sits in the band and the weight that comes next.'],
-      sw:['repBand', 'strRules'], code:['exRepMode', 'bandOf', 'bandStep', 'bandPrOk', 'bandMark', 'formRange']},
+        'LIVE marks where your last session sits in the band and the weight that comes next.',
+        {h:'By lift'}, 'With “{SW:bandByLift}” on, a lift whose step up is more than {BAND_WIDE_PCT}% of the weight keeps the whole range and moves as it would with rep bands off, except that a plate jump is still cut as above. You can set any lift yourself in Settings.'],
+      sw:['repBand', 'bandByLift', 'strRules'], code:['exRepMode', 'bandChoice', 'bandOf', 'bandStep', 'bandPrOk', 'bandMark', 'formRange']},
     {id:'form', t:'Form Focus',
       say:['Form Focus is a mark you put on a lift when control matters more than load. It trains {FORM_NOW} reps.',
         'The weight moves only after {FORM_STREAK_NEEDED} sessions in a row with every set tagged easy. With rep bands on, every set at the top of the band without a grind moves it too.'],
@@ -40354,7 +40443,7 @@ const PF_DOCS = [
 const PF_DOC_NUMS = {
   STR_CEIL_SETS:()=>STR_CEIL_SETS, SPIKE_MIN_PRIOR:()=>SPIKE_MIN_PRIOR, ENG_DOUBLE_MAX_PCT:()=>ENG_DOUBLE_MAX_PCT, ENG_HYP_CEIL_SETS:()=>ENG_HYP_CEIL_SETS, ENG_PASS_JUMPS:()=>ENG_PASS_JUMPS, ENG_PASS_LOOK:()=>ENG_PASS_LOOK,
   ENG_SMALL_MIN_PCT:()=>ENG_SMALL_MIN_PCT, ENG_SMALL_TRIES:()=>ENG_SMALL_TRIES, ENG_REP_EXT:()=>ENG_REP_EXT, ENG_AIM_MARGIN:()=>ENG_AIM_MARGIN, STR_MISS_RUN:()=>STR_MISS_RUN, STR_LO:()=>STR_LO, STR_HI:()=>STR_HI,
-  STR_ACC_LO:()=>STR_ACC_LO, STR_ACC_HI:()=>STR_ACC_HI, BAND_LAND_UNDER:()=>BAND_LAND_UNDER, FORM_LO:()=>FORM_LO, FORM_STREAK_NEEDED:()=>FORM_STREAK_NEEDED, FIT_MIN_SETS:()=>FIT_MIN_SETS, FIT_MIN_LIFTS:()=>FIT_MIN_LIFTS,
+  STR_ACC_LO:()=>STR_ACC_LO, STR_ACC_HI:()=>STR_ACC_HI, BAND_LAND_UNDER:()=>BAND_LAND_UNDER, BAND_WIDE_PCT:()=>BAND_WIDE_PCT, FORM_LO:()=>FORM_LO, FORM_STREAK_NEEDED:()=>FORM_STREAK_NEEDED, FIT_MIN_SETS:()=>FIT_MIN_SETS, FIT_MIN_LIFTS:()=>FIT_MIN_LIFTS,
   REST_AS_DELOAD_DAYS:()=>REST_AS_DELOAD_DAYS, REST_NEAR_DAYS:()=>REST_NEAR_DAYS, AG_DELOAD_NEAR_DAYS:()=>AG_DELOAD_NEAR_DAYS, DELOAD_QUIET_DAYS:()=>DELOAD_QUIET_DAYS, RESET_HOLD_SESSIONS:()=>RESET_HOLD_SESSIONS,
   DC_RECOVER:()=>DC_RECOVER, DC_EASY:()=>DC_EASY, DC_PUSH:()=>DC_PUSH, STRAIN_HIGH:()=>STRAIN_HIGH, STRAIN_ALLOUT:()=>STRAIN_ALLOUT, AG_BRIEF_HOUR:()=>AG_BRIEF_HOUR, WHOOP_SETTLE_MIN:()=>WHOOP_SETTLE_MIN, REST_OVER_MULT:()=>REST_OVER_MULT,
   TS_MAX_SPAN:()=>TS_MAX_SPAN, TS_MAX_AHEAD:()=>TS_MAX_AHEAD, TS_MAX_CHANGES:()=>TS_MAX_CHANGES, HOLD_AFTER_DAYS:()=>HOLD_AFTER_DAYS, HOLD_BACK_DAYS:()=>HOLD_BACK_DAYS, HOLD_SOON_DAYS:()=>HOLD_SOON_DAYS, HOLD_WARN_DAYS:()=>HOLD_WARN_DAYS,

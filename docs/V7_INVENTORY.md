@@ -58,6 +58,7 @@ Read a switch with `ovOn()` 3087, never `S.overhaul`. `ovDefault()` 3086 is `!pa
 | `engPrompts` | paid | OFF | 4153 | Engine record in DELTA's nightly prompt |
 | `strRules` | free, held | OFF | 4188 | Strength block: two misses before a strength lift drops; accessories 6 to 8 |
 | `repBand` | free, held | OFF | 4259 | Rep bands: add weight at the top, stop chasing reps |
+| `bandByLift` | free, held | OFF | added `v7zk` | Rep range by lift: 8–10 or 8–12 |
 | `evidence` | free, held | OFF | 4949 | Evidence Library |
 | `evidencePrompts` | paid | OFF | 4950 | Evidence in the agents' prompts |
 | `organize` | free | ON | 12692 | Organization: one Inbox, lighter screens |

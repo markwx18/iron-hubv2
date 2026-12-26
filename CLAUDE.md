@@ -1273,6 +1273,15 @@ none of the three changes a prescription or adds a call, a tool, a fix type or a
   1RM test. "Next" is the step the engine would really ask (`bandNextW()`). The set's reps still pre-fill as one number.
 - A label for a phase's reps goes through `phaseRepTxt()`; nothing is written into `S.meso` or his Settings range.
 
+**Rep range by lift** (`ovOn('bandByLift')`, free and held, needs `repBand`; built 2026-12-26, `v7zk`; his plan)
+- **`bandChoice()` is the one place that decides 8-10 or 8-12**, read through `bandWide()` by `exRepMode()`, `bandLift()`, `bandEx()` and
+  both trees. No second copy of the rule. One step over `BAND_WIDE_PCT` (8) of his last top weight keeps the whole range.
+- **A wide lift behaves as with rep bands off, except that `bandStep()`'s cut of a plate jump still applies**: going wide
+  must never ask for a bigger jump than the band did (bands off would, on a light plate lift).
+- Never asked of Form Focus, strength mode, a rep-range experiment, a strength block's accessories, MAXED, bodyweight.
+- His pick is `S.bandRange[name]` (absent is Auto), in `SYNC_PARTS`, moved by a rename. The card says why, and says when a lift changes.
+- A change to the rule is replayed with `--on bandByLift --allow-heavier` on a state with `repBand` on.
+
 **A 1RM test is not a working set** (`engHist()`, `v6c`, a bug fix with no switch): the engine's own reads
 (`recommend()`, `classifyDecision()`, `strMissLeft()`, the recover-day floor, `intraFirstAim()`, `deloadExercise()`) skip sets
 marked `rm`, and a session that was only the test. A lift with nothing but tests keeps them. A new engine read asks

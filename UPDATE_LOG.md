@@ -1,3 +1,9 @@
+## Rep range by lift (Dec 26)
+
+A new switch in Settings, **off until you turn it on**: "Rep range by lift". It needs rep bands, which you have on. Lifts where one step up is more than 8% of the weight train 8-12; the rest stay on 8-10. You can set any lift yourself, and the LIVE card says why a lift is on 8-12 or when it changes.
+
+---
+
 # Iron Hub: the big update (October 2026)
 
 A new look across the whole app, a smarter Live screen, an early warning for stalled lifts, and agents that learn from you. Everything below is live now.

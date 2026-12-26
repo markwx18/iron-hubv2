@@ -5386,3 +5386,18 @@ from 900 px (`pfBarsFit()`, phone untouched), the Desk chart stops at 380 px, an
 the suite's fixture: bar charts 1:1 (172 px tall, were 344), Flags 1128 px (was 330). 6 checks; 4 mutants each turn one red.
 
 **A report's day words are dated before a later prompt reads them** (2026-12-26, v7zj). The brief said "recovery is 82%, off yesterday's 21%" on a 75% morning. CHARLIE's 9 PM report of Dec 25 had those words, `agBriefDigest()` passed it on undated, and ZULU read them as this morning's although WHOOP TODAY said 75%. `agDated()` turns the day words into the report's dates in the digest, the debrief line and `agRecentSaid()`.
+
+### Rep range by lift (2026-12-26, `v7zk`)
+
+**Why.** His plan (IRON_HUB_REP_RANGE_PLAN.md): keep 8-10 where a weight jump is small, 8-12 where one jump is large
+against the load. He asked for it built with judgement, behind a held switch `bandByLift`.
+
+**One departure from the plan.** It asked for a wide lift to behave exactly as with rep bands off. The replay showed
+that restores the full plate jump bands had been cutting (Hip Thrust, 2026-08-24: 70 lb where the band asked 60), so the
+cut stays. Everything else about a wide lift is the bands-off engine.
+
+**Replay** (the 12/17 backup plus the four newer sessions read from the live app; 131 sessions, 704 prescriptions,
+switch off against on): 46 weights differ, 100 ranges only, 8 heavier. All 8 are places the band held once after passed-up
+jumps and the whole range asks the jump. With the plan's full bands-off behaviour it was 9 heavier.
+
+**Mutants.** 15, one per rule; all red after the strength-block fixture was widened (a 3-5 block has no choice anyway).
