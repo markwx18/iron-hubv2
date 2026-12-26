@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-25-v7zh">
+<meta name="ironhub-build" content="2026-12-25-v7zi">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6596,7 +6596,13 @@ const HM_FINE = [
   {re:/\bback extension|\bhyperextension|\bgood morning/, p:['Lower Back'], s:['Glutes','Hamstrings']},
   {re:/^(?!.*\babduct).*\badduct/, p:['Adductors'], s:[]},
   {re:/\badduct/, s:['Adductors']},
-  {re:/\b(hammer|reverse)\b.*\bcurls?\b/, s:['Forearms']},
+  // Palms down, a curl is mostly forearm (LIFT_FACTS says so too). He holds the rope palms in, so a rope curl is a hammer curl.
+  {re:/^(?!.*\bleg\b).*\breverse\b.*\bcurls?\b/, p:['Forearms'], s:['Biceps']},
+  {re:/\b(hammer|rope)\b.*\bcurls?\b/, s:['Forearms']},
+  // The presses the broad map only guesses at, brought level with the ones it lists by name.
+  {re:/\b(overhead|shoulder) press\b|\bohp\b/, s:['Triceps']},
+  {re:/\b(chest|incline|decline|bench)\b.*\bpress\b/, s:['Shoulders']},
+  {re:/\btrap[- ]?bar\b.*\bdeadlift/, s:['Quads']},
   {re:/\brows?\b|\breverse flye?\b|\brear delt|\bface pull/, s:['Traps']},
   {re:/\bdeadlift|\brdl\b|\bromanian\b/, s:['Lower Back']},
   {re:/\bsquat|\blunge|\bstep[- ]?ups?\b|\bsumo\b/, s:['Adductors']}

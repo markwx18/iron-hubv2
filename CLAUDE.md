@@ -1423,3 +1423,5 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 section 12 #5, section 13 #1: a heatmap muscle and a chart point open the sessions behind them | built 2026-12-17 (`v6l`), no switch |
 | V6 section 13 #6 and #7: the plates drawn on LIVE, the set just logged lights once | built 2026-12-17 (`v6m`), a per-device switch for the plates |
 | V6 section 12 #2, section 13 #3 and #4: training weeks on Progress, the Standards as rings, a rest-day check-in | built 2026-12-17 (`v6n`), no switch; the rings show under the look |
+- **Which muscle a set counts for is `HM_FINE` over `musclesFor()`** (`v7zi`, his calls): a reverse curl is Forearms with Biceps half;
+  a hammer or rope curl (he holds the rope palms in) Biceps with Forearms half. Rows, the squat and dips were left as they are.

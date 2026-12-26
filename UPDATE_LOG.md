@@ -1073,3 +1073,11 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **The bar charts are no longer blown up** on a wide window: weekly strain, weight moved, the two-week food chart and the others are drawn at the card's real width.
 - **Flags on the Hub uses the whole screen** instead of a narrow column on the left.
 - **The small charts on the Desk are smaller.** Your phone looks the same as before.
+
+## Sets counted for the right muscle (Dec 25)
+
+- **Reverse EZ bar curl** now counts as forearms, with half a set to biceps. Before it was the other way round.
+- **Rope curls** count like hammer curls, with half a set to forearms.
+- **Overhead presses** give half a set to triceps, and your plate-loaded chest and incline presses give half to shoulders.
+- **Trap bar deadlifts** give half a set to quads.
+- This changes the heatmap and the weekly muscle map, past weeks included. Your weights and calls are unchanged.
