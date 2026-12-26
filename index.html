@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-25-v7zi">
+<meta name="ironhub-build" content="2026-12-26-v7zj">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35282,7 +35282,7 @@ function agRecentSaid(id){
   const list = (a.recent && a.recent[id]) || [];
   if(!list.length) return '';
   return '\n'+'WHAT YOU HAVE ALREADY TOLD HIM (newest first) -- he has read all of this:'+'\n'+
-    list.map(function(r){ return '  '+r.d+': '+r.s; }).join('\n')+'\n'+
+    list.map(function(r){ return '  '+r.d+': '+agDated(r.s, r.d); }).join('\n')+'\n'+
     'Do not restate any of it. If your read is unchanged from one of these, say so in one short '+
     'line and stop -- "bench is still tracking, nothing new" is a complete and useful summary. '+
     'Spend the words only on what has actually CHANGED since, or on something you have not raised '+
@@ -43054,19 +43054,41 @@ function renderCoach(){
    fresh readiness, not a fresh investigation. Hence effort 'medium' and no data tools -- an
    unattended tool loop is what AI_TOOL_ROUNDS exists to bound, and there is nothing here worth
    looking up that agBaseContext() has not already handed it. */
+/* A report's own "today" is the day it was written. Read the next morning with those words still in it, "today's 82%"
+   became this morning's recovery (2026-12-26: CHARLIE's 9 PM line, copied into a brief on a 75% day). So an older
+   report reaches a prompt with its day words turned into dates, in code, not by asking the model to work it out. */
+function agDated(text, day){
+  const s = String(text == null ? '' : text);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) || day >= todayKey()) return s;
+  const on = homeShortDate(day), before = homeShortDate(mesoAddDays(day, -1)), after = homeShortDate(mesoAddDays(day, 1));
+  return s.replace(/\blast night\b/gi, 'the night of '+before)
+    .replace(/\bthis morning(?=['’]s\b)/gi, on)
+    .replace(/\bthis morning\b/gi, 'the morning of '+on)
+    .replace(/\byesterday\b/gi, before)
+    .replace(/\b(today|tonight)\b/gi, on)
+    .replace(/\btomorrow\b/gi, after);
+}
+/* The local day a stamp falls on. The first ten characters of an ISO stamp are UTC's, a day ahead for a 9 PM run. */
+function agStampDay(at){
+  const d = new Date(at);
+  return isNaN(d.getTime()) ? '' : d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
 function agBriefDebriefLine(){
   const d = agDebriefRecent();
   if(!d) return '';
   return '\n'+'DELTA\u2019S DEBRIEF OF HIS LAST SESSION ('+fmtDate(d.date)+', '+d.day+') -- it is shown to him right '+
     'under your brief, so do NOT repeat it; mention it only if it changes what today\u2019s session should be: '+
-    'went well: '+d.well+' | change: '+d.change+' | next time: '+d.next;
+    'went well: '+agDated(d.well, d.date)+' | change: '+agDated(d.change, d.date)+' | next time: '+agDated(d.next, d.date);
 }
 function agBriefDigest(){
   const st = agState().status || {};
   const cut = mesoAddDays(todayKey(), -2);   // last night's cycle, not a week-old one
   return AG_ORDER.filter(function(id){
     return st[id] && st[id].summary && String(st[id].at||'').slice(0,10) >= cut;
-  }).map(function(id){ return AGENTS[id].name+': '+st[id].summary; });
+  }).map(function(id){
+    const day = agStampDay(st[id].at);
+    return AGENTS[id].name+(day && day < todayKey() ? ' (written '+homeShortDate(day)+')' : '')+': '+agDated(st[id].summary, day);
+  });
 }
 
 async function agWriteBrief(manual){
@@ -43091,7 +43113,7 @@ async function agWriteBrief(manual){
     (shape ? msgShortSpec('brief') : '')+
     'Do not describe anything as already changed. Nothing takes effect until he taps Approve.'+'\n'+
     (wc ? '\n'+'These are TODAY\u2019s measured numbers, taken this morning \u2014 quote them, do not hedge '+
-          'them as stale.'+'\n'
+          'them as stale. A recovery figure in an agent report belongs to the day that report was written, never to this morning.'+'\n'
         : '\n'+'NOTE: WHOOP has not reported a recovery score for today. Do NOT invent one and do '+
           'not quote an older one as though it were this morning\u2019s \u2014 write the brief without it.'+'\n')+
     '\n'+'TODAY IS: '+(sc==='REST'?'a REST day':sc+' \u2014 '+dayName(sc))+

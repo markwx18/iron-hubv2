@@ -6804,6 +6804,21 @@ setTimeout(async () => {
        /WHAT THE SPECIALISTS FOUND LAST NIGHT/.test(ev('window.__briefSys')) &&
        ev('window.__briefSys').indexOf('bodyweight flat at 158') >= 0);
     ok('and today’s schedule', /TODAY IS: /.test(ev('window.__briefSys')));
+    {
+      // 2026-12-26: a 9 PM report's "today's 82%" was copied into the next morning's brief as this morning's.
+      const got = ev("(function(){ var st = agState().status, keep = st.charlie, rec = agState().recent;" +
+        "var y = mesoAddDays(todayKey(), -1), p = y.split('-'), at = new Date(+p[0], +p[1]-1, +p[2], 21, 30).toISOString();" +
+        "var say = 'You trained today. Recovery: today’s 82% after yesterday’s 21%; rest tonight, train tomorrow.';" +
+        "st.charlie = {summary:say, at:at}; agState().recent = {zulu:[{d:y, s:say}]};" +
+        "var o = {line:agBriefDigest().filter(function(l){ return /82%/.test(l); })[0], said:agRecentSaid('zulu')," +
+        "  on:homeShortDate(y), before:homeShortDate(mesoAddDays(y,-1)), after:homeShortDate(todayKey()), same:agDated(say, todayKey()) === say};" +
+        "st.charlie = keep; agState().recent = rec; return o; })()");
+      const want = 'You trained ' + got.on + '. Recovery: ' + got.on + '’s 82% after ' + got.before + '’s 21%; rest ' + got.on + ', train ' + got.after + '.';
+      ok('brief: last night’s report reaches it with dates, not "today" and "yesterday"',
+         got.line.indexOf('(written ' + got.on + '): ' + want) >= 0, got.line);
+      ok('brief: so does what ZULU said before', got.said.indexOf(want) >= 0, got.said);
+      ok('brief: a report written today keeps its words', got.same === true);
+    }
     ok('and what is waiting on him', /WAITING ON HIS APPROVAL/.test(ev('window.__briefSys')));
 
     await ev('agRunBrief(true)');

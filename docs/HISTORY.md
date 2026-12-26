@@ -5384,3 +5384,5 @@ The Desk chart is drawn 280 wide and had `max-width:none`. And Flags kept the ol
 so its one column of sections sat in the rail with the window empty. Now `pfScr()` redraws each bar chart at its card's width
 from 900 px (`pfBarsFit()`, phone untouched), the Desk chart stops at 380 px, and Flags is a plain block. Measured in Chrome on
 the suite's fixture: bar charts 1:1 (172 px tall, were 344), Flags 1128 px (was 330). 6 checks; 4 mutants each turn one red.
+
+**A report's day words are dated before a later prompt reads them** (2026-12-26, v7zj). The brief said "recovery is 82%, off yesterday's 21%" on a 75% morning. CHARLIE's 9 PM report of Dec 25 had those words, `agBriefDigest()` passed it on undated, and ZULU read them as this morning's although WHOOP TODAY said 75%. `agDated()` turns the day words into the report's dates in the digest, the debrief line and `agRecentSaid()`.

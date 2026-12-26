@@ -1081,3 +1081,7 @@ Before you turn it on, you'll get a list of what it would have changed in your o
 - **Overhead presses** give half a set to triceps, and your plate-loaded chest and incline presses give half to shoulders.
 - **Trap bar deadlifts** give half a set to quads.
 - This changes the heatmap and the weekly muscle map, past weeks included. Your weights and calls are unchanged.
+
+## The brief's numbers come from the right day (Dec 26)
+
+- **The morning brief no longer quotes yesterday's recovery as today's.** It was copying "today" and "yesterday" from the agents' reports written the night before. Older reports now reach it with dates instead.

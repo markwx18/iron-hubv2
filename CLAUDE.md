@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8282 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8295 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -968,6 +968,9 @@ V7 builds carry a `v7` suffix. The stage rules above apply.
 - **An effort picked and not logged is cleared when he opens another lift** (`focusLiveEx()`, `v7z`), as a swap does. Tapping the lift he is already on keeps it.
 - **The deload check reads the strength lifts of the split in force only with `ovOn('deloadMains')`** (free and held, off);
   off, it reads the two names. Compare it on his history before it goes on.
+
+**A report's day words are dated before a later prompt reads them** (`agDated()`, `v7zj`): "today", "yesterday", "tonight" in an older
+report become that report's dates. A new place that hands an earlier day's agent text to a model goes through it.
 
 **Which rule wins** (`ovOn('ruleOrder')`, free and held; read it through `ruleOrderOn()`; built 2026-12-22, `v7k`; the order of every rule is `docs/V7_PRECEDENCE.md`)
 - **Every rule here sits behind `ruleOrder`, and it is held**: it changes what he lifts. Off, every weight, code, card and
