@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-26-v7zk">
+<meta name="ironhub-build" content="2026-12-26-v7zl">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2877,6 +2877,8 @@
   html[data-look="performance"] .logo-mark{width:16px; height:16px;}
   html[data-look="performance"] .logo-mark::after{inset:3px;}
   html[data-look="performance"] .brand-txt, html[data-look="performance"] .wa-slot, html[data-look="performance"] .std-mark, html[data-look="performance"] .topbar .top-btn{display:none;}   /* the countdown, the Standards and the Hub each have their own place under this look */
+  /* The one button kept, on a phone: it opens the side menu, the only way to Settings there. */
+  @media(max-width:899px){ html[data-look="performance"] .topbar .top-btn.top-menu{display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; margin:0; padding:0; border:none; background:none; box-shadow:none; color:var(--text);} html[data-look="performance"] .topbar .logo-mark{display:none;} }
   html[data-look="performance"][data-pf-inbox] .notif-btn, html[data-look="performance"][data-pf-inbox] .notif-panel{display:none;}   /* one Inbox: its count is on the Hub tab */
   html[data-look="performance"] #statusStrip{display:none;}   /* recovery is on Today, the streak on the Log, the day and what waits on the bottom bar */
   html[data-look="performance"] #globalInvBanner:not(:empty){padding:0 var(--pf-s3) var(--pf-s2);}
@@ -2891,8 +2893,7 @@
   html[data-look="performance"] .subnav.seg .seg-track button{height:auto; min-height:var(--pf-tap); padding:0 2px; border-radius:11px; font:600 var(--pf-t-lab)/1 var(--disp); letter-spacing:.03em; text-transform:uppercase; color:var(--muted);}
   html[data-look="performance"] .subnav.seg .seg-track button.on{background:var(--panel2); color:var(--text); box-shadow:inset 0 -2px 0 var(--amber);}
   html[data-look="performance"] .subnav .pf-back{display:flex; align-items:center; gap:4px; min-height:var(--pf-tap); padding:0 var(--pf-s5) 0 var(--pf-s1); border:none; background:none; font:400 var(--pf-t-body)/1 var(--body); letter-spacing:0; text-transform:none; color:var(--muted); cursor:pointer;}
-  html[data-look="performance"] .pf-setrow{order:90; margin-top:var(--pf-s5);}
-  html[data-look="performance"] #hub_now > .hub-head{display:none;}   /* the bar and the tab already say Hub, Now */
+    html[data-look="performance"] #hub_now > .hub-head{display:none;}   /* the bar and the tab already say Hub, Now */
   html[data-look="performance"] .rnav, html[data-look="performance"] .sessionbar{top:calc(env(safe-area-inset-top) + 46px);}
   /* the bottom bar: five readouts, Live in the middle */
   html[data-look="performance"] .botnav{left:0; right:0; bottom:0; grid-template-columns:1fr 1fr 76px 1fr 1fr; align-items:stretch; height:auto; padding:0 0 env(safe-area-inset-bottom); border:none; border-radius:0;
@@ -15297,8 +15298,8 @@ const NAV_HUB_PF = [
   {id:'outlook',     label:'Lab',     show:['forecasts','hub_out','hub_lib']},
   {id:'docs',        label:'Docs'},     // V7 stage 17: what the app does, in words
   {id:'settings',    label:'Settings', row:true}];
-// With Organization off there is no Now to hold the Settings row, so Settings is a tab beside the four older views.
-const NAV_HUB_PF4 = NAV_HUB_V4.concat([{id:'docs', label:'Docs', row:true}, {id:'settings', label:'Settings'}]);   // a sixth tab would turn the control into the strip a wide window hides
+// Settings is `row` in both: no tab under the Hub. It opens from the side menu's lower block (pfSideHTML()).
+const NAV_HUB_PF4 = NAV_HUB_V4.concat([{id:'docs', label:'Docs', row:true}, {id:'settings', label:'Settings', row:true}]);   // a sixth tab would turn the control into the strip a wide window hides
 const NAV_GROUPS_PF = [
   {id:'home',     label:'Today',    ic:'today', subs:[
     {id:'home',        label:'Today'},
@@ -15513,12 +15514,13 @@ function renderSidenav(){
   h += '<button class="sn-item sn-live '+(MODE==='live'?'on':'')+'" onclick="setMode(\'live\')" title="Live"><span class="sn-ic">'+navIcon('live',18)+'</span><span class="sn-lbl">Live</span></button>';
   h += '<div class="sn-sep"></div>';
   NAV_MODEL.forEach(m=>{
-    const on = MODE==='review' && m.id===activeMainTab;
+    const on = MODE==='review' && m.id===activeMainTab && !pfInSettings();
     const badge = (m.id==='ops') ? '<span class="sn-badge" id="snInvBadge"></span>' : '';
     h += '<button class="sn-item '+(on?'on':'')+'" onclick="navGo(\''+m.id+'\')" title="'+m.label+'"><span class="sn-ic">'+navIcon(m.ic,18)+'</span><span class="sn-lbl">'+m.label+'</span>'+badge+'</button>';
     if(on && m.subs.length>1){
       h += '<div class="sn-subs">';
       m.subs.forEach(s=>{
+        if(pfOn() && s.id === 'settings') return;
         const son = navMemory[m.id]===s.id;
         h += '<button class="sn-sub '+(son?'on':'')+'" onclick="showMainTab(\''+m.id+'\',\''+s.id+'\')">'+s.label+'</button>';
       });
@@ -15539,6 +15541,7 @@ function renderSubnav(){
   if(!m || m.subs.length<2){ el.innerHTML=''; el.classList.remove('has'); return; }
   el.classList.add('has');
   const view = navSubObj(m.id, navMemory[m.id]), tabs = m.subs.filter(function(s){ return !s.row; });
+  if(view && view.id === 'settings' && pfOn()){ el.classList.remove('has', 'seg'); el.innerHTML = ''; return; }   // it is not inside the Hub: no "back to Hub"
   if(view && view.row){ el.classList.remove('seg'); el.innerHTML = pfBackHTML(m); return; }
   // Four views or fewer (every group now) fit one row on a 320px phone, so they read as a
   // segmented control. More than that falls back to the scrolling strip.
@@ -40778,11 +40781,15 @@ function pfQuickFood(){
   pfQuickDone(r, ['qnCals', 'qnProt']);
 }
 /* The sidebar's own entries, under the tabs. Collapsed, the icon is what shows and the name is what is read out. */
+/* Settings is routed in the Hub's group (every section is in exactly one), but it is not shown as part of the Hub: it
+   sits in the side menu's lower block, on the phone's drawer and the PC alike, and nothing lights the Hub for it. */
+function pfInSettings(){ return pfOn() && MODE === 'review' && activeMainTab === 'ops' && navMemory.ops === 'settings'; }
 function pfSideHTML(){
   if(!pfOn()) return '';
   const on = MODE === 'review' && activeMainTab === 'ops' && navMemory.ops === 'docs';
   const b = function(ic, label, act, cur, pn){ return '<button type="button" class="sn-item'+(cur ? ' on' : '')+'"'+(cur ? ' aria-current="page"' : '')+(pn ? ' data-pn="'+pn+'"' : '')+' onclick="'+act+'" title="'+label+'" aria-label="'+label+'"><span class="sn-ic">'+navIcon(ic, 18)+'</span><span class="sn-lbl">'+label+'</span></button>'; };
-  return '<div class="sn-pfg"><div class="sn-sep"></div>'+b('docs', 'Documents', 'pfDocsGo()', on)+b('scale', 'Log weight', "pfPanelOpen('weight', this)", false, 'side-weight')+b('food', 'Log food', "pfPanelOpen('food', this)", false, 'side-food')+b('find', 'Search', "pfPanelOpen('search', this)", false, 'side-find')+'</div>';
+  return '<div class="sn-pfg"><div class="sn-sep"></div>'+b('docs', 'Documents', 'pfDocsGo()', on)+b('scale', 'Log weight', "pfPanelOpen('weight', this)", false, 'side-weight')+b('food', 'Log food', "pfPanelOpen('food', this)", false, 'side-food')+b('find', 'Search', "pfPanelOpen('search', this)", false, 'side-find')+
+    b('gear', 'Settings', "showMainTab('ops','settings')", pfInSettings())+'</div>';
 }
 
 /* ---------- 5D: LIVE (the pick is the mix in prototypes/live-mix.html). It draws; every tap is the app's own function, or one of
@@ -41241,7 +41248,7 @@ function lookCardHTML(){
   const opts = [['', 'Forge × Ember']].concat(Object.keys(LOOKS).map(function(k){ return [k, LOOKS[k].label]; }));
   return '<div class="card" id="lookCard"><p class="small"><b>The look of the app.</b> Command Deck in Gunmetal is the V5 look you picked: the same screens, ids and buttons in a new skin, '+
     'statuses as a colour, an icon and a short reason, a red band on the screens a red Standard is about, and Basic, Intermediate and Advanced on every screen. '+
-    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings inside the Hub. Every screen is drawn for it, LIVE included. '+
+    '<b>Performance</b> is the design you locked: five tabs, with Plan, Log and Library inside Today and Settings in the menu. Every screen is drawn for it, LIVE included. '+
     'This device only. Nothing in your data changes, and the old look is one tap back.</p>'+
     '<div class="depth-seg look-seg" role="radiogroup" aria-label="Look">'+opts.map(function(o){
       return '<button role="radio" aria-checked="'+(o[0] === cur ? 'true' : 'false')+'" class="'+(o[0] === cur ? 'on' : '')+'" data-l="'+o[0]+'" onclick="lookTap(this)">'+esc(o[1])+'</button>';
@@ -41431,7 +41438,7 @@ function pfNavTick(rows){
   const reads = pfNavReads(rows || _pfStd);
   const h = PF_TABS.map(function(id){
     if(id === 'live') return '<button class="ni ni-live'+(MODE === 'live' ? ' on' : '')+'" onclick="setMode(\'live\')"'+(MODE === 'live' ? ' aria-current="page"' : '')+' aria-label="Live session"><b>'+navIcon('live', 22)+'</b><span>Live</span></button>';
-    const m = navMain(id), on = MODE === 'review' && activeMainTab === id, r = reads[id];
+    const m = navMain(id), on = MODE === 'review' && activeMainTab === id && !pfInSettings(), r = reads[id];
     return '<button class="ni'+(on ? ' on' : '')+'" onclick="navGo(\''+id+'\')"'+(on ? ' aria-current="page"' : '')+' aria-label="'+esc(m.label+(r ? ', '+r[1] : ''))+'"><b>'+
       (r ? esc(r[0]) : navIcon(m.ic, 20))+'</b><span>'+m.label+'</span></button>';
   }).join('');
@@ -41449,12 +41456,12 @@ function pfChromeTick(rows){
   pfLiveTick();
   const root = document.documentElement;
   if(!pfOn()){
-    ['pfTitle', 'pfSys', 'pfFind', 'pfSetRow', 'pfPanel'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });
+    ['pfTitle', 'pfSys', 'pfFind', 'pfPanel'].forEach(function(id){ const el = document.getElementById(id); if(el) el.remove(); });
     pfUi.panel = null; pfDocsSec();
     root.removeAttribute('data-pf-inbox');
     return;
   }
-  const bar = document.querySelector('.topbar'), main = document.querySelector('#reviewMode main');
+  const bar = document.querySelector('.topbar');
   // With Organization on there is one Inbox, on Now, and the Hub tab carries its count, so the bell gives way. Off, it stays.
   if(orgOn()) root.setAttribute('data-pf-inbox', ''); else root.removeAttribute('data-pf-inbox');
   if(bar){
@@ -41464,11 +41471,6 @@ function pfChromeTick(rows){
     const r = pfSysRead(), h = pfShape(r.tone, 15)+'<span>'+esc(r.words)+'</span>';
     if(s._pf !== h){ s.innerHTML = h; s._pf = h; s.setAttribute('aria-label', 'App health. '+r.words+'. Open.'); }
     pfMade('pfFind', function(){ const e = document.createElement('button'); e.type = 'button'; e.className = 'pf-find'; e.setAttribute('aria-label', 'Search the app'); e.setAttribute('onclick', "pfPanelOpen('search', this)"); e.innerHTML = navIcon('find', 20); return e; }, bar, document.getElementById('notifBtn'));
-  }
-  if(main){
-    const on = MODE === 'review' && navMemory[activeMainTab] === 'hub_now' && activeMainTab === 'ops';
-    const row = pfMade('pfSetRow', function(){ const e = document.createElement('div'); e.className = 'pf-card pf-setrow'; e.innerHTML = pfRow('Settings', {sub:'Connections, training, LIVE, agents, your data', tap:"showMainTab('ops','settings')"}); return e; }, main);
-    if(row.hidden === on) row.hidden = !on;
   }
   pfNavTick(rows);
 }

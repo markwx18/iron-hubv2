@@ -26969,7 +26969,7 @@ setTimeout(async () => {
       // ---- the chrome exists only under the look ----
       const mine = () => ['pfTitle', 'pfSys', 'pfSetRow'].filter(id => q('#' + id)).length;
       ev("__5look('performance'); showMainTab('home');");
-      ok('5B the title, the status and the Settings row are made with the look', mine() === 3 && w.document.documentElement.hasAttribute('data-pf-inbox'));
+      ok('5B the title, and the status are made with the look', mine() === 2 && w.document.documentElement.hasAttribute('data-pf-inbox'));
       ev("__5look('gunmetal');"); const gone = mine(); ev("__5look('');");
       ok('5B and leave nothing behind when it goes off', gone === 0 && mine() === 0 && !w.document.documentElement.hasAttribute('data-pf-inbox') && !q('#botnav b') && qa('#botnav .ni').length === 5 && /Train/.test(q('#botnav').textContent));
       ev("__5look('performance'); showMainTab('home');");
@@ -26990,7 +26990,7 @@ setTimeout(async () => {
       const title = (g, s) => { ev("showMainTab('" + g + "','" + s + "');"); return q('#pfTitle').textContent; };
       ok('5B the title says where he is', [title('home', 'meso'), title('home', 'log'), title('home', 'library'), title('progress', 'strength'), title('body', 'fuel'), title('ops', 'desk'), title('ops', 'settings')].join() === 'Plan,Log,Library,Progress,Body,Hub,Settings' && title('home', 'home') === ev('fmtDate(todayKey())'));
       ev("setMode('live');");
-      ok('5B on LIVE it is the day', q('#pfTitle').textContent === ev("dayName('D4') || 'D4'") && q('#botnav .ni-live').classList.contains('on') && q('#pfSetRow').hidden);
+      ok('5B on LIVE it is the day', q('#pfTitle').textContent === ev("dayName('D4') || 'D4'") && q('#botnav .ni-live').classList.contains('on') && !q('#pfSetRow'));
       ev("setMode('review');");
       const sys = (rows) => { ev('healthRows = function(){ return ' + rows + '; }; lookChromeTick();'); const e = q('#pfSys'); return e.textContent + ' ' + ['good', 'warn', 'bad'].filter(k => e.querySelector('.is-' + k)); };
       ok('5B the status is the Health card in a few words, a shape with each', sys("[{t:'Backup', tone:'good', word:'Backed up'}]") === 'All running good' && sys("[{t:'Backup', tone:'warn', word:'Waiting'}]") === 'Backup: waiting warn' &&
@@ -27000,13 +27000,14 @@ setTimeout(async () => {
       ok('5B a tap on it opens the Health card, unfolded, and remembers nothing', at() === 'ops/settings' && !!q('#settings #pfHealth') && ev('localStorage.getItem(UI_PREF_KEY)') === pre);
 
       // ---- Settings inside the Hub ----
-      ok('5B Settings opens with a way back and no tab of its own', /^Hub$/.test(q('#subnav .pf-back').textContent) && !q('#subnav .seg-track') && q('#pfSetRow').hidden);
-      ev("document.querySelector('#subnav .pf-back').onclick();");
-      ok('5B back is Now, where the Settings row is; five views in the control', at() === 'ops/hub_now' && !q('#pfSetRow').hidden && qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Now,Agents,Desk,Lab,Docs');
-      ev("document.querySelector('#pfSetRow button').onclick();"); const inSet = at(); ev("showMainTab('ops','desk');");
-      ok('5B the row opens it, and is on no other view', inSet === 'ops/settings' && q('#pfSetRow').hidden);
+      ok('5B Settings is not shown inside the Hub: no way back to it, no tabs, and the Hub tab is not lit', !q('#subnav .pf-back') && !q('#subnav .seg-track') && !q('#pfSetRow') && !q('#botnav .ni.on') && !qa('#sidenav .sn-item.on').some(b => /Hub/.test(b.textContent)) && /Settings/.test(q('.sn-pfg .on').textContent));
+      ev("showMainTab('ops','hub_now');");
+      ok('5B Now has no Settings row; five views in the control, and Settings is not one of the side menu’s Hub views', at() === 'ops/hub_now' && !q('#pfSetRow') && qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Now,Agents,Desk,Lab,Docs' && !qa('#sidenav .sn-sub').some(b => b.textContent === 'Settings') && !q('.sn-pfg .on'));
+      ev("Array.prototype.find.call(document.querySelectorAll('.sn-pfg button'), function(b){ return b.textContent === 'Settings'; }).onclick();"); const inSet = at(); ev("showMainTab('ops','desk');");
+      ok('5B on a phone the menu button stays, or Settings could not be reached', /@media\(max-width:899px\)\{ html\[data-look="performance"\] \.topbar \.top-btn\.top-menu\{display:flex;/.test(html));
+      ok('5B the side menu’s entry opens it, and another view takes the mark off it', inSet === 'ops/settings' && !q('.sn-pfg .on'));
       ev("orgOn = function(){ return false; }; showMainTab('ops');");
-      ok('5B with Organization off there is no Now, so Settings is a tab and the bell stays', qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Agents,Desk,Forecasts,Flags,Settings' && !w.document.documentElement.hasAttribute('data-pf-inbox'));
+      ok('5B with Organization off Settings is still no tab, and the bell stays', qa('#subnav .seg-track button').map(b => b.textContent).join() === 'Agents,Desk,Forecasts,Flags' && !w.document.documentElement.hasAttribute('data-pf-inbox'));
       ev("orgOn = function(){ return true; }; showMainTab('home');");
 
       // ---- the Standards, the band, the flags, the budget ----
@@ -28448,7 +28449,7 @@ setTimeout(async () => {
       const bad = topics.filter(x => { const h = draw(x.c, x.t.id); return h.length < 80 || /could not be read|could not be drawn|\{|undefined|NaN|\[object/.test(h); }); ok('17 every topic draws, with every number in it', bad.length === 0, bad.map(x => x.t.id).join());
       ok('17 a number on the page is the constant of this moment', (() => { const k = 'RESET_HOLD_SESSIONS', a = draw('engine', 'resets'); ev('window.__o17 = PF_DOC_NUMS.' + k + '; PF_DOC_NUMS.' + k + ' = function(){ return 47; };'); const b = draw('engine', 'resets'); ev('PF_DOC_NUMS.' + k + ' = __o17;'); return a.indexOf('holds for ' + ev(k) + ' sessions') > 0 && b.indexOf('holds for 47 sessions') > 0; })());
 
-      ev('orgOn = function(){ return false; }; showMainTab("ops"); pfDocsGo();'); ok('17 with Organization off it has no tab, so the bar is as it was: it opens from the sidebar and Search, with a way back', on() === 'docs' && !!q('#subnav .pf-back') && q('.sn-pfg .on').textContent === 'Documents' && J('pfFindIndex()').some(x => x.go === 'nav|ops|docs') && (q('#subnav .pf-back').onclick(), on() !== 'docs' && qa('#subnav .seg-track button').length === 5), on()); ev('orgOn = function(){ return true; };');
+      ev('orgOn = function(){ return false; }; showMainTab("ops"); pfDocsGo();'); ok('17 with Organization off it has no tab, so the bar is as it was: it opens from the sidebar and Search, with a way back', on() === 'docs' && !!q('#subnav .pf-back') && q('.sn-pfg .on').textContent === 'Documents' && J('pfFindIndex()').some(x => x.go === 'nav|ops|docs') && (q('#subnav .pf-back').onclick(), on() !== 'docs' && qa('#subnav .seg-track button').length === 4), on()); ev('orgOn = function(){ return true; };');
 
       // ---- the switches document ----
       const swAt = topics.filter(x => x.t.deep.some(y => y.fn === 'switches')), dl = () => qa('#docs .pf-dl > button'), keys = J('Object.keys(OV).filter(ovHas)'); draw(swAt[0].c, swAt[0].t.id);
@@ -28491,7 +28492,7 @@ setTimeout(async () => {
       const day = (n) => ev('mesoAddDays(todayKey(), ' + n + ')'), T = day(0);
       ev("pfUi = {}; S.weights = [{date: '" + day(-3) + "', lbs: 171.4}, {date: '" + day(-1) + "', lbs: 171}]; S.nutrition = []; __a17 = []; __v17 = 0; showMainTab('home');");
       const open = (k) => ev("pfPanelOpen('" + k + "');"), lbs = (v, d) => { q('#qwLbs').value = v; if(d !== undefined) q('#qwDate').value = d; ev('pfQuickWeight();'); }, W = () => J('S.weights').map(x => x.date + ' ' + x.lbs).sort().join(', '), said = () => q('#pfSaid').textContent;
-      const side = (t) => qa('.sn-pfg button').find(b => b.textContent === t); ok('17 the sidebar has its four entries under the tabs, each with a name read out', qa('.sn-pfg button').map(b => b.getAttribute('aria-label')).join() === 'Documents,Log weight,Log food,Search' && q('.sn-pfg').compareDocumentPosition(q('.sn-collapse')) & 4 && q('.sn-pfg').compareDocumentPosition(qa('.sn-item[data-main], .sn-item')[0]) & 2);
+      const side = (t) => qa('.sn-pfg button').find(b => b.textContent === t); ok('17 the sidebar has its five entries under the tabs, each with a name read out', qa('.sn-pfg button').map(b => b.getAttribute('aria-label')).join() === 'Documents,Log weight,Log food,Search,Settings' && q('.sn-pfg').compareDocumentPosition(q('.sn-collapse')) & 4 && q('.sn-pfg').compareDocumentPosition(qa('.sn-item[data-main], .sn-item')[0]) & 2);
       side('Log weight').click(); ok('17 Log weight: a form over the screen he is on', !!pan() && on() === 'home' && w.document.activeElement === q('#qwLbs') && q('#qwDate').value === T && q('#qwLbs').getAttribute('placeholder') === '171');
       const w0 = W(); lbs('17'); ok('17 a number that is no weigh-in is refused in the Body screen’s own words', W() === w0 && ev('__v17') === 0 && /17 lb does not look like a weigh-in\. Check the number/.test(said()) && J('__a17').length === 0 && q('#qwLbs').value === '17', said());
       ev('__c17 = false;'); lbs('199'); ok('17 a big jump asks first, and No logs nothing', W() === w0 && ev('__v17') === 0 && J('__a17').length === 1 && /199/.test(J('__a17')[0]) && /Not logged/.test(said()) && q('#qwLbs').value === '199'); ev('__c17 = true; __a17 = [];');

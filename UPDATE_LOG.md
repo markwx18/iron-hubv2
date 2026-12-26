@@ -1,3 +1,9 @@
+## Settings moved to the side menu (Dec 26)
+
+In the Performance look, Settings is now with Documents, Log weight, Log food and Search, not inside Hub. On your phone there is a menu button at the top left to open it.
+
+---
+
 ## Rep range by lift (Dec 26)
 
 A new switch in Settings, **off until you turn it on**: "Rep range by lift". It needs rep bands, which you have on. Lifts where one step up is more than 8% of the weight train 8-12; the rest stay on 8-10. You can set any lift yourself, and the LIVE card says why a lift is on 8-12 or when it changes.

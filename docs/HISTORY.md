@@ -5401,3 +5401,9 @@ switch off against on): 46 weights differ, 100 ranges only, 8 heavier. All 8 are
 jumps and the whole range asks the jump. With the plan's full bands-off behaviour it was 9 heavier.
 
 **Mutants.** 15, one per rule; all red after the strength-block fixture was widened (a 3-5 block has no choice anyway).
+
+### Settings out of the Hub (2026-12-26, `v7zl`)
+
+His words: "move settings into the bottom half category instead of docked inside of Hub". Read as the side menu's lower
+block (Documents, Log weight, Log food, Search). The look hid every top-bar button, the menu button included, so on a
+phone that block could not be opened at all: it is shown again under 900px, and the logo diamond gives it the room.

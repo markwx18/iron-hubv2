@@ -1144,6 +1144,11 @@ report become that report's dates. A new place that hands an earlier day's agent
 - **Under the look only the open goal's card is on the page**, so anything that finds a goal's card by its place is wrong there
   (`injectRoadCharts()` asks `pfUi.goal`).
 
+**Settings is not shown inside the Hub** (his call, 2026-12-26, `v7zl`). It is still routed in the Hub's group (every section is in
+exactly one) as a `row` view, but its entry is in the side menu's lower block (`pfSideHTML()`), the Hub is not lit on it
+(`pfInSettings()`), and there is no row on Now. **The menu button stays on a phone** under this look: without it Settings
+cannot be reached. Do not hide it with the other top-bar buttons.
+
 **Documents, Search and the quick log forms** (under the Performance look only; built 2026-12-23, `v7zf`; no switch, no call, nothing stored)
 - **A document never holds a number.** The text of `PF_DOCS` has `{TOKENS}`; `PF_DOC_NUMS` reads the code's own constant (`()=>NAME`) or
   changes its unit, when the page is drawn. No digit and no number word in the text; "on" and "off" are `ovOn()` / `lfbOn()` at that moment. The suite checks both.
