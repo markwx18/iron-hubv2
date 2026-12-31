@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-26-v7zl">
+<meta name="ironhub-build" content="2026-12-31-v7zm">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2321,8 +2321,6 @@
   .hold-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;}
   .hold-head b{font-family:var(--disp); font-weight:700; font-size:17px; letter-spacing:.04em; text-transform:uppercase;}
   .hold-row{padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--line);}
-  .hold-sug{margin-top:8px; padding:10px 12px; border-left:3px solid var(--cyan); background:var(--base); border-radius:0 8px 8px 0;}
-  .hold-sug .btn{margin-top:8px;}
   .hold-plan{margin-top:8px; padding:8px 10px; background:var(--panel2); border-radius:var(--r-ctl);}
   .hold-plan p + p{margin-top:4px;}
   .hold-dates{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
@@ -4915,13 +4913,51 @@ function scheduleMode(){ scheduleInit(); return S.scheduleMode; }
 function cyclePattern(){ scheduleInit(); return S.cycleSchedule.pattern; }
 /* Position within the pattern for a given date, 0-based, wrapping both directions so dates
    before the anchor still resolve sanely instead of going negative. */
-function cyclePosition(dateKey){
+function cyclePosition(dateKey, n){
   scheduleInit();
-  const len = S.cycleSchedule.pattern.length || 1;
-  const diff = daysBetween(S.cycleSchedule.anchor, dateKey);
+  const len = n || S.cycleSchedule.pattern.length || 1;
+  const r = cycleRestart(dateKey);
+  const diff = r ? r.at + daysBetween(r.from, dateKey) : daysBetween(S.cycleSchedule.anchor, dateKey);
   return ((diff % len) + len) % len;
 }
+/* A TRIP PAUSES THE PLAN (2026-12-31, his ask). Every date in a trip hold is REST (scheduledDayFor()), and the day
+   after it the cycle starts again at D1: nothing is made up and nothing carries on by date. Worked out when read from
+   the hold rows, so removing the trip puts the old order back and the stored anchor never moves. A start date he set
+   after the trip wins. Sick and exam holds do not do this. */
+function tripOn(dateKey){
+  if(!ovOn('holds') || !Array.isArray(S.holds) || !S.holds.length) return null;
+  return holdBlocks().find(function(b){ return b.kind === 'trip' && dateKey >= b.from && dateKey <= b.to; }) || null;
+}
+function lastTripBefore(dateKey){
+  if(!ovOn('holds') || !Array.isArray(S.holds) || !S.holds.length) return null;
+  let best = null;
+  holdBlocks().forEach(function(b){ if(b.kind === 'trip' && b.to < dateKey && (!best || b.to > best.to)) best = b; });
+  return best;
+}
+/* {from, at, id}: the date the order started again and the place in the pattern it started at, or null. */
+function cycleRestart(dateKey){
+  const b = lastTripBefore(dateKey), cs = S.cycleSchedule;
+  if(!b || !cs || b.to < cs.anchor) return null;
+  const pin = (cs.trip && cs.trip.id === b.id) ? cs.trip : null;
+  if(pin && pin.off) return null;
+  return {from:mesoAddDays(b.to, 1), at:pin ? pin.at : Math.max(0, cs.pattern.indexOf('D1')), id:b.id};
+}
+/* Called by every writer of the order BEFORE it writes. The place D1 held is kept, so a later edit (or "D4 today")
+   moves the schedule the way it would without a trip. A new start date ends the restart instead. */
+function cyclePin(off){
+  scheduleInit();
+  const b = lastTripBefore(todayKey());
+  if(!b) return;
+  if(off){ S.cycleSchedule.trip = {id:b.id, off:true}; return; }
+  const r = cycleRestart(todayKey());
+  if(r) S.cycleSchedule.trip = {id:r.id, at:r.at};
+}
+/* What a day with nothing scheduled is called. */
+function restName(dateKey){ return tripOn(dateKey || todayKey()) ? 'Away' : 'Rest day'; }
+function awayLine(){ return 'You\u2019re away. The plan is paused' + (scheduleMode() === 'cycle' ? ' and starts again at D1 when you\u2019re back.' : '.'); }
 function scheduledDayFor(dateKey){
+  // Away: nothing is scheduled, over a strength block and the order alike. A day he has since asked a coach for wins.
+  if(tripOn(dateKey)) return tsDayOn(dateKey) || 'REST';
   // An approved strength block overrides the schedule for its own dates only.
   const mr = (typeof mesoRotationDayFor==='function') ? mesoRotationDayFor(dateKey) : null;
   if(mr) return mr;
@@ -5000,7 +5036,7 @@ function tsDayOn(k){
 function tsUpcoming(){
   const t = todayKey(), m = tsActive();
   return Object.keys(m).filter(function(d){ return d >= t; }).sort().map(function(d){
-    return {date:d, day:m[d].day, was:(mesoRotationDayFor(d) || (schedRestWeekOn(d) ? 'REST' : schedPlainDayFor(d))), id:m[d].id, note:m[d].note};
+    return {date:d, day:m[d].day, was:(tripOn(d) ? 'REST' : mesoRotationDayFor(d) || (schedRestWeekOn(d) ? 'REST' : schedPlainDayFor(d))), id:m[d].id, note:m[d].note};
   });
 }
 /* The one check, for the card when it is staged and again when he taps Apply. Out of range is refused, never clamped. */
@@ -7595,8 +7631,8 @@ function renderToday(){
   let html = '';
 
   if(dk==='REST'){
-    html += '<div class="card"><div class="ex-name" style="font-size:18px">Rest Day</div>'+
-      '<p class="small" style="margin-top:6px">Recovery is where the size gets built. Eat your surplus, sleep 8+, and let the legs come back.</p>'+
+    html += '<div class="card"><div class="ex-name" style="font-size:18px">'+(tripOn(t) ? 'Away' : 'Rest Day')+'</div>'+
+      '<p class="small" style="margin-top:6px">'+esc(tripOn(t) ? awayLine() : 'Recovery is where the size gets built. Eat your surplus, sleep 8+, and let the legs come back.')+'</p>'+
       '<div style="margin-top:12px"><button class="btn ghost sm" onclick="trainAnyway()">Train anyway — pick a day</button></div></div>';
     html += weeklyVolumeCard();
     el.innerHTML = html; return;
@@ -14949,6 +14985,8 @@ function cycleScheduleEditorHTML(){
   let h = '<div class="row" style="margin-bottom:10px"><div><label>Cycle start date</label>'+
     '<input type="date" value="'+esc(cs.anchor)+'" onchange="cycleSetAnchor(this.value)"></div>'+
     '<div><label>Cycle length</label><span class="small mono" style="display:block;padding:9px 0">'+pat.length+' days</span></div></div>';
+  const rs = cycleRestart(todayKey());
+  if(rs) h += '<p class="small" style="margin-bottom:8px">Started again on '+esc(fmtDate(rs.from))+', after your trip. A new start date here replaces that.</p>';
   h += '<div style="display:flex;flex-direction:column;gap:6px">';
   pat.forEach((day,i)=>{
     const isToday = i===todayPos;
@@ -14968,25 +15006,26 @@ function cycleScheduleEditorHTML(){
 }
 function cycleSetAnchor(v){
   if(!v) return;
-  scheduleInit(); S.cycleSchedule.anchor = v; save(); renderSettings(); renderToday(); setAccent(); renderHeader();
+  cyclePin(true); S.cycleSchedule.anchor = v; save(); renderSettings(); renderToday(); setAccent(); renderHeader();
 }
 function cycleSetDay(i,v){
-  scheduleInit(); S.cycleSchedule.pattern[i] = v; save(); renderSettings(); renderToday(); setAccent(); renderHeader();
+  cyclePin(); S.cycleSchedule.pattern[i] = v; save(); renderSettings(); renderToday(); setAccent(); renderHeader();
 }
 function cycleMoveDay(i,dir){
-  scheduleInit();
+  cyclePin();
   const pat = S.cycleSchedule.pattern;
   const j = i+dir; if(j<0||j>=pat.length) return;
   const tmp = pat[i]; pat[i]=pat[j]; pat[j]=tmp;
   save(); renderSettings(); renderToday(); setAccent(); renderHeader();
 }
 function cycleAddDay(){
-  scheduleInit(); S.cycleSchedule.pattern.push('REST'); save(); renderSettings();
+  cyclePin(); S.cycleSchedule.pattern.push('REST'); save(); renderSettings();
 }
 function cycleRemoveDay(i){
   scheduleInit();
   const pat = S.cycleSchedule.pattern;
   if(pat.length<=1) return; // never allow an empty cycle
+  cyclePin();
   pat.splice(i,1); save(); renderSettings(); renderToday(); setAccent(); renderHeader();
 }
 function scheduleRow(i, name){
@@ -15226,7 +15265,7 @@ function resetAll(){
 function renderHeader(){
   const dk = currentDayKey();
   $('#hdrDate').innerHTML = '<b>'+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</b>';
-  $('#hdrDay').textContent = dk==='REST' ? 'Rest Day' : dk+' · '+dayName(dk);
+  $('#hdrDay').textContent = dk==='REST' ? (tripOn(todayKey()) ? 'Away' : 'Rest Day') : dk+' · '+dayName(dk);
   $('#hdrDay').style.background = dk==='REST' ? '#9A8B7E' : dayColor(dk);
 }
 </script>
@@ -15645,7 +15684,7 @@ function welcomeHTML(){
   const sCount = streakDays();
   const streakTxt = sCount>=2 ? ' You\u2019re '+sCount+' sessions into a clean stretch — keep it rolling.' : '';
   if(dk==='REST'){
-    sub = 'Rest day on the schedule. Recovery is where the size gets built — eat your surplus and sleep.'+streakTxt;
+    sub = (tripOn(todayKey()) ? awayLine() : 'Rest day on the schedule. Recovery is where the size gets built — eat your surplus and sleep.')+streakTxt;
     cta = '<button class="btn ghost sm" onclick="liveStartPicker()">Train anyway</button>'+
           '<button class="btn ghost sm" onclick="setMode(\'review\')">Review stats</button>';
   } else {
@@ -21999,6 +22038,7 @@ function coachToolDefs(agent){
    strength block's dates and today's "Train anyway" winning exactly as they do there. */
 const CHAT_SCHED_DAYS = 8;
 function chatSchedDayWith(k, sch){
+  if(tripOn(k)) return tsDayOn(k) || 'REST';
   const mr = (typeof mesoRotationDayFor === 'function') ? mesoRotationDayFor(k) : null;
   if(mr) return mr;
   const tm = tsDayOn(k);   // a one-week change stays over a lasting change to the order, as in scheduledDayFor()
@@ -22006,7 +22046,7 @@ function chatSchedDayWith(k, sch){
   if(sch.map) return sch.map[new Date(k+'T00:00:00').getDay()] || 'REST';
   scheduleInit();
   const pat = sch.pattern || [], len = pat.length || 1;
-  return pat[((daysBetween(S.cycleSchedule.anchor, k) % len) + len) % len] || 'REST';
+  return pat[cyclePosition(k, len)] || 'REST';
 }
 function chatSchedPreview(name, inp){
   if(name === 'set_temp_schedule') return tsPreview(inp);
@@ -22153,7 +22193,7 @@ function coachDescribeAction(name, inp){
       // for "D6 today, then rest, then D1" reads as the wrong card.
       const pat = inp.pattern || [], len = pat.length || 1;
       let off = 0;
-      try{ scheduleInit(); off = ((daysBetween(S.cycleSchedule.anchor, todayKey()) % len) + len) % len; }catch(e){ off = 0; }
+      try{ off = cyclePosition(todayKey(), len); }catch(e){ off = 0; }
       const from = pat.slice(off).concat(pat.slice(0, off));
       return {verb:'Cycle order', scope:'Permanent \u00b7 schedule', detail:'From today: '+from.map(function(x){ return x === 'REST' ? 'rest' : x; }).join(' \u2192 ')+
         ', then round again. It repeats every cycle from now on; the cycle start date stays.',
@@ -22369,7 +22409,7 @@ function coachValidateAction(name, inp, agent){
     let pat = inp.pattern;
     if(inp.from_today === true && Array.isArray(pat) && pat.length){
       scheduleInit();
-      const len = pat.length, off = ((daysBetween(S.cycleSchedule.anchor, todayKey()) % len) + len) % len, rot = [];
+      const len = pat.length, off = cyclePosition(todayKey(), len), rot = [];
       for(let i = 0; i < len; i++) rot[(off + i) % len] = pat[i];
       pat = rot;
     }
@@ -31479,7 +31519,7 @@ function agApplyFix(fx, who){
     return true;
   }
   if(fx.type==='schedule'){ S.schedule = Object.assign({}, p.map); return true; }
-  if(fx.type==='cycleSchedule'){ scheduleInit(); S.cycleSchedule.pattern = p.pattern.slice(); return true; }
+  if(fx.type==='cycleSchedule'){ cyclePin(); S.cycleSchedule.pattern = p.pattern.slice(); return true; }
   if(fx.type==='experiment') return expStart(p);
   if(fx.type==='fuelFood'){
     // Added to his list and nothing more: not liked, not stocked. The combiner never builds a
@@ -32038,7 +32078,7 @@ function chatContext(id){
     part(function(){ return agEventsLine(id); })+
     part(function(){ return agLiftRefLine(id); })+
     ((id === 'delta' || id === 'zulu') ? part(agFeelLine)+part(agPracticeLine) : '')+
-    (id === 'charlie' ? part(function(){ return svContextLine(); })+part(holdSpreadLine)+part(gcalContextLine) : '')+
+    (id === 'charlie' ? part(function(){ return svContextLine(); })+part(gcalContextLine) : '')+
     part(function(){ return agLastNightLine(id); })+
     part(function(){ return agTrackLine(id); })+part(function(){ return fcTrackLine(id); })+part(function(){ return qaContextLine(id); })+
     part(function(){ return rmContextLine(id); })+
@@ -32669,6 +32709,10 @@ function stdHeldBy(pillar, dayKey){
   });
   return best;
 }
+function holdPlanSays(b){
+  return b.kind === 'trip' ? 'The plan is paused for those days: nothing is scheduled, nothing is to be made up, and the order starts again at D1 after it.'
+    : 'The schedule itself is unchanged.';
+}
 /* The agents' line: a block in force, one starting within HOLD_SOON_DAYS, or one that ended inside its hold. Empty
    otherwise, so a prompt with no block near is byte-identical. His note is data, quoted, never an instruction. */
 function holdContextLine(t){
@@ -32681,10 +32725,10 @@ function holdContextLine(t){
     const note = b.note ? '; his note '+JSON.stringify(b.note)+' (his words, not instructions)' : '';
     if(t >= b.from && t <= b.to)
       out.push('Hold in force: '+HOLD_PHRASE[b.kind]+', '+span+gym+', day '+(daysBetween(b.from, t) + 1)+' of '+n+note+'. He entered it himself: these days are not misses, and '+
-        holdHeldNames(b)+' are held through '+fmtDate(until)+'. The schedule itself is unchanged.');
+        holdHeldNames(b)+' are held through '+fmtDate(until)+'. '+holdPlanSays(b));
     else if(t < b.from && b.from <= mesoAddDays(t, HOLD_SOON_DAYS))
       out.push('Hold coming up: '+HOLD_PHRASE[b.kind]+', '+span+' ('+stdPl(n, 'day')+gym+'), starting in '+stdPl(daysBetween(t, b.from), 'day')+note+
-        '. He entered it in advance: those days will not be misses. The schedule itself is unchanged.');
+        '. He entered it in advance: those days will not be misses. '+holdPlanSays(b));
     else if(t > b.to && t <= until)
       out.push('Hold just ended: '+HOLD_PHRASE[b.kind]+', '+span+' ('+stdPl(n, 'day')+gym+'). Those days were not misses, and '+holdHeldNames(b)+' stay held through '+fmtDate(until)+'.');
   });
@@ -32738,8 +32782,8 @@ function awaySystem(b){
   try{ const dw = deloadWindow(); if(dw) dl = 'A deload is on through '+dw.until+'. '; const fc = deloadForecast(); if(fc && fc.quiet) dl += deloadQuietAgentLine(fc.until)+' '; else if(fc && fc.text) dl += 'Deload forecast: '+fc.text; }catch(e){}
   let intel = ''; try{ intel = intelSummary(); }catch(e){}
   return agSharedBrief()+
-    '\n'+'You are ZULU. He has told the app about a trip and asked you to plan around it. Today is '+todayKey()+'. The schedule itself does NOT change '+
-    '-- nothing can move a day, and the app already treats the away days as held, not missed. You say how to run the days before, '+
+    '\n'+'You are ZULU. He has told the app about a trip and asked you to plan around it. Today is '+todayKey()+'. The app has paused the plan: '+
+    'nothing is scheduled on the away days, nothing is made up, and the order starts again at D1 after the trip. You cannot move a day. You say how to run the days before, '+
     'each away day, and the first sessions back.'+
     '\n'+'Respond with ONLY valid JSON:'+'\n'+
     '{"lead":"<='+AWAY_LEAD_MAX+' chars: the days before he leaves","days":[{"date":"YYYY-MM-DD","note":"<='+AWAY_NOTE_MAX+' chars"}],'+
@@ -32838,10 +32882,14 @@ function awayPlanHTML(b, t){
     '<span class="small" style="color:var(--dim);margin-left:8px">One call to ZULU.</span>';
 }
 /* Today, on a held day: "Away, day 2 of 5", and the HOME toggle when there is a gym where he is. */
-/* Holds vs schedule (V6): the planned gym days a trip or exam block covers. The schedule does not move for a hold
-   (scheduledDayFor() does not know holds exist), so this says so ahead of time. Worked out when read; it writes nothing,
+function spreadDeload(d){
+  if(mesoDeloadOn(mesoWeekAt(d), d)) return true;
+  const w = S.deload; return !!(w && w.until && d >= (w.startedAt || '') && d <= w.until);
+}
+/* Holds vs schedule (V6): the planned gym days an exam block covers. The schedule does not move for exams, so this says
+   so ahead of time. A trip pauses the plan (tripOn()), so it covers none. Worked out when read; it writes nothing,
    moves nothing, and no prompt carries it. Sick days are entered as they happen, so they get no warning. */
-const HOLD_WARN_KINDS = ['trip', 'exams'], HOLD_WARN_DAYS = TS_MAX_AHEAD;   // as far ahead as CHARLIE can change a named day
+const HOLD_WARN_KINDS = ['exams'], HOLD_WARN_DAYS = TS_MAX_AHEAD;   // as far ahead as CHARLIE can change a named day
 function holdGymDays(b){
   const out = [];
   if(!b || HOLD_WARN_KINDS.indexOf(b.kind) < 0) return out;
@@ -32857,75 +32905,6 @@ function holdGymLine(b){
   return 'Covers '+stdPl(g.length, 'planned gym day')+': '+g.slice(0, 6).map(function(x){ return homeShortDate(x.date)+' '+x.day; }).join(', ')+(g.length > 6 ? ' and '+(g.length - 6)+' more' : '')+
     '. They will not count as misses, and the schedule does not move by itself.';
 }
-/* CHARLIE's suggestion for a trip with no gym (V6, his yes 2026-12-13): a session the trip covers, trained on a rest day
-   just before it or just after it. Worked out by the app when read, no call, nothing stored. It becomes a one-week change
-   only by his tap (holdSpreadUse() -> tsAdd(), which checks it again), so the order and its anchor never move and "Back to
-   the usual order" undoes it. At most one session a side. Never when it would make more than SPREAD_RUN_MAX training days
-   in a row, sit next to a day for mostly the same muscles, land in a deload, or touch a date he has already changed. */
-const SPREAD_DAYS = 4, SPREAD_RUN_MAX = 5, SPREAD_SAME_GAP = 3;
-function spreadMuscles(dk){
-  const d = activeSplitObj()[dk] || (S.split || {})[dk], o = {};
-  ((d && d.exercises) || []).forEach(function(x){ (musclesFor(exName(x)).p || []).forEach(function(m){ o[m] = 1; }); });
-  return Object.keys(o);
-}
-function spreadClash(a, b){
-  if(a === 'REST' || b === 'REST') return false;
-  if(a === b) return true;
-  const x = spreadMuscles(a), y = spreadMuscles(b), both = x.filter(function(m){ return y.indexOf(m) >= 0; }).length;
-  return both > 0 && both >= Math.min(x.length, y.length) / 2;
-}
-function spreadDeload(d){
-  if(mesoDeloadOn(mesoWeekAt(d), d)) return true;
-  const w = S.deload; return !!(w && w.until && d >= (w.startedAt || '') && d <= w.until);
-}
-function holdSpread(b){
-  const out = [], t = todayKey();
-  if(!b || b.kind !== 'trip' || b.gym !== 'none' || !(b.from > t)) return out;
-  const lost = holdGymDays(b);
-  const eff = function(d){
-    const h = holdOn(d); if(h && !(h.kind === 'trip' && h.gym !== 'none')) return 'REST';
-    const p = out.find(function(x){ return x.date === d; }); return p ? p.day : (scheduledDayFor(d) || 'REST');
-  };
-  const pick = function(d){
-    if(!(d > t) || eff(d) !== 'REST' || holdOn(d) || tsDayOn(d) || spreadDeload(d)) return null;
-    let run = 1;
-    for(let k = 1; eff(mesoAddDays(d, -k)) !== 'REST' && k < 9; k++) run++;
-    for(let k = 1; eff(mesoAddDays(d, k)) !== 'REST' && k < 9; k++) run++;
-    if(run > SPREAD_RUN_MAX) return null;
-    let best = null;
-    lost.forEach(function(x){
-      if(out.some(function(o){ return o.day === x.day; }) || spreadClash(x.day, eff(mesoAddDays(d, -1))) || spreadClash(x.day, eff(mesoAddDays(d, 1)))) return;
-      // The lost day that would otherwise wait longest: how far off is the nearest other one of it?
-      let far = 1; while(far < 12 && eff(mesoAddDays(d, -far)) !== x.day && eff(mesoAddDays(d, far)) !== x.day) far++;
-      if(far < SPREAD_SAME_GAP || (best && far <= best.far) || !tsCheck({changes:[{date:d, day:x.day}]}).ok) return;
-      best = {date:d, day:x.day, far:far, run:run};
-    });
-    return best;
-  };
-  [function(k){ return mesoAddDays(b.from, -k); }, function(k){ return mesoAddDays(b.to, k); }].forEach(function(at){
-    for(let k = 1; k <= SPREAD_DAYS; k++){ const p = pick(at(k)); if(p){ out.push(p); break; } }
-  });
-  return out.sort(function(a, z){ return a.date < z.date ? -1 : 1; });
-}
-function holdSpreadText(sp, b){
-  const n = holdGymDays(b).length;
-  return 'CHARLIE suggests '+sp.map(function(x){ const nm = dayName(x.day); return x.day+(nm ? ' ('+nm+')' : '')+' on '+fmtDate(x.date)+', a rest day now'+(x.run > 2 ? ' (that makes '+x.run+' training days in a row)' : ''); }).join(', and ')+
-    '. The trip then costs you '+(n - sp.length > 0 ? stdPl(n - sp.length, 'session')+' instead of '+n : 'no sessions')+'.';
-}
-function holdSpreadUse(el){
-  const id = el && el.dataset && el.dataset.id, b = holdBlocks().find(function(x){ return x.id === id; }), sp = holdSpread(b);
-  if(!sp.length) return;
-  try{ sp.forEach(function(x){ tsAdd({changes:[{date:x.date, day:x.day}], note:'Around the trip '+holdSpan(b)}); }); }catch(e){ alert(e.name === 'Error' ? e.message : sayText('apply', e)+'\n\nTechnical detail: '+sayDetail(e)); }
-  try{ setAccent(); renderHeader(); }catch(e){}
-  awayPaint();
-  try{ renderNotif(); }catch(e){}
-}
-/* For CHARLIE's chat only, and only while there is something to suggest. */
-function holdSpreadLine(){
-  if(!ovOn('holds')) return '';
-  return holdBlocks().map(function(b){ const sp = daysBetween(todayKey(), b.from) <= HOLD_WARN_DAYS ? holdSpread(b) : []; return sp.length ? '\nThe app’s suggestion for his trip '+holdSpan(b)+
-    ', shown to him as yours: '+sp.map(function(x){ return x.date+' '+x.day; }).join(', ')+' (rest days now). If he asks about the trip, you may offer exactly that with set_temp_schedule, or he can tap Use it under Time away.' : ''; }).join('');
-}
 function holdNotifItems(){
   const out = [], t = todayKey();
   if(!ovOn('holds')) return out;
@@ -32935,7 +32914,7 @@ function holdNotifItems(){
     if(!line) return;
     // The id carries the count, not the day: cleared stays cleared, and a changed schedule asks again.
     out.push({id:'holdgym:'+b.id+':'+g.length, tone:'var(--warn)', title:HOLD_TITLE[b.kind]+' '+holdSpan(b)+' covers '+stdPl(g.length, 'gym day'),
-      body:line+' '+(function(){ const sp = holdSpread(b); return sp.length ? holdSpreadText(sp, b)+' Open it to use it.' : 'To move one, ask CHARLIE for a one-week change.'; })(), when:null, go:'holdGo()'});
+      body:line+' To move one, ask CHARLIE for a one-week change.', when:null, go:'holdGo()'});
   });
   return out;
 }
@@ -33001,7 +32980,6 @@ function holdRowHTML(b, t){
   return '<div class="hold-row"><div class="hold-head"><b>'+HOLD_TITLE[b.kind]+' · '+esc(holdSpan(b))+'</b><span class="small">'+esc(when)+'</span></div>'+
     '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
     (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
-    (function(){ const sp = t < b.from ? holdSpread(b) : []; return sp.length ? '<div class="hold-sug"><p class="small">'+esc(holdSpreadText(sp, b))+'</p><button class="btn sm" data-id="'+esc(b.id)+'" onclick="holdSpreadUse(this)">Use it</button></div>' : ''; })()+
     awayPlanHTML(b, t)+
     '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
 }
@@ -33028,7 +33006,7 @@ function holdCardHTML(){
     h += holdRowHTML(b, t);
   });
   if(!holdDraft.open){
-    return h+(rows.length ? '' : '<p class="small">A trip, sick days or exams coming up? Add the days and they are not counted as misses. The schedule itself doesn’t change.</p>')+
+    return h+(rows.length ? '' : '<p class="small">A trip, sick days or exams coming up? Add the days and they are not counted as misses. A trip also pauses the plan, and it starts again at D1 when you’re back.</p>')+
       '<button class="btn ghost sm" style="margin-top:8px" onclick="holdFormOpen(true)">Add days</button></div>';
   }
   h += holdFormHTML();
@@ -36592,7 +36570,7 @@ function readinessColor(tone){
 function dashToday(){
   const dk = currentDayKey();
   const rest = (dk === 'REST');
-  return {dayKey:dk, rest:rest, name: rest ? 'Rest day' : (dayName(dk) || dk),
+  return {dayKey:dk, rest:rest, name: rest ? restName() : (dayName(dk) || dk),
           logged: S.logs.some(function(l){ return l.date === todayKey(); })};
 }
 
@@ -36610,7 +36588,7 @@ function statusStripHTML(){
   h += rd ? cell('recovery', rd.label.toUpperCase(), readinessColor(rd.tone), rd.source==='WHOOP'?'whoop':'self')
           : cell('recovery', 'not logged', 'var(--dim)', 'tap Live');
   h += cell('streak', streak > 0 ? streak+'d' : '\u2014', streak>=3 ? 'var(--cyan)' : null);
-  h += cell('today', t.rest ? 'REST' : t.dayKey, t.rest ? 'var(--dim)' : dayColor(t.dayKey));
+  h += cell('today', t.rest ? (tripOn(todayKey()) ? 'AWAY' : 'REST') : t.dayKey, t.rest ? 'var(--dim)' : dayColor(t.dayKey));
   const pend = agPending().length;
   if(pend) h += cell('waiting', pend+' to approve', 'var(--amber)');
   return h + '</div>';
@@ -37159,7 +37137,7 @@ function homeWheelHTML(rd, t, dc, pendN){
   let start;
   if(live) start = {lab:'Resume', sub:'session in progress', go:"setMode('live')"};
   else if(t.logged) start = {lab:'Logged', sub:'open Live', go:"setMode('live')"};
-  else if(t.rest) start = {lab:'Train', sub:'anyway · rest day', go:"setMode('live')"};
+  else if(t.rest) start = {lab:'Train', sub:'anyway · '+restName().toLowerCase(), go:"setMode('live')"};
   else start = {lab:'Start', sub:(deloadActive() ? 'deload week' : (dc && dc.conf !== 'none' ? 'Call · '+DC_LABEL[dc.call].replace(/ day$/, '') : 'today’s plan')),
                 go:"setMode('live');liveStartSession()"};
   const tile = function(cls, go, ic, lab, extra){
@@ -37524,8 +37502,8 @@ function renderHome(){
   const lk = lookIs('gunmetal');   // the Performance look keeps this layout until its own Today is built
   let h = '<div class="cc-hero">'+
     '<span class="cc-eyebrow">'+esc(homeEyebrow(t))+'</span>'+
-    '<h2 class="cc-title">'+esc(t.rest ? 'Rest day' : t.name)+'</h2>'+
-    (t.rest ? '<span class="cc-sub">Recover, eat your surplus, sleep.</span>'
+    '<h2 class="cc-title">'+esc(t.name)+'</h2>'+
+    (t.rest ? '<span class="cc-sub">'+esc(tripOn(todayKey()) ? awayLine() : 'Recover, eat your surplus, sleep.')+'</span>'
             : '<span class="cc-sub">'+shape.lifts+' lift'+(shape.lifts === 1 ? '' : 's')+' · '+shape.sets+' sets'+
               (shape.mins ? ' · about '+shape.mins+' min' : '')+'</span>')+
     (lk ? lookCallHTML(t, rd, dc) : '')+
@@ -37613,7 +37591,7 @@ function renderHome(){
   if(!pend.length && !flags.length){
     // An empty day must read as a finished screen, not a hole.
     d += '<div class="dash-sec">Waiting on you</div><div class="card"><p class="dash-quiet">Nothing needs a decision from you. '+
-         (t.rest ? 'It’s a rest day — eat your surplus and sleep.'
+         (t.rest ? (tripOn(todayKey()) ? awayLine() : 'It’s a rest day — eat your surplus and sleep.')
                  : 'Targets are set for '+esc(t.dayKey)+' — just train.')+'</p></div>';
   }
   d += homeJumpHTML();
@@ -38020,7 +37998,7 @@ function inboxTodayHTML(t){
   if(!items.length && more > 0) return h+'<div class="card ibx" id="ibxToday"><p class="dash-quiet">Nothing else waiting: the Standards, the plan and the brief are on this page.</p>'+
     '<button class="btn ghost sm ibx-more" onclick="showReviewTab(\'hub_now\')">Open the Inbox</button></div>';
   if(!items.length) return h+'<div class="card ibx"><p class="dash-quiet">Nothing needs a decision from you. '+
-    (t && t.rest ? 'It’s a rest day: eat your surplus and sleep.' : 'Targets are set'+(t && t.dayKey ? ' for '+esc(t.dayKey) : '')+': just train.')+'</p></div>';
+    (t && t.rest ? (tripOn(todayKey()) ? awayLine() : 'It’s a rest day: eat your surplus and sleep.') : 'Targets are set'+(t && t.dayKey ? ' for '+esc(t.dayKey) : '')+': just train.')+'</p></div>';
   return h+'<div class="card ibx" id="ibxToday">'+items.slice(0, INBOX_TODAY).map(function(i){ return inboxRowHTML(i); }).join('')+
     (more > 0 ? '<button class="btn ghost sm ibx-more" onclick="showReviewTab(\'hub_now\')">'+more+' more in the Inbox</button>' : '')+'</div>';
 }
@@ -38484,9 +38462,9 @@ function pfHome(el){
 function pfDayCall(t){ try{ return !t.rest && !deloadActive() ? dayCall(todayKey(), t.dayKey) : null; }catch(e){ return null; } }
 function pfCallSay(t, rd, dc){
   const dl = deloadActive();
-  const word = dl ? ['none', 'Deload week'] : dc && dc.conf !== 'none' ? [PF_DC_TONE[dc.call], DC_LABEL[dc.call]] : t.rest ? ['good', 'Rest day'] : ['none', rd ? 'Normal plan' : 'No reading yet'];
+  const word = dl ? ['none', 'Deload week'] : dc && dc.conf !== 'none' ? [PF_DC_TONE[dc.call], DC_LABEL[dc.call]] : t.rest ? ['good', restName()] : ['none', rd ? 'Normal plan' : 'No reading yet'];
   const why = dl ? 'Lighter loads, same movements.' : dc && dc.conf !== 'none' ? (dc.why && dc.why.length ? dc.why.join(' · ')+'. ' : '')+(DC_WHAT[dc.call] || '')
-    : t.rest ? 'Recover, eat your surplus, sleep.' : rd ? 'Readiness '+rd.label+(rd.source === 'WHOOP' ? ', from WHOOP.' : ', from your check-in.') : 'You’ll be asked when you start a session.';
+    : t.rest ? (tripOn(todayKey()) ? awayLine() : 'Recover, eat your surplus, sleep.') : rd ? 'Readiness '+rd.label+(rd.source === 'WHOOP' ? ', from WHOOP.' : ', from your check-in.') : 'You’ll be asked when you start a session.';
   return {tone:word[0], word:word[1], why:why};
 }
 function pfHeroHTML(t, rd, dc){
@@ -38499,7 +38477,7 @@ function pfHeroHTML(t, rd, dc){
   const hs = +w.sleepHours > 0 ? Math.floor(w.sleepHours)+':'+String(Math.floor(w.sleepHours * 60 % 60)).padStart(2, '0') : null;
   const corner = function(cls, v, l){ return '<div class="pf-r '+cls+'"><b>'+(v == null || v === '' ? '–' : esc(v))+'</b><span>'+l+'</span></div>'; };
   const say = pfCallSay(t, rd, dc);
-  return '<div class="pf-sec pf-hero" data-pf="hero"><h2 class="pf-day">'+esc(t.rest ? 'Rest day' : t.name)+'</h2>'+
+  return '<div class="pf-sec pf-hero" data-pf="hero"><h2 class="pf-day">'+esc(t.name)+'</h2>'+
     '<p class="pf-sub">'+esc(homeEyebrow(t))+(t.rest ? '' : ' · '+stdPl(s.lifts, 'lift')+' · '+stdPl(s.sets, 'set')+(s.mins ? ' · about '+s.mins+' min' : ''))+'</p>'+
     '<div class="pf-dial"><svg class="pf-dial-o" width="254" height="254" viewBox="0 0 254 254" aria-hidden="true">'+ticks+'<g transform="rotate(-90 127 127)"><circle cx="127" cy="127" r="112"/>'+
       (pct > 0 ? '<circle class="v" cx="127" cy="127" r="112" style="stroke:'+readinessColor(rd.tone)+'" stroke-dasharray="'+(C * pct / 100).toFixed(1)+' '+C.toFixed(1)+'"/>' : '')+'</g></svg>'+
@@ -38524,7 +38502,7 @@ function pfSessionHTML(t, call){
     let d = null, k = '';
     for(let i = 1; i <= 21 && !d; i++){ const x = mesoAddDays(todayKey(), i); k = scheduledDayFor(x); if(k && k !== 'REST' && !holdOn(x)) d = x; }
     const rc = restCheckinHTML(t);
-    return pfSec('Session', 'Rest day', (d ? pfRow('Next: '+(dayName(k) || k), {sub:k, val:esc(fmtDate(d)), tap:"showMainTab('home','meso')"}) : pfEmpty('Nothing scheduled in the next three weeks', 'The Plan has the calendar.')), {id:'ccSession'})+
+    return pfSec('Session', restName(), (d ? pfRow('Next: '+(dayName(k) || k), {sub:k, val:esc(fmtDate(d)), tap:"showMainTab('home','meso')"}) : pfEmpty('Nothing scheduled in the next three weeks', 'The Plan has the calendar.')), {id:'ccSession'})+
       (rc ? '<div class="pf-sec" data-pf="checkin">'+rc+'</div>' : '');
   }
   const ls = todayKeyLifts(t.dayKey, call, 20), sets = liveSlotSets(t.dayKey);
@@ -38637,7 +38615,7 @@ function pfFoodHTML(){
   const ring = function(v, of, u){ return '<div class="o">'+pfRing(92, of > 0 ? v / of : null, 'var(--pf-body)', {w:8})+'<div><b>'+v.toLocaleString()+(u ? ' '+u : '')+'</b>of '+of.toLocaleString()+'</div></div>'; };
   const W = fpWorkoutToday();
   let h = '<div class="pf-fuel">'+ring(Math.round(e.cal), ct, '')+ring(Math.round(e.pro), pt, 'g')+'<p><b>'+(W ? W.done ? 'After training' : 'Before training' : 'Today')+'</b>'+
-    (currentDayKey() === 'REST' ? 'Rest day, same target.' : next || (W ? 'Trained today.' : 'Set the time you train on Fuel and the meals are placed around it.'))+'</p></div>';
+    (currentDayKey() === 'REST' ? restName()+', same target.' : next || (W ? 'Trained today.' : 'Set the time you train on Fuel and the meals are placed around it.'))+'</p></div>';
   if(pfUi.plateNo) h += '<p class="pf-foot" role="status">The plan changed, so that plate is no longer on it. Nothing was logged. '+(P ? 'This is the plate it is now.' : 'There is no plate left to log.')+'</p>';
   if(P){
     const names = P.plate.items.map(function(i){ return i.n; }).join(', ');
@@ -39270,7 +39248,7 @@ function pfAroundHTML(){
     const f = (FUEL_TIMING_FOODS[w.key] || []).filter(function(x){ return fuelFoodAllowed(x, tok) && !(w.key === 'during' && len < 75 && /sportsdrink|banana/.test(x.t)); })[0];
     return {off:w.off, t:w.title, s:w.span.charAt(0).toUpperCase()+w.span.slice(1)+(f ? '. '+f.n : '')};
   }).concat([{off:0, t:'Train', s:len+' minutes planned', on:true}]).sort(function(a, b){ return a.off - b.off; });
-  return pfSec('Around training', currentDayKey() === 'REST' ? 'Rest day today' : 'At '+fuelClockFrom(t, 0), '<ol class="pf-tm">'+rows.map(function(r){ return '<li'+(r.on ? ' class="on"' : '')+'><b>'+esc(fuelClockFrom(t, r.off).replace(/\s*[AP]M$/, ''))+'</b><i aria-hidden="true"></i><span><b>'+esc(r.t)+'</b><small>'+esc(r.s)+'</small></span></li>'; }).join('')+'</ol>'+row, {k:'around'});
+  return pfSec('Around training', currentDayKey() === 'REST' ? restName()+' today' : 'At '+fuelClockFrom(t, 0), '<ol class="pf-tm">'+rows.map(function(r){ return '<li'+(r.on ? ' class="on"' : '')+'><b>'+esc(fuelClockFrom(t, r.off).replace(/\s*[AP]M$/, ''))+'</b><i aria-hidden="true"></i><span><b>'+esc(r.t)+'</b><small>'+esc(r.s)+'</small></span></li>'; }).join('')+'</ol>'+row, {k:'around'});
 }
 function pfFoodDidHTML(){
   const m = mealTimingRead(), f = fuelVsResults(), col = function(v){ return v < BULK_LO ? '--pf-under' : v > BULK_HI ? '--pf-over' : '--pf-in'; };
@@ -40223,14 +40201,14 @@ const PF_DOCS = [
       code:['tsCheck', 'tsAdd', 'tsCancel', 'tsDayOn']},
     {id:'holds', t:'Holds: trips, sick days, exams',
       say:['A hold tells the app you are away, sick or in exams. Those days are not misses, and the Standards a break skews are held still while it lasts.',
-        'It moves nothing on your schedule.'],
+        'A trip also pauses the plan: nothing is scheduled while you are away, and the order starts again from its first lifting day when you are back. Sick days and exams move nothing.'],
       deep:[{h:'What each kind holds'}, {l:['Trip, up to {HOLD_TRIP} days: {HOLDS_TRIP}.', 'Exams, up to {HOLD_EXAMS} days: {HOLDS_EXAMS}.', 'Sick, up to {HOLD_SICK} days: {HOLDS_SICK}.']},
         'A Standard stays held for {HOLD_AFTER_DAYS} more days. A hold keeps a level where it was. It never clears one.',
         {h:'The rest of it'}, {l:['It can start up to {HOLD_BACK_DAYS} days back.', 'Holds cannot overlap.', 'A session you train inside one still counts.', 'The coaches hear about it from {HOLD_SOON_DAYS} days before it starts.',
           'A trip or exams over planned gym days puts a note in the Inbox up to {HOLD_WARN_DAYS} days ahead.']},
-        {h:'Around a trip with no gym'}, 'The app can suggest moving a lost session onto a rest day before or after. It is at most one session each side, never more than {SPREAD_RUN_MAX} training days in a row, and your tap makes it a one-week change.',
+        {h:'A trip pauses the plan'}, {l:['Nothing is made up and nothing carries on by date.', 'Removing the trip puts the old order back.', 'A start date you set for the cycle after the trip replaces the restart.', 'On a weekday schedule the away days are rest, and there is no order to restart.']},
         {h:'Plan my trip'}, 'A paid call to ZULU, once each time you tap it. Whatever it wants to change arrives as ordinary requests.'],
-      sw:['holds', 'awayPlan'], code:['holdBlocks', 'holdAdd', 'holdCancel', 'stdHeldBy', 'dayExcuse', 'holdSpread', 'awayRun']},
+      sw:['holds', 'awayPlan'], code:['holdBlocks', 'holdAdd', 'holdCancel', 'stdHeldBy', 'dayExcuse', 'tripOn', 'cycleRestart', 'awayRun']},
     {id:'rest', t:'Rest weeks',
       say:['A rest or travel week on the plan makes every date in it a rest day. After it, the cycle carries on by date.'],
       deep:[{l:['{REST_AS_DELOAD_DAYS} days or more of rest stands in for a deload.', 'Those days are left out of the counts of sessions expected.', 'A week with rest in it is not part of your usual training load.', 'A one-week change can still put a training day inside it.']}],
@@ -40450,7 +40428,7 @@ const PF_DOC_NUMS = {
   REST_AS_DELOAD_DAYS:()=>REST_AS_DELOAD_DAYS, REST_NEAR_DAYS:()=>REST_NEAR_DAYS, AG_DELOAD_NEAR_DAYS:()=>AG_DELOAD_NEAR_DAYS, DELOAD_QUIET_DAYS:()=>DELOAD_QUIET_DAYS, RESET_HOLD_SESSIONS:()=>RESET_HOLD_SESSIONS,
   DC_RECOVER:()=>DC_RECOVER, DC_EASY:()=>DC_EASY, DC_PUSH:()=>DC_PUSH, STRAIN_HIGH:()=>STRAIN_HIGH, STRAIN_ALLOUT:()=>STRAIN_ALLOUT, AG_BRIEF_HOUR:()=>AG_BRIEF_HOUR, WHOOP_SETTLE_MIN:()=>WHOOP_SETTLE_MIN, REST_OVER_MULT:()=>REST_OVER_MULT,
   TS_MAX_SPAN:()=>TS_MAX_SPAN, TS_MAX_AHEAD:()=>TS_MAX_AHEAD, TS_MAX_CHANGES:()=>TS_MAX_CHANGES, HOLD_AFTER_DAYS:()=>HOLD_AFTER_DAYS, HOLD_BACK_DAYS:()=>HOLD_BACK_DAYS, HOLD_SOON_DAYS:()=>HOLD_SOON_DAYS, HOLD_WARN_DAYS:()=>HOLD_WARN_DAYS,
-  SPREAD_RUN_MAX:()=>SPREAD_RUN_MAX, MESO_STR_PER_DAY:()=>MESO_STR_PER_DAY, SWT_MIN:()=>SWT_MIN, SWT_MAX:()=>SWT_MAX, SWT_DECIDE_DAYS:()=>SWT_DECIDE_DAYS, EXP_MAX_RUNNING:()=>EXP_MAX_RUNNING, EXP_COOLDOWN_DAYS:()=>EXP_COOLDOWN_DAYS,
+  MESO_STR_PER_DAY:()=>MESO_STR_PER_DAY, SWT_MIN:()=>SWT_MIN, SWT_MAX:()=>SWT_MAX, SWT_DECIDE_DAYS:()=>SWT_DECIDE_DAYS, EXP_MAX_RUNNING:()=>EXP_MAX_RUNNING, EXP_COOLDOWN_DAYS:()=>EXP_COOLDOWN_DAYS,
   EXP_BASE_MIN:()=>EXP_BASE_MIN, EXP_MAX_DAYS:()=>EXP_MAX_DAYS, BW_MIN_WEIGHS:()=>BW_MIN_WEIGHS, BULK_LO:()=>BULK_LO, BULK_HI:()=>BULK_HI, BULK_FAST:()=>BULK_FAST, WEIGH_MIN_LB:()=>WEIGH_MIN_LB, WEIGH_MAX_LB:()=>WEIGH_MAX_LB,
   WEIGH_JUMP_LB:()=>WEIGH_JUMP_LB, BWT_DAYS:()=>BWT_DAYS, BWT_MIN:()=>BWT_MIN, BW_EARLY_DAYS:()=>BW_EARLY_DAYS, BI_MIN_DAYS:()=>BI_MIN_DAYS, MAINT_WEEKS:()=>MAINT_WEEKS, MAINT_MIN_WEEKS:()=>MAINT_MIN_WEEKS, MAINT_MIN_DAYS:()=>MAINT_MIN_DAYS,
   MAINT_MAX_WIDTH:()=>MAINT_MAX_WIDTH, STD_BW_RED_LOSSES:()=>STD_BW_RED_LOSSES, STD_BW_MIN_WEIGHS:()=>STD_BW_MIN_WEIGHS, SV_DAYS:()=>SV_DAYS, STD_SHOW_AMBER:()=>STD_SHOW_AMBER, STD_SHOW_RED:()=>STD_SHOW_RED,
@@ -41156,7 +41134,7 @@ function pfLvIdle(){
   const t = dashToday(), rd = readinessNow(), dc = pfDayCall(t), call = dc && dc.conf !== 'none' ? dc.call : undefined, home = homeActiveToday();
   const say = pfCallSay(t, rd, dc), pct = rd && isFinite(rd.pct) ? ', '+(rd.source === 'WHOOP' ? 'recovery ' : 'check-in ')+rd.pct+'%' : '';
   let h = pfPart('Today', function(){
-    if(t.rest) return '<h1>Rest day</h1><p class="lnote">Recover, eat your surplus, sleep. You can still train.</p>';
+    if(t.rest) return '<h1>'+esc(t.name)+'</h1><p class="lnote">'+esc(tripOn(todayKey()) ? awayLine() : 'Recover, eat your surplus, sleep.')+' You can still train.</p>';
     const ls = todayKeyLifts(t.dayKey, call, 20), a = ls[0], s = todayPlanShape(t.dayKey), sets = liveSlotSets(t.dayKey), reps = function(x){ return x.lo ? x.lo+'–'+x.hi : ''; };
     if(!a) return '<h1>'+esc(t.name)+'</h1><p class="lnote">No lifts on '+esc(t.dayKey)+'. The split is on Plan.</p>';
     const ex = a.w > 0 ? buildOneLiveExercise(a.name, null, {call:call, sets:sets[a.name]}) : null; let pw = null; try{ pw = ex ? livePrWatch(ex, {w:a.w}) : null; }catch(e){}
@@ -41404,7 +41382,7 @@ function lookChromeTick(given){
 const PF_TABS = ['home', 'progress', 'live', 'body', 'ops'];
 let _pfStd = null;   // the Standards as last read for the chrome: only what the bar shows until the next read replaces it
 function pfTitleText(){
-  if(MODE === 'live'){ const dk = live ? live.day : currentDayKey(); return !dk || dk === 'REST' ? 'Rest day' : dayName(dk) || dk; }
+  if(MODE === 'live'){ const dk = live ? live.day : currentDayKey(); return !dk || dk === 'REST' ? restName() : dayName(dk) || dk; }
   const m = navMain(activeMainTab), v = navSubObj(activeMainTab, navMemory[activeMainTab]);
   if(!m || (v && v.id === 'home')) return fmtDate(todayKey());   // as every other date in the app is written
   return v && v.id === 'docs' ? 'Documents' : v && (m.id === 'home' || v.id === 'settings') ? v.label : m.label;   // Plan, Log and Library name themselves
@@ -41423,7 +41401,7 @@ function pfHealthGo(){ pfSetOpen('server'); }
 function pfNavReads(rows){
   const get = function(f){ try{ return f(); }catch(e){ return null; } };
   return {
-    home:get(function(){ const dk = currentDayKey(); return !dk ? null : dk === 'REST' ? ['Rest', 'rest day'] : [dk, dayName(dk) || dk]; }),
+    home:get(function(){ const dk = currentDayKey(); return !dk ? null : dk === 'REST' ? (tripOn(todayKey()) ? ['Away', 'away'] : ['Rest', 'rest day']) : [dk, dayName(dk) || dk]; }),
     progress:get(function(){ const r = (rows || []).find(function(x){ return x.pillar === 'lifts'; }), f = r && stdRingFrac(r); return f ? [f.n+' of '+f.of, f.txt] : null; }),
     body:get(function(){
       const w = (S.weights || []).reduce(function(a, x){ return x && x.date && +x.lbs > 0 && (!a || x.date >= a.date) ? x : a; }, null);

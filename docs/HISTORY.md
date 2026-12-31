@@ -5407,3 +5407,20 @@ jumps and the whole range asks the jump. With the plan's full bands-off behaviou
 His words: "move settings into the bottom half category instead of docked inside of Hub". Read as the side menu's lower
 block (Documents, Log weight, Log food, Search). The look hid every top-bar button, the menu button included, so on a
 phone that block could not be opened at all: it is shown again under 900px, and the logo diamond gives it the room.
+
+### A trip pauses the plan (2026-12-31, `v7zm`)
+
+His words, from a ski house on a trip: away "only shows up on like half of my site. It still sets the workout split (D3) for
+today", and "make it so the away just pauses instead of compensating... when I return it'll be a D4, but I want it to start over
+at D1". Holds had been built as read-only context (V5 stage 2), so the Today banner said Away while `scheduledDayFor()` still
+said D3. Asked which trips pause: every trip, gym there or not. Sick and exams were left as they were.
+
+The restart is computed from the hold rows, not written to the anchor, so removing the trip undoes it and the old rule that a
+proposal never moves the anchor holds. The one stored thing is `S.cycleSchedule.trip` ({id, at}): the place D1 held when the
+order was first edited after a trip, without which "today is D5" in chat (which rotates the stored order) did nothing.
+
+The V6 suggestion around a trip (`holdSpread()`), which moved lost sessions onto rest days, was removed: it made sessions up,
+which is what he asked the app to stop doing. The gym-days warning is now for exams only.
+
+Two suite assertions fail the same way on the build before this one (`v7zl`), on an unchanged tree: the card budget's focused
+input and `v7zh`'s chart width. Left alone, not investigated.

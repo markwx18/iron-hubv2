@@ -1,3 +1,9 @@
+## A trip now pauses your plan (Dec 31)
+
+While you are on a trip, every screen says Away and no lifting day is set. When you get back the split starts again at D1, with nothing to make up. This covers every trip, with a gym or not. Sick and exam days work as before. CHARLIE's "train it on a rest day instead" suggestion is gone.
+
+---
+
 ## Settings moved to the side menu (Dec 26)
 
 In the Performance look, Settings is now with Documents, Log weight, Log food and Search, not inside Hub. On your phone there is a menu button at the top left to open it.

@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8295 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8310 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -577,7 +577,13 @@ motion", and a fast-gain amber.
 **Stage 2, Holds** (`ovOn('holds')`, free; the trip plan is `ovOn('awayPlan')`, paid, off)
 - **A hold block is read-only context.** `S.holds` (key `h|`): immutable rows, and removing one is a cancel row. What is
   in force is `holdBlocks()`, worked out when read; a row that fails `holdRowOk()` is ignored, never repaired.
-  `scheduledDayFor()` does not know holds exist, and nothing here brings date overrides back.
+  Sick and exam blocks move no day, and nothing here brings date overrides back.
+- **A trip pauses the plan** (his call, 2026-12-31, `v7zm`; `tripOn()`, `cycleRestart()`). Every date in a trip is REST, gym there
+  or not, over a strength block, a rest week and the order; only a one-week change he tapped wins. The day after it the cycle starts
+  again at D1. Worked out when read: removing the trip restores the old order and the anchor never moves. A start date set after
+  the trip wins. **Every writer of the cycle order calls `cyclePin()` before it writes** (a start date: `cyclePin(true)`), or an edit
+  after a trip shifts which day today is. Ask `cyclePosition(date, len)` for a place in the pattern, never `daysBetween(anchor, …)`.
+  A screen that says "Rest day" asks `restName()`. Weekday mode has no order to restart. The app suggests no make-up sessions.
 - **A day in a block is not a miss**, through `dayExcuse()` (so `svSheet()`, the streak and Showing up agree), and it
   holds whatever the Standards switch says. A session trained inside a block still counts.
 - **A hold freezes a Standard, it never clears one** (`stdHeldBy()`): the block's days plus `HOLD_AFTER_DAYS`. A trip
@@ -1364,10 +1370,6 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 - **A lift left out for time is `quick[].dropped` on the log, never `removed`**: `selSkips()` does not count it (a permanent swap
   can be argued from that count), and the score is against the fitted plan. Anything that adds or takes a lift mid-session goes
   through `liveReindex()` (four things point at a lift by its place).
-- **A trip suggestion is the app's, in CHARLIE's name** (`holdSpread()`): no call, nothing stored, only for a trip with no gym, at
-  most one session each side. It never makes more than `SPREAD_RUN_MAX` training days in a row, sits beside a day for mostly the
-  same muscles, lands in a deload or touches a date he changed. His tap is `tsAdd()`, so `tsCheck()` holds and the anchor never
-  moves. It says nothing about what a break costs. Only CHARLIE's chat carries it, only while there is one; no nightly prompt.
 - **The calendar is a window, not a door.** `calDays()` is the one list, from `scheduledDayFor()`. An event is a day's name, a date
   and a time: never a weight, a reading or a note. Nothing reads his calendar. CHARLIE manages it by managing the schedule: there
   is no calendar tool, and adding one is a change to agent access (ask).
@@ -1433,7 +1435,7 @@ on the hold's card. It moves nothing, is not a request, and no prompt carries it
 | V6 item 2 The volume heatmap: six levels, an ideal zone per muscle that moves with his training, calves and forearms | built 2026-12-13 (`v6e`), no switch |
 | V6 section 10 Checks every other night, no brief on a rest day, the rest nudge, a hold over gym days | built 2026-12-13 (`v6f`), no switch |
 | V6 section 11 Backup status, why this weight, the calls over time, a warm-up his gear can make | built 2026-12-13 (`v6g`), no switch |
-| V6 his answers: a session fitted to his minutes, CHARLIE's suggestion around a trip, the training calendar months ahead | built 2026-12-13 (`v6h`), no switch; the live calendar is off until he connects it |
+| V6 his answers: a session fitted to his minutes, CHARLIE's suggestion around a trip (removed `v7zm`), the training calendar months ahead | built 2026-12-13 (`v6h`), no switch; the live calendar is off until he connects it |
 | V6 The Workout Schedule Doc removed, replaced by the training calendar | built 2026-12-13 (`v6i`), no switch |
 | V6 A rest or travel week on the plan is REST on every date | built 2026-12-15 (`v6j`), no switch |
 | V6 section 12 #6, section 13 priority: the projection at a rep range, when an experiment should finish, a 40-day limit | built 2026-12-17 (`v6k`), no switch |

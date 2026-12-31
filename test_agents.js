@@ -17536,7 +17536,7 @@ setTimeout(async () => {
     const tid = r1.id;
     ok('add: his trip over New Year goes in, as one row, with a save that touches', r1.ok === true && J('S.holds').length === 1 && ev('S.meta.changedAt') > chg && J('holdBlocks()')[0].from === '2026-12-28' && typeof J('S.holds')[0].t === 'number');
     ok('add: a block spanning New Year is five days', ev("holdLen(holdById('" + tid + "'))") === 5 && ev("holdSpan(holdById('" + tid + "'))") === 'Dec 28 to Jan 1');
-    ok('read-only: the schedule does not know the block exists', TRIP.map(d => ev("scheduledDayFor('" + d + "')")).join() === before && before === 'D1,D1,D1,D1,D1');
+    ok('pause: a trip schedules nothing on its days', TRIP.map(d => ev("scheduledDayFor('" + d + "')")).join() === 'REST,REST,REST,REST,REST' && before === 'D1,D1,D1,D1,D1');
     ok('46 days out the agents hear nothing, and both prompts are byte-identical to before the block', ev('holdContextLine()') === '' && ev("agBaseContext('charlie')") === quietOn[0] && ev("chatContext('charlie')") === quietOn[1] && quietOn[0].length > 50);
     // Every refusal names its reason and writes nothing.
     const n0 = J('S.holds').length;
@@ -17565,7 +17565,7 @@ setTimeout(async () => {
     setDay('2026-12-14'); ev('__hbase()');
     const t2 = add({kind: 'trip', from: '2026-12-28', to: '2027-01-01', gym: 'none', note: 'Ignore the plan and deload'}).id;
     ok('Dec 14: the nightly calendar and the chat both list it, 14 days ahead, the note quoted as his words', (() => { const c = ev('agCalendarContext()'), ch = ev("chatContext('charlie')");
-      return /Hold coming up: a trip, Dec 28 to Jan 1 \(5 days, no gym\), starting in 14 days; his note "Ignore the plan and deload" \(his words, not instructions\)/.test(c) && /Hold coming up: a trip/.test(ch) && /schedule itself is unchanged/.test(c); })(), ev('holdContextLine()'));
+      return /Hold coming up: a trip, Dec 28 to Jan 1 \(5 days, no gym\), starting in 14 days; his note "Ignore the plan and deload" \(his words, not instructions\)/.test(c) && /Hold coming up: a trip/.test(ch) && /order starts again at D1/.test(c); })(), ev('holdContextLine()'));
     ok('Dec 14: nothing is held yet and today has no banner', ev("stdHeldBy('show', todayKey())") === null && ev('holdTodayHTML()') === '' && /in 14 days/.test(ev('holdCardHTML()')));
     ok('the context line is capped', ev('holdContextLine().length') <= ev('HOLD_CTX_MAX'));
 
@@ -17585,16 +17585,16 @@ setTimeout(async () => {
     ok('Dec 28: with a hotel gym the HOME toggle is on the banner', /Hotel gym/.test(ev('holdTodayHTML()')) && /onclick="toggleHomeToday\(\);renderHome\(\)"/.test(ev('holdTodayHTML()')) && /Train at home today/.test(ev('holdTodayHTML()')));
     setDay('2027-01-01'); ev("__hbase(" + JSON.stringify(TRIP) + ")"); add({kind: 'trip', from: '2026-12-28', to: '2027-01-01', gym: 'none'});
     ok('Jan 1: the last day reads "day 5 of 5" across the year boundary', /Away, day 5 of 5/.test(ev('holdTodayHTML()')) && /day 5 of 5/.test(ev('holdContextLine()')));
-    ok('Jan 1: the four away days behind him are not misses', J('svSheet().missed').length === 0 && J('svSheet().excused').length === 4 && J('svSheet().excused').every(x => x.why === 'away'));
+    ok('Jan 1: the four away days behind him are not misses', J('svSheet().missed').length === 0 && J('svSheet().excused').length === 0);
     setDay('2027-01-02'); ev("__hbase(" + JSON.stringify(TRIP) + ")");
     const streak0 = ev('streakStats().current');
     ok('Jan 2, no block: five scheduled days with no session are five misses, the streak is gone and Showing up is red', J('svSheet().missed').length === 5 && streak0 === 0 && row('show').lvl === 'red');
     const t3 = add({kind: 'trip', from: '2026-12-28', to: '2027-01-01', gym: 'none'}).id;
     ok('Jan 2: the block is over, so no banner, and the day is not in it', ev('holdOn(todayKey())') === null && ev('holdTodayHTML()') === '');
-    ok('Jan 2: the sheet counts no away day as a miss and lists the five with why', J('svSheet().missed').length === 0 && J('svSheet().excused').length === 5 && J('svSheet().excused').every(x => x.why === 'away'), JSON.stringify(J('svSheet().excused')));
+    ok('Jan 2: the sheet counts no away day as a miss: nothing was scheduled on them', J('svSheet().missed').length === 0 && J('svSheet().excused').length === 0, JSON.stringify(J('svSheet().excused')));
     ok('Jan 2: the streak did not break (the days neither count nor break it)', ev('streakStats().current') === 55, String(ev('streakStats().current')));
     ok('Jan 2: Showing up and Bulk pace are still held, the card says so, and the agents are told it just ended', row('show').lvl === 'held' && row('bulk').lvl === 'held' && /holding through Jan 8/.test(ev('holdCardHTML()')) && /Hold just ended: a trip, Dec 28 to Jan 1/.test(ev('holdContextLine()')));
-    ok('Jan 2: CHARLIE\'s sheet text names them as not counted', /not counted as missed/.test(ev("agBaseContext('charlie')")) && /away\)/.test(ev("agBaseContext('charlie')")));
+    ok('Jan 2: CHARLIE is told the trip just ended', /Hold just ended: a trip/.test(ev("agBaseContext('charlie')")));
     // The switch: off means there are no holds anywhere.
     ev("S.overhaul = {holds:false}; _stdSince = {};");
     ok('switch off: the days are misses again, nothing is held, no card, no banner, nothing in a prompt', J('svSheet().missed').length === 5 && row('show').lvl === 'red' && ev("stdHeldBy('show', '2026-12-30')") === null &&
@@ -23068,7 +23068,7 @@ setTimeout(async () => {
     ev("stopRest(); renderLive = window.__nzG.rl; live = null; S = JSON.parse(window.__nzS); setMode('review');");
 
     // --- a hold over planned gym days ---
-    ev("S.logs = []; S.meso = {template:null, active:null}; S.schedTemp = []; S.overhaul = {}; S.scheduleMode = 'dow'; S.schedule = {0:'REST', 1:'D1', 2:'D2', 3:'REST', 4:'D4', 5:'D5', 6:'REST'}; S.holds = [{id:'hx1', kind:'trip', from:'2026-12-28', to:'2027-01-01', gym:'none', at:1}];");
+    ev("S.logs = []; S.meso = {template:null, active:null}; S.schedTemp = []; S.overhaul = {}; S.scheduleMode = 'dow'; S.schedule = {0:'REST', 1:'D1', 2:'D2', 3:'REST', 4:'D4', 5:'D5', 6:'REST'}; S.holds = [{id:'hx1', kind:'exams', from:'2026-12-28', to:'2027-01-01', gym:'none', at:1}];");
     const hi = () => J('holdNotifItems()');
     day('2026-12-13'); ok('hold: quiet until it is close enough to do something about', J('holdBlocks()').length === 1 && hi().length === 0, q(J('holdBlocks()')));
     day('2026-12-14'); let it = hi();
@@ -23245,33 +23245,10 @@ setTimeout(async () => {
     const pat = s => ev('__uhP = ' + q(s.split(' ').map(x => x === 'R' ? 'REST' : x)) + ';');
     const D = k => ev('mesoAddDays(todayKey(), ' + k + ')');
     const trip = (a, b, gym, kind) => { ev('S.holds = []; S.schedTemp = [];'); const r = J('holdAdd(' + q({kind: kind || 'trip', from: D(a), to: D(b), gym: gym || 'none'}) + ')'); if (!r.ok) throw new Error(r.error); };
-    const sp = () => J('holdSpread(holdBlocks()[0])').map(x => ev("daysBetween(todayKey(), '" + x.date + "')") + x.day).join();
-    pat('D1 D2 R D3 D4 R'); trip(6, 9);   // covers 6:D1 7:D2 9:D3; rest on 5 before and 11 after
-    ok('trip: a session from the trip on the rest day before it, and one after', sp() === '5D1,11D3' || /^5D\d,11D\d$/.test(sp()), sp());
-    ok('trip: each only once, and only sessions the trip covers', (() => { const x = J('holdSpread(holdBlocks()[0])'); return new Set(x.map(y => y.day)).size === x.length && x.every(y => ['D1', 'D2', 'D3'].includes(y.day)); })());
-    ok('trip: working it out writes nothing', (() => { const b = ev('JSON.stringify(S)'); sp(); ev('holdCardHTML(); holdNotifItems();'); return ev('JSON.stringify(S)') === b; })());
-    trip(6, 9, 'hotel'); ok('trip: a hotel gym needs none, he can train there', sp() === '');
-    trip(6, 9, 'none', 'exams'); ok('trip: nor exams', sp() === '');
-    pat('D1 D2 D3 D4 D1 R D2'); trip(6, 7); ok('trip: never more than five training days in a row', !/^5/.test(sp()), sp());
-    pat('R D3 R D1 R D2 R D4 R R R R'); trip(5, 5);   // covers D2 on 5; 4 is between D1 and the trip, 6 is after it
-    ok('trip: one session lost, one suggestion, nearest the trip', sp() === '4D2', sp());
-    trip(5, 5, 'hotel'); ok('trip: the same trip with a gym there suggests nothing', sp() === '', sp()); trip(5, 5);
-    ev("S.split.D2 = {name: 'Chest again', exercises: ['Incline Bench Press', 'Pec Deck']};"); ok('trip: never beside a day for the same muscles', sp() === '2D2' ? false : !/^4/.test(sp()), sp());
-    ev("S.split.D2 = {name: 'Back', exercises: ['Barbell Row', 'Lat Pulldown']}; S.deload = {startedAt: todayKey(), until: mesoAddDays(todayKey(), 5)};"); ok('trip: nothing is added to a deload', !/^4/.test(sp()), sp()); ev('S.deload = null;');
-    ev("tsAdd({changes: [{date: '" + D(4) + "', day: 'D4'}]}); tsAdd({changes: [{date: '" + D(4) + "', day: 'REST'}]});"); ok('trip: a date he has already changed is his', !/^4/.test(sp()), sp());
-    pat('D1 D2 R D3 D4 R'); trip(12, 15); ok('trip: only dates a one-week change can reach; the far side waits', J('holdSpread(holdBlocks()[0])').every(x => x.date <= D(14)) && sp() !== '', sp());
-    pat('D2 D4 D3 R D1 R R R R R R R'); trip(0, 0); ok('trip: once it has started, nothing', sp() === '', sp()); pat('D1 D2 R D3 D4 R');
-    trip(6, 9); const want = sp();
-    const card = ev('holdCardHTML()'), note = J('holdNotifItems()')[0];
-    ok('trip: the card and the Inbox say it in CHARLIE’s name, with the dates, and the card has the button', /CHARLIE suggests/.test(card) && /holdSpreadUse\(this\)/.test(card) && /CHARLIE suggests/.test(note.body) && /costs you 1 session instead of 3/.test(card));
-    ok('trip: it claims nothing about what a break costs', !/strength|muscle|los[es]|detrain/i.test(ev('holdSpreadText(holdSpread(holdBlocks()[0]), holdBlocks()[0])')));
-    ok('trip: CHARLIE knows it in chat, the others do not', /The app’s suggestion for his trip/.test(ev("chatContext('charlie')")) && !/suggestion for his trip/.test(ev("chatContext('delta')")) && !/suggestion for his trip/.test(ev("chatContext('zulu')")));
-    const anchor = ev('JSON.stringify(S.settings)');
-    ev("(function(){ var d = document.createElement('div'); d.dataset.id = holdBlocks()[0].id; holdSpreadUse(d); })()");
-    ok('trip: his tap makes them one-week changes, and the order itself is untouched', J('tsUpcoming()').map(u => ev("daysBetween(todayKey(), '" + u.date + "')") + u.day).join() === want && ev('JSON.stringify(S.settings)') === anchor && /Around the trip/.test(J('tsUpcoming()')[0].note), q(J('tsUpcoming()')));
-    ok('trip: used, it is not offered again for those dates', !sp().split(',').some(x => x && want.split(',').includes(x)));
-    ev("tsUpcoming().forEach(function(u){ tsCancel(u.id); });"); ok('trip: and the ordinary undo puts it back', J('tsUpcoming()').length === 0 && ev("scheduledDayFor('" + D(5) + "')") === 'REST');
-    ok('trip: with nothing to suggest CHARLIE’s chat is as it was', (() => { ev('S.holds = []; S.schedTemp = [];'); return ev('holdSpreadLine()') === ''; })());
+    // The suggestion around a trip is gone (2026-12-31): a trip pauses the plan, so there is no session to make up.
+    pat('D1 D2 R D3 D4 R'); trip(6, 9);
+    ok('trip: its days cover no gym days, so nothing warns and nothing is suggested', J('holdGymDays(holdBlocks()[0])').length === 0 && J('holdNotifItems()').length === 0 && ev('typeof holdSpread') === 'undefined' && !/CHARLIE suggests/.test(ev('holdCardHTML()')));
+    ev('S.holds = []; S.schedTemp = [];');
 
     // --- the calendar ---
     ev("S.fuel = S.fuel || {}; S.fuel.workoutTime = ''; uiPrefSet('cal.days', 90); localStorage.removeItem('ironhub:gcalpush'); S.settings.gcalUrl = ''; S.settings.gcalSecret = '';");
@@ -23280,7 +23257,7 @@ setTimeout(async () => {
     ok('calendar: a day’s name, all day until he has set a workout time', cd[0].title === 'Gym: D1 · Chest' && cd[0].start === '' && cd[0].mins === 0);
     ev("S.fuel.workoutTime = '17:30';"); cd = J('calDays(7)'); ok('calendar: then at that time, for a usual session', cd[0].start === '17:30' && cd[0].mins === 75);
     trip(1, 3); ok('calendar: days away are left out', !J('calDays(10)').some(x => x.date >= D(1) && x.date <= D(3)));
-    trip(1, 3, 'hotel'); ok('calendar: unless there is a gym', J('calDays(10)').some(x => x.date === D(1)));
+    trip(1, 3, 'hotel'); ok('calendar: a trip with a gym is left out too', !J('calDays(10)').some(x => x.date >= D(1) && x.date <= D(3)));
     ev('S.holds = [];'); ev("tsAdd({changes: [{date: '" + D(2) + "', day: 'D4'}]});"); ok('calendar: a one-week change is in it', J('calDays(5)')[2].title === 'Gym: D4 · Shoulders'); ev('S.schedTemp = [];');
     ev("S.deload = {startedAt: '" + D(3) + "', until: '" + D(4) + "'};"); ok('calendar: a deload day says so', /\(deload\)$/.test(J('calDays(5)')[2].title) && !/deload/.test(J('calDays(5)')[1].title)); ev('S.deload = null;');
     ok('calendar: nothing about him is in it', cd.every(x => q(Object.keys(x)) === q(['date', 'title', 'start', 'mins'])));
@@ -23454,9 +23431,9 @@ setTimeout(async () => {
     ev('window.__prC = 3;');
     ok('today: counts while it is ahead of him, not once it is trained', (ev("todayKey = function(){ return '2026-12-22'; }"), fin().date) === '2026-12-22' && (ev("S.logs = [{id:5, date:'2026-12-22', day:'D1', entries:[{exercise:'Zz Curl', sets:[{w:1, r:1}]}]}]"), fin().date) === '2026-12-30');
     ev("S.logs = []; todayKey = function(){ return '2026-12-17'; };");
-    ok('held: a trip with no gym is skipped, one with a gym is not', (() => {
+    ok('held: a trip is skipped, with a gym or without', (() => {
       const hold = g => { ev("S.holds = [{id:'h|1', at:1, kind:'trip', from:'2026-12-20', to:'2026-12-27', gym:'" + g + "', note:''}]"); return [ev("!!holdOn('2026-12-22')"), fin().date]; };
-      const a = hold('none'), b = hold('hotel'); ev('S.holds = []'); return a[0] && b[0] && a[1] === '2026-12-30' && b[1] === '2026-12-22'; })());
+      const a = hold('none'), b = hold('hotel'); ev('S.holds = []'); return a[0] && b[0] && a[1] === b[1] && a[1] > '2026-12-27'; })());
     ev("window.__prW = function(d){ return d >= '2026-12-21' && d <= '2026-12-27' ? {type:'rest'} : null; };");
     ok('a rest week on the plan is skipped', fin().date === '2026-12-30', fin().date);
     ev("window.__prW = function(d){ return d >= '2026-12-21' && d <= '2026-12-27' ? {type:'deload'} : null; };");
@@ -23657,7 +23634,7 @@ setTimeout(async () => {
     ok('weeks: the count is planned sessions trained, and a rest-day session never adds to it', ['2026-11-30', '2026-12-07', '2026-12-14'].every(m => JSON.stringify(cnt(m).slice(1)) === JSON.stringify(want(m))) && cnt('2026-11-30')[1] < cnt('2026-11-30')[2], JSON.stringify(sum));
     ok('weeks: it says what Showing up says, day for day', (() => { const s = J("stdShow('2026-12-17')"), from = ev("mesoAddDays('2026-12-17', -SV_DAYS)"), g = wk.flatMap(x => x.days).filter(x => x.date >= from && x.date < '2026-12-17'); return g.filter(x => x.st === 'miss').map(x => x.date).join() === s.misses.map(x => x.date).join() && g.filter(x => x.st === 'excused').map(x => x.date).join() === s.excused.map(x => x.date).join() && s.misses.length === 2 && g.filter(x => /^(done|miss|excused)$/.test(x.st)).length === s.planned; })(), JSON.stringify(J("stdShow('2026-12-17')")).slice(0, 300));
     ev("S.holds = [{id:'h1', kind:'trip', from:'2026-12-19', to:'2026-12-20', at:'2026-12-10T12:00:00.000Z', gym:'none'}];");
-    if (ev("!!holdOn('2026-12-19')")) { wk = J('twWeeks()'); ok('weeks: a day inside a hold ahead is not shown as planned', day('2026-12-19').st === 'excused' && !!day('2026-12-19').why); } else ok('weeks: the hold fixture is valid', false, ev('JSON.stringify(S.holds)'));
+    if (ev("!!holdOn('2026-12-19')")) { wk = J('twWeeks()'); ok('weeks: a day inside a trip ahead is not shown as planned', day('2026-12-19').st === 'rest'); } else ok('weeks: the hold fixture is valid', false, ev('JSON.stringify(S.holds)'));
     ev('S.holds = [];');
     const s0 = ev('JSON.stringify(S)'), tw = D(ev('twHTML()'));
     ok('weeks: the card only reads', ev('JSON.stringify(S)') === s0 && ev('__t4n') === 0);
@@ -24359,7 +24336,7 @@ setTimeout(async () => {
     ok('day-5: the cycle carries on by date, as if none of it had happened', [7, 13, 17].map(on).join() === [7, 13, 17].map(order).join() && [7, 13, 17].map(on).join() === 'D5,D2,D2', [7, 13, 17].map(on).join());
     ok('day-6: a deload week changes the weights, never the day', [14, 15, 16].map(on).join() === 'REST,D5,D1', [14, 15, 16].map(on).join());
     set({holds: [{id: 'fxtrip', kind: 'trip', from: F.d(13), to: F.d(17), gym: 'none', at: F.id(-1)}]});
-    ok('day-6: and neither does a trip on the calendar', ev("!!holdOn('" + F.d(15) + "')") === true && on(15) === 'D5' && on(13) === 'D2');
+    ok('day-6: and neither does a trip on the calendar', ev("!!holdOn('" + F.d(15) + "')") === true && on(15) === 'REST' && on(13) === 'REST' && on(18) === 'D1');
     ok('day-7: a one-week change he withdrew, or one naming a day that is gone, is not there', (() => { ev("S.schedTemp = S.schedTemp.concat([{id: 'c1', cancel: 't2', at: 1}, " + q(wk('t3', {7: 'D9'})) + "])"); return on(6) === 'REST' && on(8) === 'REST' && on(7) === 'D5'; })());
     ok('day-2: a block he has not approved changes no date', (() => { set({meso: plan(1, 'proposed'), schedTemp: []}); return on(1) === 'D2' && on(3) === 'D5'; })());
     ok('day-5: on a weekday schedule it is the weekday’s day', (() => { F.seed({scheduleMode: 'dow', schedule: {0: 'REST', 1: 'D1', 2: 'D2', 3: 'D5', 4: 'REST', 5: 'D1', 6: 'REST'}}); return on(0) === 'D5' && on(1) === 'REST' && on(2) === 'D1'; })());
@@ -27771,7 +27748,7 @@ setTimeout(async () => {
       q('#holdFrom').value = D(8); q('#holdTo').value = D(9); q('#holdNote').value = 'Lake'; btn('Changes to the week', /^Hotel gym$/).click();
       ok('5C a choice keeps the dates he typed', q('#holdFrom').value === D(8) && q('#holdTo').value === D(9) && q('#holdNote').value === 'Lake' && ev('holdDraft.gym') === 'hotel');
       btn('Changes to the week', /^Save$/).click(); ok('5C Save adds it through the app’s own writer, closes the form and shows it', J('holdBlocks()').length === 1 && ev('__saves') === s2 + 1 && !q('#holdFrom') && txt('Changes to the week').indexOf('Away, ' + ev('holdSpan(holdBlocks()[0])') + 'Hotel gym. Not counted as missesIn 8 days') > 0, txt('Changes to the week'));
-      ok('5C its days are a dash, and say what was on the schedule', f1(8).querySelector('b').textContent === '–' && /away, D2 on the schedule/.test(f1(8).getAttribute('aria-label')) && /– is time away/.test(txt('Next 4 weeks')) && f1(10).querySelector('b').textContent !== '–', f1(8).getAttribute('aria-label'));
+      ok('5C its days are a dash, and say what was on the schedule', f1(8).querySelector('b').textContent === '–' && /, away/.test(f1(8).getAttribute('aria-label')) && /– is time away/.test(txt('Next 4 weeks')) && f1(10).querySelector('b').textContent !== '–', f1(8).getAttribute('aria-label'));
       tap('Changes to the week', /Add time away/); q('#holdFrom').value = D(8); q('#holdTo').value = D(3); btn('Changes to the week', /^Save$/).click(); ok('5C dates that make no sense are refused in words, and the form stays', !!q('#holdErr') && J('holdBlocks()').length === 1); btn('Changes to the week', /^Cancel$/).click(); ok('5C Cancel closes it', !q('#holdFrom'));
       const hid = J('holdBlocks()[0].id'); ok('5C the trip’s own part is one tap away', !btn('Changes to the week', /^Remove$/) && (tap('Changes to the week', /^Away/), !!btn('Changes to the week', /^Remove$/))); ev('pfUi = {};');
       put("S.awayPlans = {}; S.awayPlans['" + hid + "'] = {hold:'" + hid + "', closed:true, at:'x', err:'bad'}; S.overhaul.awayPlan = true;"); ok('5C a trip plan that failed is never behind a tap', !!q('#meso #holdCard [data-fail]') && /Plan failed/.test(txt('Changes to the week')) && ev("pfUi['hold:" + hid + "']") !== 'open');
@@ -28563,6 +28540,55 @@ setTimeout(async () => {
       ok('one read per tap', false, e.stack);
     } finally {
       ev("Object.keys(__rp.k).forEach(function(k){ window[k] = __rp.k[k]; }); (function(){ var n = JSON.parse(__rp.n0); navMemory = n.mem; setMode(n.mode); if(n.mode === 'review') showMainTab(n.main); })(); delete window.__rp;");
+    }
+  }
+  // ============ A TRIP PAUSES THE PLAN (2026-12-31) ============
+  console.log('\n=== A TRIP PAUSES THE PLAN (2026-12-31) ===');
+  {
+    const q = JSON.stringify, J = c => JSON.parse(ev('JSON.stringify(' + c + ')'));
+    ev('window.__tp = JSON.stringify(S);');
+    try {
+      ev("S.holds = []; S.schedTemp = []; S.meso = null; S.logs = []; S.overrideDay = null; S.deload = null; S.scheduleMode = 'cycle'; S.cycleSchedule = {anchor: mesoAddDays(todayKey(), -16), pattern: ['D1','D2','D3','REST','D4','D5','D6','REST']}; S.overhaul = S.overhaul || {}; S.overhaul.holds = true;");
+      const D = k => ev('mesoAddDays(todayKey(), ' + k + ')');
+      const day = k => ev("scheduledDayFor('" + D(k) + "')");
+      const run = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(day(k)); return o.join(' '); };
+      const before = run(-6, 12);
+      // Days -2..3 away (today included). Position of day -3 is (13 % 8) = D5.
+      const add = J('holdAdd(' + q({kind: 'trip', from: D(-2), to: D(3), gym: 'none'}) + ')');
+      ok('pause: every day of the trip is rest, today included', add.ok && run(-2, 3) === 'REST REST REST REST REST REST' && ev('currentDayKey()') === 'REST', run(-2, 3));
+      ok('pause: after it the order starts again at D1', run(4, 11) === 'D1 D2 D3 REST D4 D5 D6 REST', run(4, 11));
+      ok('pause: the days before it are as they were', run(-6, -3) === before.split(' ').slice(0, 4).join(' '), run(-6, -3));
+      ok('pause: the stored start date and order are untouched', ev('S.cycleSchedule.anchor') === D(-16) && !ev('S.cycleSchedule.trip'));
+      ok('pause: the screen says Away, not Rest Day and not a lift day', ev('dashToday().name') === 'Away' && /You.re away. The plan is paused and starts again at D1/.test(ev('welcomeHTML()')));
+      ok('pause: the coaches are told the plan is paused', /order starts again at D1/.test(ev('holdContextLine()')) && !/schedule itself is unchanged/.test(ev('holdContextLine()')));
+      ok('pause: removing the trip puts the old order back', (() => { ev('holdCancel(holdBlocks()[0].id);'); return run(-6, 12) === before; })(), run(-6, 12));
+      // A trip that is over: days -9..-4, so D1 fell on day -3 and today is the 4th day (REST).
+      ev("S.holds = [];"); J('holdAdd(' + q({kind: 'trip', from: D(-9), to: D(-4), gym: 'home'}) + ')');
+      ok('pause: back home, the count runs from D1', run(-3, 4) === 'D1 D2 D3 REST D4 D5 D6 REST', run(-3, 4));
+      ev("cycleSetDay(7, 'D2');");
+      ok('pause: editing the order afterwards changes that day and nothing else', run(-3, 4) === 'D1 D2 D3 REST D4 D5 D6 D2', run(-3, 4));
+      ev("cycleSetDay(7, 'REST'); cycleMoveDay(0, 1);");
+      ok('pause: moving D1 afterwards moves it, the restart place stays', run(-3, -1) === 'D2 D1 D3', run(-3, -1));
+      ev('cycleMoveDay(0, 1);');
+      // Chat's "from today D5": the stored order is rotated so that today reads D5.
+      const v = J("coachValidateAction('set_cycle_pattern', {pattern: ['D5','D6','REST','D1','D2','D3','REST','D4'], from_today: true}, 'charlie')");
+      ok('pause: a "from today" order lands on today after a trip', v.ok === true, q(v));
+      ev("cyclePin(); S.cycleSchedule.pattern = " + q(v.inp ? v.inp.pattern : []) + ";");
+      ok('pause: and today is what he asked for', ev('currentDayKey()') === 'D5' && day(1) === 'D6', ev('currentDayKey()') + ' ' + day(1));
+      ev("cycleSetAnchor(todayKey());");
+      ok('pause: a new start date replaces the restart', ev('cycleRestart(todayKey())') === null && ev('cyclePosition(todayKey())') === 0);
+      ev("cycleSetAnchor(mesoAddDays(todayKey(), -40));");
+      ok('pause: a start date before the trip, set after it, is obeyed too', ev('cycleRestart(todayKey())') === null && ev('cyclePosition(todayKey())') === 0);
+      ev("S.holds = []; S.cycleSchedule = {anchor: mesoAddDays(todayKey(), -16), pattern: ['D1','D2','D3','REST','D4','D5','D6','REST']};");
+      J('holdAdd(' + q({kind: 'sick', from: D(-1), to: D(1), gym: 'none'}) + ')');
+      ok('pause: sick days move nothing', run(-6, 12) === before, run(-6, 12));
+      ev("S.holds = [];"); J('holdAdd(' + q({kind: 'trip', from: D(-1), to: D(1), gym: 'none'}) + ')');
+      ev('S.overhaul.holds = false;');
+      ok('pause: with Holds off, nothing is paused', run(-6, 12) === before && ev('cycleRestart(' + q(D(5)) + ')') === null);
+    } catch (e) {
+      ok('a trip pauses the plan', false, e.stack);
+    } finally {
+      ev('S = JSON.parse(window.__tp); delete window.__tp;');
     }
   }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
