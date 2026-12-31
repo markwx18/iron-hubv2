@@ -19510,7 +19510,8 @@ setTimeout(async () => {
     ev("cbUnwrap(document.getElementById('hub_lib')); document.getElementById('cbIn').focus(); cbApply(document.getElementById('hub_lib'));");
     ok('budget: never moves a node while he is typing in the section', ev("document.querySelectorAll('#hub_lib [data-cb-more]').length") === 0 && ev("document.activeElement.id") === 'cbIn');
     // ...nor puts one back: an input already inside the fold, the fold open, a repaint asks again
-    ev("document.getElementById('cbIn').blur(); cbApply(document.getElementById('hub_lib')); document.getElementById('cbIn').focus(); cbApply(document.getElementById('hub_lib'));");
+    // The fold is opened first, as he would: a box in a closed fold cannot take focus (a real browser, and newer jsdom).
+    ev("document.getElementById('cbIn').blur(); cbApply(document.getElementById('hub_lib')); document.querySelector('#hub_lib [data-cb-more]').classList.add('open'); document.getElementById('cbIn').focus(); cbApply(document.getElementById('hub_lib'));");
     ok('budget: an input he is typing in inside the fold stays where it is', inFold('cb7') && ev("document.activeElement.id") === 'cbIn');
     ev("document.getElementById('cbIn').blur();");
     // depth
@@ -27322,9 +27323,9 @@ setTimeout(async () => {
       ok('5C bars: a missing value is a dashed place, never a 0', (() => { const b = ev("pfBars([5, null, 0], {t:'x'})"); return (b.match(/data-j/g) || []).length === 2 && (b.match(/class="none"/g) || []).length === 1; })());
       { // v7zh (his report, 2026-12-25: PC charts enlarged, Flags squeezed). jsdom has no layout, so the card's width is stubbed.
         const fit = (inner, cardW) => J("(function(){ var was = window.innerWidth, d = document.createElement('div'); d.innerHTML = '<div style=\"padding:0 10px\">' + pfBars([1, 2, 3], {t:'x', h:140}) + '</div>';" +
-          "Object.defineProperty(d.firstChild, 'clientWidth', {value:" + cardW + "}); Object.defineProperty(window, 'innerWidth', {value:" + inner + ", configurable:true, writable:true});" +
+          "document.body.appendChild(d); Object.defineProperty(d.firstChild, 'clientWidth', {value:" + cardW + "}); Object.defineProperty(window, 'innerWidth', {value:" + inner + ", configurable:true, writable:true});" +
           "try{ pfBarsFit(d); }finally{ Object.defineProperty(window, 'innerWidth', {value:was, configurable:true, writable:true}); }" +
-          "var s = d.querySelectorAll('svg'); return {n:s.length, box:s[0].getAttribute('viewBox'), left:pfBarSpecs.size}; })()");
+          "d.remove(); var s = d.querySelectorAll('svg'); return {n:s.length, box:s[0].getAttribute('viewBox'), left:pfBarSpecs.size}; })()");
         const pc = fit(1400, 1100), phone = fit(393, 360), away = fit(1400, 0);
         ok('v7zh on a PC a bar chart is drawn again at the width of its card, less the padding, at its own height', pc.n === 1 && pc.box === '0 0 1080 140' && pc.left === 0, JSON.stringify(pc));
         ok('v7zh a phone keeps the first drawing', phone.box !== '0 0 340 140' && / 140$/.test(phone.box) && +phone.box.split(' ')[2] <= 560, JSON.stringify(phone));

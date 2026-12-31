@@ -91,7 +91,8 @@ of day (a fixture "today at 6:16 AM" is newer than now before 6:16); the 25-hour
 end date (an arc that is over says nothing); a step that takes a fixture session out by its weekday and never puts it
 back; a date from last year, which is shown with its year in January.
 
-Setup (once): `npm install acorn jsdom`. The committed files are LF (checked 2026-12-11; this line used to say CRLF, and
+Setup (once): `npm install acorn jsdom@29.1.1` (the version `agents.yml` pins; a newer one behaves differently around focus and
+computed styles). The committed files are LF (checked 2026-12-11; this line used to say CRLF, and
 a mutant's `\r\n` anchors then matched nothing). Check what the file holds before anchoring a patch on a line break.
 
 ## Testing bar
