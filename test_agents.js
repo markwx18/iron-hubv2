@@ -28583,6 +28583,23 @@ setTimeout(async () => {
       J('holdAdd(' + q({kind: 'sick', from: D(-1), to: D(1), gym: 'none'}) + ')');
       ok('pause: sick days move nothing', run(-6, 12) === before, run(-6, 12));
       ev("S.holds = [];"); J('holdAdd(' + q({kind: 'trip', from: D(-1), to: D(1), gym: 'none'}) + ')');
+      // Home early: days -5..4 away, back today. The trip is cut to yesterday and today is D1.
+      ev("S.holds = []; S.awayPlans = {};"); const long = J('holdAdd(' + q({kind: 'trip', from: D(-5), to: D(4), gym: 'hotel'}) + ')');
+      ev("S.awayPlans[" + q(long.id) + "] = {hold: " + q(long.id) + ", reply: {lead: 'a', days: [], back: 'Ease in.'}};");
+      ok('back: the button is offered on a later day of a trip, on the card and on Today', /tripBackTap/.test(ev('holdTodayHTML()')) && /tripBackTap/.test(ev('holdCardHTML()')));
+      ev('window.__cf = window.confirm; window.confirm = function(){ return false; }; tripBackTap();');
+      ok('back: declining the question changes nothing', run(0, 4) === 'REST REST REST REST REST', run(0, 4));
+      ev('window.confirm = function(){ return true; }; tripBackTap(); window.confirm = window.__cf;');
+      const cut = J('holdBlocks()');
+      ok('back: the trip now ends yesterday, with its start and gym kept', cut.length === 1 && cut[0].from === D(-5) && cut[0].to === D(-1) && cut[0].gym === 'hotel', q(cut));
+      ok('back: today is D1 and the order carries on', run(0, 7) === 'D1 D2 D3 REST D4 D5 D6 REST', run(0, 7));
+      ok('back: the days away are still rest, and the plan for them moved with the block', run(-5, -1) === 'REST REST REST REST REST' && ev('awayPlanGet(' + q(cut[0].id) + ').reply.back') === 'Ease in.' && !ev('awayPlanGet(' + q(long.id) + ')'));
+      ok('back: the button is gone once he is back', !/tripBackTap/.test(ev('holdTodayHTML()') + ev('holdCardHTML()')));
+      ev("S.holds = [];"); J('holdAdd(' + q({kind: 'trip', from: D(0), to: D(3), gym: 'none'}) + ')');
+      ok('back: not offered on the first day, where Remove does the job', !/tripBackTap/.test(ev('holdTodayHTML()')) && ev('tripEndEarly()') === false);
+      ev("S.holds = [];"); J('holdAdd(' + q({kind: 'sick', from: D(-1), to: D(1), gym: 'none'}) + ')');
+      ok('back: not offered for sick days', !/tripBackTap/.test(ev('holdTodayHTML()')) && ev('tripEndEarly()') === false);
+      ev("S.holds = [];"); J('holdAdd(' + q({kind: 'trip', from: D(-1), to: D(1), gym: 'none'}) + ')');
       ev('S.overhaul.holds = false;');
       ok('pause: with Holds off, nothing is paused', run(-6, 12) === before && ev('cycleRestart(' + q(D(5)) + ')') === null);
     } catch (e) {

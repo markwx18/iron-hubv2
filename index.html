@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-31-v7zm">
+<meta name="ironhub-build" content="2026-12-31-v7zn">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32934,7 +32934,8 @@ function holdTodayHTML(){
     '<p class="small" style="margin-top:6px">Days in this block are not misses. '+esc(holdHeldNames(b))+' '+(HOLD_PILLARS[b.kind].length > 1 ? 'are' : 'is')+' held through '+esc(fmtDate(mesoAddDays(b.to, HOLD_AFTER_DAYS)))+'.</p>'+
     (note ? '<p class="small" style="margin-top:6px"><b>Today:</b> '+esc(note.note)+'</p>' : '')+
     (b.gym !== 'none' ? '<button class="btn ghost sm" style="margin-top:8px'+(homeOn ? ';color:var(--good);border-color:var(--good);font-weight:800' : '')+'" onclick="toggleHomeToday();renderHome()">'+
-      (homeOn ? '✓ Training at home today' : 'Train at home today')+'</button>' : '')+'</div>';
+      (homeOn ? '✓ Training at home today' : 'Train at home today')+'</button>' : '')+
+    (tripBackHTML() ? '<div>'+tripBackHTML()+'</div>' : '')+'</div>';
 }
 /* The card: every block that is coming, running or still holding a Standard, and the form to add one. The draft and
    whether the form is open are module-scoped, so the 30 s repaint keeps them. */
@@ -32972,6 +32973,36 @@ function holdCancelTap(el){
   awayPaint();
   try{ renderNotif(); }catch(e){}
 }
+/* HOME EARLY (2026-12-31, his ask). The trip he is on ends yesterday, so today is the first day back and the order starts
+   again at D1 (cycleRestart()), with the days he was away still not misses. Rows are immutable: the old one is cancelled
+   and a shorter one written, under one save(). Not holdAdd(): its limit on how far back a block may start would refuse a
+   long trip that was entered in time. On the trip's first day there is nothing to shorten, and Remove does that job. */
+function tripEndable(){
+  const t = todayKey(), b = tripOn(t);
+  return b && t > b.from ? b : null;
+}
+function tripEndEarly(){
+  const b = tripEndable();
+  if(!b) return false;
+  const id = 'hb'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
+  S.holds.push(stampRec({id:'hc'+id.slice(2), cancel:b.id, from:b.from, at:Date.now()}));
+  S.holds.push(stampRec({id:id, from:b.from, to:mesoAddDays(todayKey(), -1), kind:'trip', gym:b.gym, note:b.note || '', at:Date.now()}));
+  if(S.holds.length > HOLD_KEEP) S.holds = S.holds.slice(-HOLD_KEEP);
+  const p = awayPlanGet(b.id);      // ZULU's lines for coming back still apply
+  if(p){ p.hold = id; S.awayPlans[id] = p; delete S.awayPlans[b.id]; }
+  save();
+  return true;
+}
+function tripBackTap(){
+  if(!tripEndable()) return;
+  if(!confirm('Back early? The trip ends yesterday'+(scheduleMode() === 'cycle' ? ' and today starts again at D1.' : ' and today follows your plan again.'))) return;
+  tripEndEarly();
+  try{ rerenderActive(true); }catch(e){}
+  try{ renderNotif(); }catch(e){}
+}
+function tripBackHTML(){
+  return tripEndable() ? '<button type="button" class="btn sm tripBack" style="margin-top:8px" onclick="tripBackTap()">I’m back</button>' : '';
+}
 /* One block of time away, and the form: the card's, and the Performance look's Plan. */
 function holdRowHTML(b, t){
   const n = holdLen(b);
@@ -32981,6 +33012,7 @@ function holdRowHTML(b, t){
     '<p class="small">'+stdPl(n, 'day')+(b.kind === 'trip' ? ' · '+esc(HOLD_GYMS[b.gym]) : '')+' · holds '+esc(holdHeldNames(b))+(b.note ? ' · '+esc(b.note) : '')+'</p>'+
     (t <= b.to && holdGymLine(b) ? '<p class="small" style="margin-top:4px">'+esc(holdGymLine(b))+'</p>' : '')+
     awayPlanHTML(b, t)+
+    (b.kind === 'trip' && tripEndable() && tripEndable().id === b.id ? '<div>'+tripBackHTML()+'</div>' : '')+
     '<div><button class="btn ghost sm" style="margin-top:8px" data-id="'+esc(b.id)+'" onclick="holdCancelTap(this)">Remove</button></div></div>';
 }
 function holdFormHTML(){
@@ -38484,7 +38516,7 @@ function pfHeroHTML(t, rd, dc){
       '<button type="button" class="pf-rec" onclick="showMainTab(\'body\',\'an_recovery\')" aria-label="Recovery '+(pct == null ? 'not read yet' : pct+' percent, '+esc(rd.label))+'"><b>'+(pct == null ? '–' : pct+'%')+'</b><span>'+(rd && rd.source !== 'WHOOP' ? 'Check-in' : 'Recovery')+'</span></button>'+
       '<button type="button" class="pf-start'+(go[0] === 'Start' || live ? '' : ' alt')+'" onclick="'+go[2]+'">'+go[0]+'<small>'+esc(go[1])+'</small></button>'+
       corner('a', w.hrv == null ? null : Math.round(w.hrv), 'HRV')+corner('b', w.rhr == null ? null : Math.round(w.rhr), 'Rest HR')+corner('c', hs, 'Sleep')+corner('d', w.strainYday == null ? null : (+w.strainYday).toFixed(1), 'Strain')+'</div>'+
-    '<div class="pf-call">'+pfStatus(say.tone, say.word)+'<p>'+esc(say.why)+(w.provisional ? ' WHOOP is still scoring today.' : '')+'</p></div></div>';
+    '<div class="pf-call">'+pfStatus(say.tone, say.word)+'<p>'+esc(say.why)+(w.provisional ? ' WHOOP is still scoring today.' : '')+'</p>'+tripBackHTML()+'</div></div>';
 }
 function pfWeekHTML(){
   const t = todayKey(), mon = weekKeyOf(t), say = [];
@@ -40201,14 +40233,15 @@ const PF_DOCS = [
       code:['tsCheck', 'tsAdd', 'tsCancel', 'tsDayOn']},
     {id:'holds', t:'Holds: trips, sick days, exams',
       say:['A hold tells the app you are away, sick or in exams. Those days are not misses, and the Standards a break skews are held still while it lasts.',
-        'A trip also pauses the plan: nothing is scheduled while you are away, and the order starts again from its first lifting day when you are back. Sick days and exams move nothing.'],
+        'A trip also pauses the plan: nothing is scheduled while you are away, and the order starts again from its first lifting day when you are back. Sick days and exams move nothing.',
+        'Home early? Tap I’m back. The trip ends the day before, and the order starts again that day.'],
       deep:[{h:'What each kind holds'}, {l:['Trip, up to {HOLD_TRIP} days: {HOLDS_TRIP}.', 'Exams, up to {HOLD_EXAMS} days: {HOLDS_EXAMS}.', 'Sick, up to {HOLD_SICK} days: {HOLDS_SICK}.']},
         'A Standard stays held for {HOLD_AFTER_DAYS} more days. A hold keeps a level where it was. It never clears one.',
         {h:'The rest of it'}, {l:['It can start up to {HOLD_BACK_DAYS} days back.', 'Holds cannot overlap.', 'A session you train inside one still counts.', 'The coaches hear about it from {HOLD_SOON_DAYS} days before it starts.',
           'A trip or exams over planned gym days puts a note in the Inbox up to {HOLD_WARN_DAYS} days ahead.']},
         {h:'A trip pauses the plan'}, {l:['Nothing is made up and nothing carries on by date.', 'Removing the trip puts the old order back.', 'A start date you set for the cycle after the trip replaces the restart.', 'On a weekday schedule the away days are rest, and there is no order to restart.']},
         {h:'Plan my trip'}, 'A paid call to ZULU, once each time you tap it. Whatever it wants to change arrives as ordinary requests.'],
-      sw:['holds', 'awayPlan'], code:['holdBlocks', 'holdAdd', 'holdCancel', 'stdHeldBy', 'dayExcuse', 'tripOn', 'cycleRestart', 'awayRun']},
+      sw:['holds', 'awayPlan'], code:['holdBlocks', 'holdAdd', 'holdCancel', 'stdHeldBy', 'dayExcuse', 'tripOn', 'cycleRestart', 'tripEndEarly', 'awayRun']},
     {id:'rest', t:'Rest weeks',
       say:['A rest or travel week on the plan makes every date in it a rest day. After it, the cycle carries on by date.'],
       deep:[{l:['{REST_AS_DELOAD_DAYS} days or more of rest stands in for a deload.', 'Those days are left out of the counts of sessions expected.', 'A week with rest in it is not part of your usual training load.', 'A one-week change can still put a training day inside it.']}],

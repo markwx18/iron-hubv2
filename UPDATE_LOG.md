@@ -1,3 +1,9 @@
+## Home early? Tap I'm back (Dec 31)
+
+From the second day of a trip, Today and the trip's card have an I'm back button. It ends the trip as of yesterday, so today is D1 (on a weekday schedule, today follows the plan again). The days you were away still are not misses. It asks before it changes anything.
+
+---
+
 ## A trip now pauses your plan (Dec 31)
 
 While you are on a trip, every screen says Away and no lifting day is set. When you get back the split starts again at D1, with nothing to make up. This covers every trip, with a gym or not. Sick and exam days work as before. CHARLIE's "train it on a rest day instead" suggestion is gone.

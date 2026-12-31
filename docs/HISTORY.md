@@ -5424,3 +5424,5 @@ which is what he asked the app to stop doing. The gym-days warning is now for ex
 
 Two suite assertions fail the same way on the build before this one (`v7zl`), on an unchanged tree: the card budget's focused
 input and `v7zh`'s chart width. Left alone, not investigated.
+
+**Home early** (the same day, `v7zn`, his ask). Removing a trip restores the old order, which is not what coming home early means. `tripEndEarly()` cancels the block and writes a shorter one ending yesterday, so `cycleRestart()` puts D1 on today. It does not go through `holdAdd()`, whose limit on how far back a block may start would refuse a long trip entered in time. ZULU's trip plan moves to the new row. It is not offered on the first day, where Remove does the job.

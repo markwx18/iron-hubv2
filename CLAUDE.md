@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8310 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8320 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -186,7 +186,7 @@ The full map, one row per feature with every function, is HISTORY.md's "Architec
 | Ops: health, limits (V7) | `opsNow()` (the one read of what is wrong), `OPS_KINDS`, `OPS_SOURCES`, `opsRuns()`; `healthCardHTML()`, `healthRows()`; `dvHealth()`, `dvActivity()`, `dvEvents()`, `dvDirectory()`, `dvOpsFit()`; the switch `autoOff()`, `autoNote()`, `_spendTap`; limits `spendStop()`, `spendDayCap()`, `spendDay()`, `spendDaySet()` |
 | Why this weight, the calls over time (V6) | `whyRows()`, `whyOpen()`, `whyOpenLive()`, `rxLog()`, `rxLogHTML()` |
 | Short on time, the fit (V6) | `fitPlan()` (pure), `liveFit()`, `liveFitHTML()`, `liveReindex()`, `FIT_MINS`, `FIT_MIN_LIFTS` |
-| Around a trip (V6) | `holdSpread()` (pure), `holdSpreadUse()`, `holdSpreadLine()`, `SPREAD_*` |
+| A trip (V7) | `tripOn()`, `cycleRestart()`, `cyclePin()`, `tripEndable()`, `tripEndEarly()`, `tripBackHTML()` |
 | Training calendar (V6) | `calDays()` (the one list), `calICS()`, `gcalCfg()`, `gcalPush()`, `gcalNote()`, `gcalCardHTML()`; `scripts/gcal/training-calendar.gs` |
 | Rep bands (V6) | `bandOn()`, `bandOf()`, `formRange()`, `bandLift()` / `bandEx()`, `bandFormPlan()`, `bandStep()`, `bandMark()`, `bandPrOk()`, `phaseRepTxt()`; `engHist()` |
 | The engine's second pass | `engOn()`, `engPasses()`, `engPassPlan()`, `engSmallerStep()`, `engEarnReps()`, `engThinTop()`, `engDoubleCapped()`, `engStuck()`, `engRecord()`, `engUseStep()`, `engRecordRowsHTML()`, `engContextLine()`; `scripts/engine_replay.js` |
@@ -583,7 +583,7 @@ motion", and a fast-gain amber.
   again at D1. Worked out when read: removing the trip restores the old order and the anchor never moves. A start date set after
   the trip wins. **Every writer of the cycle order calls `cyclePin()` before it writes** (a start date: `cyclePin(true)`), or an edit
   after a trip shifts which day today is. Ask `cyclePosition(date, len)` for a place in the pattern, never `daysBetween(anchor, …)`.
-  A screen that says "Rest day" asks `restName()`. Weekday mode has no order to restart. The app suggests no make-up sessions.
+  "I’m back" (`tripEndEarly()`, `v7zn`, offered from a trip's second day) cancels the block and writes one ending yesterday. A screen that says "Rest day" asks `restName()`. Weekday mode has no order to restart. The app suggests no make-up sessions.
 - **A day in a block is not a miss**, through `dayExcuse()` (so `svSheet()`, the streak and Showing up agree), and it
   holds whatever the Standards switch says. A session trained inside a block still counts.
 - **A hold freezes a Standard, it never clears one** (`stdHeldBy()`): the block's days plus `HOLD_AFTER_DAYS`. A trip
@@ -1346,7 +1346,7 @@ marked `rm`, and a session that was only the test. A lift with nothing but tests
 **The rest nudge** (`lfbOn('rest')`, per device, on): one line on the rest card at `REST_OVER_MULT` times the target. A clock
 only: no claim about what a long rest costs, no status colour, nothing written, never on a 1RM test.
 
-**A hold over planned gym days** (`holdNotifItems()`): an Inbox note for a trip or exams up to `HOLD_WARN_DAYS` ahead, and a line
+**A hold over planned gym days** (`holdNotifItems()`): an Inbox note for exams up to `HOLD_WARN_DAYS` ahead, and a line
 on the hold's card. It moves nothing, is not a request, and no prompt carries it.
 
 **Backup status, why this weight, the calls over time, the warm-up ramp** (built 2026-12-13, `v6g`; no switch: all read-only)
