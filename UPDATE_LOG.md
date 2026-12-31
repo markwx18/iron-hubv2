@@ -1,3 +1,9 @@
+## Swap two days (Dec 31)
+
+Under the split editor in Settings there is now Swap two days. Pick D5 and D6 and they trade workouts: Legs + Abs becomes D5 and Chest + Back becomes D6. Your past sessions, warm-ups and the order move with them, so each date keeps the same workout. It asks first, and swapping again undoes it.
+
+---
+
 ## Home early? Tap I'm back (Dec 31)
 
 From the second day of a trip, Today and the trip's card have an I'm back button. It ends the trip as of yesterday, so today is D1 (on a weekday schedule, today follows the plan again). The days you were away still are not misses. It asks before it changes anything.

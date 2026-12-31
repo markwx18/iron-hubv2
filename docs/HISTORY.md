@@ -5426,3 +5426,8 @@ Two suite assertions fail the same way on the build before this one (`v7zl`), on
 input and `v7zh`'s chart width. Left alone, not investigated.
 
 **Home early** (the same day, `v7zn`, his ask). Removing a trip restores the old order, which is not what coming home early means. `tripEndEarly()` cancels the block and writes a shorter one ending yesterday, so `cycleRestart()` puts D1 on today. It does not go through `holdAdd()`, whose limit on how far back a block may start would refuse a long trip entered in time. ZULU's trip plan moves to the new row. It is not offered on the first day, where Remove does the job.
+
+### A day's key files his history (2026-12-31, `v7zo`)
+
+He moved D6 ahead of D5 to rest his upper body longer and asked for the numbers to follow: D5 legs, D6 chest and back. Renaming the days or dragging lifts across would have left every logged session under the old number, so "last time", the ghost and the heavy bench slot (which reads its own day since its `since` date) would have read the other workout. `swapDays()` moves all of it and rewrites the order so no date changes. Logs are stamped. It is refused during a session, while a test runs, or while a one-week change names either day.
+

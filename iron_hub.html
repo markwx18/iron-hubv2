@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-31-v7zn">
+<meta name="ironhub-build" content="2026-12-31-v7zo">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19573,7 +19573,61 @@ function splitEditorHTML(){
     h+='<div style="padding:8px 0 2px"><button class="btn ghost sm" onclick="addEx(\''+dk+'\')">+ add exercise</button></div>';
     h+='</div></div>';
   });
-  return h;
+  return h+swapDaysHTML();
+}
+/* ===================== SWAP TWO DAYS (2026-12-31, his ask) =====================
+   D5 and D6 trade workouts. A day's key is what files a session ("last time", the heavy slot's own history, the warm-up),
+   so everything kept under the key moves with the workout: the lifts and name, the logged sessions, the weekday map,
+   the cycle order and the warm-up steps. Renaming the two days would leave all of that behind. The order is rewritten
+   too, so every date keeps the workout it had. The colour stays with the number. Swapping the same two again undoes it. */
+function swapDaysBlock(a, b){
+  if(!S.split[a] || !S.split[b] || a === b) return 'Pick two different days.';
+  if(live || loadLiveDraft()) return 'Finish or discard the session in progress first.';
+  if(expRunning().length) return 'A test is running. End it first, or swap after it finishes.';
+  if(tsUpcoming().some(function(u){ return u.day === a || u.day === b; })) return 'A one-week change still names '+a+' or '+b+'. Remove it first.';
+  return '';
+}
+function swapDays(a, b){
+  if(swapDaysBlock(a, b)) return false;
+  cyclePin();   // every writer of the order does, before it writes
+  const sw = function(k){ return k === a ? b : k === b ? a : k; };
+  const A = S.split[a], B = S.split[b];
+  S.split[a] = Object.assign({}, B, {color:A.color, hex:A.hex});
+  S.split[b] = Object.assign({}, A, {color:B.color, hex:B.hex});
+  S.cycleSchedule.pattern = S.cycleSchedule.pattern.map(sw);
+  Object.keys(S.schedule || {}).forEach(function(k){ S.schedule[k] = sw(S.schedule[k]); });
+  (S.logs || []).forEach(function(l){ if(l && (l.day === a || l.day === b)){ l.day = sw(l.day); stampRec(l); } });
+  if(S.overrideDay) S.overrideDay.day = sw(S.overrideDay.day);
+  if(S.coachDayPlan) S.coachDayPlan.day = sw(S.coachDayPlan.day);
+  const w = S.warmup && S.warmup.days;
+  if(w){
+    const wa = w[a], wb = w[b];
+    delete w[a]; delete w[b];
+    if(wa) w[b] = wa;
+    if(wb) w[a] = wb;
+  }
+  save();
+  return true;
+}
+function swapDaysHTML(){
+  const keys = Object.keys(S.split);
+  if(keys.length < 2) return '';
+  const pick = function(id, sel){ return '<select id="'+id+'" style="flex:1;min-width:0">'+keys.map(function(k){
+    return '<option value="'+esc(k)+'"'+(k === sel ? ' selected' : '')+'>'+esc(k+' · '+(S.split[k].name || ''))+'</option>'; }).join('')+'</select>'; };
+  return '<div class="sd-swap" style="margin-top:12px"><b class="small">Swap two days</b>'+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">'+pick('swapA', keys[keys.length - 2])+pick('swapB', keys[keys.length - 1])+'</div>'+
+    '<button type="button" class="btn ghost sm" style="margin-top:8px" onclick="swapDaysTap()">Swap them</button></div>';
+}
+function swapDaysTap(){
+  const ga = document.getElementById('swapA'), gb = document.getElementById('swapB');
+  if(!ga || !gb) return;
+  const a = ga.value, b = gb.value, why = swapDaysBlock(a, b);
+  if(why){ alert(why); return; }
+  if(!confirm('Swap '+a+' ('+(S.split[a].name || '')+') and '+b+' ('+(S.split[b].name || '')+')? Lifts, past sessions, warm-ups and the order move together. Swapping them again undoes it.')) return;
+  swapDays(a, b);
+  try{ refreshSplitEditor(); }catch(e){}
+  try{ rerenderActive(true); }catch(e){}
+  try{ setAccent(); renderHeader(); }catch(e){}
 }
 /* ============================================================
    EXERCISE NAME EDITOR \u2014 rename, merge, remove
@@ -40224,6 +40278,11 @@ const PF_DOCS = [
         'A cycle counts from one start date, its anchor. Missing a day does not shift it: the order carries on by date.'],
       deep:[{l:['No coach can change the anchor. A new order is turned to fit the anchor you have.', 'A deload week keeps the same days.', '“Train anyway” swaps today only. Tomorrow is what it always was.', 'A chat card that changes the schedule shows the dates it would produce before you tap.']}],
       code:['scheduleMode', 'cyclePattern', 'cyclePosition', 'schedPlainDayFor', 'chatSchedPreview']},
+    {id:'swapdays', t:'Swapping days',
+      say:['Under the split editor in Settings, a pair of days can trade workouts and keep their numbers. Your past sessions move with their workouts, and each date keeps the workout it had.'],
+      deep:[{l:['Moved together: the lifts and names, logged sessions, warm-up steps, the cycle order and the weekday map. The colour stays with the number.',
+        'Refused while a session is in progress, a test is running, or a one-week change names either day.', 'Swapping the same pair again undoes it.']}],
+      code:['swapDays', 'swapDaysBlock']},
     {id:'temp', t:'One-week changes',
       say:['You can move named days without touching your cycle. After the last changed date, the order carries on as if nothing happened.',
         'Use “Move a day this week” on Plan, or ask CHARLIE or ZULU.'],

@@ -28609,6 +28609,44 @@ setTimeout(async () => {
       ev('S = JSON.parse(window.__tp); delete window.__tp;');
     }
   }
+  // ============ SWAP TWO DAYS (2026-12-31) ============
+  console.log('\n=== SWAP TWO DAYS (2026-12-31) ===');
+  {
+    const q = JSON.stringify, J = c => JSON.parse(ev('JSON.stringify(' + c + ')'));
+    ev('window.__sd = JSON.stringify(S); window.__cf = window.confirm; window.__al = window.alert;');
+    try {
+      ev("S.holds = []; S.schedTemp = []; S.meso = null; S.experiments = {active:null, history:[], declined:{}, lastEnded:''}; S.deload = null; S.scheduleMode = 'cycle';" +
+         "S.cycleSchedule = {anchor: mesoAddDays(todayKey(), -16), pattern: ['D1','D2','D3','REST','D4','D6','D5','REST']}; S.schedule = {1:'D1',2:'D5',3:'D6'};" +
+         "S.split = JSON.parse(JSON.stringify(DEFAULT_SPLIT)); S.warmup = {days:{D5:{steps:['chest step']}}}; S.overrideDay = {date:todayKey(), day:'D5'};" +
+         "S.logs = [{id:901, date:mesoAddDays(todayKey(), -9), day:'D5', entries:[{exercise:'Cable Fly', sets:[{w:40,r:10}]}], t:1}," +
+         "{id:902, date:mesoAddDays(todayKey(), -10), day:'D6', entries:[{exercise:'Leg Press', sets:[{w:270,r:9}]}], t:1}," +
+         "{id:903, date:mesoAddDays(todayKey(), -11), day:'D2', entries:[{exercise:'Cable Row', sets:[{w:120,r:9}]}], t:1}];");
+      const dates = () => { const o = []; for (let k = 0; k < 8; k++) o.push(ev("(S.split[schedPlainDayFor(mesoAddDays(todayKey(), " + k + "))] || {}).name || 'REST'")); return o.join(' | '); };
+      const before = dates(), was = J('S');
+      ev('window.confirm = function(){ return false; }; document.body.insertAdjacentHTML("beforeend", "<div id=\'sdT\'>" + swapDaysHTML() + "</div>"); swapDaysTap();');
+      ok('swap days: the control offers the last two days, and declining changes nothing', ev("document.getElementById('swapA').value + document.getElementById('swapB').value") === 'D5D6' && ev('S.split.D5.name') === was.split.D5.name);
+      ev('window.confirm = function(){ return true; }; swapDaysTap(); document.getElementById("sdT").remove();');
+      ok('swap days: the workouts trade numbers and the colour stays with the number', ev('S.split.D5.name') === was.split.D6.name && ev('S.split.D6.name') === was.split.D5.name && ev('S.split.D5.hex') === was.split.D5.hex && ev('S.split.D5.exercises[0]') === 'Leg Press');
+      ok('swap days: the order reads D4, D5, D6 and every date keeps its workout', J('S.cycleSchedule.pattern').join(' ') === 'D1 D2 D3 REST D4 D5 D6 REST' && dates() === before, dates());
+      ok('swap days: the weekday map follows', J('S.schedule')['2'] === 'D6' && J('S.schedule')['3'] === 'D5' && J('S.schedule')['1'] === 'D1');
+      const logs = J('S.logs');
+      ok('swap days: past sessions move with their workout and are stamped, the rest are left alone', logs.map(l => l.day).join(' ') === 'D6 D5 D2' && logs[0].t > 1 && logs[1].t > 1 && logs[2].t === 1, q(logs.map(l => [l.day, l.t])));
+      ok('swap days: warm-up steps and today’s chosen day move too', J("S.warmup.days").D6.steps[0] === 'chest step' && !J("S.warmup.days").D5 && ev('S.overrideDay.day') === 'D6');
+      ev('swapDays("D5","D6")');
+      ok('swap days: swapping again undoes it', ev('S.split.D5.name') === was.split.D5.name && J('S.logs').map(l => l.day).join(' ') === 'D5 D6 D2' && J('S.cycleSchedule.pattern').join() === was.cycleSchedule.pattern.join());
+      const no = () => { const r = ev('swapDaysBlock("D5","D6")'), did = ev('swapDays("D5","D6")'); return r && did === false && ev('S.split.D5.name') === was.split.D5.name; };
+      ev("S.experiments.active = {id:'x', type:'t', lift:'Cable Fly'};"); ok('swap days: refused while a test runs', no()); ev('S.experiments.active = null;');
+      ev("live = {day:'D5', exercises:[]};"); ok('swap days: refused during a session', no()); ev('live = null;');
+      const t = J("tsAdd({changes:[{date: mesoAddDays(todayKey(), 2), day: (schedPlainDayFor(mesoAddDays(todayKey(), 2)) === 'D6' ? 'D5' : 'D6')}]})");
+      ok('swap days: refused while a one-week change names either day', !!t.id && no(), q(t));
+      ev('S.schedTemp = [];');
+      ok('swap days: the same day twice is refused', ev('swapDays("D5","D5")') === false);
+    } catch (e) {
+      ok('swap two days', false, e.stack);
+    } finally {
+      ev('live = null; S = JSON.parse(window.__sd); window.confirm = window.__cf; window.alert = window.__al; delete window.__sd;');
+    }
+  }
   ok('the suite leaves the page’s clock as it found it: a stub left behind runs every later section at the wrong hour', _hourHeld.length === 0 && w.Date === CLOCK0.D && w.Date.now === CLOCK0.now && w.Date.prototype.getHours === CLOCK0.h && w.Date.prototype.getMinutes === CLOCK0.m && ev('todayKey') === CLOCK0.tk,
     [_hourHeld.length, w.Date === CLOCK0.D, w.Date.now === CLOCK0.now, String(w.Date.prototype.getHours).slice(0, 40), w.Date.prototype.getMinutes === CLOCK0.m, ev('todayKey') === CLOCK0.tk].join(', '));
   console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed');

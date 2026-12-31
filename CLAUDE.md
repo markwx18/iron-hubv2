@@ -78,7 +78,7 @@ data: never committed. `--allow-heavier` lists every heavier prescription as its
 threw is still 1). Use it only for a rule he has chosen that is heavier on purpose (the V6 strength rules), and put the
 whole list in front of him before the switch goes on. It is never the way to get a red replay to pass.
 
-**Test suite:** `node test_agents.js`. Currently 8320 assertions, about 3 minutes. Must be
+**Test suite:** `node test_agents.js`. Currently 8331 assertions, about 3 minutes. Must be
 `0 failed`. A red suite is never shipped.
 
 **The suite on a moved clock:** `node scripts/clock_run.js` (the V5 dates, three at a time, about
@@ -354,6 +354,8 @@ Each has an entry in HISTORY.md under the same bold phrase.
 - **The split in force is not always `S.split`.** Resolve through `activeSplitObj()` (a strength block's split, or a
   swap trial's view); a writer asks `baseSplitObj()`; per-lift
   flags through `exSlotsFor()` (the split in force, else the permanent split).
+- **A day's key files his history** (`swapDays()`, 2026-12-31, `v7zo`). Trading two days moves the lifts, the logged sessions' `day`, the
+  weekday map, the cycle order and the warm-up steps together. A new store keyed by day goes in `swapDays()` too.
 - **Generating a split is not scheduling it.** Blocks reach the calendar only through
   `mesoRotationDayFor()`. There are no date overrides (removed in V4); the one bounded exception is a one-week change (below).
 - **A rest week on the plan schedules nothing** (`schedRestWeekOn()`, inside `scheduledDayFor()`): every date in a `rest` segment is
