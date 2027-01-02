@@ -13326,6 +13326,12 @@ setTimeout(async () => {
        ev("document.getElementById('an_over').textContent").indexOf('so far') < ev("document.getElementById('an_over').textContent").indexOf('Strength by muscle'));
     ev("S.logs = S.logs.filter(function(l){ return l.entries[0].exercise === 'Barbell Bench Press'; });");
     ok('radar: under three groups with data, it waits and says why', /Needs 3\+ sessions of a lift in the last 12 weeks for at least three muscle groups/.test(ev('strengthRadarHTML()')));
+    // a bodyweight placeholder that later takes real weight is not a gain
+    const bench = ev("muscleResponse(12, {clean: true}).groups.Chest.pctPerWeek");
+    lift('Dips', [0.5, 0.5, 0.5, 25]);
+    ok('radar: a lift logged at a placeholder load stays out, for the radar and the default read',
+       ev("muscleResponse(12, {clean: true}).groups.Chest.pctPerWeek") === bench && ev("muscleResponse(12, {clean: true}).groups.Chest.lifts") === 1 && ev("muscleResponse(12).groups.Chest.lifts") === 1,
+       ev("JSON.stringify(muscleResponse(12, {clean: true}).groups.Chest)"));
     const snapA = ev('JSON.stringify(S)');
     ev("radarData(); strengthRadarHTML(); mealTimingRead(); mealTimingCardHTML();");
     ok('nothing written: the read and the radar only read', ev('JSON.stringify(S)') === snapA);

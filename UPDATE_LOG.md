@@ -1,3 +1,9 @@
+## Strength by muscle no longer shows +727% (Jan 1)
+
+Dips were logged at the 0.5 lb bodyweight placeholder and then with real weight, which read as a gain of thousands of percent and stretched the whole chart. Bodyweight lifts are now left out of it, as they already are in Bulk quality. Your coaches' volume numbers had the same error and are fixed too.
+
+---
+
 ## Swap two days (Dec 31)
 
 Under the split editor in Settings there is now Swap two days. Pick D5 and D6 and they trade workouts: Legs + Abs becomes D5 and Chest + Back becomes D6. Your past sessions, warm-ups and the order move with them, so each date keeps the same workout. It asks first, and swapping again undoes it.

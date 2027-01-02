@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-31-v7zo">
+<meta name="ironhub-build" content="2027-01-01-v7zp">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25285,7 +25285,11 @@ function muscleResponse(weeks, opts){
   const since = mesoAddDays(r.end, -len*n);
   const trend = {};
   const names = [...new Set((S.logs||[]).flatMap(function(l){ return (l.entries||[]).map(function(e){ return e.exercise; }); }))];
+  // A placeholder load (0.5 lb on a bodyweight set) is not a load: dips going from 0.7 to a real e1RM read as +3727%
+  // and put Triceps at +727% on the radar. The same lifts Bulk quality leaves out, for the radar and the agents alike.
+  const noLoad = anBqNoLoad(since);
   names.forEach(function(nm){
+    if(noLoad[nm]) return;
     const pts = e1rmSeries(nm, clean ? {excludeHome:true, excludeMod:true} : undefined).filter(function(p){ return p.date >= since; });
     if(pts.length < 3) return;
     const reg = linreg(pts); if(!reg) return;
@@ -30457,7 +30461,7 @@ function strengthRadarHTML(){
     lead.label+' leads at '+(lead.v >= 0 ? '+' : '\u2212')+Math.abs(lead.v)+'%.'+(none.length ? ' Not enough data: '+none.join(', ')+'.' : '');
   return '<div class="card radar-card"><div class="k">Strength by muscle \u00b7 12 weeks</div>'+ckRadar(axes)+
     '<p class="small" style="margin-top:6px">'+esc(words)+'</p>'+
-    '<p class="small" style="color:var(--dim);margin-top:4px">The e1RM change of each group\u2019s lifts over 12 weeks, from clean sessions (no deloads, home days or reshaped sessions).</p></div>';
+    '<p class="small" style="color:var(--dim);margin-top:4px">The e1RM change of each group\u2019s lifts over 12 weeks, from clean sessions (no deloads, home days or reshaped sessions). Bodyweight lifts are left out.</p></div>';
 }
 
 /* ---------------- THE RECAP (his choice, 2026-10-05) ----------------
