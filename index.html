@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Iron Hub">
-<meta name="ironhub-build" content="2026-12-25-v7zi">
+<meta name="ironhub-build" content="2027-01-01-v7zj">
 <title>Iron Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19444,9 +19444,79 @@ function splitEditorHTML(){
       '</div>';
     });
     h+='<div style="padding:8px 0 2px"><button class="btn ghost sm" onclick="addEx(\''+dk+'\')">+ add exercise</button></div>';
+    h+=cardioEditorHTML(dk);
     h+='</div></div>';
   });
   return h;
+}
+/* ============================================================
+   CARDIO ON A DAY (his ask, 2027-01-01)
+   ============================================================
+   A day's cardio is its own list, S.split[dk].cardio: [{name, min, note?}]. It is NOT in
+   .exercises, so the engine, the volume map, the muscle map, the agents and the swap rules never
+   see it. It is a plan line: shown on the day's Today card and in the editor, never logged, never
+   scored and never a prescription. The list is absent (not []) when empty, so a split with no
+   cardio saves exactly as before. Bounds are checked on read and on write: a row failing
+   cardioOk() is skipped, never repaired. */
+const CARDIO_MAX_MIN = 240;
+const CARDIO_NAME_MAX = 40;
+const CARDIO_NOTE_MAX = 60;
+function cardioOk(c){
+  return !!c && typeof c === 'object' &&
+    typeof c.name === 'string' && c.name.trim().length > 0 && c.name.trim().length <= CARDIO_NAME_MAX &&
+    Number.isInteger(c.min) && c.min >= 1 && c.min <= CARDIO_MAX_MIN &&
+    (c.note === undefined || (typeof c.note === 'string' && c.note.length <= CARDIO_NOTE_MAX));
+}
+function cardioList(dk){
+  const d = S.split && S.split[dk];
+  return (d && Array.isArray(d.cardio)) ? d.cardio : [];
+}
+function cardioWrite(dk, list){
+  if(!S.split[dk]) return;
+  if(list.length) S.split[dk].cardio = list;
+  else delete S.split[dk].cardio;
+  save(); refreshSplitEditor(); sdSetOpen(dk, true);
+}
+function cardioEditorHTML(dk){
+  const L = cardioList(dk);
+  let h = '<div class="cardio-ed" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">'+
+    '<div class="small" style="color:var(--muted);margin-bottom:4px">Cardio on this day (not counted in the lifts)</div>';
+  L.forEach((c, i) => {
+    if(!cardioOk(c)) return;
+    h += '<div class="sd-ex" data-cardio="'+dk+'" data-ci="'+i+'">'+
+      '<span class="nm" style="flex:1">'+esc(c.name)+(c.note ? ' <span style="color:var(--muted)">\u00b7 '+esc(c.note)+'</span>' : '')+'</span>'+
+      '<input type="number" min="1" max="'+CARDIO_MAX_MIN+'" step="1" value="'+c.min+'" style="width:70px;background:var(--base);border:1px solid var(--line);border-radius:5px;color:var(--text);padding:4px 6px" aria-label="Minutes" onchange="cardioSetMin(\''+dk+'\','+i+',this.value)">'+
+      '<span class="small" style="color:var(--muted)">min</span>'+
+      '<button class="xx" title="Remove this cardio" onclick="cardioDel(\''+dk+'\','+i+')">\u00d7</button></div>';
+  });
+  h += '<div style="padding:6px 0 2px"><button class="btn ghost sm" onclick="cardioAdd(\''+dk+'\')">+ add cardio</button></div></div>';
+  return h;
+}
+function cardioAdd(dk){
+  const nm = prompt('Cardio for '+dk+' (for example: Incline walk, Bike, Rower):');
+  if(!nm || !nm.trim()) return;
+  const mins = prompt('How many minutes?');
+  const min = parseInt(mins, 10);
+  const row = {name: nm.trim().slice(0, CARDIO_NAME_MAX), min: min};
+  if(!cardioOk(row)){ alert('Cardio needs a name and a whole number of minutes from 1 to '+CARDIO_MAX_MIN+'. Nothing was added.'); return; }
+  cardioWrite(dk, cardioList(dk).concat([row]));
+}
+function cardioSetMin(dk, i, v){
+  const L = cardioList(dk).slice();
+  const n = parseInt(v, 10);
+  if(!L[i] || !(n >= 1 && n <= CARDIO_MAX_MIN)){ refreshSplitEditor(); return; }
+  L[i] = Object.assign({}, L[i], {min: n});
+  cardioWrite(dk, L);
+}
+function cardioDel(dk, i){
+  cardioWrite(dk, cardioList(dk).filter((_, j) => j !== i));
+}
+/* The Today card's line. Empty when the day has no valid cardio, so a day without it draws as before. */
+function cardioTodayHTML(dk){
+  const L = cardioList(dk).filter(cardioOk);
+  if(!L.length) return '';
+  return '<div class="small cc-cardio" style="margin:6px 0 0;color:var(--muted)">Cardio \u00b7 '+
+    L.map(c => esc(c.name)+' '+c.min+' min'+(c.note ? ' ('+esc(c.note)+')' : '')).join(' \u00b7 ')+'</div>';
 }
 /* ============================================================
    EXERCISE NAME EDITOR \u2014 rename, merge, remove
@@ -37589,7 +37659,7 @@ function homeZonesHTML(t, rd, dc, callForPlan, brief, streak, hero){
         (x.w > 0 ? '<button type="button" class="cc-lift-v why-tap" data-lift="'+esc(x.name)+'" onclick="whyOpen(this.dataset.lift)" aria-label="'+esc(x.name)+': why this weight">'+x.w+' × '+x.lo+'–'+x.hi+'</button>' : '<span class="cc-lift-v cc-dim">'+(x.lo ? x.lo+'–'+x.hi : '')+'</span>')+
         '<span class="cc-lift-d'+(d > 0 ? ' up' : '')+'">'+chg+'</span></div>';
     }).join('')+
-    '<div class="cc-go"><button class="btn'+(t.rest || t.logged || live ? ' ghost' : '')+'" onclick="setMode(\'live\')">⚡ '+
+    (t.rest ? '' : cardioTodayHTML(t.dayKey))+'<div class="cc-go"><button class="btn'+(t.rest || t.logged || live ? ' ghost' : '')+'" onclick="setMode(\'live\')">⚡ '+
       (live ? 'Back to the session' : t.rest || t.logged ? 'Open LIVE' : 'Start '+esc(t.dayKey))+'</button></div></div>'+(hero ? '</div>' : '');
   }catch(e){ console.warn('session zone failed', e); if(hero) h += '<div class="lk-sess">'+hero+'</div>'; }
   try{ h += restCheckinHTML(t); }catch(e){ console.warn('rest-day check-in failed', e); }

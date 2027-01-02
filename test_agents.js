@@ -25384,6 +25384,34 @@ setTimeout(async () => {
     }
   }
   ok('stage 7: it leaves the suite’s own state as it found it', ev('JSON.stringify(S)') === _syBefore && ev("typeof window.__v7fx") === 'undefined');
+  // ============ CARDIO ON A DAY (2027-01-01) ============
+  console.log('\n=== CARDIO ON A DAY ===');
+  /* Cardio is S.split[dk].cardio, never .exercises. The day key is the first one, so the test does not depend on today.
+     The day is put back exactly as it was at the end. */
+  {
+    const _cdBefore = ev('JSON.stringify(S.split)');
+    const dk = ev('Object.keys(S.split)[0]');
+    const exBefore = ev("JSON.stringify(S.split['" + dk + "'].exercises)");
+    const okv = (c) => ev('cardioOk(' + JSON.stringify(c) + ')');
+    ok('cardio: a whole number of minutes from 1 to 240 with a name is kept', okv({name: 'Incline walk', min: 20}) === true && okv({name: 'Bike', min: 1}) === true && okv({name: 'Rower', min: 240}) === true);
+    ok('cardio: zero, 241, fractions, text minutes and a missing name are refused, never repaired', ['0', '241', '2.5'].every(m => okv({name: 'Bike', min: eval(m)}) === false) && okv({name: 'Bike', min: '20'}) === false && okv({name: '  ', min: 20}) === false && okv({min: 20}) === false);
+    ok('cardio: a name of 41 characters is refused; one of 40 is kept', okv({name: 'x'.repeat(41), min: 5}) === false && okv({name: 'x'.repeat(40), min: 5}) === true);
+    ev("cardioWrite('" + dk + "', [{name: 'Incline walk', min: 20}, {name: 'Bike', min: 10}])");
+    ok('cardio: written to the day, the exercise list is untouched', ev("JSON.stringify(S.split['" + dk + "'].exercises)") === exBefore && ev("cardioList('" + dk + "').length") === 2);
+    const html = ev("cardioTodayHTML('" + dk + "')");
+    ok('cardio: the Today line names each one with its minutes', /Incline walk 20 min/.test(html) && /Bike 10 min/.test(html), html.slice(0, 300));
+    ok('cardio: a day with no cardio draws no Today line', ev("cardioTodayHTML('no-such-day')") === '');
+    ev("cardioSetMin('" + dk + "', 1, '15')");
+    ok('cardio: changing the minutes keeps the other row', ev("cardioList('" + dk + "')[1].min") === 15 && ev("cardioList('" + dk + "')[0].min") === 20);
+    ev("cardioSetMin('" + dk + "', 1, '999')");
+    ok('cardio: an out-of-range minutes value leaves the row as it was', ev("cardioList('" + dk + "')[1].min") === 15);
+    ev("cardioDel('" + dk + "', 0)");
+    ev("cardioDel('" + dk + "', 0)");
+    ok('cardio: an empty list removes the key, so the day saves as it did before', ev("'cardio' in S.split['" + dk + "']") === false);
+    ok('cardio: the editor of a day with none still offers to add one', ev("splitEditorHTML()").indexOf("+ add cardio") !== -1);
+    ev("S.split = JSON.parse(" + JSON.stringify(_cdBefore) + ");");
+    ok('cardio: the suite leaves the split as it found it', ev('JSON.stringify(S.split)') === _cdBefore);
+  }
   // ============ V7 STAGE 8 (plan stage 2D): PLAIN LANGUAGE FOR FAILURES ============
   console.log('\n=== V7 STAGE 8: PLAIN LANGUAGE ===');
   /* docs/V7_STYLE.md. Each kind is asserted on the words shown AND on the detail still being reachable. Then each place a
